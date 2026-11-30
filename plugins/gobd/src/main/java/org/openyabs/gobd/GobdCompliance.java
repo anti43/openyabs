@@ -98,7 +98,8 @@ public final class GobdCompliance implements YabsExtension {
         yabs.onActivity(g::onActivity);
         yabs.addLockedDocumentProvider(g.lockedDocuments());
 
-        yabs.addSetup("GoBD: Setup", "GoBD-Konformitaet",
+        //the settings: under Settings › Plugins and from the overview (the menu keeps the three steps)
+        yabs.addSettingsPage("GoBD-Konformitaet",
                 "Einstellungen fuer automatische Beleg-Festschreibung, GoBD-Archivpfad und Bestandsversiegelung",
                 pages::settingsPage);
 
@@ -114,62 +115,44 @@ public final class GobdCompliance implements YabsExtension {
                 g.stornoDocument(original);
             }
         });
-        yabs.addCommand("GoBD: 3. Archiv-Integritaet pruefen", "Prueft alle archivierten Belege und die gesamte SHA-256-Hash-Kette",
-                () -> yabs.background(() -> {
-                    try {
-                        return audit.checkArchive();
-                    } catch (Exception e) {
-                        return "FEHLER: " + e.getMessage();
-                    }
-                }, this::report));
-        yabs.addCommand("GoBD: 4. Betriebspruefer-Export (Z3 / IDEA ZIP)",
-                "Erzeugt ein IDEA-kompatibles Z3-Prueferpaket (index.xml, gdpdu-01-09-2004.dtd, CSVs & Originalbelege)", () -> {
-                    String input = JOptionPane.showInputDialog(null, "Pruefungsjahr fuer den Z3-Export eingeben:", String.valueOf(LocalDate.now().getYear()));
-                    if (!GobdUtil.isInteger(input)) {
-                        return;
-                    }
-                    int year = Integer.parseInt(input.trim());
-                    yabs.background(() -> {
-                        try {
-                            return audit.exportZ3(year);
-                        } catch (Exception e) {
-                            throw new IllegalStateException("Z3-Export fehlgeschlagen: " + e.getMessage(), e);
-                        }
-                    }, zip -> {
-                        g.logAudit("EXPORT", year, "Z3_EXPORTED", null, zip.getFileName().toString(), null, "Z3 Prueferexport erstellt: " + zip.getFileName());
-                        g.notifyQuiet("GoBD Z3-Export erstellt: " + zip, null);
-                        yabs.openFile(zip.getParent().toFile());
-                    });
-                });
-        yabs.addCommand("GoBD: 5. Pruefer-Ansicht oeffnen (Z1 Read-Only Tab)", "Oeffnet die schreibgeschuetzte 4-Tab GoBD-Z1-Prueferansicht",
-                () -> yabs.openTab("GoBD Z1-Prueferjournal", pages.auditorView()));
-        yabs.addCommand("GoBD: 6. Eingangsbelege pruefen (SHA256SUMS)",
-                "Prueft alle archivierten Eingangsbelege und Einnahmenbelege gegen die Datenbank und die SHA256SUMS-Dateien",
-                () -> yabs.background(() -> {
-                    try {
-                        return audit.checkReceipts();
-                    } catch (Exception e) {
-                        return "FEHLER: " + e.getMessage();
-                    }
-                }, this::report));
-        yabs.addCommand("GoBD: 8. Audit-Log als Textdatei oeffnen",
-                "Schreibt das vollstaendige Audit-Log (alle Jahre, mit Hash-Kette und Pruefergebnis) als UTF-8-Textdatei und oeffnet sie",
-                () -> pages.exportAuditLog());
-        yabs.addCommand("GoBD: 9. Bestand jetzt versiegeln",
-                "Versiegelt alle steuerrelevanten Datensaetze (Hash je Datensatz, Hash-Kette der Versiegelungen) und meldet, was ohne das Plugin geaendert wurde",
-                () -> yabs.background(() -> {
-                    try {
-                        return g.inventory.seal("MANUAL");
-                    } catch (Exception e) {
-                        throw new IllegalStateException("GoBD-Bestandsversiegelung fehlgeschlagen: " + e.getMessage(), e);
-                    }
-                }, r -> {
-                    if (r.suspicious()) {
-                        g.error(r.message());
-                    } else {
-                        g.popup(r.message());
-                    }
-                }));
+        Overview.Actions actions = new Overview.Actions();
+        actions.checkArchive = () -> yabs.background(() -> {
+            try {
+                return audit.checkArchive();
+            } catch (Exception e) {
+                return "FEHLER: " + e.getMessage();
+            }
+        }, this::report);
+        actions.checkReceipts = () -> yabs.background(() -> {
+            try {
+                return audit.checkReceipts();
+            } catch (Exception e) {
+                return "FEHLER: " + e.getMessage();
+            }
+        }, this::report);
+        actions.exportZ3 = () -> {
+            String input = JOptionPane.showInputDialog(null, "Pruefungsjahr fuer den Z3-Export eingeben:", String.valueOf(LocalDate.now().getYear()));
+            if (!GobdUtil.isInteger(input)) {
+                return;
+            }
+            int year = Integer.parseInt(input.trim());
+            yabs.background(() -> {
+                try {
+                    return audit.exportZ3(year);
+                } catch (Exception e) {
+                    throw new IllegalStateException("Z3-Export fehlgeschlagen: " + e.getMessage(), e);
+                }
+            }, zip -> {
+                g.logAudit("EXPORT", year, "Z3_EXPORTED", null, zip.getFileName().toString(), null, "Z3 Prueferexport erstellt: " + zip.getFileName());
+                g.notifyQuiet("GoBD Z3-Export erstellt: " + zip, null);
+                yabs.openFile(zip.getParent().toFile());
+            });
+        };
+        actions.openSettings = () -> yabs.openTab("GoBD \u2013 Setup", pages.settingsPage());
+        yabs.addCommand("GoBD: 3. \u00dcbersicht (Bestand versiegeln, Pr\u00fcfungen, Pr\u00fcferansicht)",
+                "Stand der Festschreibung und der Bestandsversiegelung, Bestandsrechnungen versiegeln, Archiv- und Belegpruefung,"
+                + " Z3-Export, Audit-Log und die schreibgeschuetzte Z1-Prueferansicht",
+                () -> yabs.openTab("GoBD-\u00dcbersicht", new Overview(g, pages, actions).build()));
 
         //Search anything (Shift Shift): finalized invoices and income by number
         yabs.addSearchProvider(text -> {
