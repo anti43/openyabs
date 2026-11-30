@@ -209,6 +209,46 @@ class LockedDocumentGobdTest {
         assertEquals(blockedBefore + 1, Integer.parseInt(String.valueOf(one("SELECT COUNT(*) FROM gobd_audit_log WHERE entity_type = 'SUBITEM' AND action = 'BLOCKED_EDIT'"))),
                 "Real SubItem edit attempt must be audited as BLOCKED_EDIT");
 
+        //manual GoBD finalization (no prior export in lastGeneratedFiles) renders and archives a real PDF, not <GoBDArchivedInvoice>.xml
+        Item manual = (Item) DatabaseObject.getObject(Context.getInvoice());
+        manual.setCnumber("RE-MANUAL-001");
+        manual.setCname("RE-MANUAL-001");
+        manual.setInttype(Item.TYPE_INVOICE);
+        manual.setContactsids(fresh.__getContactsids());
+        manual.setAccountsids(fresh.__getAccountsids());
+        manual.setGroupsids(fresh.__getGroupsids());
+        manual.setDateadded(new Date());
+        manual.setDatetodo(new Date());
+        manual.setNetvalue(new java.math.BigDecimal("100.00"));
+        manual.setTaxvalue(new java.math.BigDecimal("19.00"));
+        assertTrue(EInvoiceRoundTripTest.onEdt(() -> manual.save(true)), "save manual invoice");
+        mpv5.db.objects.SubItem manualPos = new mpv5.db.objects.SubItem();
+        manualPos.setItemsids(manual.__getIDS());
+        manualPos.setDescription("Beratung");
+        manualPos.setQuantityvalue(java.math.BigDecimal.ONE);
+        manualPos.setExternalvalue(new java.math.BigDecimal("100.00"));
+        manualPos.setTaxpercentvalue(new java.math.BigDecimal("19.00"));
+        manualPos.setMeasure("Stk");
+        manualPos.setGroupsids(manual.__getGroupsids());
+        assertTrue(EInvoiceRoundTripTest.onEdt(() -> manualPos.save(true)), "save manual position");
+        java.lang.reflect.Field gobdField = gobd[0].extension.getClass().getDeclaredField("gobd");
+        gobdField.setAccessible(true);
+        Object gobdImpl = gobdField.get(gobd[0].extension);
+        java.lang.reflect.Method finalizeMethod = gobdImpl.getClass().getDeclaredMethod("finalizeDocument", Item.class, Long.class);
+        finalizeMethod.setAccessible(true);
+        assertEquals(Boolean.TRUE, mpv5.ui.dialogs.Popup.silently(() -> finalizeMethod.invoke(gobdImpl, manual, null)),
+                "manual GoBD finalization succeeds");
+        File manualArchived = new File(String.valueOf(one("SELECT archive_path FROM gobd_document_lock WHERE document_id = " + manual.__getIDS())));
+        String manualFormat = String.valueOf(one("SELECT artifact_format FROM gobd_document_lock WHERE document_id = " + manual.__getIDS()));
+        assertTrue(manualArchived.isFile(), "manual finalized file exists: " + manualArchived);
+        assertTrue(manualArchived.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"),
+                "manual finalization with template must archive a PDF, not XML: " + manualArchived + " (" + manualFormat + ")");
+        assertTrue("PDF".equals(manualFormat) || "ZUGFERD_PDFA3".equals(manualFormat),
+                "unexpected archive format: " + manualFormat);
+        try (org.apache.pdfbox.pdmodel.PDDocument manualPdf = org.apache.pdfbox.Loader.loadPDF(manualArchived)) {
+            assertTrue(manualPdf.getNumberOfPages() >= 1, "archived PDF is readable");
+        }
+
         //the plugin stopped: nothing is locked any more
         EInvoiceRoundTripTest.onEdt(() -> {
             m[0].stop(gobd[0]);

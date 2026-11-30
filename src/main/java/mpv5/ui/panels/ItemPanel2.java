@@ -3333,7 +3333,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
 
     @Override
     public void print() {
-        if (mpv5.ui.toolbars.RecordActions.openLockedDocument(this)) {
+        if (mpv5.ui.toolbars.RecordActions.printLockedDocument(this)) {
             return;
         }
         if (!ensureSavedForExport()) {
@@ -3448,7 +3448,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
 
     @Override
     public void pdf() {
-        if (mpv5.ui.toolbars.RecordActions.openLockedDocument(this)) {
+        if (mpv5.ui.toolbars.RecordActions.openLockedPdf(this)) {
             return;
         }
         if (!ensureSavedForExport()) {

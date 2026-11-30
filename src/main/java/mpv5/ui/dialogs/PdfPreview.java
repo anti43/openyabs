@@ -427,6 +427,23 @@ public final class PdfPreview extends JFrame {
         withDocument(target, action, true);
     }
 
+    /**
+     * @param f a file, may be null
+     * @return true if the file has a {@code .pdf} extension
+     */
+    static boolean isPdfFile(File f) {
+        return f != null && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf");
+    }
+
+    /**
+     * Picks the PDF to print, save as {@code .pdf} or open from the preview:
+     * the archived original when it is a PDF, otherwise the rendered visual PDF
+     * (never an archived XML).
+     */
+    static File selectLockedPdf(File locked, File fallbackPdf) {
+        return isPdfFile(locked) ? locked : fallbackPdf;
+    }
+
     private void withDocument(File target, final java.util.function.Consumer<File> action, boolean warn) {
         final mpv5.db.objects.Item invoice = issuedInvoice();
         if (invoice == null) {
@@ -435,17 +452,18 @@ public final class PdfPreview extends JFrame {
         }
         File locked = lockedFile(invoice);
         if (locked != null) {
-            //already issued and finalized: the archived original
+            //already issued and finalized: use the archived PDF, or the rendered preview PDF if only XML was archived
+            File source = selectLockedPdf(locked, file);
             if (target != null) {
                 try {
-                    Files.copy(locked.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    Files.copy(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                     action.accept(target);
                 } catch (Exception ex) {
                     Log.Debug(this, ex);
                     Popup.error(ex);
                 }
             } else {
-                action.accept(locked);
+                action.accept(source);
             }
             return;
         }
@@ -461,9 +479,9 @@ public final class PdfPreview extends JFrame {
                         //e.g. the e-invoice can not be created: nothing is printed, saved or opened
                         Popup.warn(this, failure.getLocalizedMessage());
                     } else if (issued != null) {
-                        //the issued document may be locked now: the archived original if so
+                        //the issued document may be locked now: use the archived original only if it is a PDF
                         File l = lockedFile(invoice);
-                        action.accept(l != null && target == null ? l : issued);
+                        action.accept(isPdfFile(l) && target == null ? l : issued);
                     }
                 });
     }

@@ -966,13 +966,15 @@ public final class Gobd {
     }
 
     /**
-     * Archives the e-invoice / PDF just created for the document, else an XML
+     * Archives the e-invoice / PDF just created for the document, else renders
+     * one from the template, and only as a last resort writes an XML snapshot
      * of its data
      */
     private Archived archiveArtifact(Item doc, int year, String safeDocNum, String customerSnap) throws Exception {
         Path yearDir = archiveRoot().resolve(String.valueOf(year));
         Files.createDirectories(yearDir);
         Path recent = lastGeneratedFiles.get((long) doc.__getIDS());
+        boolean recentMismatch = false;
         if (recent != null && Files.exists(recent)) {
             //only the file of the final state: it has the final number (not a draft number)
             //and the invoice was not saved after it was created (see executeAfterSave)
@@ -984,6 +986,17 @@ public final class Gobd {
                 Files.copy(recent, target);
                 return new Archived(target, Files.readAllBytes(target), format);
             }
+            recentMismatch = true;
+        }
+        Archived rendered = renderArchiveArtifact(doc, yearDir, safeDocNum);
+        if (rendered != null) {
+            if (recentMismatch) {
+                status("GoBD: Die zuletzt erzeugte Datei " + recent.getFileName() + " zeigt nicht die Belegnummer " + doc.__getCnumber()
+                        + " - archiviert wird eine neu erzeugte " + rendered.format + "-Datei.");
+            }
+            return rendered;
+        }
+        if (recentMismatch) {
             status("GoBD: Die zuletzt erzeugte Datei " + recent.getFileName() + " zeigt nicht die Belegnummer " + doc.__getCnumber()
                     + " - archiviert wird stattdessen der Datensatz als XML.");
         }
@@ -1016,7 +1029,89 @@ public final class Gobd {
         xml.append("</GoBDArchivedInvoice>\n");
         byte[] bytes = xml.toString().getBytes(StandardCharsets.UTF_8);
         Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
-        return new Archived(target, bytes, "XRECHNUNG_XML");
+        return new Archived(target, bytes, "GOBD_XML");
+    }
+
+    /**
+     * Renders the invoice for archiving when no matching exported file is in
+     * {@link #lastGeneratedFiles} (e.g. manual finalization, draft number
+     * promoted to final number, or cancellation invoice). Uses draft mode so
+     * no recursive export activity is fired.
+     *
+     * @return the archived PDF / ZUGFeRD PDF / XRechnung XML, or {@code null}
+     * if rendering is not possible (e.g. no template loaded)
+     */
+    private Archived renderArchiveArtifact(Item doc, Path yearDir, String safeDocNum) {
+        mpv5.utils.export.EInvoiceDelivery delivery = mpv5.utils.export.EInvoiceDelivery.PDF;
+        try {
+            delivery = mpv5.utils.export.EInvoiceDelivery.effectiveFor(doc.getContact(), doc);
+        } catch (Exception ignored) {
+            //fall back to plain PDF
+        }
+        if (delivery == mpv5.utils.export.EInvoiceDelivery.XRECHNUNG) {
+            Path xmlTarget = null;
+            try {
+                org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.XRECHNUNG);
+                List<String> problems = mpv5.utils.export.ZugpferdFile.validate(inv, mpv5.utils.export.SmallBusiness.isEnabled());
+                if (problems.isEmpty()) {
+                    xmlTarget = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
+                    mpv5.utils.export.ZugpferdFile.writeXml(inv, xmlTarget.toFile());
+                    if (Files.isRegularFile(xmlTarget) && Files.size(xmlTarget) > 0) {
+                        return new Archived(xmlTarget, Files.readAllBytes(xmlTarget), "XRECHNUNG_XML");
+                    }
+                    Files.deleteIfExists(xmlTarget);
+                }
+            } catch (Exception e) {
+                Log.Debug(Gobd.class, "GoBD: XRechnung konnte fuer Archivierung nicht erzeugt werden: " + e.getMessage());
+                if (xmlTarget != null) {
+                    try {
+                        Files.deleteIfExists(xmlTarget);
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+        File basePdf = null;
+        try {
+            mpv5.db.objects.Template tpl = mpv5.handler.TemplateHandler.loadTemplate((long) doc.templateGroupIds(), doc.__getInttype());
+            if (tpl == null) {
+                return null;
+            }
+            mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(safeDocNum, tpl, doc);
+            export.setEmbedAllFonts(delivery.isEInvoice());
+            export.setDraft(true);
+            Exception failure = export.waitFor();
+            basePdf = export.getTargetFile();
+            if (failure != null || basePdf == null || !basePdf.isFile() || basePdf.length() == 0) {
+                return null;
+            }
+            Path target = GobdUtil.uniquePath(yearDir, safeDocNum, "pdf");
+            if (delivery.isEInvoice()) {
+                try {
+                    org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
+                    List<String> problems = mpv5.utils.export.ZugpferdFile.validate(inv, mpv5.utils.export.SmallBusiness.isEnabled());
+                    if (problems.isEmpty()) {
+                        mpv5.utils.export.ZugpferdFile.writePdf(inv, basePdf, target.toFile());
+                        if (Files.isRegularFile(target) && Files.size(target) > 0) {
+                            return new Archived(target, Files.readAllBytes(target), "ZUGFERD_PDFA3");
+                        }
+                        Files.deleteIfExists(target);
+                    }
+                } catch (Exception e) {
+                    Log.Debug(Gobd.class, "GoBD: ZUGFeRD-Einbettung fuer Archivierung nicht moeglich, archiviere PDF: " + e.getMessage());
+                    Files.deleteIfExists(target);
+                }
+            }
+            Files.copy(basePdf.toPath(), target);
+            return new Archived(target, Files.readAllBytes(target), "PDF");
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, "GoBD: PDF fuer Archivierung konnte nicht erzeugt werden: " + e.getMessage());
+            return null;
+        } finally {
+            if (basePdf != null) {
+                basePdf.delete();
+            }
+        }
     }
 
     /**
