@@ -65,7 +65,7 @@ public final class GobdCompliance implements YabsExtension {
 
     @Override
     public String version() {
-        return "2.0.0";
+        return YabsExtension.jarVersionOr(getClass(), "2.0.0");
     }
 
     @Override

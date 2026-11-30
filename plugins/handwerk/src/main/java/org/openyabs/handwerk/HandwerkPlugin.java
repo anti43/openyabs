@@ -127,7 +127,7 @@ public final class HandwerkPlugin implements YabsExtension {
 
     @Override
     public String version() {
-        return VERSION;
+        return YabsExtension.jarVersionOr(getClass(), VERSION);
     }
 
     @Override
