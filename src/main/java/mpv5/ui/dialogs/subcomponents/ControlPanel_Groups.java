@@ -462,7 +462,7 @@ public class ControlPanel_Groups extends JPanel implements ControlApplet, DataPa
             rootGroup.setIDS(-1);
         }
         for (Group g : all) {
-            if (g.__getIDS() == rootGroup.__getIDS()) {
+            if (java.util.Objects.equals(g.__getIDS(), rootGroup.__getIDS())) {
                 continue;
             }
             int pid = g.__getGroupsids();

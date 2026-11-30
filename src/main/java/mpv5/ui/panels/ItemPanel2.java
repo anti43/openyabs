@@ -745,6 +745,11 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
                 button_preview.setEnabled(false);
                 preloadTemplates();
                 validate();
+                setPluginBanner(null);
+                setPluginBadge(null);
+                setContentLocked(false);
+                setLockedDocument(null);
+                mpv5.plugin.ExtensionManager.instance().fireView(this);
                 savedSnapshot = dataOwner.isExisting() ? captureSnapshot() : null;
             }
         } else if (object instanceof SubItem) {
@@ -3364,6 +3369,8 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
                         if (failure != null) {
                             Log.Debug(this, failure);
                             Popup.warn(failure.getLocalizedMessage());
+                        } else if (f != null) {
+                            mpv5.YabsViewProxy.instance().refreshOpenTabsForItem(invoice, null);
                         }
                     });
                 } else if (oc != null) {

@@ -696,6 +696,19 @@ public class YabsViewProxy implements YabsView {
                         }
                         if (comp instanceof mpv5.ui.panels.ModernItemPanel) {
                             ((mpv5.ui.panels.ModernItemPanel) comp).refreshItem(updated);
+                        } else if (comp instanceof mpv5.ui.panels.ItemPanel2) {
+                            mpv5.ui.panels.ItemPanel2 p = (mpv5.ui.panels.ItemPanel2) comp;
+                            mpv5.db.common.DatabaseObject current = p.getDataOwner();
+                            if (current != null && current.isExisting()
+                                    && java.util.Objects.equals(current.__getIDS(), updated.__getIDS())) {
+                                try {
+                                    mpv5.db.objects.Item fresh = (mpv5.db.objects.Item) mpv5.db.common.DatabaseObject
+                                            .getObject(updated.getContext(), updated.__getIDS());
+                                    p.setDataOwner(fresh, true);
+                                } catch (Exception ex) {
+                                    mpv5.logging.Log.Debug(this, ex);
+                                }
+                            }
                         } else if (comp instanceof mpv5.ui.panels.ModernContactPanel) {
                             ((mpv5.ui.panels.ModernContactPanel) comp).refreshItem(updated);
                         } else if (comp instanceof mpv5.ui.panels.ModernProductPanel) {

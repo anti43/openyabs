@@ -504,7 +504,7 @@ public class ControlPanel_ProductGroups extends JPanel implements ControlApplet,
             rootGroup.setIDS(-1);
         }
         for (ProductGroup g : all) {
-            if (g.__getIDS() == rootGroup.__getIDS()) {
+            if (java.util.Objects.equals(g.__getIDS(), rootGroup.__getIDS())) {
                 continue;
             }
             int pid = g.__getProductgroupsids();

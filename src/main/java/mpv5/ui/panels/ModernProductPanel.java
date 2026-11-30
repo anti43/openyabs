@@ -1865,7 +1865,8 @@ public class ModernProductPanel extends ModernDataPanel implements MPCBSelection
         if (updated == null || updated.__getIDS() <= 0 || isAutosaving()) {
             return;
         }
-        if (dataOwner != null && dataOwner.isExisting() && dataOwner.__getIDS() == updated.__getIDS()) {
+        if (dataOwner != null && dataOwner.isExisting()
+                && java.util.Objects.equals(dataOwner.__getIDS(), updated.__getIDS())) {
             setDataOwner(updated, true);
         }
     }

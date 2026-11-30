@@ -2459,6 +2459,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                             Log.Debug(this, failure);
                             //e.g. the e-invoice can not be created: nothing printed
                             Popup.warn(failure.getLocalizedMessage());
+                        } else if (f != null) {
+                            YabsViewProxy.instance().refreshOpenTabsForItem(invoice, null);
                         }
                     });
                 } else if (oc != null) {
