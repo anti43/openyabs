@@ -63,6 +63,23 @@ public interface YabsExtension {
     }
 
     /**
+     * Returns the JAR manifest {@code Implementation-Version} when loaded from
+     * a packaged plugin JAR, or {@code fallback} when running unjarred (e.g.
+     * from compiled classes in tests). Bundled plugins use this so every YaBS
+     * release that changes a plugin automatically bumps its version for
+     * {@code PluginUpdateCheck}.
+     *
+     * @param type plugin class
+     * @param fallback fallback version when not loaded from a JAR
+     * @return resolved plugin version
+     */
+    static String jarVersionOr(Class<?> type, String fallback) {
+        Package pkg = type == null ? null : type.getPackage();
+        String impl = pkg == null ? null : pkg.getImplementationVersion();
+        return (impl == null || impl.trim().isEmpty()) ? fallback : impl.trim();
+    }
+
+    /**
      * @return who made it
      */
     default String author() {

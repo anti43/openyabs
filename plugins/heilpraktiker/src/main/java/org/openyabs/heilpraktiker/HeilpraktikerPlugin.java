@@ -102,7 +102,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
 
     @Override
     public String version() {
-        return "1.1.0";
+        return YabsExtension.jarVersionOr(getClass(), "1.1.0");
     }
 
     @Override

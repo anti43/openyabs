@@ -72,6 +72,38 @@ def pluginNames = (file('plugins').listFiles() ?: [] as File[])
         .collect { it.name }
         .sort()
 
+// Version of each bundled plugin: the earliest release tag (vX.Y.Z) that already
+// contains the latest commit touching plugins/<name>, or project.version if the
+// plugin changed since the last release (or has local edits). That way every YaBS
+// release that modifies a plugin automatically bumps its version for PluginUpdateCheck,
+// while untouched plugins keep their existing version.
+def gitOut = { List<String> cmd ->
+    try {
+        def p = new ProcessBuilder(cmd).directory(projectDir).redirectErrorStream(true).start()
+        def out = p.inputStream.getText('UTF-8')
+        return p.waitFor() == 0 ? out : null
+    } catch (Exception ignored) {
+        return null
+    }
+}
+def resolvePluginVersion = { String pluginName ->
+    def dirty = gitOut(['git', 'status', '--porcelain', '--', "plugins/${pluginName}"])
+    if (dirty != null && !dirty.trim().isEmpty()) {
+        return project.version.toString()
+    }
+    def lastHash = gitOut(['git', 'log', '-n', '1', '--format=%H', '--', "plugins/${pluginName}"])?.trim()
+    if (lastHash) {
+        def tagsOut = gitOut(['git', 'tag', '--contains', lastHash, '--list', 'v*', '--sort=v:refname'])
+        if (tagsOut != null) {
+            def releaseTag = tagsOut.readLines().find { it ==~ /^v\d+\.\d+\.\d+$/ }
+            if (releaseTag) {
+                return releaseTag.substring(1)
+            }
+        }
+    }
+    return project.version.toString()
+}
+
 pluginNames.each { name ->
     sourceSets.create(name) {
         java.srcDir "plugins/${name}/src/main/java"
@@ -83,16 +115,18 @@ pluginNames.each { name ->
     sourceSets.test.compileClasspath += sourceSets[name].output
     sourceSets.test.runtimeClasspath += sourceSets[name].output
 
+    def pluginVer = resolvePluginVersion(name)
     tasks.register("${name}PluginJar", Jar) {
         group = 'build'
         def jarName = (pluginJarNames[name] ?: name) + '.jar'
         description = "Builds build/plugins/${jarName}, the plugin in plugins/${name}"
         archiveFileName = jarName
         destinationDirectory = layout.buildDirectory.dir('plugins')
+        inputs.property('pluginVersion', pluginVer)
         from sourceSets[name].output
         manifest {
             attributes 'Implementation-Title' : "YaBS plugin ${name}"
-            attributes 'Implementation-Version' : project.version
+            attributes 'Implementation-Version' : pluginVer
         }
     }
 }
