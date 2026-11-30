@@ -2296,8 +2296,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 continue;
             }
             DatabaseObject dob = (DatabaseObject) e.obj;
-            //loads (and caches) the template; the export checks the cache
-            if (TemplateHandler.loadTemplate((Templateable) dob) == null) {
+            //check availability without prompting; the actual export asks once if multiple templates exist
+            if (!TemplateHandler.ensureLoaded((Templateable) dob)) {
                 noTemplate.add(dob.__getCname() + " (" + TemplateHandler.getName(((Templateable) dob).templateType()) + ")"); //NOI18N
                 continue;
             }

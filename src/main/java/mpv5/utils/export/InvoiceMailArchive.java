@@ -444,7 +444,8 @@ public final class InvoiceMailArchive {
                 && exportedFile.getName().toLowerCase().endsWith(".pdf")) {
             return exportedFile;
         }
-        Template t = TemplateHandler.loadTemplate((long) item.templateGroupIds(), item.__getInttype());
+        Template t = mpv5.ui.dialogs.Popup.silently(
+                () -> TemplateHandler.loadTemplate((long) item.templateGroupIds(), item.__getInttype()));
         if (t != null) {
             try {
                 Export exp = (Export) Export.createFile(t, item);

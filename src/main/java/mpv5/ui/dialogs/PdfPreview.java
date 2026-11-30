@@ -114,6 +114,22 @@ public final class PdfPreview extends JFrame {
      * @param stamp may be null
      */
     public static void show(File file, mpv5.db.common.DatabaseObject owner, mpv5.db.objects.Template[] appended, String stamp) {
+        show(file, owner, appended, stamp, null);
+    }
+
+    /**
+     * As {@link #show(File, DatabaseObject, Template[], String)}, remembering
+     * the template used to render the preview so Print, Save As and Open reuse
+     * it without prompting again when multiple templates exist.
+     *
+     * @param file
+     * @param owner
+     * @param appended may be null
+     * @param stamp may be null
+     * @param template may be null
+     */
+    public static void show(File file, mpv5.db.common.DatabaseObject owner, mpv5.db.objects.Template[] appended,
+            String stamp, mpv5.db.objects.Template template) {
         //one preview per record (or file): a second request (double click, two buttons, a
         //preview finished late) replaces the open window instead of opening another one
         for (java.awt.Window w : java.awt.Window.getWindows()) {
@@ -124,6 +140,7 @@ public final class PdfPreview extends JFrame {
         PdfPreview p = new PdfPreview(file, owner);
         p.appended = appended;
         p.stamp = stamp;
+        p.template = template;
         p.setVisible(true);
     }
 
@@ -148,6 +165,10 @@ public final class PdfPreview extends JFrame {
      * shown over the pages (not in the file), may be null
      */
     private String stamp;
+    /**
+     * the template rendered for this preview, may be null
+     */
+    private mpv5.db.objects.Template template;
 
     private PdfPreview(File file, mpv5.db.common.DatabaseObject owner) {
         super(file.getName() + " – " + Messages.ACTION_PREVIEW);
@@ -471,8 +492,12 @@ public final class PdfPreview extends JFrame {
             return;
         }
         final File pdf = target != null ? target : mpv5.utils.export.IssuedDocument.defaultFile(invoice);
+        final mpv5.db.objects.Template previewTemplate = this.template;
         mpv5.utils.export.ExportProgress.run(Messages.PDF_PREVIEW_ISSUE_TITLE + " " + invoice.__getCnumber(),
-                () -> mpv5.utils.export.IssuedDocument.issue(invoice, pdf, appended),
+                () -> {
+                    mpv5.handler.TemplateHandler.rememberSelection(invoice, previewTemplate);
+                    return mpv5.utils.export.IssuedDocument.issue(invoice, pdf, appended);
+                },
                 (issued, failure) -> {
                     if (failure != null) {
                         Log.Debug(this, failure);

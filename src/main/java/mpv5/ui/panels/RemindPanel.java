@@ -426,7 +426,7 @@ public class RemindPanel extends javax.swing.JPanel {
 
             Template t = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER);
             if (t != null) {
-                Exportable te = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER).getExFile();
+                Exportable te = t.getExFile();
                 pr = new PreviewWaiter();
                 pr.setDataOwner(dataOwner);
                 final PreviewWaiter fpr = pr;
@@ -481,7 +481,7 @@ public class RemindPanel extends javax.swing.JPanel {
 
             Template t = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER);
             if (t != null) {
-                Exportable te = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER).getExFile();
+                Exportable te = t.getExFile();
                 HashMap<String, Object> hm1 = new HashMap<String, Object>();
                 File f2 = FileDirectoryHandler.getTempFile("pdf");
 
@@ -520,7 +520,7 @@ public class RemindPanel extends javax.swing.JPanel {
 
             Template t = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER);
             if (t != null) {
-                Exportable te = TemplateHandler.loadTemplate(group, Constants.TYPE_REMINDER).getExFile();
+                Exportable te = t.getExFile();
                 HashMap<String, Object> hm1 = new HashMap<String, Object>();
                 File f2 = FileDirectoryHandler.getTempFile("odt");
 
