@@ -348,7 +348,12 @@ public final class TemplateImportService {
                 tpl.setIntsize((int) Math.min(Integer.MAX_VALUE, item.file.length()));
                 Integer guessed = guessTemplateType(item.displayName);
                 tpl.setMimetype(guessed != null ? String.valueOf(guessed) : "odt");
-                tpl.setFormat(Template.DEFAULT_FORMAT);
+                //the columns of the position table from the template (number and headings), else the default
+                TemplateColumns.Detected columns = TemplateColumns.detect(item.file, guessed);
+                tpl.setFormat(columns == null ? Template.DEFAULT_FORMAT : columns.format);
+                if (columns != null) {
+                    Log.Debug(TemplateImportService.class, item.displayName + ": " + columns);
+                }
                 tpl.setPrinter(Template.PRINTER_UNDEFINED);
                 tpl.setGroupsids(groupId);
                 tpl.setDateadded(new Date());
@@ -880,8 +885,8 @@ public final class TemplateImportService {
             headerRow = customHeaderRow;
         } else {
             String[] labels = english
-                    ? new String[]{"Pos.", "Qty", "Description", "Unit", "VAT %", "Total"}
-                    : new String[]{"Pos.", "Menge", "Bezeichnung", "Einzel", "USt %", "Gesamt"};
+                    ? new String[]{"Pos.", "Qty", "Description", "Unit price", "VAT %", "Total"}
+                    : new String[]{"Pos.", "Menge", "Bezeichnung", "Einzelpreis", "USt %", "Gesamt"};
             StringBuilder hr = new StringBuilder("<table:table-row>");
             for (String lbl : labels) {
                 hr.append("<table:table-cell table:style-name=\"xtable1.H\" office:value-type=\"string\"><text:p text:style-name=\"Bold\">")
