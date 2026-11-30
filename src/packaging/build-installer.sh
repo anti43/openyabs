@@ -61,7 +61,64 @@ case "$type" in
     fi
     ;;
   msi)
-    extra=(
+    winpath() {
+      if command -v cygpath >/dev/null 2>&1; then
+        cygpath -w "$1"
+      else
+        printf '%s\n' "$1"
+      fi
+    }
+
+    # Build the application image once (jlink + launcher), then wrap it as EN and DE MSIs
+    # sharing the same ProductCode so torch.exe can create a clean 1031 (German) transform.
+    mkdir -p "$work/app-image" "$work/out-de" "$work/win-res-en" "$work/win-res-de" "$work/mst"
+    jpackage \
+      --type app-image \
+      --name YaBS \
+      --app-version "$version" \
+      --vendor "openyabs" \
+      --description "YaBS - quotes, invoices, e-invoices, customers and products. All data stays on your computer." \
+      --copyright "GNU General Public License v3" \
+      --icon "$root/src/main/resources/images/icon.ico" \
+      --input "$work/input" \
+      --main-jar openyabs.jar \
+      --main-class mpv5.Main \
+      --java-options "--add-opens=java.base/java.lang=ALL-UNNAMED" \
+      --dest "$work/app-image"
+
+    product_uuid="$(powershell.exe -NoProfile -Command '[guid]::NewGuid().ToString().ToUpper()' | tr -d '\r\n')"
+
+    cp "$root/src/packaging/windows/InstallDirNotEmptyDlg.wxs" "$work/win-res-en/"
+    cp "$root/src/packaging/windows/MsiInstallerStrings_en.wxl" "$work/win-res-en/"
+    cat > "$work/win-res-en/overrides.wxi" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<Include>
+  <?ifdef JpProductCode ?><?undef JpProductCode ?><?endif ?>
+  <?define JpProductCode="$product_uuid" ?>
+</Include>
+EOF
+
+    cp "$root/src/packaging/windows/InstallDirNotEmptyDlg.wxs" "$work/win-res-de/"
+    cp "$root/src/packaging/windows/MsiInstallerStrings_de.wxl" "$work/win-res-de/"
+    cat > "$work/win-res-de/overrides.wxi" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<Include>
+  <?ifdef JpProductCode ?><?undef JpProductCode ?><?endif ?>
+  <?define JpProductCode="$product_uuid" ?>
+  <?ifdef JpProductLanguage ?><?undef JpProductLanguage ?><?endif ?>
+  <?define JpProductLanguage=1031 ?>
+</Include>
+EOF
+
+    msi_common=(
+      --type msi
+      --app-image "$work/app-image/YaBS"
+      --name YaBS
+      --app-version "$version"
+      --vendor "openyabs"
+      --description "YaBS - quotes, invoices, e-invoices, customers and products. All data stays on your computer."
+      --copyright "GNU General Public License v3"
+      --license-file "$root/src/main/resources/license/gpl-3"
       --icon "$root/src/main/resources/images/icon.ico"
       --win-menu
       --win-menu-group YaBS
@@ -71,6 +128,30 @@ case "$type" in
       # fixed: a newer MSI replaces an installed older version
       --win-upgrade-uuid "6f1d3a52-9c0e-4b7a-8f3e-2d5b9a7c4e11"
     )
+
+    jpackage -J-Duser.language=en -J-Duser.country=US \
+      "${msi_common[@]}" \
+      --resource-dir "$work/win-res-en" \
+      --dest "$work/out"
+
+    jpackage -J-Duser.language=de -J-Duser.country=DE \
+      "${msi_common[@]}" \
+      --resource-dir "$work/win-res-de" \
+      --dest "$work/out-de"
+
+    en_msi="$(ls "$work/out/"*.msi | head -n 1)"
+    de_msi="$(ls "$work/out-de/"*.msi | head -n 1)"
+    mst="$work/mst/1031.mst"
+
+    torch.exe -p -t language "$(winpath "$en_msi")" "$(winpath "$de_msi")" -out "$(winpath "$mst")"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass \
+      -File "$(winpath "$root/src/packaging/windows/embed-msi-lang.ps1")" \
+      -MsiPath "$(winpath "$en_msi")" \
+      -MstPath "$(winpath "$mst")" \
+      -Lcid 1031
+
+    ls -l "$work/out"
+    exit 0
     ;;
   dmg)
     # the icon as .icns, made from the png
