@@ -77,6 +77,12 @@ final class Pages {
         };
     }
 
+    private static JScrollPane scroll(JTable t) {
+        JScrollPane sp = new JScrollPane(t);
+        sp.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        return sp;
+    }
+
     private JTable table(DefaultTableModel model, final int archiveCol) {
         JTable t = new JTable(model) {
             private static final long serialVersionUID = 1L;
@@ -93,6 +99,7 @@ final class Pages {
                 return super.getToolTipText(e);
             }
         };
+        ModernTheme.style(t);
         t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         t.setAutoCreateRowSorter(true);
         if (archiveCol >= 0 && archiveCol < t.getColumnModel().getColumnCount()) {
@@ -151,26 +158,30 @@ final class Pages {
      * audit log, per year
      */
     JComponent auditorView() {
-        JPanel root = new JPanel(new BorderLayout(8, 8));
-        root.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JLabel summary = new JLabel("GoBD Z1-Prueferansicht – unmittelbarer schreibgeschuetzter Datenzugriff");
-        summary.setFont(ModernTheme.font(1, Font.BOLD));
+        //inside the card of the overview: no frame, no title of its own (the tabs count)
+        JPanel root = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
+        root.setOpaque(false);
+        JLabel summary = new JLabel();
         JComboBox<String> yearCombo = new JComboBox<String>(new String[]{ALL_YEARS});
-        JButton refresh = ModernTheme.actionButton(new JButton("Aktualisieren"), null);
-        JButton openSel = ModernTheme.actionButton(new JButton("Markierten Originalbeleg oeffnen"), null);
-        JButton auditText = ModernTheme.actionButton(new JButton("Audit-Log als Textdatei"), null);
-        auditText.setToolTipText("Vollstaendiges Audit-Log (alle Jahre, mit Hash-Kette und Pruefergebnis) als UTF-8-Textdatei oeffnen");
+        ModernTheme.roomyCombo(yearCombo);
+        JButton refresh = new JButton("Aktualisieren");
+        JButton openSel = new JButton("Originalbeleg öffnen");
+        openSel.setToolTipText("Öffnet den Originalbeleg der markierten Zeile (auch per Doppelklick)");
+        JButton auditText = new JButton("Audit-Log als Textdatei");
+        auditText.setToolTipText("Vollständiges Audit-Log (alle Jahre, mit Hash-Kette und Prüfergebnis) als UTF-8-Textdatei öffnen");
         auditText.addActionListener(e -> exportAuditLog());
-        //the summary above the controls: side by side they overlapped in a narrow tab
-        JPanel top = new JPanel(new BorderLayout(0, 6));
-        top.add(summary, BorderLayout.NORTH);
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        controls.add(new JLabel("Pruefungszeitraum:"));
-        controls.add(yearCombo);
+        JPanel top = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+        top.setOpaque(false);
+        JPanel period = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
+        period.setOpaque(false);
+        period.add(ModernTheme.fieldLabel("Prüfungszeitraum"));
+        period.add(yearCombo);
+        top.add(period, BorderLayout.WEST);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+        controls.setOpaque(false);
         controls.add(openSel);
         controls.add(auditText);
-        controls.add(refresh);
-        top.add(controls, BorderLayout.CENTER);
+        top.add(controls, BorderLayout.EAST);
 
         DefaultTableModel inv = model("ID", "Belegnummer", "Status", "Festgeschrieben am", "Benutzer", "Format", "SHA-256 Hash", "Storno-Bezug", "Archivpfad");
         DefaultTableModel inc = model("Einnahme-ID", "Belegnummer", "Status", "Importiert am", "Benutzer", "Originaldatei", "Format", "Datei-SHA-256", "Ketten-Hash", "Archivpfad");
@@ -188,18 +199,20 @@ final class Pages {
             public Component getTableCellRendererComponent(JTable tbl, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
                 if (!isSelected) {
+                    //only the missing ones are marked (amber), the others stay as every table
                     boolean missing = str(tbl.getModel().getValueAt(tbl.convertRowIndexToModel(row), 5)).contains("Fehlt");
-                    c.setBackground(missing ? new Color(254, 243, 199) : new Color(220, 252, 231));
-                    c.setForeground(missing ? new Color(146, 64, 14) : new Color(22, 101, 52));
+                    boolean dark = ModernTheme.isDark();
+                    c.setBackground(missing ? (dark ? new Color(80, 60, 20) : new Color(254, 243, 199)) : tbl.getBackground());
+                    c.setForeground(missing ? (dark ? new Color(253, 211, 130) : new Color(146, 64, 14)) : tbl.getForeground());
                 }
                 return c;
             }
         });
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("1. Ausgangsrechnungen & Stornos", new JScrollPane(invT));
-        tabs.addTab("2. Importierte Einnahmen (ZUGFeRD)", new JScrollPane(incT));
-        tabs.addTab("3. Ausgaben & Eingangsbelege", new JScrollPane(expT));
-        tabs.addTab("4. GoBD Audit-Protokoll", new JScrollPane(audT));
+        tabs.addTab("Ausgangsrechnungen & Stornos", scroll(invT));
+        tabs.addTab("Einnahmen (E-Rechnungen)", scroll(incT));
+        tabs.addTab("Ausgaben & Eingangsbelege", scroll(expT));
+        tabs.addTab("Audit-Protokoll", scroll(audT));
         tabs.addChangeListener(e -> openSel.setEnabled(tabs.getSelectedIndex() <= 2));
         openSel.addActionListener(e -> {
             int i = tabs.getSelectedIndex();
@@ -304,10 +317,10 @@ final class Pages {
                     aud.addRow(new Object[]{r[0], r[1], r[2], r[3], r[4], r[5], str(r[6]), str(r[7]), str(r[8])});
                 }
             }
-            tabs.setTitleAt(0, "1. Ausgangsrechnungen & Stornos (" + inv.getRowCount() + ")");
-            tabs.setTitleAt(1, "2. Importierte Einnahmen / ZUGFeRD (" + inc.getRowCount() + ")");
-            tabs.setTitleAt(2, "3. Ausgaben & Eingangsbelege (" + exp.getRowCount() + (missing > 0 ? " | " + missing + " ohne Beleg" : "") + ")");
-            tabs.setTitleAt(3, "4. GoBD Audit-Protokoll (" + aud.getRowCount() + ")");
+            tabs.setTitleAt(0, "Ausgangsrechnungen & Stornos (" + inv.getRowCount() + ")");
+            tabs.setTitleAt(1, "Einnahmen (E-Rechnungen) (" + inc.getRowCount() + ")");
+            tabs.setTitleAt(2, "Ausgaben & Eingangsbelege (" + exp.getRowCount() + (missing > 0 ? " · " + missing + " ohne Beleg" : "") + ")");
+            tabs.setTitleAt(3, "Audit-Protokoll (" + aud.getRowCount() + ")");
             summary.setText("GoBD Z1-Prueferansicht – " + inv.getRowCount() + " Ausgangsbelege | " + inc.getRowCount()
                     + " ZUGFeRD-Einnahmen | " + exp.getRowCount() + " Ausgaben | " + aud.getRowCount() + " Audit-Eintraege");
         };
