@@ -1105,12 +1105,10 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             Exception failure = fromFile.getFailure();
             fromFile.reset();
             if (failure != null) {
-                Throwable root = failure;
-                while (root.getCause() != null && root.getCause() != root) {
-                    root = root.getCause();
-                }
                 String name = template != null ? template.__getCname() : fromFile.getName();
-                throw new ExportFailedException(String.format(Messages.EXPORT_FAILED.toString(), name, root.getMessage()), failure);
+                throw new ExportFailedException(
+                        String.format(Messages.EXPORT_FAILED.toString(), name, OdtPdfCompat.describeFailure(failure)),
+                        failure);
             }
         }
         if (toFile.exists()) {
