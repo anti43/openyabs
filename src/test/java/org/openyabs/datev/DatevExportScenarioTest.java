@@ -31,6 +31,7 @@ import mpv5.handler.JournalCalc;
 import mpv5.handler.JournalLoader;
 import mpv5.utils.date.DateConverter;
 import mpv5.utils.date.vTimeframe;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -63,6 +64,13 @@ public class DatevExportScenarioTest {
         assertEquals(0, bd(expected).compareTo(actual.setScale(2, RoundingMode.HALF_UP)), what + ": " + actual);
     }
 
+    @AfterEach
+    void tearDown() {
+        DatevExportLog.clear();
+        DatabaseConnection.shutdown();
+        DatabaseObject.clearCache();
+    }
+
     private void install() throws Exception {
         File dir = tmp.toFile();
         mpv5.Main.MPPATH = dir.getPath();
@@ -75,11 +83,14 @@ public class DatevExportScenarioTest {
         LocalSettings.setProperty(LocalSettings.DBPASSWORD, "");
         LocalSettings.setProperty(LocalSettings.CACHE_DIR, new File(dir, "cache").getPath());
         LocalSettings.save(0);
+        //each test its own database: not the connection (and the cached records) of the test before
+        DatabaseConnection.shutdown();
+        DatabaseObject.clearCache();
         DatabaseConnection conn = new DatabaseConnection();
         assertTrue(conn.connect(ConnectionTypeHandler.H2_DRIVER, "", "", location, "yabs", "", true));
         assertTrue(conn.runQueries(new DatabaseInstallation().getStructure()));
         assertTrue(conn.runQueries(new DatabaseInstallation().getInitialData()));
-        QueryHandler.instanceOf();
+        QueryHandler.restart();
         User admin = (User) DatabaseObject.getObject(Context.getUser(), "admin");
         User._setUser(admin);
         mpv5.handler.FirstStartSetup.prepare(admin, true, null);
@@ -404,5 +415,168 @@ public class DatevExportScenarioTest {
             java.nio.file.Files.write(new File(shots, DatevFormat.fileName(from, to)).toPath(),
                     DatevFormat.encode(DatevFormat.render(config, from, to, new Date(), batch.lines)));
         }
+    }
+
+    private static Date end(String day) throws Exception {
+        return DateConverter.getEndOfDay(date(day));
+    }
+
+    private static DatevMapper.Result batch(DatevConfig config, Date from, Date to) throws Exception {
+        boolean byPay = config.belegdatumMode != DatevConfig.DateMode.DOCUMENT_DATE;
+        DatevMapper.Result r = DatevMapper.map(JournalLoader.loadAllResult(new vTimeframe(from, to), byPay).entries, config, from, to);
+        assertTrue(r.issues.stream().noneMatch(i -> i.severity == DatevMapper.Issue.Severity.ERROR), String.valueOf(r.issues));
+        return r;
+    }
+
+    /**
+     * @return the lines as number/day (ddMM)/amount
+     */
+    private static List<String> lines(List<DatevFormat.BookingLine> lines) {
+        List<String> l = new ArrayList<String>();
+        for (DatevFormat.BookingLine b : lines) {
+            l.add(b.belegfeld1 + "/" + b.belegdatum + "/" + b.umsatz.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        }
+        java.util.Collections.sort(l);
+        return l;
+    }
+
+    private static Map<String, DatevXml.Doc> byNumber(DatevXmlExport.Collected col) {
+        Map<String, DatevXml.Doc> m = new HashMap<String, DatevXml.Doc>();
+        for (DatevXml.Doc d : col.docs) {
+            m.put(d.number, d);
+        }
+        return m;
+    }
+
+    /**
+     * An invoice of January 31 paid in part on February 5 and in full on
+     * March 10, and one of January 31 paid by hand on March 10: what the
+     * document package and the booking batch (by pay date and by document
+     * date) contain for each month, exported one after another as time goes
+     * by, and what the export log reports when periods are exported again or
+     * overlap.
+     */
+    @Test
+    public void partPaymentsAndRepeatedExports() throws Exception {
+        install();
+        DatevExportLog.clear();
+        DatevConfig config = DatevConfig.loadWithDefaults(null);
+        config.beraterNummer = 1001;
+        config.mandantenNummer = 10;
+        config.wjBeginn = "20260101";
+        Date jan = date("2026-01-01");
+        Date janEnd = end("2026-01-31");
+        Date feb = date("2026-02-01");
+        Date febEnd = end("2026-02-28");
+        Date mar = date("2026-03-01");
+        Date marEnd = end("2026-03-31");
+        Contact de = customer("Kunde AG", "Berlin", "DE", "");
+        Item a = document(Context.getInvoice(), Item.TYPE_INVOICE, "R-2026-101", de, date("2026-01-31"), new Object[]{1, "1000.00", 19});
+        Item b = document(Context.getInvoice(), Item.TYPE_INVOICE, "R-2026-102", de, date("2026-01-31"), new Object[]{1, "100.00", 19});
+
+        // ------------------------------------------------ February 1: nothing paid
+        DatevXmlExport.Collected zipJan = DatevXmlExport.load(jan, janEnd, config, (n, r) -> n + ": " + r);
+        Map<String, DatevXml.Doc> docs = byNumber(zipJan);
+        assertEquals(new java.util.TreeSet<String>(List.of("R-2026-101", "R-2026-102")), new java.util.TreeSet<String>(docs.keySet()),
+                "the package of January: the open invoices too");
+        assertEquals(null, docs.get("R-2026-101").paidAt);
+        assertTrue(DatevExportLog.checkPackage(zipJan.docs).isEmpty(), "first package");
+        DatevExportLog.recordPackage("DATEV_Belege_Januar.zip", jan, janEnd, zipJan.docs, new byte[]{1});
+        assertTrue(batch(config, jan, janEnd).lines.isEmpty(), "by pay date: nothing paid in January");
+
+        // ------------------------------------------------ March 1: paid in part on February 5
+        assertTrue(mpv5.handler.Payments.add(a, bd("500.00"), date("2026-02-05"), "Teil 1"));
+        DatevMapper.Result batchFeb = batch(config, feb, febEnd);
+        assertEquals(List.of("R-2026-101/0502/500.00"), lines(batchFeb.lines), "the part payment on its day");
+        assertTrue(DatevExportLog.findDuplicates(batchFeb.lines).isEmpty());
+        DatevExportLog.recordExport("EXTF_Februar.csv", feb, febEnd, batchFeb.lines, new byte[]{2});
+        //the package of January again: as exported (the part payment is no pay date for DATEV)
+        DatevXmlExport.Collected zipJan2 = DatevXmlExport.load(jan, janEnd, config, (n, r) -> n + ": " + r);
+        assertEquals(null, byNumber(zipJan2).get("R-2026-101").paidAt, "paid in part: not paid");
+        DatevExportLog.PackageCheck again = DatevExportLog.checkPackage(zipJan2.docs);
+        assertEquals(2, again.unchanged.size(), "both exported before, unchanged: a second import is a duplicate");
+        assertTrue(again.changed.isEmpty());
+        DatevExportDialog.Content content = DatevExportContent.documentPackage(zipJan2, jan, janEnd, config.invoiceFolder, "x.zip", true,
+                config.kontenrahmen);
+        int tables = content.tables.size();
+        DatevExportContent.alreadyExported(content, again);
+        assertEquals(tables + 1, content.tables.size());
+        DatevExportDialog.Table shown = content.tables.get(tables);
+        assertEquals("Bereits exportiert", shown.title);
+        assertEquals(2, shown.rows.size());
+        assertEquals("DATEV_Belege_Januar.zip", shown.rows.get(0)[6]);
+        assertTrue(String.valueOf(shown.rows.get(0)[7]).startsWith("unverändert"), String.valueOf(shown.rows.get(0)[7]));
+
+        // ------------------------------------------------ April 1: paid in full on March 10, the other by hand
+        assertTrue(mpv5.handler.Payments.add(a, bd("690.00"), date("2026-03-10"), "Teil 2"));
+        a = (Item) DatabaseObject.getObject(Context.getInvoice(), a.__getIDS());
+        assertEquals(Item.STATUS_PAID, a.__getIntstatus(), "paid in full");
+        b = paid(b, date("2026-03-10"));
+        //February and March overlapping February: only the line of February is reported
+        DatevMapper.Result batchFebMar = batch(config, feb, marEnd);
+        assertEquals(List.of("R-2026-101/0502/500.00", "R-2026-101/1003/690.00", "R-2026-102/1003/119.00"), lines(batchFebMar.lines));
+        assertEquals(List.of("R-2026-101/0502/500.00"), lines(DatevExportLog.findDuplicates(batchFebMar.lines)),
+                "overlapping: the part payment of February was exported");
+        DatevExportLog.recordExport("EXTF_Februar_Maerz.csv", feb, marEnd, batchFebMar.lines, new byte[]{3});
+        //March alone after it: all of it was exported
+        DatevMapper.Result batchMar = batch(config, mar, marEnd);
+        assertEquals(List.of("R-2026-101/1003/690.00", "R-2026-102/1003/119.00"), lines(batchMar.lines));
+        assertEquals(batchMar.lines.size(), DatevExportLog.findDuplicates(batchMar.lines).size());
+        //January by pay date: still nothing
+        assertTrue(batch(config, jan, janEnd).lines.isEmpty());
+        //the package of January: both paid since the first package
+        DatevXmlExport.Collected zipJan3 = DatevXmlExport.load(jan, janEnd, config, (n, r) -> n + ": " + r);
+        assertEquals("20260310", DatevFormat.yyyymmdd(byNumber(zipJan3).get("R-2026-101").paidAt), "paid in full: the last payment");
+        DatevExportLog.PackageCheck paid = DatevExportLog.checkPackage(zipJan3.docs);
+        assertTrue(paid.unchanged.isEmpty());
+        assertEquals(2, paid.changed.size(), "changed: paid since");
+        for (DatevXml.Doc d : paid.changed) {
+            assertEquals("seitdem bezahlt (10.03.2026)", paid.changes(d), d.number);
+        }
+        //January and February overlapping January: the same documents (none of February), recorded: unchanged
+        DatevXmlExport.Collected zipJanFeb = DatevXmlExport.load(jan, febEnd, config, (n, r) -> n + ": " + r);
+        assertEquals(2, zipJanFeb.docs.size());
+        assertEquals(2, DatevExportLog.checkPackage(zipJanFeb.docs).changed.size());
+        DatevExportLog.recordPackage("DATEV_Belege_Januar_Februar.zip", jan, febEnd, zipJanFeb.docs, new byte[]{4});
+        assertEquals(2, DatevExportLog.checkPackage(zipJan3.docs).unchanged.size());
+        assertEquals(2, DatevExportLog.packages().size());
+
+        // ------------------------------------------------ by document date
+        config.belegdatumMode = DatevConfig.DateMode.DOCUMENT_DATE;
+        DatevExportLog.clear();
+        //paid by hand: on its invoice date in January; paid in parts: the payments on their days
+        DatevMapper.Result docJan = batch(config, jan, janEnd);
+        assertEquals(List.of("R-2026-102/3101/119.00"), lines(docJan.lines), "by document date: the invoice paid by hand in January");
+        assertEquals(List.of("R-2026-101/0502/500.00"), lines(batch(config, feb, febEnd).lines), "paid in parts: the payment of February");
+        DatevExportLog.recordExport("EXTF_Januar.csv", jan, janEnd, docJan.lines, new byte[]{5});
+        DatevMapper.Result docJanMar = batch(config, jan, marEnd);
+        assertEquals(List.of("R-2026-101/0502/500.00", "R-2026-101/1003/690.00", "R-2026-102/3101/119.00"), lines(docJanMar.lines));
+        assertEquals(List.of("R-2026-102/3101/119.00"), lines(DatevExportLog.findDuplicates(docJanMar.lines)), "January was exported");
+        DatevExportLog.clear();
+    }
+
+    /**
+     * Two part payments of one invoice on one day are two bookings with
+     * their own GUID (DATEV takes a GUID once)
+     */
+    @Test
+    public void twoPaymentsOnOneDay() throws Exception {
+        install();
+        DatevExportLog.clear();
+        DatevConfig config = DatevConfig.loadWithDefaults(null);
+        config.beraterNummer = 1001;
+        config.mandantenNummer = 10;
+        config.wjBeginn = "20260101";
+        Contact de = customer("Kunde AG", "Berlin", "DE", "");
+        Item a = document(Context.getInvoice(), Item.TYPE_INVOICE, "R-2026-201", de, date("2026-04-01"), new Object[]{1, "100.00", 19});
+        assertTrue(mpv5.handler.Payments.add(a, bd("50.00"), date("2026-04-10"), "Teil 1"));
+        assertTrue(mpv5.handler.Payments.add(a, bd("50.00"), date("2026-04-10"), "Teil 2"));
+        DatevMapper.Result r = batch(config, date("2026-04-01"), end("2026-04-30"));
+        assertEquals(List.of("R-2026-201/1004/50.00", "R-2026-201/1004/50.00"), lines(r.lines));
+        assertFalse(r.lines.get(0).buchungsGuid.equals(r.lines.get(1).buchungsGuid), "own GUIDs");
+        assertTrue(DatevExportLog.findDuplicates(r.lines).isEmpty());
+        DatevExportLog.recordExport("EXTF_April.csv", date("2026-04-01"), end("2026-04-30"), r.lines, new byte[]{6});
+        assertEquals(2, DatevExportLog.findDuplicates(batch(config, date("2026-04-01"), end("2026-04-30")).lines).size());
+        DatevExportLog.clear();
     }
 }

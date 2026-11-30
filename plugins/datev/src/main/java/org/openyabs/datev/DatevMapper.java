@@ -584,6 +584,8 @@ public final class DatevMapper {
         List<String> zeroDomestic = new ArrayList<String>();
         Set<String> zeroAccounts = new java.util.TreeSet<String>();
         int countedDocs = 0;
+        //the lines so far of a document on a day: two part payments of one invoice on one day get different GUIDs
+        Map<String, Integer> seqByDocDay = new java.util.HashMap<String, Integer>();
 
         if (entries != null) {
             for (Entry e : entries) {
@@ -681,7 +683,8 @@ public final class DatevMapper {
                     }
                 }
 
-                int lineSeq = 0;
+                String docDay = docKey + "|" + DatevFormat.yyyymmdd(bookingDate);
+                int lineSeq = seqByDocDay.getOrDefault(docDay, 0);
                 for (Map.Entry<BigDecimal, BigDecimal[]> re : rates.entrySet()) {
                     BigDecimal rate = re.getKey();
                     BigDecimal net = re.getValue()[0] == null ? BigDecimal.ZERO : re.getValue()[0];
@@ -822,6 +825,7 @@ public final class DatevMapper {
                         result.lines.add(line);
                     }
                 }
+                seqByDocDay.put(docDay, lineSeq);
             }
         }
 

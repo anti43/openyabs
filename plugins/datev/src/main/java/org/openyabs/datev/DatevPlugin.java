@@ -375,8 +375,27 @@ public final class DatevPlugin implements YabsExtension {
             DatevExportDialog.Content content = DatevExportContent.documentPackage(col, c.from, c.to, config.invoiceFolder, name,
                     DatevConfig.isSaved(), config.kontenrahmen);
             content.notes.addAll(0, config.chartConsistencyWarnings(true));
+            DatevExportLog.PackageCheck check = DatevExportLog.checkPackage(col.docs);
+            DatevExportContent.alreadyExported(content, check);
             if (!DatevExportDialog.confirm(c.parent, content, () -> openSettings(yabs)) || col.docs.size() > DatevXml.MAX_DOCUMENTS) {
                 return;
+            }
+            java.util.List<DatevXml.Doc> docs = new java.util.ArrayList<DatevXml.Doc>(col.docs);
+            if (!check.unchanged.isEmpty()) {
+                Object[] options = {"Bereits exportierte weglassen", "Alle exportieren", "Abbrechen"};
+                int choice = JOptionPane.showOptionDialog(c.parent, check.unchanged.size() + " Beleg(e) wurden unverändert bereits in einem"
+                        + " früheren Belegpaket exportiert.\nEin zweiter Import legt sie in DATEV doppelt an.",
+                        "DATEV-Belegpaket", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[0]);
+                if (choice == 0) {
+                    docs.removeAll(check.unchanged);
+                } else if (choice != 1) {
+                    return;
+                }
+                if (docs.isEmpty()) {
+                    JOptionPane.showMessageDialog(c.parent, "Alle Belege des Zeitraums wurden bereits exportiert – kein neues Paket nötig.",
+                            "DATEV-Belegpaket", JOptionPane.INFORMATION_MESSAGE);
+                    return;
+                }
             }
             DialogForFile chooser = new DialogForFile(DialogForFile.FILES_ONLY, name);
             if (!chooser.saveFile()) {
@@ -387,9 +406,10 @@ public final class DatevPlugin implements YabsExtension {
                 target = new File(target.getParentFile(), target.getName() + ".zip");
             }
             try {
-                byte[] pkg = DatevXml.zip(col.docs, mpv5.globals.CompanyInfo.getProperty("account1"), new Date(), config.invoiceFolder);
+                byte[] pkg = DatevXml.zip(docs, mpv5.globals.CompanyInfo.getProperty("account1"), new Date(), config.invoiceFolder);
                 Files.write(target.toPath(), pkg);
-                String done = "DATEV-Belegpaket " + DatevExportContent.period(c.from, c.to) + " mit " + col.docs.size()
+                DatevExportLog.recordPackage(target.getName(), c.from, c.to, docs, pkg);
+                String done = "DATEV-Belegpaket " + DatevExportContent.period(c.from, c.to) + " mit " + docs.size()
                         + " Belegen geschrieben: " + target.getName() + ".";
                 if (pkg.length > 100L * 1024 * 1024) {
                     done += " Das Paket ist größer als 100 MB – DATEV empfiehlt kleinere Pakete (kürzerer Zeitraum).";

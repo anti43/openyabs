@@ -284,6 +284,38 @@ final class DatevExportContent {
     }
 
     /**
+     * The documents of the package that were in an earlier package: a table
+     * and what to do
+     *
+     * @param c the content of the package
+     * @param check the earlier exports
+     */
+    static void alreadyExported(Content c, DatevExportLog.PackageCheck check) {
+        if (check == null || check.isEmpty()) {
+            return;
+        }
+        Table t = new Table("Bereits exportiert", "Datum", "Beleg", "Art", "Kunde", "Brutto", "Exportiert am", "Datei", "Grund");
+        for (DatevXml.Doc d : check.previous.keySet()) {
+            DatevExportLog.Record r = check.previous.get(d);
+            String changes = check.changes(d);
+            t.row(day(d.date), d.number, d.kind, d.customerName, d.gross(), r.exportedText(), r.file,
+                    changes.isEmpty() ? "unverändert – ein zweiter Import legt den Beleg in DATEV doppelt an"
+                    : "geändert: " + changes + " – in DATEV den früheren Beleg ersetzen");
+        }
+        c.tables.add(t);
+        if (!check.unchanged.isEmpty()) {
+            c.notes.add(0, check.unchanged.size() + " Beleg(e) wurden unverändert bereits in einem früheren Belegpaket exportiert (Reiter"
+                    + " „Bereits exportiert“). DATEV erkennt einen zweiten Import nicht als Dublette: nach „Speichern“ können sie"
+                    + " weggelassen werden.");
+        }
+        if (!check.changed.isEmpty()) {
+            c.notes.add(0, check.changed.size() + " Beleg(e) wurden bereits exportiert und haben sich seitdem geändert (z. B. inzwischen"
+                    + " bezahlt). Sie werden mit dem neuen Stand exportiert; in DATEV den früher importierten Beleg löschen oder"
+                    + " ersetzen, sonst ist er doppelt.");
+        }
+    }
+
+    /**
      * Master data (Debitoren / Kreditoren, EXTF 700, Category 16, Version 5)
      * preview and validation before saving.
      */
