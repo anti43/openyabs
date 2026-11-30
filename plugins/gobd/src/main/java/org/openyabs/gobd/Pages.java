@@ -161,15 +161,16 @@ final class Pages {
         JButton auditText = ModernTheme.actionButton(new JButton("Audit-Log als Textdatei"), null);
         auditText.setToolTipText("Vollstaendiges Audit-Log (alle Jahre, mit Hash-Kette und Pruefergebnis) als UTF-8-Textdatei oeffnen");
         auditText.addActionListener(e -> exportAuditLog());
-        JPanel top = new JPanel(new BorderLayout(12, 0));
-        top.add(summary, BorderLayout.WEST);
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        //the summary above the controls: side by side they overlapped in a narrow tab
+        JPanel top = new JPanel(new BorderLayout(0, 6));
+        top.add(summary, BorderLayout.NORTH);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         controls.add(new JLabel("Pruefungszeitraum:"));
         controls.add(yearCombo);
         controls.add(openSel);
         controls.add(auditText);
         controls.add(refresh);
-        top.add(controls, BorderLayout.EAST);
+        top.add(controls, BorderLayout.CENTER);
 
         DefaultTableModel inv = model("ID", "Belegnummer", "Status", "Festgeschrieben am", "Benutzer", "Format", "SHA-256 Hash", "Storno-Bezug", "Archivpfad");
         DefaultTableModel inc = model("Einnahme-ID", "Belegnummer", "Status", "Importiert am", "Benutzer", "Originaldatei", "Format", "Datei-SHA-256", "Ketten-Hash", "Archivpfad");
