@@ -109,7 +109,7 @@ public interface Constants {
     /**
      * The online help (F1)
      */
-    public static String WIKI = "https://github.com/anti43/openyabs/wiki";
+    public static String WIKI = "https://anti43.github.io/openyabs/wiki/";
     public static final String[] CONTRIBUTORS = new String[]{
         "Andreas Weber",
         "Jan Hahnisch",
