@@ -80,6 +80,9 @@ public final class Export extends HashMap<String, Object> implements Waitable {
      * @param log null: interactive, else messages go there (no questions)
      */
     public static void mail(Template preloadedTemplate, DatabaseObject dataOwner, Contact to, List<String> log) {
+        if (preloadedTemplate == null) {
+            return;
+        }
         boolean interactive = log == null;
         String sender = mpv5.db.objects.User.getCurrentUser().__getMail();
         if (sender == null || !Pattern.matches(EMAIL_PATTERN, sender.trim())) {
@@ -152,12 +155,18 @@ public final class Export extends HashMap<String, Object> implements Waitable {
     }
 
     public static void mail(Template preloadedTemplate, DatabaseObject dataOwner, Contact to, List<String> log, MailMessage m) {
+        if (preloadedTemplate == null) {
+            return;
+        }
         if (log == null && m != null) {
             mailInteractive(preloadedTemplate, dataOwner, to, m);
             return;
         }
         ExportProgress.step(Messages.EXPORT_STEP_MAIL_ATTACH + ": " + dataOwner.__getCname());
-        try {
+        try (AutoCloseable templateScope = mpv5.handler.TemplateHandler.selectionScope()) {
+            if (dataOwner instanceof mpv5.db.common.Templateable) {
+                mpv5.handler.TemplateHandler.rememberSelection((mpv5.db.common.Templateable) dataOwner, preloadedTemplate);
+            }
             mpv5.YabsViewProxy.instance().setWaiting(true);
 
             if (m != null) {
@@ -287,6 +296,9 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         final String title = Messages.EXPORT_MAIL + " " + dataOwner.__getCname();
         mpv5.YabsViewProxy.instance().setWaiting(true);
         ExportProgress.run(title, () -> {
+            if (dataOwner instanceof mpv5.db.common.Templateable) {
+                mpv5.handler.TemplateHandler.rememberSelection((mpv5.db.common.Templateable) dataOwner, preloadedTemplate);
+            }
             ExportProgress.step(Messages.EXPORT_STEP_FIELDS);
             Map<String, Object> hm1 = dataOwner.getFormFields();
             File f2 = FileDirectoryHandler.getTempFile(((Formattable) dataOwner).getFormatHandler().toUserString(), "pdf");
@@ -1025,6 +1037,13 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         super();
         this.template = t;
         setTemplate(t.getExFile());
+    }
+
+    /**
+     * @return the template used by this export
+     */
+    public Template getTemplate() {
+        return template;
     }
 
     /**

@@ -84,6 +84,13 @@ public class Popup {
         return SILENT.get() || Boolean.getBoolean(NO_MESSAGE_BOXES);
     }
 
+    /**
+     * @return true if the current thread is inside {@link #silently}
+     */
+    public static boolean isSilentlyRunning() {
+        return SILENT.get();
+    }
+
     private static boolean silent(Object text) {
         if (!isSilent()) {
             return false;

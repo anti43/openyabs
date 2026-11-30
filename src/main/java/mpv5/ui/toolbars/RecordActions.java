@@ -535,12 +535,12 @@ public final class RecordActions {
             return true;
         }
         String title = owner != null ? owner.__getCname() : f.getName();
-        mpv5.db.objects.Template template = owner instanceof mpv5.db.common.Templateable
-                ? mpv5.handler.TemplateHandler.loadTemplate((long) ((mpv5.db.common.Templateable) owner).templateGroupIds(),
-                        ((mpv5.db.common.Templateable) owner).templateType())
-                : null;
-        final String printer = template != null ? template.__getPrinter() : null;
         if (isPdfFile(f)) {
+            mpv5.db.objects.Template cachedTemplate = owner instanceof mpv5.db.common.Templateable
+                    ? mpv5.handler.TemplateHandler.getCachedTemplate((long) ((mpv5.db.common.Templateable) owner).templateGroupIds(),
+                            ((mpv5.db.common.Templateable) owner).templateType())
+                    : null;
+            final String printer = cachedTemplate != null ? cachedTemplate.__getPrinter() : null;
             mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
             mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + title, () -> {
                 mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
@@ -559,23 +559,24 @@ public final class RecordActions {
                 && mpv5.handler.TemplateHandler.ensureLoaded(Long.valueOf(((mpv5.db.common.Templateable) owner).templateGroupIds()),
                         ((mpv5.db.common.Templateable) owner).templateType())) {
             final mpv5.db.common.Templateable tplOwner = (mpv5.db.common.Templateable) owner;
-            final mpv5.db.objects.Template resolvedTemplate = template != null ? template
-                    : mpv5.handler.TemplateHandler.loadTemplate((long) tplOwner.templateGroupIds(), tplOwner.templateType());
-            if (resolvedTemplate != null) {
-                mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
-                mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + title, () -> {
-                    java.io.File visualPdf = renderVisualDraftPdf(tplOwner, resolvedTemplate);
-                    mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
-                    mpv5.utils.print.PrintJob2.print(visualPdf, resolvedTemplate.__getPrinter());
-                    return visualPdf;
-                }, (printed, failure) -> {
-                    if (failure != null) {
-                        Log.Debug(RecordActions.class, failure);
-                        Popup.error(failure);
-                    }
-                });
-                return true;
-            }
+            mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
+            mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + title, () -> {
+                mpv5.db.objects.Template resolvedTemplate = mpv5.handler.TemplateHandler.loadTemplate(
+                        (long) tplOwner.templateGroupIds(), tplOwner.templateType());
+                if (resolvedTemplate == null) {
+                    return null;
+                }
+                java.io.File visualPdf = renderVisualDraftPdf(tplOwner, resolvedTemplate);
+                mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
+                mpv5.utils.print.PrintJob2.print(visualPdf, resolvedTemplate.__getPrinter());
+                return visualPdf;
+            }, (printed, failure) -> {
+                if (failure != null) {
+                    Log.Debug(RecordActions.class, failure);
+                    Popup.error(failure);
+                }
+            });
+            return true;
         }
         Popup.warn(Messages.PRINT_NOT_POSSIBLE + " (" + f.getName() + ")");
         return true;

@@ -41,6 +41,102 @@ public class TemplateHandler {
      * @return
      */
     private static final java.util.Set<String> MULTI_TEMPLATE_KEYS = new java.util.HashSet<String>();
+    private static final ThreadLocal<java.util.Map<String, Template>> SCOPED_SELECTIONS = new ThreadLocal<java.util.Map<String, Template>>();
+    static final Template CANCELLED_SELECTION = new Template();
+
+    private static String cacheKey(long groupsids, int type) {
+        long g = groupsids < 0 ? 1L : groupsids;
+        return mpv5.db.objects.User.getCurrentUser() + "@" + type + "@" + g;
+    }
+
+    /**
+     * Opens a per-export selection scope on the current thread: if multiple
+     * templates match the same user, group and type, the user's choice (or
+     * cancellation) is remembered for all subsequent {@link #loadTemplate}
+     * calls within this scope so a single export prompts at most once. Nested
+     * calls reuse the active outer scope.
+     *
+     * @return a handle to close when the export ends
+     */
+    public static AutoCloseable selectionScope() {
+        if (SCOPED_SELECTIONS.get() != null) {
+            return () -> {
+            };
+        }
+        SCOPED_SELECTIONS.set(new java.util.HashMap<String, Template>());
+        return SCOPED_SELECTIONS::remove;
+    }
+
+    /**
+     * Remembers a template already chosen by the user for the active
+     * {@link #selectionScope()} on this thread.
+     *
+     * @param groupsids
+     * @param typ
+     * @param template
+     */
+    public static void rememberSelection(long groupsids, int typ, Template template) {
+        java.util.Map<String, Template> scope = SCOPED_SELECTIONS.get();
+        if (scope == null || template == null) {
+            return;
+        }
+        scope.put(cacheKey(groupsids, typ), template);
+        long tplGroup = template.__getGroupsids();
+        if (tplGroup > 0 && tplGroup != groupsids) {
+            scope.put(cacheKey(tplGroup, typ), template);
+        }
+    }
+
+    /**
+     * Remembers a template already chosen for the given target in the active
+     * {@link #selectionScope()} on this thread.
+     *
+     * @param target
+     * @param template
+     */
+    public static void rememberSelection(Templateable target, Template template) {
+        if (target != null && template != null) {
+            rememberSelection(target.templateGroupIds(), target.templateType(), template);
+        }
+    }
+
+    /**
+     * @param groupsids
+     * @param typ
+     * @return the template remembered in the current thread's
+     * {@link #selectionScope()}, or {@code null} if none was selected or it was
+     * cancelled
+     */
+    public static Template getSelectedInScope(long groupsids, int typ) {
+        java.util.Map<String, Template> scope = SCOPED_SELECTIONS.get();
+        if (scope == null) {
+            return null;
+        }
+        Template t = scope.get(cacheKey(groupsids, typ));
+        return t == CANCELLED_SELECTION ? null : t;
+    }
+
+    /**
+     * Returns an already-selected (scoped) or uniquely cached template without
+     * prompting the user when multiple templates exist.
+     *
+     * @param groupsids
+     * @param typ
+     * @return the cached template, or {@code null} if none is uniquely cached
+     */
+    public static Template getCachedTemplate(long groupsids, int typ) {
+        Template scoped = getSelectedInScope(groupsids, typ);
+        if (scoped != null) {
+            return scoped;
+        }
+        String key = cacheKey(groupsids, typ);
+        synchronized (TemplateHandler.class) {
+            if (!MULTI_TEMPLATE_KEYS.contains(key)) {
+                return TEMPLATE_CACHE.get(key);
+            }
+        }
+        return null;
+    }
 
     public static synchronized boolean isLoaded(Long group, int type) {
         String key;
@@ -168,8 +264,8 @@ public class TemplateHandler {
 
     /**
      * Loads a template including necessary files. If multiple templates are
-     * assigned for this user, group and type, the user is prompted every time
-     * to choose which one to use.
+     * assigned for this user, group and type, the user is prompted once per
+     * export ({@link #selectionScope()}) to choose which one to use.
      *
      * @param groupsids
      * @param typ
@@ -184,7 +280,12 @@ public class TemplateHandler {
         if (groupsids < 0) {
             groupsids = 1;
         }
-        String key = mpv5.db.objects.User.getCurrentUser() + "@" + type + "@" + groupsids;
+        String key = cacheKey(groupsids, type);
+        java.util.Map<String, Template> scope = SCOPED_SELECTIONS.get();
+        if (scope != null && scope.containsKey(key)) {
+            Template remembered = scope.get(key);
+            return remembered == CANCELLED_SELECTION ? null : remembered;
+        }
         final boolean caching = LocalSettings.isCachingEnabled();
         synchronized (TemplateHandler.class) {
             if (caching && !MULTI_TEMPLATE_KEYS.contains(key) && TEMPLATE_CACHE.containsKey(key)) {
@@ -204,7 +305,7 @@ public class TemplateHandler {
             }
             return null;
         }
-        //several templates of the type assigned to the user (for the group): ask every time
+        //several templates of the type assigned to the user (for the group): ask once per export scope
         java.util.LinkedHashSet<Integer> ids = new java.util.LinkedHashSet<>();
         for (Object[] row : data.getData()) {
             ids.add(Integer.valueOf(row[0].toString()));
@@ -212,12 +313,19 @@ public class TemplateHandler {
         boolean multiple = ids.size() > 1;
         int id = multiple ? choose(new java.util.ArrayList<>(ids), type) : ids.iterator().next();
         if (id <= 0) {
+            if (scope != null) {
+                scope.put(key, CANCELLED_SELECTION);
+            }
             return null;
         }
 
         synchronized (TemplateHandler.class) {
             if (!multiple && caching && TEMPLATE_CACHE.containsKey(key)) {
-                return TEMPLATE_CACHE.get(key);
+                Template cached = TEMPLATE_CACHE.get(key);
+                if (scope != null) {
+                    scope.put(key, cached);
+                }
+                return cached;
             }
             Template preloadedTemplate;
             try {
@@ -247,6 +355,9 @@ public class TemplateHandler {
                 }
                 mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.TEMPLATE_BROKEN.toString(), name, ex.getMessage()), Color.RED);
                 return null;
+            }
+            if (scope != null) {
+                scope.put(key, preloadedTemplate);
             }
             return preloadedTemplate;
         }
@@ -285,12 +396,13 @@ public class TemplateHandler {
             }
             final Template[] answer = new Template[1];
             final boolean[] askedInteractive = {false};
+            final boolean silentBlock = mpv5.ui.dialogs.Popup.isSilentlyRunning();
             final boolean mayAsk = !mpv5.ui.dialogs.Popup.isSilent();
             final String question = String.format(Messages.TEMPLATE_CHOOSE.toString(), getName(type));
             Runnable ask = new Runnable() {
                 @Override
                 public void run() {
-                    if (chooser != null) {
+                    if (chooser != null && !silentBlock) {
                         answer[0] = chooser.apply(candidates);
                     } else if (mayAsk && !java.awt.GraphicsEnvironment.isHeadless()) {
                         askedInteractive[0] = true;
@@ -302,13 +414,15 @@ public class TemplateHandler {
                 }
             };
             try {
-                if (edt) {
+                mpv5.utils.export.ExportProgress.onEdtAndWait(() -> {
                     ask.run();
-                } else {
-                    javax.swing.SwingUtilities.invokeAndWait(ask);
-                }
+                    return null;
+                });
             } catch (Exception e) {
                 Log.Debug(TemplateHandler.class, e);
+            }
+            if (answer[0] == CANCELLED_SELECTION) {
+                return -1;
             }
             if (answer[0] != null) {
                 return answer[0].__getIDS();
@@ -808,6 +922,10 @@ public class TemplateHandler {
             TEMPLATE_CACHE.clear();
             MULTI_TEMPLATE_KEYS.clear();
             TEMPLATE_MISSING_NOTIFICATIONS.clear();
+        }
+        java.util.Map<String, Template> scope = SCOPED_SELECTIONS.get();
+        if (scope != null) {
+            scope.clear();
         }
     }
 

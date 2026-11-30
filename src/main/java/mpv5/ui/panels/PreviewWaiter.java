@@ -84,11 +84,13 @@ public class PreviewWaiter implements Waiter {
         if (exception == null) {
             try {
                 if (object instanceof List) {
-                    openl(((Export) ((List) object).get(0)).getTargetFile());
+                    Export ex = (Export) ((List) object).get(0);
+                    openl(ex.getTargetFile(), ex.getTemplate());
                 } else if (object instanceof Export) {
-                    openl(((Export) object).getTargetFile());
+                    Export ex = (Export) object;
+                    openl(ex.getTargetFile(), ex.getTemplate());
                 } else {
-                    openl((File) object);
+                    openl((File) object, null);
                 }
             } catch (Exception e) {
                 throw e;
@@ -100,6 +102,10 @@ public class PreviewWaiter implements Waiter {
     }
 
     private void openl(File file) {
+        openl(file, null);
+    }
+
+    private void openl(File file, mpv5.db.objects.Template template) {
         if (file.getName().split("\\.").length < 2) {
             throw new UnsupportedOperationException("The file must have an extension: " + file);
         }
@@ -115,7 +121,8 @@ public class PreviewWaiter implements Waiter {
                 //inside YaBS (PDFBox); the window has a button for the system viewer
                 final File f = file;
                 final DatabaseObject owner = dataOwner;
-                javax.swing.SwingUtilities.invokeLater(() -> mpv5.ui.dialogs.PdfPreview.show(f, owner));
+                final mpv5.db.objects.Template tpl = template;
+                javax.swing.SwingUtilities.invokeLater(() -> mpv5.ui.dialogs.PdfPreview.show(f, owner, null, null, tpl));
             } catch (Exception ex) {
                 Log.Debug(ex);
             }

@@ -181,7 +181,7 @@ public final class ExportProgress {
             CURRENT.set(p);
             T value = null;
             Exception failure = null;
-            try {
+            try (AutoCloseable templateScope = mpv5.handler.TemplateHandler.selectionScope()) {
                 value = work.call();
             } catch (Exception ex) {
                 failure = ex;

@@ -3091,6 +3091,9 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
         getFormFields();
         mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_TEMPLATE);
         mpv5.db.objects.Template template = TemplateHandler.loadTemplate(me);
+        if (template == null) {
+            return null;
+        }
         //an invoice whose customer gets ZUGFeRD: the order confirmation goes into the e-invoice
         //PDF (below), not into a plain merged PDF
         boolean zugferd = convertToPdf && this instanceof mpv5.db.objects.Item && mpv5.utils.export.ZugpferdFile.supports((mpv5.db.objects.Item) this)

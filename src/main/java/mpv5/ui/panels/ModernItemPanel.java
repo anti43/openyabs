@@ -1309,12 +1309,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     final Item item = dataOwner;
                     mpv5.utils.export.ExportProgress.run(Messages.ACTION_PREVIEW + " " + item.__getCname(), () -> {
                         item.getFormFields();
-                        Template[] all = new Template[]{TemplateHandler.loadTemplate(item.templateGroupIds(), item.__getInttype()), oc[0]};
+                        Template main = TemplateHandler.loadTemplate(item.templateGroupIds(), item.__getInttype());
+                        if (main == null) {
+                            return null;
+                        }
+                        Template[] all = new Template[]{main, oc[0]};
                         //the parts are drafts (no issued document)
-                        return Export.createMergedFile(all, item);
-                    }, (merged, failure) -> {
-                        if (merged != null) {
-                            mpv5.ui.dialogs.PdfPreview.show(merged, item, oc);
+                        return new Object[]{Export.createMergedFile(all, item), main};
+                    }, (result, failure) -> {
+                        if (result != null && result[0] != null) {
+                            mpv5.ui.dialogs.PdfPreview.show((File) result[0], item, oc, null, (Template) result[1]);
                         } else if (failure != null) {
                             Log.Debug(this, failure);
                             Popup.error(failure);
@@ -1441,7 +1445,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             if (buyerVatId != null) {
                 found.add(buyerVatId);
             }
-            return new Object[]{inv, found};
+            Template chosenTemplate = TemplateHandler.getSelectedInScope(item.templateGroupIds(), item.__getInttype());
+            return new Object[]{inv, found, chosenTemplate};
         }, (r, failure) -> {
             if (failure != null) {
                 Log.Debug(this, failure);
@@ -1449,7 +1454,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             } else {
                 @SuppressWarnings("unchecked")
                 List<String> found = (List<String>) r[1];
-                createEInvoice(format, (org.mustangproject.Invoice) r[0], found);
+                createEInvoice(format, (org.mustangproject.Invoice) r[0], found, (Template) r[2]);
             }
         });
     }
@@ -1458,7 +1463,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
      * Refuses if data is missing, else asks where to save; creates the e-invoice in
      * the background
      */
-    private void createEInvoice(final ZugpferdFile.Format format, final org.mustangproject.Invoice invoice, List<String> problems) {
+    private void createEInvoice(final ZugpferdFile.Format format, final org.mustangproject.Invoice invoice,
+            List<String> problems, final Template chosenTemplate) {
         if (!problems.isEmpty()) {
             StringBuilder text = new StringBuilder(Messages.ZUGFERD_MISSING_DATA.toString()).append("\n");
             for (String problem : problems) {
@@ -1496,16 +1502,19 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 }
             }
             final mpv5.db.objects.Item item = dataOwner;
-            mpv5.utils.export.ExportProgress.execute(Messages.EXPORT_EINVOICE + " " + target.getName(), null, () -> new Job(new ZugpferdFile(item, invoice, target, format), new Waiter() {
-                @Override
-                public void set(Object object, Exception exception) throws Exception {
-                    if (exception != null) {
-                        Popup.error(exception);
-                    } else {
-                        showEInvoiceValidation(target, ((ZugpferdFile) object).getValidation());
+            mpv5.utils.export.ExportProgress.execute(Messages.EXPORT_EINVOICE + " " + target.getName(), null, () -> {
+                TemplateHandler.rememberSelection(item, chosenTemplate);
+                return new Job(new ZugpferdFile(item, invoice, target, format), new Waiter() {
+                    @Override
+                    public void set(Object object, Exception exception) throws Exception {
+                        if (exception != null) {
+                            Popup.error(exception);
+                        } else {
+                            showEInvoiceValidation(target, ((ZugpferdFile) object).getValidation());
+                        }
                     }
-                }
-            }), null);
+                });
+            }, null);
         }
     }
 
@@ -2435,9 +2444,12 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     //running GoBD plugin), then the issued file is printed - as "Drucken" in the preview
                     final Item invoice = dataOwner;
                     final java.io.File target = mpv5.utils.export.IssuedDocument.defaultFile(invoice);
-                    Template t = TemplateHandler.loadTemplate(invoice.templateGroupIds(), invoice.__getInttype());
-                    final String printer = t != null ? t.__getPrinter() : null;
                     mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + invoice.__getCname(), () -> {
+                        Template t = TemplateHandler.loadTemplate(invoice.templateGroupIds(), invoice.__getInttype());
+                        if (t == null) {
+                            return null;
+                        }
+                        String printer = t.__getPrinter();
                         java.io.File f = mpv5.utils.export.IssuedDocument.issue(invoice, target, oc);
                         mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
                         mpv5.utils.print.PrintJob2.print(f, printer);
@@ -2450,10 +2462,15 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                         }
                     });
                 } else if (oc != null) {
-                    Export.print(new Template[]{TemplateHandler.loadTemplate(dataOwner.templateGroupIds(), dataOwner.__getInttype()),
-                        oc[0]}, dataOwner);
+                    Template t = TemplateHandler.loadTemplate(dataOwner.templateGroupIds(), dataOwner.__getInttype());
+                    if (t != null) {
+                        Export.print(new Template[]{t, oc[0]}, dataOwner);
+                    }
                 } else {
-                    Export.print(TemplateHandler.loadTemplate(dataOwner.templateGroupIds(), dataOwner.__getInttype()), dataOwner);
+                    Template t = TemplateHandler.loadTemplate(dataOwner.templateGroupIds(), dataOwner.__getInttype());
+                    if (t != null) {
+                        Export.print(t, dataOwner);
+                    }
                 }
             } else {
                 Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ")");
