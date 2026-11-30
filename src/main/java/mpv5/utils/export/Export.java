@@ -80,10 +80,10 @@ public final class Export extends HashMap<String, Object> implements Waitable {
      * @param log null: interactive, else messages go there (no questions)
      */
     public static void mail(Template preloadedTemplate, DatabaseObject dataOwner, Contact to, List<String> log) {
-        if (preloadedTemplate == null) {
+        boolean interactive = log == null;
+        if (interactive && preloadedTemplate == null) {
             return;
         }
-        boolean interactive = log == null;
         String sender = mpv5.db.objects.User.getCurrentUser().__getMail();
         if (sender == null || !Pattern.matches(EMAIL_PATTERN, sender.trim())) {
             report(log, dataOwner, Messages.MAIL_NO_SENDER.toString());
