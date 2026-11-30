@@ -9,6 +9,7 @@
     <!-- Launch YaBS after installation via unelevated WixShellExec on the Finish page -->
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchAppCheckboxText)" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="YaBS.exe" />
     <CustomAction Id="JpSetLaunchTarget" Property="WixShellExecTarget" Value="[INSTALLDIR]YaBS.exe" />
     <CustomActionRef Id="WixShellExec" />
 
