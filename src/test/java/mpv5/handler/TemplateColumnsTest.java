@@ -67,7 +67,7 @@ class TemplateColumnsTest {
                 Arrays.asList("Nr.", "Leistung", "Stunden", "Stundensatz", "MwSt.", "MwSt.-Betrag", "Brutto"), Constants.TYPE_INVOICE).format);
         assertEquals("1,2,4,5,9", TemplateColumns.resolve(5,
                 Arrays.asList("Pos", "Anzahl", "Tätigkeit", "Einzelpreis", "Gesamt"), Constants.TYPE_ACTIVITY).format, "activity list: gross total");
-        assertEquals("4", String.valueOf(TemplateColumns.itemField("Beratung")), "'rate' only as a word of its own");
+        assertEquals("4", String.valueOf(TemplateColumns.itemField("Beratungsleistung")), "'rate' (in Beratung) only as a word of its own");
         assertEquals("6,9,10,1,8,11,12,13,14,15", TemplateColumns.resolve(10,
                 Arrays.asList("Date", "Number", "Type", "Name", "Account", "Status", "Net", "Tax", "Gross", "Profit"), Constants.TYPE_JOURNAL).format);
     }
