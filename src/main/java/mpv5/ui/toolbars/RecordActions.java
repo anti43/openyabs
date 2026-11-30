@@ -378,7 +378,7 @@ public final class RecordActions {
      * @param view
      */
     public static void print(DataPanel view) {
-        if (openLockedDocument(view)) {
+        if (printLockedDocument(view)) {
             return;
         }
         if (saveBeforeExport(view)) {
@@ -406,7 +406,7 @@ public final class RecordActions {
      * @param view
      */
     public static void pdf(DataPanel view) {
-        if (openLockedDocument(view)) {
+        if (openLockedPdf(view)) {
             return;
         }
         if (saveBeforeExport(view) && view instanceof ExportablePanel) {
@@ -495,6 +495,111 @@ public final class RecordActions {
         }
     }
 
+    static boolean isPdfFile(java.io.File f) {
+        return f != null && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf");
+    }
+
+    private static java.io.File renderVisualDraftPdf(mpv5.db.common.Templateable owner, mpv5.db.objects.Template template) throws Exception {
+        mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_FIELDS);
+        mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(null, template, (DatabaseObject) owner);
+        //visual printout / preview of an XML-locked invoice: never fires Activity.file or touches the archive
+        export.setDraft(true);
+        Exception failure = export.waitFor();
+        if (failure != null) {
+            throw failure;
+        }
+        java.io.File pdf = export.getTargetFile();
+        if (pdf == null || !pdf.isFile() || pdf.length() == 0) {
+            throw new java.io.IOException(Messages.ZUGFERD_PDF_FAILED + ": " + template);
+        }
+        return pdf;
+    }
+
+    /**
+     * Prints a locked record: prints the archived PDF directly; if the archived
+     * file is not a PDF (e.g. an XRechnung XML), renders a visual draft PDF
+     * from the template and prints that instead of printing or opening raw XML.
+     *
+     * @param view
+     * @return true if the record is locked (handled), false to print as usual
+     */
+    public static boolean printLockedDocument(DataPanel view) {
+        java.io.File f = view == null ? null : view.getLockedDocument();
+        if (f == null) {
+            return false;
+        }
+        DatabaseObject owner = view.getDataOwner();
+        if (!f.isFile()) {
+            mpv5.plugin.ExtensionManager.LockedDocument locked = view.lockedDocumentOfPlugins();
+            mpv5.utils.export.LockedDocumentCopy.offer(owner, f, locked == null ? null : locked.provider);
+            return true;
+        }
+        String title = owner != null ? owner.__getCname() : f.getName();
+        mpv5.db.objects.Template template = owner instanceof mpv5.db.common.Templateable
+                ? mpv5.handler.TemplateHandler.loadTemplate((long) ((mpv5.db.common.Templateable) owner).templateGroupIds(),
+                        ((mpv5.db.common.Templateable) owner).templateType())
+                : null;
+        final String printer = template != null ? template.__getPrinter() : null;
+        if (isPdfFile(f)) {
+            mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
+            mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + title, () -> {
+                mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
+                mpv5.utils.print.PrintJob2.print(f, printer);
+                return f;
+            }, (printed, failure) -> {
+                if (failure != null) {
+                    Log.Debug(RecordActions.class, failure);
+                    Popup.error(failure);
+                }
+            });
+            return true;
+        }
+        //archived file is XML (never printable): print a visual PDF from the template instead
+        if (owner instanceof mpv5.db.common.Templateable
+                && mpv5.handler.TemplateHandler.ensureLoaded(Long.valueOf(((mpv5.db.common.Templateable) owner).templateGroupIds()),
+                        ((mpv5.db.common.Templateable) owner).templateType())) {
+            final mpv5.db.common.Templateable tplOwner = (mpv5.db.common.Templateable) owner;
+            final mpv5.db.objects.Template resolvedTemplate = template != null ? template
+                    : mpv5.handler.TemplateHandler.loadTemplate((long) tplOwner.templateGroupIds(), tplOwner.templateType());
+            if (resolvedTemplate != null) {
+                mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
+                mpv5.utils.export.ExportProgress.run(Messages.EXPORT_PRINT + " " + title, () -> {
+                    java.io.File visualPdf = renderVisualDraftPdf(tplOwner, resolvedTemplate);
+                    mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_PRINT);
+                    mpv5.utils.print.PrintJob2.print(visualPdf, resolvedTemplate.__getPrinter());
+                    return visualPdf;
+                }, (printed, failure) -> {
+                    if (failure != null) {
+                        Log.Debug(RecordActions.class, failure);
+                        Popup.error(failure);
+                    }
+                });
+                return true;
+            }
+        }
+        Popup.warn(Messages.PRINT_NOT_POSSIBLE + " (" + f.getName() + ")");
+        return true;
+    }
+
+    /**
+     * Opens the PDF for a locked record: if the archived file is a PDF, opens
+     * it in the system viewer; if the archived file is XML, renders a visual
+     * draft PDF in the preview window instead of opening raw XML.
+     *
+     * @param view
+     * @return true if the record is locked (handled), false to export as usual
+     */
+    public static boolean openLockedPdf(DataPanel view) {
+        java.io.File f = view == null ? null : view.getLockedDocument();
+        if (f == null) {
+            return false;
+        }
+        if (!f.isFile() || isPdfFile(f)) {
+            return openLockedDocument(view, false);
+        }
+        return openLockedDocument(view, true);
+    }
+
     /**
      * A locked record with an archived document (e.g. a finalized invoice with
      * its e-invoice): no new file is created, the archived one is opened.
@@ -509,7 +614,9 @@ public final class RecordActions {
 
     /**
      * As {@link #openLockedDocument(DataPanel)}; for the preview the archived
-     * PDF is shown in the preview window of YaBS
+     * PDF is shown in the preview window of YaBS. If the archived file is XML,
+     * a visual draft PDF is rendered for the preview instead of opening raw
+     * XML.
      *
      * @param view
      * @param inline true: a PDF in the preview window instead of the system
@@ -521,9 +628,33 @@ public final class RecordActions {
         if (f == null) {
             return false;
         }
-        if (inline && f.isFile() && f.getName().toLowerCase().endsWith(".pdf")) {
+        if (inline && f.isFile() && isPdfFile(f)) {
             mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
             mpv5.ui.dialogs.PdfPreview.show(f, view.getDataOwner());
+        } else if (inline && f.isFile()) {
+            DatabaseObject owner = view.getDataOwner();
+            if (owner instanceof mpv5.db.common.Templateable
+                    && mpv5.handler.TemplateHandler.ensureLoaded(Long.valueOf(((mpv5.db.common.Templateable) owner).templateGroupIds()),
+                            ((mpv5.db.common.Templateable) owner).templateType())) {
+                final mpv5.db.common.Templateable tplOwner = (mpv5.db.common.Templateable) owner;
+                final mpv5.db.objects.Template template = mpv5.handler.TemplateHandler.loadTemplate(
+                        (long) tplOwner.templateGroupIds(), tplOwner.templateType());
+                if (template != null) {
+                    mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
+                    mpv5.utils.export.ExportProgress.run(Messages.ACTION_PREVIEW + " " + owner.__getCname(),
+                            () -> renderVisualDraftPdf(tplOwner, template),
+                            (visualPdf, failure) -> {
+                                if (visualPdf != null) {
+                                    mpv5.ui.dialogs.PdfPreview.show(visualPdf, owner);
+                                } else if (failure != null) {
+                                    Log.Debug(RecordActions.class, failure);
+                                    Popup.error(failure);
+                                }
+                            });
+                    return true;
+                }
+            }
+            Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ")");
         } else if (f.isFile()) {
             mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
             mpv5.utils.files.FileDirectoryHandler.open(f);
