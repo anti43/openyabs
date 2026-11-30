@@ -58,6 +58,10 @@ dependencies {
     implementation 'org.postgresql:postgresql:42.7.4'
     // MySQL / MariaDB servers (Connector/J 8.4 LTS; 5.1 can not talk to current servers)
     implementation 'com.mysql:mysql-connector-j:8.4.0'
+    // SLF4J 2.x provider matching lib/slf4j-api-2.0.18.jar (avoids "No SLF4J providers were found" warning)
+    runtimeOnly('org.slf4j:slf4j-nop:2.0.18') {
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+    }
 }
 
 // Plugins (plugins/<name>, Java): each directory with src/main/java becomes its own

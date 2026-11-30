@@ -115,6 +115,7 @@ rhino-1.7.15.1.jar;Rhino JavaScript engine;Mozilla Public License 2.0;Mozilla Fo
 Saxon-HE-12.10.jar;Saxon XSLT and XQuery processor (e-invoice validation);Mozilla Public License 2.0;Saxonica
 serializer.jar;Apache Xalan Project;Apache License Version 2.0;The Apache Software Foundation
 slf4j-api-2.0.18.jar;SLF4J logging API;MIT License;QOS.ch
+slf4j-nop-2.0.18.jar;SLF4J no-operation logger binding;MIT License;QOS.ch
 stax-utils-20070216.jar;StAX utilities;BSD License;stax-utils project
 swing-layout-1.0.3.jar;The Swing Layout extensions;GNU General Public License Version 2;Sun Microsystems Inc.
 swing-worker-1.1.jar;Sun SwingWorker;GNU General Public License Version 2;Sun Microsystems Inc.
