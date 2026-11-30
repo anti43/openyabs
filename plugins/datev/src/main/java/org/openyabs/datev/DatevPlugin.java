@@ -169,14 +169,29 @@ public final class DatevPlugin implements YabsExtension {
         });
 
         yabs.addCommand(
-                "DATEV: Belegpaket exportieren (aktuelles Jahr)",
-                "Exportiert Ausgangsrechnungen und Gutschriften des laufenden Jahres als ZIP für DATEV Unternehmen online",
-                () -> exportPackage(yabs, currentYearContext()));
+                "DATEV: Belegpaket exportieren …",
+                "Zeitraum wählen und die Ausgangsrechnungen und Gutschriften mit Rechnungsdatum im Zeitraum als ZIP für DATEV Unternehmen online exportieren",
+                () -> {
+                    JournalExportContext period = chosenPeriod("DATEV-Belegpaket", "Enthalten sind alle Rechnungen, Anzahlungs- und"
+                            + " Abschlagsrechnungen und Gutschriften, deren Rechnungsdatum im Zeitraum liegt – bezahlt oder offen.");
+                    if (period != null) {
+                        exportPackage(yabs, period);
+                    }
+                });
 
         yabs.addCommand(
-                "DATEV: Buchungsstapel exportieren (aktuelles Jahr)",
-                "Exportiert den DATEV-Buchungsstapel (EXTF-CSV) des laufenden Jahres für Kanzlei-Rechnungswesen",
-                () -> exportInteractive(yabs, currentYearContext()));
+                "DATEV: Buchungsstapel exportieren …",
+                "Zeitraum wählen und den DATEV-Buchungsstapel (EXTF-CSV) für Kanzlei-Rechnungswesen exportieren",
+                () -> {
+                    JournalExportContext period = chosenPeriod("DATEV-Buchungsstapel", DatevExportContent.byPayDate(DatevConfig.load())
+                            ? "Enthalten sind alle Zahlungen im Zeitraum (Belegdatum-Einstellung: Zahlungsdatum); Teilzahlungen einzeln mit ihrem Datum."
+                            + " Der Zeitraum muss im Wirtschaftsjahr liegen."
+                            : "Enthalten sind alle bezahlten Belege mit Belegdatum im Zeitraum (Belegdatum-Einstellung: Rechnungsdatum)."
+                            + " Der Zeitraum muss im Wirtschaftsjahr liegen.");
+                    if (period != null) {
+                        exportInteractive(yabs, period);
+                    }
+                });
 
         yabs.addCommand(
                 "DATEV: Stammdaten Debitoren/Kreditoren exportieren",
@@ -186,6 +201,17 @@ public final class DatevPlugin implements YabsExtension {
 
     private static void openSettings(final ExtensionContext yabs) {
         yabs.openTab("DATEV-Export \u2013 Setup", DatevSettingsPage.create(yabs));
+    }
+
+    /**
+     * @param title the export
+     * @param what what the period selects
+     * @return the context of the period the user chose, null if cancelled
+     */
+    private static JournalExportContext chosenPeriod(String title, String what) {
+        mpv5.utils.date.vTimeframe t = DatevPeriodDialog.choose(null, title, what);
+        return t == null ? null : new JournalExportContext(Collections.emptyList(), null, t.getStart(), t.getEnd(),
+                Collections.emptyList(), null, null, null);
     }
 
     private static JournalExportContext currentYearContext() {
