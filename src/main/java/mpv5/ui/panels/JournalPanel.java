@@ -202,7 +202,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     //table
     private final JTable jTable1;
     private final JScrollPane tableScroll;
-    private final JTextField find = new JTextField(18);
+    private final JTextField find = new JTextField(16);
+    private final JTextField findAmount = new JTextField(12);
     private final JLabel count = new JLabel(" ");
     private final JLabel filterBadge = new JLabel();
     private final JButton showAllStatus = new JButton(Messages.JOURNAL_SHOW_ALL_STATUS.toString());
@@ -586,7 +587,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         timeframeChooser1.addPropertyChangeListener(e -> {
         });
         loadButton.addActionListener(e -> setData());
-        find.getDocument().addDocumentListener(new DocumentListener() {
+        DocumentListener findListener = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
                 applyFind();
@@ -601,7 +602,9 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             public void changedUpdate(DocumentEvent e) {
                 applyFind();
             }
-        });
+        };
+        find.getDocument().addDocumentListener(findListener);
+        findAmount.getDocument().addDocumentListener(findListener);
         updateEnabled();
         updateFilterSummary();
     }
@@ -974,12 +977,19 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         tableScroll.setPreferredSize(new Dimension(ModernTheme.px(400), ModernTheme.px(200)));
         ModernTheme.roomy(find);
         find.setToolTipText(Messages.JOURNAL_FIND.toString());
+        ModernTheme.roomy(findAmount);
+        findAmount.setName("findAmount"); //NOI18N
+        findAmount.setToolTipText(Messages.JOURNAL_FIND_AMOUNT_TIP.toString());
+        findAmount.putClientProperty("JTextField.placeholderText", Messages.JOURNAL_FIND_AMOUNT_HINT.toString()); //NOI18N
         JPanel tools = new JPanel(new BorderLayout(gap, 0));
         tools.setOpaque(false);
         JPanel findRow = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
         findRow.setOpaque(false);
         findRow.add(new JLabel(Messages.JOURNAL_FIND.toString()));
         findRow.add(find);
+        findRow.add(javax.swing.Box.createHorizontalStrut(ModernTheme.px(4)));
+        findRow.add(new JLabel(Messages.JOURNAL_FIND_AMOUNT.toString()));
+        findRow.add(findAmount);
         //show / hide the filter cards: next to the search, green
         filtersToggle.setColor(ModernTheme.isDark() ? new java.awt.Color(34, 160, 80) : new java.awt.Color(22, 140, 64));
         filtersToggle.setFont(ModernTheme.font(0, Font.BOLD));
@@ -1519,7 +1529,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     }
 
     /**
-     * Filters the rows by the text of the search field
+     * Filters the rows by the text search and total amount fields
      */
     private void applyFind() {
         if (!(jTable1.getRowSorter() instanceof TableRowSorter)) {
@@ -1529,12 +1539,258 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         @SuppressWarnings("unchecked")
         TableRowSorter<TableModel> s = (TableRowSorter<TableModel>) jTable1.getRowSorter();
         String text = find.getText().trim();
-        if (text.isEmpty()) {
+        String amountText = findAmount.getText().trim();
+        AmountFilter amountFilter = amountText.isEmpty() ? null : AmountFilter.parse(amountText);
+        boolean invalidAmount = !amountText.isEmpty() && amountFilter == null;
+        findAmount.setForeground(invalidAmount ? Applets.DANGER : find.getForeground());
+
+        List<RowFilter<TableModel, Object>> filters = new ArrayList<RowFilter<TableModel, Object>>();
+        if (!text.isEmpty()) {
+            filters.add(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text))); //NOI18N
+        }
+        if (invalidAmount) {
+            filters.add(new RowFilter<TableModel, Object>() {
+                @Override
+                public boolean include(RowFilter.Entry<? extends TableModel, ? extends Object> row) {
+                    return false;
+                }
+            });
+        } else if (amountFilter != null) {
+            final AmountFilter af = amountFilter;
+            filters.add(new RowFilter<TableModel, Object>() {
+                @Override
+                public boolean include(RowFilter.Entry<? extends TableModel, ? extends Object> row) {
+                    Object id = row.getIdentifier();
+                    if (!(id instanceof Integer)) {
+                        return false;
+                    }
+                    int idx = ((Integer) id).intValue();
+                    return idx >= 0 && idx < entries.size() && af.matches(entries.get(idx));
+                }
+            });
+        }
+
+        if (filters.isEmpty()) {
             s.setRowFilter(null);
             count.setText(String.format(Messages.JOURNAL_COUNT.toString(), entries.size()));
         } else {
-            s.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text))); //NOI18N
+            s.setRowFilter(filters.size() == 1 ? filters.get(0) : RowFilter.andFilter(filters));
             count.setText(String.format(Messages.JOURNAL_COUNT_FILTERED.toString(), jTable1.getRowCount(), entries.size()));
+        }
+    }
+
+    /**
+     * Parses and evaluates a total-amount (gross) filter expression:
+     * minimum ({@code 100} or {@code >=100}), exact ({@code =119.50} or
+     * {@code =119,50}), range ({@code 100-200}, {@code 100..200}, {@code 100..},
+     * {@code ..200}), or comparison ({@code >100}, {@code <=500}, {@code <500}).
+     */
+    static final class AmountFilter {
+
+        private final BigDecimal min;
+        private final boolean minInclusive;
+        private final BigDecimal max;
+        private final boolean maxInclusive;
+
+        private AmountFilter(BigDecimal min, boolean minInclusive, BigDecimal max, boolean maxInclusive) {
+            this.min = min;
+            this.minInclusive = minInclusive;
+            this.max = max;
+            this.maxInclusive = maxInclusive;
+        }
+
+        static AmountFilter parse(String raw) {
+            return parse(raw, java.util.Locale.getDefault());
+        }
+
+        static AmountFilter parse(String raw, java.util.Locale locale) {
+            if (raw == null) {
+                return null;
+            }
+            String s = raw.trim();
+            if (s.isEmpty()) {
+                return null;
+            }
+            // Comparison operators
+            if (s.startsWith(">=")) {
+                BigDecimal v = parseNumber(s.substring(2), locale);
+                return v == null ? null : new AmountFilter(v, true, null, true);
+            }
+            if (s.startsWith("<=")) {
+                BigDecimal v = parseNumber(s.substring(2), locale);
+                return v == null ? null : new AmountFilter(null, true, v, true);
+            }
+            if (s.startsWith(">")) {
+                BigDecimal v = parseNumber(s.substring(1), locale);
+                return v == null ? null : new AmountFilter(v, false, null, true);
+            }
+            if (s.startsWith("<")) {
+                BigDecimal v = parseNumber(s.substring(1), locale);
+                return v == null ? null : new AmountFilter(null, true, v, false);
+            }
+            if (s.startsWith("=")) {
+                BigDecimal v = parseNumber(s.substring(1), locale);
+                return v == null ? null : new AmountFilter(v, true, v, true);
+            }
+            // Explicit range separators: ".." or en-dash "–"
+            int sepIdx = s.indexOf("..");
+            int sepLen = 2;
+            if (sepIdx < 0) {
+                sepIdx = s.indexOf('\u2013');
+                sepLen = 1;
+            }
+            if (sepIdx >= 0) {
+                String left = s.substring(0, sepIdx).trim();
+                String right = s.substring(sepIdx + sepLen).trim();
+                if (left.isEmpty() && right.isEmpty()) {
+                    return null;
+                }
+                BigDecimal lo = left.isEmpty() ? null : parseNumber(left, locale);
+                BigDecimal hi = right.isEmpty() ? null : parseNumber(right, locale);
+                if ((!left.isEmpty() && lo == null) || (!right.isEmpty() && hi == null)) {
+                    return null;
+                }
+                return new AmountFilter(lo, true, hi, true);
+            }
+            // Hyphen range (e.g. "100-200", "100 - 200", "-200 - -100"), preserving leading minus sign
+            int dash = findRangeDash(s);
+            if (dash > 0) {
+                String left = s.substring(0, dash).trim();
+                String right = s.substring(dash + 1).trim();
+                if (left.isEmpty() || right.isEmpty()) {
+                    return null;
+                }
+                BigDecimal lo = parseNumber(left, locale);
+                BigDecimal hi = parseNumber(right, locale);
+                return (lo == null || hi == null) ? null : new AmountFilter(lo, true, hi, true);
+            }
+            // Plain number: entries with gross total >= entered amount
+            BigDecimal minVal = parseNumber(s, locale);
+            return minVal == null ? null : new AmountFilter(minVal, true, null, true);
+        }
+
+        private static int findRangeDash(String s) {
+            boolean seenDigit = false;
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                if (Character.isDigit(ch)) {
+                    seenDigit = true;
+                } else if (ch == '-' && seenDigit) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        static BigDecimal parseNumber(String raw, java.util.Locale locale) {
+            if (raw == null) {
+                return null;
+            }
+            String s = raw.replace('\u00a0', ' ').replace('\u202f', ' ').trim();
+            // Strip common currency symbols/codes
+            s = s.replaceAll("(?i)(?:EUR|USD|CHF|GBP|[\\u20ac$\\u00a3])", "").replace(" ", "");
+            if (s.isEmpty()) {
+                return null;
+            }
+            String sign = "";
+            if (s.charAt(0) == '+' || s.charAt(0) == '-') {
+                sign = s.charAt(0) == '-' ? "-" : "";
+                s = s.substring(1);
+            }
+            if (s.isEmpty()) {
+                return null;
+            }
+            int dots = 0;
+            int commas = 0;
+            boolean hasDigit = false;
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    hasDigit = true;
+                } else if (c == '.') {
+                    dots++;
+                } else if (c == ',') {
+                    commas++;
+                } else {
+                    return null;
+                }
+            }
+            if (!hasDigit) {
+                return null;
+            }
+            // Reject consecutive or trailing separators (e.g. "100..", "100,", "1.,2")
+            if (s.endsWith(".") || s.endsWith(",") || s.contains("..") || s.contains(",,")
+                    || s.contains(".,") || s.contains(",.")) {
+                return null;
+            }
+            String normalized;
+            if (dots > 0 && commas > 0) {
+                // Both separators present: the rightmost one is the decimal separator
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    normalized = s.replace(".", "").replace(',', '.');
+                } else {
+                    normalized = s.replace(",", "");
+                }
+            } else if (commas > 0) {
+                if (commas > 1) {
+                    normalized = s.replace(",", "");
+                } else {
+                    int idx = s.indexOf(',');
+                    String before = s.substring(0, idx);
+                    String after = s.substring(idx + 1);
+                    char groupSep = java.text.DecimalFormatSymbols.getInstance(locale).getGroupingSeparator();
+                    if (groupSep == ',' && after.length() == 3 && !before.isEmpty() && before.length() <= 3 && !"0".equals(before)) {
+                        normalized = before + after;
+                    } else {
+                        normalized = before + "." + after;
+                    }
+                }
+            } else if (dots > 0) {
+                if (dots > 1) {
+                    normalized = s.replace(".", "");
+                } else {
+                    int idx = s.indexOf('.');
+                    String before = s.substring(0, idx);
+                    String after = s.substring(idx + 1);
+                    char groupSep = java.text.DecimalFormatSymbols.getInstance(locale).getGroupingSeparator();
+                    if (groupSep == '.' && after.length() == 3 && !before.isEmpty() && before.length() <= 3 && !"0".equals(before)) {
+                        normalized = before + after;
+                    } else {
+                        normalized = s;
+                    }
+                }
+            } else {
+                normalized = s;
+            }
+            try {
+                return new BigDecimal(sign + normalized).setScale(2, java.math.RoundingMode.HALF_UP);
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+
+        boolean matches(Entry e) {
+            return e != null && matches(e.gross);
+        }
+
+        boolean matches(BigDecimal amount) {
+            if (amount == null) {
+                return false;
+            }
+            BigDecimal v = amount.setScale(2, java.math.RoundingMode.HALF_UP);
+            if (min != null) {
+                int c = v.compareTo(min);
+                if (minInclusive ? c < 0 : c <= 0) {
+                    return false;
+                }
+            }
+            if (max != null) {
+                int c = v.compareTo(max);
+                if (maxInclusive ? c > 0 : c >= 0) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 
