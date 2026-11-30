@@ -443,7 +443,7 @@ public interface ExtensionContext {
         ui(() -> {
             DataPanel v = currentView();
             if (v != null && v.getDataOwner() != null && v.getDataOwner().getClass() == record.getClass()
-                    && v.getDataOwner().__getIDS() == record.__getIDS()) {
+                    && java.util.Objects.equals(v.getDataOwner().__getIDS(), record.__getIDS())) {
                 v.setDataOwner(record, true);
             }
         });

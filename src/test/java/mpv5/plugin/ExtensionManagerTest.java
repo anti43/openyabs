@@ -763,4 +763,113 @@ class ExtensionManagerTest {
         assertEquals(1, h.tabs.size());
         assertEquals(1, built[0]);
     }
+
+    private static final class StubDataPanel implements mpv5.ui.panels.DataPanel {
+
+        mpv5.db.common.DatabaseObject owner;
+        int setCount;
+        boolean lastPopulate;
+
+        StubDataPanel(mpv5.db.common.DatabaseObject owner) {
+            this.owner = owner;
+        }
+
+        @Override public boolean collectData() { return false; }
+        @Override public mpv5.db.common.DatabaseObject getDataOwner() { return owner; }
+        @Override public void setDataOwner(mpv5.db.common.DatabaseObject object, boolean populateData) {
+            this.owner = object;
+            this.lastPopulate = populateData;
+            this.setCount++;
+        }
+        @Override public void refresh() {}
+        @Override public void exposeData() {}
+        @Override public void paste(mpv5.db.common.DatabaseObject... dbo) {}
+        @Override public void showRequiredFields() {}
+        @Override public void showSearchBar(boolean show) {}
+        @Override public void actionAfterSave() {}
+        @Override public void actionAfterCreate() {}
+        @Override public void actionBeforeCreate() {}
+        @Override public void actionBeforeSave() {}
+        @Override public void mail() {}
+        @Override public void print() {}
+    }
+
+    private static class StubRecordA extends mpv5.db.common.DatabaseObject {
+        private final int id;
+        StubRecordA(int id) { this.id = id; }
+        @Override public Integer __getIDS() { return Integer.valueOf(id); }
+        @Override public JComponent getView() { return null; }
+        @Override public mpv5.utils.images.MPIcon getIcon() { return null; }
+    }
+
+    private static class StubRecordB extends mpv5.db.common.DatabaseObject {
+        private final int id;
+        StubRecordB(int id) { this.id = id; }
+        @Override public Integer __getIDS() { return Integer.valueOf(id); }
+        @Override public JComponent getView() { return null; }
+        @Override public mpv5.utils.images.MPIcon getIcon() { return null; }
+    }
+
+    @Test
+    void refreshViewReloadsOpenViewsForIdsBeyondIntegerCache(@TempDir Path dir) {
+        TestHost h = new TestHost();
+        ExtensionManager m = new ExtensionManager(dir.toFile(), h);
+        final ExtensionContext[] holder = new ExtensionContext[1];
+        ExtensionManager.Installed inst = m.register(new YabsExtension() {
+            @Override public String id() { return "test.refreshview"; }
+            @Override public String name() { return "RefreshView"; }
+            @Override public void start(ExtensionContext ctx) {
+                holder[0] = ctx;
+            }
+        });
+        assertTrue(m.start(inst));
+        assertNotNull(holder[0]);
+
+        StubRecordA open500 = new StubRecordA(500);
+        StubRecordA open501 = new StubRecordA(501);
+        StubRecordB otherType500 = new StubRecordB(500);
+
+        StubDataPanel matchingView = new StubDataPanel(open500);
+        StubDataPanel otherIdView = new StubDataPanel(open501);
+        StubDataPanel otherTypeView = new StubDataPanel(otherType500);
+        h.views.add(matchingView);
+        h.views.add(otherIdView);
+        h.views.add(otherTypeView);
+
+        StubRecordA reloaded500 = new StubRecordA(500);
+        holder[0].refreshView(reloaded500);
+
+        assertEquals(1, matchingView.setCount, "Open view with ID > 127 must be reloaded");
+        assertTrue(matchingView.lastPopulate);
+        org.junit.jupiter.api.Assertions.assertSame(reloaded500, matchingView.owner);
+        assertEquals(0, otherIdView.setCount);
+        assertEquals(0, otherTypeView.setCount);
+    }
+
+    @Test
+    void defaultExtensionContextRefreshViewMatchesIdsBeyondIntegerCache() {
+        StubRecordA open500 = new StubRecordA(500);
+        StubDataPanel view = new StubDataPanel(open500);
+        ExtensionContext ctx = new ExtensionContext() {
+            @Override public void addCommand(String title, String description, Runnable action) {}
+            @Override public void addSettingsPage(String title, String description, java.util.function.Supplier<JComponent> factory) {}
+            @Override public void addSearchProvider(java.util.function.Function<String, List<SearchResult>> provider) {}
+            @Override public void onActivity(java.util.function.Consumer<mpv5.handler.Activity.Entry> listener) {}
+            @Override public void addRecordModifier(mpv5.db.common.DatabaseObjectModifier modifier) {}
+            @Override public void openTab(String title, JComponent content) {}
+            @Override public void notify(String message) {}
+            @Override public mpv5.plugin.api.PluginSettings settings() { return null; }
+            @Override public File dataFolder() { return null; }
+            @Override public <T> void background(java.util.function.Supplier<T> work, java.util.function.Consumer<T> then) {}
+            @Override public void ui(Runnable r) { r.run(); }
+            @Override public mpv5.ui.panels.DataPanel currentView() { return view; }
+        };
+
+        StubRecordA reloaded500 = new StubRecordA(500);
+        ctx.refreshView(reloaded500);
+
+        assertEquals(1, view.setCount, "Default ExtensionContext.refreshView must match IDs > 127");
+        assertTrue(view.lastPopulate);
+        org.junit.jupiter.api.Assertions.assertSame(reloaded500, view.owner);
+    }
 }

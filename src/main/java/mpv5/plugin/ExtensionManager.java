@@ -1693,7 +1693,8 @@ public final class ExtensionManager {
             host.ui(() -> {
                 for (DataPanel v : host.openViews()) {
                     mpv5.db.common.DatabaseObject o = v.getDataOwner();
-                    if (o != null && o.getClass() == record.getClass() && o.__getIDS() == record.__getIDS()) {
+                    if (o != null && o.getClass() == record.getClass()
+                            && java.util.Objects.equals(o.__getIDS(), record.__getIDS())) {
                         v.setDataOwner(record, true);
                     }
                 }

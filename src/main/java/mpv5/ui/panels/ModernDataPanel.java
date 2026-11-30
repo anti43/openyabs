@@ -567,7 +567,7 @@ public abstract class ModernDataPanel extends JPanel implements DataPanel, Scrol
         }
         mpv5.db.common.DatabaseObject current = getDataOwner();
         if (!always && current != null && current.getClass() == o.getClass()
-                && current.__getIDS() > 0 && current.__getIDS() == o.__getIDS()) {
+                && current.__getIDS() > 0 && java.util.Objects.equals(current.__getIDS(), o.__getIDS())) {
             return;
         }
         setDataOwner(o, true);
@@ -596,7 +596,8 @@ public abstract class ModernDataPanel extends JPanel implements DataPanel, Scrol
             if (record != null && record.__getIDS() > 0) {
                 for (int i = 0; i < table.getRowCount(); i++) {
                     mpv5.db.common.DatabaseObject o = recordAt(table, i);
-                    if (o != null && o.getClass() == record.getClass() && o.__getIDS() == record.__getIDS()) {
+                    if (o != null && o.getClass() == record.getClass()
+                            && java.util.Objects.equals(o.__getIDS(), record.__getIDS())) {
                         found = i;
                         break;
                     }

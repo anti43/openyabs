@@ -60,7 +60,7 @@ public final class PdfPreview extends JFrame {
      * the record shown, may be null; an invoice is issued by print, save as
      * and open (the preview is a draft)
      */
-    private final mpv5.db.common.DatabaseObject owner;
+    private mpv5.db.common.DatabaseObject owner;
     private final JPanel pages = new JPanel();
     private final JScrollPane scroll;
     private final JLabel zoomLabel = new JLabel();
@@ -504,8 +504,20 @@ public final class PdfPreview extends JFrame {
                         //e.g. the e-invoice can not be created: nothing is printed, saved or opened
                         Popup.warn(this, failure.getLocalizedMessage());
                     } else if (issued != null) {
+                        mpv5.db.objects.Item refreshed = invoice;
+                        try {
+                            mpv5.db.common.DatabaseObject reloaded = mpv5.db.common.DatabaseObject
+                                    .getObject(invoice.getContext(), invoice.__getIDS());
+                            if (reloaded instanceof mpv5.db.objects.Item) {
+                                refreshed = (mpv5.db.objects.Item) reloaded;
+                                this.owner = refreshed;
+                            }
+                        } catch (Exception ex) {
+                            Log.Debug(this, ex);
+                        }
+                        mpv5.YabsViewProxy.instance().refreshOpenTabsForItem(refreshed, null);
                         //the issued document may be locked now: use the archived original only if it is a PDF
-                        File l = lockedFile(invoice);
+                        File l = lockedFile(refreshed);
                         action.accept(isPdfFile(l) && target == null ? l : issued);
                     }
                 });
