@@ -103,13 +103,13 @@ public final class GobdCompliance implements YabsExtension {
                 "Einstellungen fuer automatische Beleg-Festschreibung, GoBD-Archivpfad und Bestandsversiegelung",
                 pages::settingsPage);
 
-        yabs.addCommand("GoBD: 1. Beleg festschreiben", "Schreibt eine Rechnung unveraenderbar nach GoBD fest (inkl. Stammdaten-Snapshot & SHA-256 Hash-Kette)", () -> {
+        yabs.addCommand("GoBD: Beleg festschreiben", "Schreibt eine Rechnung unveraenderbar nach GoBD fest (inkl. Stammdaten-Snapshot & SHA-256 Hash-Kette)", () -> {
             Item doc = g.selectInvoice("GoBD-Festschreibung", false);
             if (doc != null) {
                 g.finalizeDocument(doc, null);
             }
         });
-        yabs.addCommand("GoBD: 2. Beleg stornieren (Stornorechnung)", "Erstellt eine festgeschriebene Stornorechnung fuer einen gesperrten Beleg", () -> {
+        yabs.addCommand("GoBD: Beleg stornieren (Stornorechnung)", "Erstellt eine festgeschriebene Stornorechnung fuer einen gesperrten Beleg", () -> {
             Item original = g.selectInvoice("GoBD-Stornorechnung erstellen", true);
             if (original != null) {
                 g.stornoDocument(original);
@@ -149,7 +149,7 @@ public final class GobdCompliance implements YabsExtension {
             });
         };
         actions.openSettings = () -> yabs.openTab("GoBD \u2013 Setup", pages.settingsPage());
-        yabs.addCommand("GoBD: 3. \u00dcbersicht (Bestand versiegeln, Pr\u00fcfungen, Pr\u00fcferansicht)",
+        yabs.addCommand("GoBD: \u00dcbersicht (Bestand versiegeln, Pr\u00fcfungen, Pr\u00fcferansicht)",
                 "Stand der Festschreibung und der Bestandsversiegelung, Bestandsrechnungen versiegeln, Archiv- und Belegpruefung,"
                 + " Z3-Export, Audit-Log und die schreibgeschuetzte Z1-Prueferansicht",
                 () -> yabs.openTab("GoBD-\u00dcbersicht", new Overview(g, pages, actions).build()));

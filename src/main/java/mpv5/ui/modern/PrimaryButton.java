@@ -106,7 +106,11 @@ public class PrimaryButton extends JButton {
         }
         String key = java.awt.event.InputEvent.getModifiersExText(java.awt.event.InputEvent.SHIFT_DOWN_MASK)
                 + "+" + java.awt.event.KeyEvent.getKeyText(java.awt.event.KeyEvent.VK_ENTER);
-        return (t == null || t.isEmpty() ? getText() : t) + " (" + key + ")";
+        String base = t == null || t.isEmpty() ? getText() : t;
+        if (base.regionMatches(true, Math.max(0, base.length() - 7), "</html>", 0, 7)) {
+            return base.substring(0, base.length() - 7) + " (" + key + ")" + base.substring(base.length() - 7);
+        }
+        return base + " (" + key + ")";
     }
 
     @Override

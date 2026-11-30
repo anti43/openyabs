@@ -1603,7 +1603,7 @@ public final class Gobd {
                     logAudit("INVOICE", doc.__getIDS(), "BLOCKED_MANUAL_CANCEL", "intstatus=" + oldStatus, "intstatus=" + newStatus, hash,
                             "Manuelles Stornieren ohne Stornorechnung verboten.");
                     error("GoBD-Schutz: Ein festgeschriebener Beleg darf nicht einfach auf 'Storniert' gesetzt werden.\n"
-                            + "Bitte nutzen Sie 'Plugins > GoBD: 2. Beleg stornieren (Stornorechnung)'.");
+                            + "Bitte nutzen Sie 'Plugins > GoBD: Beleg stornieren (Stornorechnung)'.");
                     return false;
                 }
                 if (oldStatus != newStatus) {
@@ -1852,7 +1852,7 @@ public final class Gobd {
                         && EInvoice.mentionsNumber(entry.file.toPath(), str(it.__getCnumber())) && lockRecord(it.__getIDS()) == null) {
                     lastGeneratedFiles.put((long) it.__getIDS(), entry.file.toPath());
                     status("Belegdatei erstellt (" + entry.file.getName() + "). Beleg " + it.__getCnumber()
-                            + " jetzt ueber 'Plugins > GoBD: 1. Beleg festschreiben' sichern.");
+                            + " jetzt ueber 'Plugins > GoBD: Beleg festschreiben' sichern.");
                 }
             }
             return;
@@ -1875,7 +1875,7 @@ public final class Gobd {
                 }
                 finalizeDocument(doc, null);
             } else {
-                status("Belegdatei erstellt (" + entry.file.getName() + "). Jetzt ueber 'Plugins > GoBD: 1. Beleg festschreiben' sichern.");
+                status("Belegdatei erstellt (" + entry.file.getName() + "). Jetzt ueber 'Plugins > GoBD: Beleg festschreiben' sichern.");
             }
         }
     }
