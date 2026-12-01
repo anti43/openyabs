@@ -1978,23 +1978,27 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         remindButton.setToolTipText(Messages.REMINDERS + String.valueOf(intreminders_));
         status.setModel(Item.getStatusStrings(), MPComboBoxModelItem.COMPARE_BY_ID, ItemService.statusesToSkip(inttype_, true));
         status.setSelectedItem(intstatus_);
-        try {
-            accountselect.setModel(DatabaseObject.getObject(Context.getAccounts(), accountsids_));
-        } catch (NodataFoundException ex) {
-            Log.Debug(this, ex.getMessage());
+        if (accountsids_ > 0) {
+            try {
+                accountselect.setModel(DatabaseObject.getObject(Context.getAccounts(), accountsids_));
+            } catch (NodataFoundException ex) {
+                Log.Debug(this, ex.getMessage());
+            }
         }
         try {
             groupnameselect.setModel(group_);
         } catch (Exception ex) {
             Log.Debug(this, ex);
         }
-        try {
-            Contact owner = (Contact) DatabaseObject.getObject(Context.getContact(), contactsids_, true);
-            contactname.setModel(owner);
-            setContactData(owner);
-            contactsids_ = owner.__getIDS();
-        } catch (NodataFoundException ex) {
-            Log.Debug(ex);
+        if (contactsids_ > 0) {
+            try {
+                Contact owner = (Contact) DatabaseObject.getObject(Context.getContact(), contactsids_, true);
+                contactname.setModel(owner);
+                setContactData(owner);
+                contactsids_ = owner.__getIDS();
+            } catch (NodataFoundException ex) {
+                Log.Debug(ex);
+            }
         }
         fillFiles();
         updateHeader();
