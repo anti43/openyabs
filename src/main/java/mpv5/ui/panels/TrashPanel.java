@@ -332,18 +332,31 @@ public class TrashPanel extends JPanel {
     }
 
     private void restoreSelected() {
-        List<Trashed> l = selected();
+        restoreItems(selected());
+    }
+
+    private boolean restoreItems(List<Trashed> l) {
+        if (l.isEmpty()) {
+            return false;
+        }
+        int restored = 0;
         for (Trashed t : l) {
             try {
-                TrashHandler.restore(t.type, t.id, t.name + Messages.RESTORED);
+                TrashHandler.restore(t.type, t.id, label(t) + Messages.RESTORED);
+                restored++;
             } catch (Exception e) {
                 Log.Debug(this, e);
             }
         }
-        if (!l.isEmpty()) {
-            mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.TRASH_RESTORED.toString(), l.size()));
+        if (restored > 0) {
+            mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.TRASH_RESTORED.toString(), restored));
             setData();
         }
+        return restored == l.size();
+    }
+
+    private static String label(Trashed t) {
+        return t.name == null || t.name.isEmpty() ? "#" + t.id : t.name;
     }
 
     private void deleteSelected() {
@@ -351,13 +364,13 @@ public class TrashPanel extends JPanel {
         if (l.isEmpty()) {
             return;
         }
-        String what = l.size() == 1 ? l.get(0).name : String.valueOf(l.size());
+        String what = l.size() == 1 ? label(l.get(0)) : String.valueOf(l.size());
         if (!Popup.Y_N_dialog(String.format(Messages.TRASH_REALLY_DELETE.toString(), what), Messages.TRASH_DELETE.toString())) {
             return;
         }
         for (Trashed t : l) {
             try {
-                TrashHandler.delete(t.type, t.id, t.name + Messages.DELETED);
+                TrashHandler.delete(t.type, t.id, label(t) + Messages.DELETED);
             } catch (Exception e) {
                 Log.Debug(this, e);
             }
@@ -372,7 +385,7 @@ public class TrashPanel extends JPanel {
         }
         for (Trashed t : new ArrayList<Trashed>(items)) {
             try {
-                TrashHandler.delete(t.type, t.id, t.name + Messages.DELETED);
+                TrashHandler.delete(t.type, t.id, label(t) + Messages.DELETED);
             } catch (Exception e) {
                 Log.Debug(this, e);
             }
@@ -381,10 +394,6 @@ public class TrashPanel extends JPanel {
         showKept();
     }
 
-    /**
-     * Records which were not deleted because they must be kept
-     * (retention of invoices, GDPR blocking instead of deletion)
-     */
     /**
      * The blocked contacts whose documents need not be kept any more: deleted
      * for good with all documents after asking (GDPR Art. 17)
@@ -425,11 +434,26 @@ public class TrashPanel extends JPanel {
         if (l.size() != 1 || l.get(0).context == null) {
             return;
         }
+        Trashed t = l.get(0);
+        String name = label(t);
+        // A record opened from the trash would stay in the trash while it is
+        // edited: restore it first, after asking
+        if (!restore.isEnabled()) {
+            Popup.notice(Messages.NOT_POSSIBLE + ": " + name);
+            return;
+        }
+        if (!Popup.Y_N_dialog(String.format(Messages.TRASH_REALLY_OPEN.toString(), name), Messages.TRASH_OPEN.toString())) {
+            return;
+        }
+        if (!restoreItems(java.util.Collections.singletonList(t))) {
+            Popup.notice(Messages.NOT_POSSIBLE + ": " + name);
+            return;
+        }
         try {
-            mpv5.YabsViewProxy.instance().getIdentifierView().addTab(DatabaseObject.getObject(l.get(0).context, l.get(0).id, true));
+            mpv5.YabsViewProxy.instance().getIdentifierView().addTab(DatabaseObject.getObject(t.context, t.id, true));
         } catch (Exception e) {
             Log.Debug(this, e);
-            Popup.notice(Messages.NOT_POSSIBLE + ": " + l.get(0).name);
+            Popup.notice(Messages.NOT_POSSIBLE + ": " + name);
         }
     }
 
@@ -446,15 +470,17 @@ public class TrashPanel extends JPanel {
         }
         JPopupMenu m = new JPopupMenu();
         JMenuItem r = new JMenuItem(Messages.TRASH_RESTORE.toString());
+        r.setEnabled(restore.isEnabled());
         r.addActionListener(a -> restoreSelected());
         m.add(r);
-        JMenuItem o = new JMenuItem(Messages.ACTIVITY_OPEN.toString());
-        o.setEnabled(selected().size() == 1);
+        JMenuItem o = new JMenuItem(Messages.TRASH_OPEN.toString());
+        o.setEnabled(selected().size() == 1 && restore.isEnabled());
         o.addActionListener(a -> open());
         m.add(o);
         m.addSeparator();
         JMenuItem d = new JMenuItem(Messages.TRASH_DELETE.toString());
         d.setForeground(RichList.RED);
+        d.setEnabled(delete.isEnabled());
         d.addActionListener(a -> deleteSelected());
         m.add(d);
         m.show(list, e.getX(), e.getY());
