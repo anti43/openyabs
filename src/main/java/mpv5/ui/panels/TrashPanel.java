@@ -425,11 +425,22 @@ public class TrashPanel extends JPanel {
         if (l.size() != 1 || l.get(0).context == null) {
             return;
         }
+        Trashed t = l.get(0);
+        // A record opened from the trash would stay in the trash while it is
+        // edited: restore it first, after asking
+        if (!restore.isEnabled()) {
+            Popup.notice(Messages.NOT_POSSIBLE + ": " + t.name);
+            return;
+        }
+        if (!Popup.Y_N_dialog(String.format(Messages.TRASH_REALLY_OPEN.toString(), t.name), Messages.TRASH_OPEN.toString())) {
+            return;
+        }
+        restoreSelected();
         try {
-            mpv5.YabsViewProxy.instance().getIdentifierView().addTab(DatabaseObject.getObject(l.get(0).context, l.get(0).id, true));
+            mpv5.YabsViewProxy.instance().getIdentifierView().addTab(DatabaseObject.getObject(t.context, t.id, true));
         } catch (Exception e) {
             Log.Debug(this, e);
-            Popup.notice(Messages.NOT_POSSIBLE + ": " + l.get(0).name);
+            Popup.notice(Messages.NOT_POSSIBLE + ": " + t.name);
         }
     }
 
@@ -448,8 +459,8 @@ public class TrashPanel extends JPanel {
         JMenuItem r = new JMenuItem(Messages.TRASH_RESTORE.toString());
         r.addActionListener(a -> restoreSelected());
         m.add(r);
-        JMenuItem o = new JMenuItem(Messages.ACTIVITY_OPEN.toString());
-        o.setEnabled(selected().size() == 1);
+        JMenuItem o = new JMenuItem(Messages.TRASH_OPEN.toString());
+        o.setEnabled(selected().size() == 1 && restore.isEnabled());
         o.addActionListener(a -> open());
         m.add(o);
         m.addSeparator();
