@@ -72,6 +72,17 @@ public class TrashPanel extends JPanel {
     }
 
     /**
+     * Reloads the trash panel if it has already been opened, without creating
+     * it in headless/background contexts.
+     */
+    public static void refreshIfOpen() {
+        TrashPanel panel = ident;
+        if (panel != null) {
+            javax.swing.SwingUtilities.invokeLater(panel::setData);
+        }
+    }
+
+    /**
      * A record in the trash
      */
     static final class Trashed {

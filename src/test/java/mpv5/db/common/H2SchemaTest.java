@@ -58,6 +58,31 @@ class H2SchemaTest {
                 s.execute("DELETE FROM contacts WHERE cnumber = 'K1'");
             }
             assertEquals("0", query(c, "SELECT COUNT(*) FROM searchindex WHERE dbidentity = 'contacts'"));
+
+            // Item delete -> restore -> delete again (exact sequence of Item.delete() + Item.undelete())
+            try (Statement s = c.createStatement()) {
+                s.execute("INSERT INTO contacts (cnumber, cname, dateadded, groupsids) VALUES ('K2', 'Kunde Zwei', TIMESTAMP '2020-07-14 00:00:00', 1)");
+                s.execute("INSERT INTO accounts (cname, description, taxvalue, dateadded, groupsids, intaccounttype, intprofitfid, inttaxfid, inttaxuid, frame)"
+                        + " VALUES ('Standard', 'Standard', 0, TIMESTAMP '2020-07-14 00:00:00', 1, 0, 0, 0, 0, 'SKR03')");
+                s.execute("INSERT INTO items (cname, cnumber, contactsids, dateadded, groupsids, accountsids, inttype, invisible)"
+                        + " VALUES ('L06033', 'L06033', (SELECT MAX(ids) FROM contacts), TIMESTAMP '2020-07-14 00:00:00', 1, (SELECT MAX(ids) FROM accounts), 1, 0)");
+                s.execute("UPDATE items SET cnumber = '!L06033' WHERE cname = 'L06033'");
+                s.execute("UPDATE items SET invisible = 1 WHERE cname = 'L06033'");
+            }
+            assertEquals("1", query(c, "SELECT COUNT(*) FROM trashbin WHERE cname = 'items' AND description = 'L06033' AND deleteme = 1"));
+            try (Statement s = c.createStatement()) {
+                // Restore
+                s.execute("UPDATE items SET invisible = 0 WHERE cname = 'L06033'");
+                s.execute("DELETE FROM trashbin WHERE cname = 'items' AND description = 'L06033'");
+                s.execute("UPDATE items SET cnumber = 'L06033' WHERE cname = 'L06033'");
+            }
+            assertEquals("0", query(c, "SELECT COUNT(*) FROM trashbin WHERE cname = 'items' AND description = 'L06033' AND deleteme = 1"));
+            try (Statement s = c.createStatement()) {
+                // Delete again
+                s.execute("UPDATE items SET cnumber = '!L06033' WHERE cname = 'L06033'");
+                s.execute("UPDATE items SET invisible = 1 WHERE cname = 'L06033'");
+            }
+            assertEquals("1", query(c, "SELECT COUNT(*) FROM trashbin WHERE cname = 'items' AND description = 'L06033' AND deleteme = 1"));
         }
     }
 }

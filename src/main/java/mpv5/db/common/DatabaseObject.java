@@ -1174,6 +1174,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 QueryData d = new QueryData();
                 d.add("invisible", 1);
                 QueryHandler.instanceOf().clone(getContext()).update(d, new String[]{"ids", ids.toString(), ""}, message);
+                ensureInTrashbin(getContext().getDbIdentity().toLowerCase(), ids, __getCname());
                 result = true;
                 Log.Debug(this, "The trashed row has id: " + ids);
             } else {
@@ -1194,6 +1195,8 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 //when the trash is emptied (TrashHandler.delete)
                 if (!Context.getTrashableContexts().contains(getContext())) {
                     ValueProperty.deleteProperty(this, null);
+                } else if (TRASHBIN_TABLES.contains(getContext().getDbIdentity().toLowerCase())) {
+                    mpv5.ui.panels.TrashPanel.refreshIfOpen();
                 }
                 if (message != null) {
                     mpv5.handler.Activity.record(this, mpv5.handler.Activity.Kind.DELETED, message);
@@ -1219,6 +1222,35 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
             setIDS(-1);
         }
         return result;
+    }
+
+    private static final java.util.Set<String> TRASHBIN_TABLES = java.util.Set.of(
+            "contacts", "items", "products", "expenses", "revenues");
+
+    /**
+     * Fallback in case a database has no {@code *_trash1} trigger: if the
+     * trigger already inserted the {@code deleteme = 1} row for this record,
+     * this is a no-op.
+     */
+    private static void ensureInTrashbin(String dbIdentity, int rowId, String description) {
+        if (!TRASHBIN_TABLES.contains(dbIdentity)) {
+            return;
+        }
+        try {
+            Object[][] existing = QueryHandler.instanceOf().clone("trashbin").freeSelectQuery(
+                    "SELECT ids FROM trashbin WHERE rowid = " + rowId + " AND cname = '" + dbIdentity + "' AND deleteme = 1",
+                    mpv5.usermanagement.MPSecurityManager.VIEW, null).getData();
+            if (existing == null || existing.length == 0) {
+                QueryData qd = new QueryData();
+                qd.add("deleteme", 1);
+                qd.add("cname", dbIdentity);
+                qd.add("rowid", rowId);
+                qd.add("description", description == null ? "" : description);
+                QueryHandler.instanceOf().clone("trashbin").insert(qd, null);
+            }
+        } catch (Exception ex) {
+            Log.Debug(DatabaseObject.class, "ensureInTrashbin failed for " + dbIdentity + "@" + rowId + ": " + ex.getMessage());
+        }
     }
 
     public boolean undelete() {

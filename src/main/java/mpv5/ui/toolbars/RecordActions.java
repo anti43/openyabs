@@ -326,8 +326,7 @@ public final class RecordActions {
             mpv5.ui.dialogs.ContactPrivacyDialog.Result r = mpv5.ui.dialogs.ContactPrivacyDialog.delete(
                     view instanceof java.awt.Component ? (java.awt.Component) view : null, (mpv5.db.objects.Contact) dato);
             if (r == mpv5.ui.dialogs.ContactPrivacyDialog.Result.DELETED) {
-                view.refresh();
-                view.setDataOwner(dato.getObject(dato.getContext()), true);
+                closeOrResetAfterDelete(view, dato);
             } else if (r == mpv5.ui.dialogs.ContactPrivacyDialog.Result.BLOCKED) {
                 try {
                     view.setDataOwner(DatabaseObject.getObject(dato.getContext(), dato.__getIDS(), true), true);
@@ -343,10 +342,35 @@ public final class RecordActions {
                 view instanceof java.awt.Component ? (java.awt.Component) view : null, dato)) {
             dato.getPanelData(view);
             if (dato.delete()) {
-                view.refresh();
-                view.setDataOwner(dato.getObject(dato.getContext()), true);
+                closeOrResetAfterDelete(view, dato);
             }
         }
+    }
+
+    /**
+     * Closes the tab of a deleted record so deleting an order/invoice/contact
+     * does not morph the tab into a blank new Invoice form. Falls back to
+     * resetting the panel (preserving Item type) when the panel is not hosted
+     * inside a tabbed pane.
+     */
+    static void closeOrResetAfterDelete(DataPanel view, DatabaseObject dato) {
+        if (view instanceof java.awt.Component) {
+            java.awt.Container tabsBefore = javax.swing.SwingUtilities.getAncestorOfClass(
+                    javax.swing.JTabbedPane.class, (java.awt.Component) view);
+            if (tabsBefore != null) {
+                mpv5.YabsViewProxy.instance().removeTab(view);
+                if (javax.swing.SwingUtilities.getAncestorOfClass(
+                        javax.swing.JTabbedPane.class, (java.awt.Component) view) == null) {
+                    return;
+                }
+            }
+        }
+        view.refresh();
+        DatabaseObject blank = DatabaseObject.getObject(dato.getContext());
+        if (blank instanceof mpv5.db.objects.Item && dato instanceof mpv5.db.objects.Item) {
+            ((mpv5.db.objects.Item) blank).setInttype(((mpv5.db.objects.Item) dato).__getInttype());
+        }
+        view.setDataOwner(blank, true);
     }
 
     /**

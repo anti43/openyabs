@@ -4154,6 +4154,11 @@ private void jButton23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         });
         //a tab selected or closed: the steps that can be reached change
         getTabPane().addChangeListener(e -> {
+            Component sel = getTabPane().getSelectedComponent();
+            Component selView = sel instanceof JScrollPane ? ((JScrollPane) sel).getViewport().getView() : sel;
+            if (selView instanceof TrashPanel) {
+                ((TrashPanel) selView).setData();
+            }
             DataPanel p = getCurrentTab();
             for (int i = FLOW.size() - 1; i >= 0; i--) {
                 if (FLOW.get(i).showsIn(p)) {
