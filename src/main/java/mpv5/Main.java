@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import javax.swing.ImageIcon;
 import javax.swing.SwingUtilities;
@@ -468,6 +469,7 @@ public class Main implements Runnable {
         }
 
         try {
+            applyEarlyLanguageArg(args);
             getOS();
             setEnv(null);
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
@@ -584,7 +586,140 @@ public class Main implements Runnable {
         SETTINGS_FILE = Main.MPPATH + File.separator + "settings" + Constants.RELEASE_VERSION + ".yabs";
     }
 
-    private static void parseArgs(String[] args) {
+    private static final java.util.Map<String, String> DEFAULT_COUNTRIES = java.util.Map.ofEntries(
+            java.util.Map.entry("en", "GB"),
+            java.util.Map.entry("da", "DK"),
+            java.util.Map.entry("sv", "SE"),
+            java.util.Map.entry("cs", "CZ"),
+            java.util.Map.entry("el", "GR"),
+            java.util.Map.entry("ja", "JP"),
+            java.util.Map.entry("ko", "KR"),
+            java.util.Map.entry("zh", "CN"),
+            java.util.Map.entry("uk", "UA"),
+            java.util.Map.entry("nb", "NO"),
+            java.util.Map.entry("nn", "NO"),
+            java.util.Map.entry("sl", "SI"),
+            java.util.Map.entry("et", "EE"),
+            java.util.Map.entry("sq", "AL"),
+            java.util.Map.entry("ca", "ES"));
+
+    /**
+     * Resolves a sensible 2-letter ISO country code for a language when no
+     * country was given (e.g. {@code de -> DE}, {@code en -> GB}, {@code fr -> FR}),
+     * so currency/number formats and new-user locales stay valid.
+     */
+    public static String defaultCountryFor(String lang) {
+        if (lang == null || lang.isEmpty()) {
+            return "";
+        }
+        String lower = lang.toLowerCase(Locale.ROOT);
+        String explicit = DEFAULT_COUNTRIES.get(lower);
+        if (explicit != null) {
+            return explicit;
+        }
+        String same = lower.toUpperCase(Locale.ROOT);
+        String first = null;
+        for (Locale avail : Locale.getAvailableLocales()) {
+            if (!lower.equals(avail.getLanguage())) {
+                continue;
+            }
+            String c = avail.getCountry();
+            if (c.length() != 2 || !avail.getVariant().isEmpty() || !avail.getScript().isEmpty()) {
+                continue;
+            }
+            if (same.equals(c)) {
+                return c;
+            }
+            if (first == null || c.compareTo(first) < 0) {
+                first = c;
+            }
+        }
+        return first != null ? first : "";
+    }
+
+    static Locale parseLanguageTag(String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return null;
+        }
+        String[] parts = tag.trim().replace('-', '_').split("_");
+        String lang = parts[0].toLowerCase(Locale.ROOT);
+        if (!lang.matches("[a-z]{2,3}")) {
+            Log.Print("Ignoring invalid language tag: " + tag);
+            return null;
+        }
+        String country;
+        if (parts.length > 1 && !parts[1].isEmpty()) {
+            country = parts[1].toUpperCase(Locale.ROOT);
+            if ("UK".equals(country)) {
+                country = "GB";
+            }
+            if (!country.matches("[A-Z]{2}|\\d{3}")) {
+                Log.Print("Ignoring invalid language tag: " + tag);
+                return null;
+            }
+        } else {
+            country = defaultCountryFor(lang);
+        }
+        try {
+            Locale.Builder builder = new Locale.Builder().setLanguage(lang);
+            if (!country.isEmpty()) {
+                builder.setRegion(country);
+            }
+            return builder.build();
+        } catch (java.util.IllformedLocaleException ex) {
+            Log.Print("Ignoring invalid language tag: " + tag);
+            return null;
+        }
+    }
+
+    /**
+     * Applies a {@code -lang} / {@code -language} argument before Swing L&amp;F,
+     * the splash screen, {@link Messages}, or {@link User#DEFAULT} initialize
+     * with the OS locale.
+     */
+    static void applyEarlyLanguageArg(String[] args) {
+        if (args == null) {
+            return;
+        }
+        for (int i = 0; i < args.length; i++) {
+            String a = args[i];
+            if ("-lang".equals(a) || "-language".equals(a)) {
+                if (i + 1 < args.length) {
+                    enforceSystemLanguage(args[i + 1]);
+                    return;
+                }
+            } else if (a != null && (a.startsWith("-lang=") || a.startsWith("-language="))) {
+                enforceSystemLanguage(a.substring(a.indexOf('=') + 1));
+                return;
+            }
+        }
+    }
+
+    /**
+     * Overrides the language of the system (as if Java had been started with
+     * {@code -Duser.language}/{@code -Duser.country}): the setup assistant,
+     * the help and the defaults for new users follow it.
+     *
+     * @param tag a language code, optionally with country: de, en, de_DE, de-DE
+     */
+    static void enforceSystemLanguage(String tag) {
+        Locale l = parseLanguageTag(tag);
+        if (l == null) {
+            return;
+        }
+        Locale.setDefault(l);
+        System.setProperty("user.language", l.getLanguage());
+        if (l.getCountry().isEmpty()) {
+            System.clearProperty("user.country");
+        } else {
+            System.setProperty("user.country", l.getCountry());
+        }
+        User.DEFAULT.setLocale(User.defaultLocaleString(l));
+        mpv5.utils.date.DateConverter.applyLocale();
+        Log.Print("System language enforced: " + l);
+    }
+
+    static void parseArgs(String[] args) {
 
         org.apache.commons.cli2.builder.DefaultOptionBuilder obuilder = new org.apache.commons.cli2.builder.DefaultOptionBuilder();
         org.apache.commons.cli2.builder.ArgumentBuilder abuilder = new org.apache.commons.cli2.builder.ArgumentBuilder();
@@ -616,6 +751,7 @@ public class Main implements Runnable {
         org.apache.commons.cli2.Option printtest = obuilder.withShortName("printtest").withDescription("test PDF printing").create();
         org.apache.commons.cli2.Option checkResources = obuilder.withShortName("checkRes").withDescription("checks the base resource file").create();
         org.apache.commons.cli2.Option devmode = obuilder.withShortName("devmode").withDescription("developer mode: H2 database in memory only, settings in a temporary folder").create();
+        org.apache.commons.cli2.Option language = obuilder.withShortName("lang").withShortName("language").withDescription("enforce the system language, e.g. de, en or de_DE (installer, help, defaults for new users)").withArgument(option).create();
         org.apache.commons.cli2.Option params = obuilder.withShortName("params").withDescription("optional parameters \"param1:value1;param2:value2..\"").withArgument(option).create();
 
         org.apache.commons.cli2.Group options = gbuilder.withName("options").
@@ -636,6 +772,7 @@ public class Main implements Runnable {
                 withOption(mpdir).
                 withOption(printtest).
                 withOption(params).
+                withOption(language).
                 withOption(forceinstall).
                 withOption(ignoreLibs).
                 withOption(ignoreTpls).
@@ -653,6 +790,10 @@ public class Main implements Runnable {
         if (cl == null) {
             Log.Print("Cannot parse arguments");
         } else {
+            if (cl.hasOption(language)) {
+                enforceSystemLanguage(String.valueOf(cl.getValue(language)));
+            }
+
             if (cl.hasOption(mpdir)) {
                 setEnv(cl.getValue(mpdir).toString());
             }

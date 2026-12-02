@@ -141,8 +141,25 @@ public class User extends DatabaseObject {
     private String password = "";
     private String fullname = "";
     private String laf = "";
+    /**
+     * Formats a {@link Locale} as {@code lang_COUNTRY}, supplying a matching
+     * default country when the locale has no country (so German becomes
+     * {@code de_DE} instead of {@code de_GB}).
+     */
+    public static String defaultLocaleString(Locale l) {
+        if (l == null || l.getLanguage().isEmpty()) {
+            return "en_GB";
+        }
+        String lang = l.getLanguage().toLowerCase(Locale.ROOT);
+        String country = l.getCountry();
+        if (country.isEmpty()) {
+            country = Main.defaultCountryFor(lang);
+        }
+        return country.isEmpty() ? lang : lang + "_" + country.toUpperCase(Locale.ROOT);
+    }
+
     //a new user starts with the format in use (was "en_UK", no valid country: no currency)
-    private String locale = java.util.Locale.getDefault().getLanguage() + "_" + (java.util.Locale.getDefault().getCountry().isEmpty() ? "GB" : java.util.Locale.getDefault().getCountry());
+    private String locale = defaultLocaleString(java.util.Locale.getDefault());
     private String defcountry = "";
     private String mail = "";
     private String language = "buildin_en";
