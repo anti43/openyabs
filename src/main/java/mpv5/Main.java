@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import javax.swing.ImageIcon;
 import javax.swing.SwingUtilities;
@@ -584,6 +585,31 @@ public class Main implements Runnable {
         SETTINGS_FILE = Main.MPPATH + File.separator + "settings" + Constants.RELEASE_VERSION + ".yabs";
     }
 
+    /**
+     * Overrides the language of the system (as if Java had been started with
+     * -Duser.language/-Duser.country): the installer, the help and the
+     * defaults for new users follow it.
+     *
+     * @param tag a language code, optionally with country: de, en, de_DE, de-DE
+     */
+    static void enforceSystemLanguage(String tag) {
+        if (tag == null || tag.trim().isEmpty()) {
+            return;
+        }
+        String[] parts = tag.trim().replace('-', '_').split("_");
+        String lang = parts[0].toLowerCase(Locale.ROOT);
+        String country = parts.length > 1 ? parts[1].toUpperCase(Locale.ROOT) : "";
+        Locale l = new Locale(lang, country);
+        Locale.setDefault(l);
+        System.setProperty("user.language", lang);
+        if (country.isEmpty()) {
+            System.clearProperty("user.country");
+        } else {
+            System.setProperty("user.country", country);
+        }
+        Log.Print("System language enforced: " + l);
+    }
+
     private static void parseArgs(String[] args) {
 
         org.apache.commons.cli2.builder.DefaultOptionBuilder obuilder = new org.apache.commons.cli2.builder.DefaultOptionBuilder();
@@ -616,6 +642,7 @@ public class Main implements Runnable {
         org.apache.commons.cli2.Option printtest = obuilder.withShortName("printtest").withDescription("test PDF printing").create();
         org.apache.commons.cli2.Option checkResources = obuilder.withShortName("checkRes").withDescription("checks the base resource file").create();
         org.apache.commons.cli2.Option devmode = obuilder.withShortName("devmode").withDescription("developer mode: H2 database in memory only, settings in a temporary folder").create();
+        org.apache.commons.cli2.Option language = obuilder.withShortName("lang").withShortName("language").withDescription("enforce the system language, e.g. de, en or de_DE (installer, help, defaults for new users)").withArgument(option).create();
         org.apache.commons.cli2.Option params = obuilder.withShortName("params").withDescription("optional parameters \"param1:value1;param2:value2..\"").withArgument(option).create();
 
         org.apache.commons.cli2.Group options = gbuilder.withName("options").
@@ -636,6 +663,7 @@ public class Main implements Runnable {
                 withOption(mpdir).
                 withOption(printtest).
                 withOption(params).
+                withOption(language).
                 withOption(forceinstall).
                 withOption(ignoreLibs).
                 withOption(ignoreTpls).
@@ -653,6 +681,10 @@ public class Main implements Runnable {
         if (cl == null) {
             Log.Print("Cannot parse arguments");
         } else {
+            if (cl.hasOption(language)) {
+                enforceSystemLanguage(String.valueOf(cl.getValue(language)));
+            }
+
             if (cl.hasOption(mpdir)) {
                 setEnv(cl.getValue(mpdir).toString());
             }

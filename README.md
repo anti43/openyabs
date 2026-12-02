@@ -55,7 +55,7 @@ On the first start one window asks where your data should be stored: **on this c
 
 Updating: older databases (also Derby) are updated automatically on the first start – make a copy of the database folder before, or use the zip backup. Details: [Database: H2, Derby, connections and backup](https://github.com/anti43/openyabs/wiki/Database-(EN)) · [Notes and recent changes](https://github.com/anti43/openyabs/wiki/Notes-and-changes-(EN)).
 
-Trying things out without touching your data: `java -jar openyabs.jar -devmode` (database in memory only, settings in a temporary folder).
+Trying things out without touching your data: `java -jar openyabs.jar -devmode` (database in memory only, settings in a temporary folder). Enforcing the language (setup assistant, help, defaults for new users): `-lang de` or `-lang en`.
 
 ## Building from source
 
