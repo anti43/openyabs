@@ -257,8 +257,12 @@ public final class FirstStartSetup {
         step(progress, Step.LANGUAGES);
         try {
             String de = importLanguage("DE");
+            java.util.Locale def = java.util.Locale.getDefault();
             if (german) {
                 admin.setLanguage(de);
+                admin.setLocale("de".equals(def.getLanguage()) ? User.defaultLocaleString(def) : "de_DE");
+            } else {
+                admin.setLocale(!"de".equals(def.getLanguage()) ? User.defaultLocaleString(def) : "en_GB");
             }
             //decided here, no automatic import at the first login
             admin.getProperties().changeProperty("org.openyabs.languageproperty", "autoimportde", true);
