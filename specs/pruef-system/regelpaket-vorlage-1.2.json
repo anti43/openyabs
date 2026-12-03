@@ -236,7 +236,7 @@
           {
             "name": "R_A",
             "herkunft": "katalog",
-            "ref": "objekt.erdungswiderstand_RA",
+            "ref": "wirksam.erdungswiderstand_RA",
             "einheit": "Ohm"
           },
           {
@@ -342,12 +342,12 @@
       "id": "regel-tt-abschaltung",
       "bezeichnung": "BEISPIEL: TT-Abschaltbedingung je RCD",
       "ebene": "rcd",
-      "messgroesse": "objekt.erdungswiderstand_RA",
+      "messgroesse": "wirksam.erdungswiderstand_RA",
       "ersatzverfahrenFuer": null,
       "anwendbarWenn": {
         "alle": [
           {
-            "variable": "objekt.netzsystem",
+            "variable": "wirksam.netzsystem",
             "operator": "in",
             "werte": [
               "TT"
@@ -383,7 +383,7 @@
       "anwendbarWenn": {
         "alle": [
           {
-            "variable": "objekt.netzsystem",
+            "variable": "wirksam.netzsystem",
             "operator": "in",
             "werte": [
               "TN-S",
@@ -416,7 +416,7 @@
       "anwendbarWenn": {
         "alle": [
           {
-            "variable": "objekt.netzsystem",
+            "variable": "wirksam.netzsystem",
             "operator": "in",
             "werte": [
               "TN-S",

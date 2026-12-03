@@ -1216,7 +1216,7 @@
       "required": [
         "alle"
       ],
-      "description": "Einfache Anwendbarkeitsbedingung, die Tablet-App und yabs-Plugin identisch auswerten. Alle Teilbedingungen müssen zutreffen (UND). Für ODER über verschiedene Felder zwei Einträge anlegen. Unterstützt Mengenprüfung (in/nicht_in), Existenzprüfung (vorhanden/fehlt) und Zahlenvergleiche (<, <=, >, >=).",
+      "description": "Einfache Anwendbarkeitsbedingung, die Tablet-App und yabs-Plugin identisch auswerten. Alle Teilbedingungen müssen zutreffen (UND). Für ODER über verschiedene Felder zwei Einträge anlegen. Unterstützt Mengenprüfung (in/nicht_in), Existenzprüfung (vorhanden/fehlt) und Zahlenvergleiche (<, <=, >, >=). Dreiwertige Auswertung: Fehlt der Wert einer Variablen (außer bei vorhanden/fehlt), ist die Teilbedingung 'unklar'. Gesamtergebnis: 'falsch', wenn eine Teilbedingung falsch ist; sonst 'unklar', wenn eine unklar ist; sonst 'wahr'. 'unklar' gilt nie still als nicht anwendbar: Die Regel/Checkliste bleibt anwendbar, App und Plugin fordern den fehlenden Wert an, und das Vollständigkeits-Gate sperrt bis zur Klärung oder Begründung. Vererbte Werte (z. B. Netzsystem, Erdungswiderstand, Errichtungsjahr) über die abgeleiteten Katalog-IDs wirksam.* ansprechen.",
       "properties": {
         "alle": {
           "type": "array",
@@ -1233,7 +1233,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 120,
-                "description": "ID aus dem Variablenkatalog, z. B. objekt.netzsystem oder stromkreis.schutzeinrichtung.nennstrom"
+                "description": "ID aus dem Variablenkatalog, z. B. wirksam.netzsystem, wirksam.errichtungsjahr oder stromkreis.schutzeinrichtung.nennstrom"
               },
               "operator": {
                 "type": "string",
