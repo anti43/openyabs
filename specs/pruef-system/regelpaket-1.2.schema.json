@@ -1,0 +1,1358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pruefapp.local/schema/regelpaket-1.2.schema.json",
+  "title": "Regelpaket für das Prüfsystem ortsfester elektrischer Anlagen",
+  "description": "Format 1.2. Ein Regelpaket enthält alle fachlichen Inhalte (Begriffe, Auswahllisten, Parameter, Tabellen, Formeln, Prüfregeln, Plausibilitätsregeln, Mängelschemata, Rechtsrahmen, Checklisten, Textbausteine). Software und App enthalten keine eigenen Fachwerte. Jeder Eintrag trägt einen Nachweis (Quelle + Fundstelle + Verifizierung). Keine Normtexte im Wortlaut, nur eigene Kurzumschreibungen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formatVersion",
+    "paket",
+    "quellen",
+    "begriffe",
+    "auswahllisten",
+    "parameter",
+    "tabellen",
+    "formeln",
+    "pruefregeln",
+    "plausibilitaet",
+    "mangelschemata",
+    "rechtsrahmen",
+    "checklisten",
+    "textbausteine"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optionaler Editor-Hinweis; wird vor der RFC-8785-Kanonisierung und SHA-256-Berechnung entfernt."
+    },
+    "formatVersion": {
+      "const": "1.2"
+    },
+    "paket": {
+      "$ref": "#/$defs/paket"
+    },
+    "quellen": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/quelle"
+      }
+    },
+    "begriffe": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/begriff"
+      }
+    },
+    "auswahllisten": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/auswahlliste"
+      }
+    },
+    "parameter": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/parameter"
+      }
+    },
+    "tabellen": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tabelle"
+      }
+    },
+    "formeln": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/formel"
+      }
+    },
+    "pruefregeln": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pruefregel"
+      }
+    },
+    "plausibilitaet": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/plausibilitaetsregel"
+      }
+    },
+    "mangelschemata": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mangelschema"
+      }
+    },
+    "rechtsrahmen": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rechtsrahmen"
+      }
+    },
+    "checklisten": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/checkliste"
+      }
+    },
+    "textbausteine": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/textbaustein"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{0,79}$",
+      "description": "Stabile technische ID: Kleinbuchstaben, Ziffern, _ . -. Einmal vergeben, nie ändern oder wiederverwenden."
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_+.-]{0,39}$",
+      "description": "Stabiler Code eines Auswahllisteneintrags oder einer Mängelklasse (z. B. TN-S, AC, B+)."
+    },
+    "datum": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "zahlOderLeer": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "null = noch nicht eingetragen. Ein Eintrag mit null-Wert kann nicht verifiziert werden."
+    },
+    "einheit": {
+      "type": "string",
+      "enum": [
+        "1",
+        "Prozent",
+        "mOhm",
+        "Ohm",
+        "kOhm",
+        "MOhm",
+        "GOhm",
+        "mV",
+        "V",
+        "mA",
+        "A",
+        "kA",
+        "ms",
+        "s",
+        "Hz",
+        "Grad_C",
+        "K",
+        "mm2",
+        "m",
+        "Monate",
+        "Jahre"
+      ],
+      "description": "1 = dimensionslos; K = Temperaturdifferenz (Thermografie), getrennt von Grad_C. Plugin und App rechnen nur innerhalb derselben Dimension um (z. B. mOhm↔Ohm↔kOhm↔MOhm↔GOhm, ms↔s, Monate↔Jahre)."
+    },
+    "nachweis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quelleId",
+        "fundstelle",
+        "verified",
+        "verifiedBy",
+        "verifiedAt"
+      ],
+      "properties": {
+        "quelleId": {
+          "$ref": "#/$defs/id",
+          "description": "Verweis auf quellen[].id"
+        },
+        "fundstelle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Abschnitt / Tabelle / Anhang / Seite, z. B. 'Abschnitt x.y, Tabelle z'. Solange offen: 'TODO'."
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "verifiedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "verifiedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bemerkung": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        }
+      },
+      "if": {
+        "properties": {
+          "verified": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "fundstelle": {
+            "not": {
+              "pattern": "[Tt][Oo][Dd][Oo]"
+            }
+          },
+          "verifiedBy": {
+            "type": "string",
+            "minLength": 2
+          },
+          "verifiedAt": {
+            "$ref": "#/$defs/datum"
+          }
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "herkunft",
+        "ref",
+        "einheit"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
+          "description": "Lokaler Name, wie er im Ausdruck verwendet wird."
+        },
+        "herkunft": {
+          "type": "string",
+          "enum": [
+            "katalog",
+            "parameter",
+            "formel"
+          ],
+          "description": "katalog = Eingabefeld/Messwert/Stammdatum (Variablenkatalog); parameter = parameter[].id; formel = Ergebnis einer anderen Formel (ergebnisTyp 'zahl')."
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "einheit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/einheit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null nur bei Code-Werten aus Auswahllisten (z. B. Netzsystem, RCD-Typ)."
+        }
+      }
+    },
+    "ausdruck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ausdruck",
+        "variablen"
+      ],
+      "description": "Rechenausdruck in der Formelsprache des Regelpakets. Wird mit eigenem rekursivem Parser ausgewertet (verbindlich im yabs-Plugin, orientierend auf dem Tablet), niemals mit eval().",
+      "properties": {
+        "ausdruck": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "variablen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variable"
+          }
+        }
+      }
+    },
+    "paket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rulesVersion",
+        "titel",
+        "benoetigtKatalogVersion",
+        "gueltigAb",
+        "autor",
+        "erstelltAm"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "rulesVersion": {
+          "type": "string",
+          "pattern": "^\\d{4}\\.\\d+(\\.\\d+)?$",
+          "description": "z. B. 2027.1 – wird auf jedem Protokoll und PDF ausgegeben."
+        },
+        "titel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "beschreibung": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "benoetigtKatalogVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "Version des Variablenkatalogs, gegen den dieses Paket geschrieben wurde."
+        },
+        "gueltigAb": {
+          "$ref": "#/$defs/datum"
+        },
+        "gueltigBis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vorgaengerPaketId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autor": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "erstelltAm": {
+          "$ref": "#/$defs/datum"
+        },
+        "aenderungsnotiz": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4000
+        }
+      }
+    },
+    "quelle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "art",
+        "kennung",
+        "ausgabe",
+        "titel"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "art": {
+          "type": "string",
+          "enum": [
+            "Norm",
+            "TRBS",
+            "DGUV",
+            "Gesetz_Verordnung",
+            "VdS",
+            "Herstellerangabe",
+            "Eigene_Festlegung",
+            "Sonstige"
+          ],
+          "description": "Normentwürfe sind bewusst nicht vorgesehen."
+        },
+        "kennung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "z. B. 'DIN VDE 0105-100' oder 'TRBS 1201'"
+        },
+        "ausgabe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "z. B. '2015-10' oder Datum der Bekanntmachung"
+        },
+        "aenderungen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": "z. B. ['A1:2017-06', 'Ber. 1:2020-10'] oder GMBl-Fundstellen von Änderungen"
+        },
+        "titel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "bezug": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200,
+          "description": "z. B. 'VDE-Auswahlabo' oder 'baua.de'"
+        },
+        "abgerufenAm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/datum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "begriff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "begriff",
+        "erlaeuterung",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "begriff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "abkuerzung": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 30
+        },
+        "erlaeuterung": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Eigene Kurzumschreibung, kein Normwortlaut."
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "auswahlliste": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "eintraege"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eintraege": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "bezeichnung",
+              "aktiv",
+              "nachweis"
+            ],
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "bezeichnung": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hinweis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300,
+                "description": "Wird bei Auswahl im UI angezeigt (z. B. Hinweis zur Bewertung im Bestand)."
+              },
+              "aktiv": {
+                "type": "boolean",
+                "description": "false = nur für Altprotokolle lesbar, nicht mehr neu auswählbar."
+              },
+              "nachweis": {
+                "$ref": "#/$defs/nachweis"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "wert",
+        "einheit",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "symbol": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 30,
+          "description": "Anzeige im PDF, z. B. 'U_L'"
+        },
+        "wert": {
+          "$ref": "#/$defs/zahlOderLeer"
+        },
+        "einheit": {
+          "$ref": "#/$defs/einheit"
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "tabelle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "schluessel",
+        "spalten",
+        "zeilen",
+        "nachweis"
+      ],
+      "description": "Nachschlagetabelle. Jede Zeile wird über die Schlüsselwerte eindeutig gefunden. Zugriff in Ausdrücken über tabelle(\"id\", \"spalte\", schluessel1, ...).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "schluessel": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "typ"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$"
+              },
+              "typ": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "zahl"
+                ]
+              },
+              "auswahllisteRef": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "einheit": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/einheit"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "spalten": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "einheit"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$"
+              },
+              "einheit": {
+                "$ref": "#/$defs/einheit"
+              }
+            }
+          }
+        },
+        "zeilen": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schluessel",
+              "werte"
+            ],
+            "properties": {
+              "schluessel": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "werte": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/zahlOderLeer"
+                }
+              }
+            }
+          }
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "formel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "ergebnisTyp",
+        "berechnung",
+        "darstellung",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ergebnisTyp": {
+          "type": "string",
+          "enum": [
+            "bedingung",
+            "zahl"
+          ],
+          "description": "bedingung = wahr/falsch (Grenzwert eingehalten?), zahl = berechneter Wert (z. B. zulässiger Grenzwert)."
+        },
+        "ergebnisEinheit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/einheit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pflicht bei ergebnisTyp 'zahl', sonst null."
+        },
+        "berechnung": {
+          "$ref": "#/$defs/ausdruck"
+        },
+        "darstellung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Lesbare Form für UI und PDF, z. B. 'R_A · I_ΔN ≤ U_L'."
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      },
+      "if": {
+        "properties": {
+          "ergebnisTyp": {
+            "const": "zahl"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "ergebnisEinheit"
+        ],
+        "properties": {
+          "ergebnisEinheit": {
+            "$ref": "#/$defs/einheit"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "ergebnisEinheit": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "mangelklasseVerweis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mangelschemaId",
+        "klasseCode"
+      ],
+      "properties": {
+        "mangelschemaId": {
+          "$ref": "#/$defs/id"
+        },
+        "klasseCode": {
+          "$ref": "#/$defs/code"
+        }
+      }
+    },
+    "pruefregel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "ebene",
+        "anwendbarWenn",
+        "formelId",
+        "pflichtmessung",
+        "beiNichtErfuellt",
+        "nachweis"
+      ],
+      "description": "Verknüpft eine Bedingungsformel mit einer Anlagenebene. Verbindliche Bewertung erfolgt im yabs-Plugin; die Tablet-App nutzt die Regel für Pflichtfelder und orientierende Vor-Ort-Warnungen. Ergebnis ist immer ein Bewertungsvorschlag.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ebene": {
+          "type": "string",
+          "enum": [
+            "objekt",
+            "bereich",
+            "verteiler",
+            "rcd",
+            "stromkreis"
+          ]
+        },
+        "messgroesse": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120,
+          "description": "Optional explizite Katalog-ID des eigentlichen Messfelds (trennt Messwert eindeutig von Stammdaten, z. B. stromkreis.schleifenimpedanz_ZS)."
+        },
+        "ersatzverfahrenFuer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional Verweis auf eine andere pruefregel.id, deren Pflichtmessung durch dieses Ersatzverfahren (mit Pflichtbegründung) abgedeckt werden darf."
+        },
+        "anwendbarWenn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bedingung"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = immer anwendbar."
+        },
+        "formelId": {
+          "$ref": "#/$defs/id",
+          "description": "Verweis auf formeln[].id mit ergebnisTyp 'bedingung'."
+        },
+        "pflichtmessung": {
+          "type": "boolean",
+          "description": "true = fehlende Eingaben blockieren die Finalisierung (außer begründetes n.p. / zulässiges Ersatzverfahren)."
+        },
+        "beiNichtErfuellt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mangelklasseVorschlaege",
+            "meldung"
+          ],
+          "properties": {
+            "mangelklasseVorschlaege": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/mangelklasseVerweis"
+              },
+              "description": "Mängelklassen-Vorschlag je mangelschemaId (höchstens ein Eintrag pro Mängelschema; leer = kein automatischer Vorschlag)."
+            },
+            "meldung": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "plausibilitaetsregel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "katalogVariable",
+        "einheit",
+        "anwendbarWenn",
+        "warnenWennKleiner",
+        "warnenWennGroesser",
+        "meldung",
+        "nachweis"
+      ],
+      "description": "Schutz vor Eingabefehlern (Einheit verwechselt usw.). Keine Normaussage – Quelle in der Regel 'Eigene_Festlegung'. Bei verified=true muss mindestens eine Grenze gesetzt sein.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "katalogVariable": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "einheit": {
+          "$ref": "#/$defs/einheit"
+        },
+        "anwendbarWenn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bedingung"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = immer anwendbar."
+        },
+        "warnenWennKleiner": {
+          "$ref": "#/$defs/zahlOderLeer"
+        },
+        "warnenWennGroesser": {
+          "$ref": "#/$defs/zahlOderLeer"
+        },
+        "meldung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "mangelschema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "klassen",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "klassen": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "bezeichnung",
+              "rang",
+              "istMangel",
+              "konsequenz",
+              "erzeugtGefahrenhinweisBlatt",
+              "nachweis"
+            ],
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "bezeichnung": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "rang": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "1 = schwerwiegendste Klasse; bestimmt die Sortierung im Bericht."
+              },
+              "istMangel": {
+                "type": "boolean",
+                "description": "false z. B. für reine Hinweise ohne Mangelcharakter."
+              },
+              "konsequenz": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "Eigene Kurzumschreibung der Folge (für UI und PDF)."
+              },
+              "erzeugtGefahrenhinweisBlatt": {
+                "type": "boolean",
+                "description": "true = zusätzliches 1-Seiten-PDF 'Gefahrenhinweis' zur Gegenzeichnung vor Ort."
+              },
+              "nachweis": {
+                "$ref": "#/$defs/nachweis"
+              }
+            }
+          }
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "rechtsrahmen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "bezeichnung",
+        "quellenIds",
+        "mangelschemaId",
+        "prueffristRichtwertParameterId",
+        "pdfHinweisTextbausteinIds",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "beschreibung": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000
+        },
+        "quellenIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "mangelschemaId": {
+          "$ref": "#/$defs/id"
+        },
+        "prueffristRichtwertParameterId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Parameter mit Einheit Monate/Jahre als Vorbelegung der EMPFOHLENEN Prüffrist; null = kein Richtwert."
+        },
+        "pdfHinweisTextbausteinIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "checkliste": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "phase",
+        "bezeichnung",
+        "anwendbarWenn",
+        "gruppen"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "arbeitsvorbereitung",
+            "besichtigen",
+            "erproben"
+          ]
+        },
+        "bezeichnung": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "anwendbarWenn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bedingung"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = immer anwendbar."
+        },
+        "gruppen": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "titel",
+              "punkte"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "titel": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "punkte": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "text",
+                    "anwendbarWenn",
+                    "fotoEmpfohlen",
+                    "nachweis"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "anwendbarWenn": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/bedingung"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "null = immer anwendbar."
+                    },
+                    "fotoEmpfohlen": {
+                      "type": "boolean"
+                    },
+                    "nachweis": {
+                      "$ref": "#/$defs/nachweis"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "textbaustein": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "verwendung",
+        "text",
+        "nachweis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "verwendung": {
+          "type": "string",
+          "enum": [
+            "pdf_bewertungshinweis",
+            "pdf_signaturhinweis",
+            "pdf_rechtsrahmen",
+            "pdf_ausschluesse",
+            "gefahrenhinweis_blatt",
+            "ui_hinweis",
+            "sonstiges"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "nachweis": {
+          "$ref": "#/$defs/nachweis"
+        }
+      }
+    },
+    "bedingung": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alle"
+      ],
+      "description": "Einfache Anwendbarkeitsbedingung, die Tablet-App und yabs-Plugin identisch auswerten. Alle Teilbedingungen müssen zutreffen (UND). Für ODER über verschiedene Felder zwei Einträge anlegen. Unterstützt Mengenprüfung (in/nicht_in), Existenzprüfung (vorhanden/fehlt) und Zahlenvergleiche (<, <=, >, >=).",
+      "properties": {
+        "alle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "variable",
+              "operator"
+            ],
+            "properties": {
+              "variable": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "ID aus dem Variablenkatalog, z. B. objekt.netzsystem oder stromkreis.schutzeinrichtung.nennstrom"
+              },
+              "operator": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "nicht_in",
+                  "vorhanden",
+                  "fehlt",
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ]
+              },
+              "werte": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "wert": {
+                "type": "number",
+                "description": "Vergleichswert bei Operatoren <, <=, >, >=."
+              },
+              "einheit": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/einheit"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Optional Einheit des Vergleichswerts bei <, <=, >, >= (Umrechnung innerhalb derselben Dimension)."
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "operator": {
+                      "enum": [
+                        "in",
+                        "nicht_in"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "werte"
+                  ],
+                  "not": {
+                    "required": [
+                      "wert"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operator": {
+                      "enum": [
+                        "<",
+                        "<=",
+                        ">",
+                        ">="
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "wert"
+                  ],
+                  "not": {
+                    "required": [
+                      "werte"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operator": {
+                      "enum": [
+                        "vorhanden",
+                        "fehlt"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "werte"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "wert"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
