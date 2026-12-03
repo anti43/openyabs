@@ -10,10 +10,10 @@ Dient als ausführbare Spezifikation für den Java-Importer im yabs-Plugin
 
 Aufruf: python3 -I pruefe_regelpaket_v1.2.py <schema.json> <paket.json> [--katalog <variablenkatalog.json>]
 
-Ohne --katalog werden Katalog-Verweise (Existenz, Datentyp, Einheit/Dimension, Rolle)
+Ohne --katalog werden Katalog-Verweise (Existenz, Datentyp, Einheit/Dimension, Ebene, Rolle)
 nicht geprüft; es erscheint eine Warnung. Erwartetes Katalogformat (Version 1.0):
   {"version": "1.0", "variablen": [{"id": "stromkreis.schleifenimpedanz_ZS",
-    "ebene": "stromkreis", "datentyp": "zahl" | "bool" | "code" | "text",
+    "ebene": "stromkreis", "datentyp": "zahl" | "bool" | "code" | "code_liste" | "text",
     "einheit": "Ohm" | null, "rolle": "stammdatum" | "messwert" | "abgeleitet",
     "auswahllisteRef": "netzsystem" | null}, ...]}
 Vererbte (wirksame) Werte wie das Netzsystem eines Stromkreises stehen im Katalog als
@@ -55,6 +55,15 @@ DIMENSIONEN = {
     "Monate": "dauer",
     "Jahre": "dauer",
 }
+
+EBENEN_RANG = {
+    "objekt": 0,
+    "bereich": 1,
+    "verteiler": 2,
+    "rcd": 3,
+    "stromkreis": 4,
+}
+CHECKLISTEN_EBENEN = ("objekt", "bereich", "verteiler")
 
 
 def gleiche_dimension(e1, e2):
@@ -480,10 +489,12 @@ def lade_katalog(pfad, fehler):
             continue
         if v["id"] in eintraege:
             fehler.append(f"Variablenkatalog: ID doppelt: {v['id']}")
-        if v.get("datentyp") not in ("zahl", "bool", "code", "text"):
-            fehler.append(f"Variablenkatalog {v['id']}: datentyp muss zahl/bool/code/text sein")
+        if v.get("datentyp") not in ("zahl", "bool", "code", "code_liste", "text"):
+            fehler.append(f"Variablenkatalog {v['id']}: datentyp muss zahl/bool/code/code_liste/text sein")
         if v.get("datentyp") == "zahl" and v.get("einheit") not in DIMENSIONEN:
             fehler.append(f"Variablenkatalog {v['id']}: Zahl ohne gültige Einheit")
+        if v.get("ebene") is not None and v.get("ebene") not in EBENEN_RANG:
+            fehler.append(f"Variablenkatalog {v['id']}: unbekannte Ebene {v.get('ebene')!r}")
         eintraege[v["id"]] = v
     return {"version": k["version"], "variablen": eintraege}
 
@@ -555,6 +566,11 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
                 if x["id"] in ids:
                     fehler.append(f"ID doppelt: {x['id']}")
                 ids[x["id"]] = "checklisten"
+    for rr in paket["rechtsrahmen"]:
+        for pv in rr.get("prueffristVorschlaege") or []:
+            if pv["id"] in ids:
+                fehler.append(f"ID doppelt: {pv['id']} (rechtsrahmen.prueffristVorschlaege und {ids[pv['id']]})")
+            ids[pv["id"]] = "rechtsrahmen.prueffristVorschlaege"
 
     quellen = {q["id"]: q for q in paket["quellen"]}
     listen = {a["id"]: {e["code"] for e in a["eintraege"]} for a in paket["auswahllisten"]}
@@ -651,6 +667,33 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
                 fehler.append(f"Tabelle {t['id']} Zeile {i}: verified=true, aber leere Werte")
 
     # Ausdrücke & Typen & Einheiten-Dimensionen
+    def pruefe_ebene(ke, var_id, ziel_ebene, ort):
+        """Prüft, dass keine Katalogvariable einer tieferen Kind-Ebene referenziert wird."""
+        if ke is None or ziel_ebene not in EBENEN_RANG:
+            return
+        if ke.get("rolle") == "abgeleitet" or var_id.startswith("wirksam."):
+            return
+        ve = ke.get("ebene")
+        if ve in EBENEN_RANG and EBENEN_RANG[ve] > EBENEN_RANG[ziel_ebene]:
+            fehler.append(
+                f"{ort}: Variable {var_id} (Ebene {ve}) auf höherer Ebene {ziel_ebene} nicht auflösbar"
+            )
+
+    def formel_katalog_refs(fid, besucht=None):
+        """Sammelt transitiv alle Katalog-IDs einer Formel (inkl. Unterformeln)."""
+        if besucht is None:
+            besucht = set()
+        if fid in besucht or fid not in formeln:
+            return []
+        besucht.add(fid)
+        refs = []
+        for var in formeln[fid]["berechnung"]["variablen"]:
+            if var["herkunft"] == "katalog":
+                refs.append(var["ref"])
+            elif var["herkunft"] == "formel":
+                refs.extend(formel_katalog_refs(var["ref"], besucht))
+        return refs
+
     def variablen_typ(var, ort):
         """Statischer Typ einer deklarierten Variable (für die Typprüfung im Parser)."""
         if var["herkunft"] in ("parameter", "formel"):
@@ -660,6 +703,11 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
             fehler.append(f"{ort}: Variable {var['name']}: ref {var['ref']!r} ist keine Katalog-ID")
         if e is not None:
             ke = e.get("einheit")
+            if e.get("datentyp") == "code_liste":
+                fehler.append(
+                    f"{ort}: Katalogfeld {var['ref']} ist Mehrfachauswahl (code_liste) und nur in anwendbarWenn (in/nicht_in/vorhanden/fehlt) zulässig"
+                )
+                return "unbekannt"
             if e.get("datentyp") == "zahl":
                 if var["einheit"] is None or not gleiche_dimension(ke, var["einheit"]):
                     fehler.append(
@@ -751,13 +799,14 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
     for f in paket["formeln"]:
         pruefe_ausdruck(f["berechnung"], f"Formel {f['id']}", f["ergebnisTyp"])
 
-    def pruefe_bedingung(b, ort):
+    def pruefe_bedingung(b, ort, ziel_ebene=None):
         for i, teil in enumerate(b["alle"]):
             ke = None
             if not KATALOG_ID_RE.fullmatch(teil["variable"]):
                 fehler.append(f"{ort}: Teilbedingung {i}: Variable {teil['variable']!r} ist keine Katalog-ID")
             else:
                 ke = katalog_eintrag(teil["variable"], f"{ort}: Teilbedingung {i}")
+                pruefe_ebene(ke, teil["variable"], ziel_ebene, f"{ort}: Teilbedingung {i}")
             op = teil["operator"]
             if op in ("in", "nicht_in"):
                 werte = teil.get("werte")
@@ -767,7 +816,7 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
                     warnungen.append(f"{ort}: Teilbedingung {i}: Wert doppelt")
                 if ke is not None and werte:
                     liste = ke.get("auswahllisteRef")
-                    if ke.get("datentyp") == "code" and liste:
+                    if ke.get("datentyp") in ("code", "code_liste") and liste:
                         if liste not in listen:
                             fehler.append(f"{ort}: Teilbedingung {i}: Auswahlliste {liste} fehlt im Regelpaket")
                         else:
@@ -788,12 +837,13 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
 
     for r in paket["pruefregeln"]:
         if r["anwendbarWenn"]:
-            pruefe_bedingung(r["anwendbarWenn"], f"Prüfregel {r['id']} anwendbarWenn")
+            pruefe_bedingung(r["anwendbarWenn"], f"Prüfregel {r['id']} anwendbarWenn", ziel_ebene=r["ebene"])
         if r.get("messgroesse"):
             if not KATALOG_ID_RE.fullmatch(r["messgroesse"]):
                 fehler.append(f"Prüfregel {r['id']}: messgroesse {r['messgroesse']!r} ist keine Katalog-ID")
             else:
                 ke = katalog_eintrag(r["messgroesse"], f"Prüfregel {r['id']} messgroesse")
+                pruefe_ebene(ke, r["messgroesse"], r["ebene"], f"Prüfregel {r['id']} messgroesse")
                 # 'abgeleitet' = vererbter Messwert (wirksam.*), z. B. der für ein RCD geltende Erdungswiderstand
                 if ke is not None and ke.get("rolle") not in ("messwert", "abgeleitet"):
                     fehler.append(f"Prüfregel {r['id']}: messgroesse {r['messgroesse']} ist kein Messwert ({ke.get('rolle')})")
@@ -808,6 +858,9 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
             fehler.append(f"Prüfregel {r['id']}: unbekannte Formel {r['formelId']}")
         elif f["ergebnisTyp"] != "bedingung":
             fehler.append(f"Prüfregel {r['id']}: Formel {r['formelId']} ist keine Bedingung")
+        elif kvars is not None:
+            for ref in formel_katalog_refs(r["formelId"]):
+                pruefe_ebene(kvars.get(ref), ref, r["ebene"], f"Prüfregel {r['id']} Formel {r['formelId']}")
         gesehene_schemata = set()
         for mv in r["beiNichtErfuellt"]["mangelklasseVorschlaege"]:
             sid, code = mv["mangelschemaId"], mv["klasseCode"]
@@ -823,21 +876,28 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
                 )
 
     for pl in paket["plausibilitaet"]:
-        if pl["anwendbarWenn"]:
-            pruefe_bedingung(pl["anwendbarWenn"], f"Plausibilität {pl['id']}")
         ke = katalog_eintrag(pl["katalogVariable"], f"Plausibilität {pl['id']}")
+        if pl["anwendbarWenn"]:
+            pruefe_bedingung(
+                pl["anwendbarWenn"],
+                f"Plausibilität {pl['id']}",
+                ziel_ebene=ke.get("ebene") if ke is not None else None,
+            )
         if ke is not None:
             if ke.get("datentyp") != "zahl":
                 fehler.append(f"Plausibilität {pl['id']}: {pl['katalogVariable']} ist keine Zahl")
             elif not gleiche_dimension(pl["einheit"], ke.get("einheit")):
                 fehler.append(f"Plausibilität {pl['id']}: dimensionsfremde Einheit {pl['einheit']!r} ({ke.get('einheit')!r})")
     for cl in paket["checklisten"]:
+        cl_ebene = cl.get("ebene")
+        if cl_ebene not in CHECKLISTEN_EBENEN:
+            fehler.append(f"Checkliste {cl['id']}: ebene muss eine von {CHECKLISTEN_EBENEN} sein, gefunden {cl_ebene!r}")
         if cl["anwendbarWenn"]:
-            pruefe_bedingung(cl["anwendbarWenn"], f"Checkliste {cl['id']}")
+            pruefe_bedingung(cl["anwendbarWenn"], f"Checkliste {cl['id']}", ziel_ebene=cl_ebene)
         for g in cl["gruppen"]:
             for pt in g["punkte"]:
                 if pt["anwendbarWenn"]:
-                    pruefe_bedingung(pt["anwendbarWenn"], f"Prüfpunkt {pt['id']}")
+                    pruefe_bedingung(pt["anwendbarWenn"], f"Prüfpunkt {pt['id']}", ziel_ebene=cl_ebene)
 
     # Zyklen zwischen Formeln
     def kanten(fid):
@@ -877,6 +937,17 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
         pid = rr["prueffristRichtwertParameterId"]
         if pid and (pid not in parameter or parameter[pid]["einheit"] not in ("Monate", "Jahre")):
             fehler.append(f"Rechtsrahmen {rr['id']}: Prüffrist-Parameter fehlt oder Einheit nicht Monate/Jahre")
+        for pv in rr.get("prueffristVorschlaege") or []:
+            pruefe_bedingung(
+                pv["anwendbarWenn"],
+                f"Rechtsrahmen {rr['id']} Prüffristvorschlag {pv['id']}",
+                ziel_ebene="verteiler",
+            )
+            fpid = pv["fristParameterId"]
+            if fpid not in parameter or parameter[fpid]["einheit"] not in ("Monate", "Jahre"):
+                fehler.append(
+                    f"Rechtsrahmen {rr['id']} Prüffristvorschlag {pv['id']}: Parameter {fpid} fehlt oder Einheit nicht Monate/Jahre"
+                )
         for tb in rr["pdfHinweisTextbausteinIds"]:
             if tb not in bausteine:
                 fehler.append(f"Rechtsrahmen {rr['id']}: unbekannter Textbaustein {tb}")

@@ -125,8 +125,8 @@
         {
           "code": "IT",
           "bezeichnung": "IT",
-          "hinweis": null,
-          "aktiv": true,
+          "hinweis": "IT-Systeme (inkl. IMD) sind im Standard-Prüfumfang nicht abgebildet; medizinische IT-Systeme (Gruppe 2) sind ausgeschlossen.",
+          "aktiv": false,
           "nachweis": {
             "quelleId": "din-vde-0105-100",
             "fundstelle": "TODO",
@@ -279,7 +279,7 @@
           {
             "name": "U_0",
             "herkunft": "katalog",
-            "ref": "objekt.nennspannung_gegen_erde",
+            "ref": "wirksam.nennspannung_gegen_erde",
             "einheit": "V"
           },
           {
@@ -494,6 +494,7 @@
       ],
       "mangelschemaId": "schema-gewerblich",
       "prueffristRichtwertParameterId": null,
+      "prueffristVorschlaege": [],
       "pdfHinweisTextbausteinIds": [
         "tb-bewertungshinweis"
       ],
@@ -510,6 +511,7 @@
     {
       "id": "cl-arbeitsvorbereitung",
       "phase": "arbeitsvorbereitung",
+      "ebene": "objekt",
       "bezeichnung": "Arbeitsvorbereitung & Sicherheit vor Ort",
       "anwendbarWenn": null,
       "gruppen": [
