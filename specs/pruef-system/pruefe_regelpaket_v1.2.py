@@ -8,7 +8,16 @@ und RFC-8785-konformen SHA-256 (JCS, ohne $schema).
 Dient als ausführbare Spezifikation für den Java-Importer im yabs-Plugin
 (sowie den Bedingungs-/Formel-Parser der Tablet-App).
 
-Aufruf: python3 -I pruefe_regelpaket_v1.2.py <schema.json> <paket.json>
+Aufruf: python3 -I pruefe_regelpaket_v1.2.py <schema.json> <paket.json> [--katalog <variablenkatalog.json>]
+
+Ohne --katalog werden Katalog-Verweise (Existenz, Datentyp, Einheit/Dimension, Rolle)
+nicht geprüft; es erscheint eine Warnung. Erwartetes Katalogformat (Version 1.0):
+  {"version": "1.0", "variablen": [{"id": "stromkreis.schleifenimpedanz_ZS",
+    "ebene": "stromkreis", "datentyp": "zahl" | "bool" | "code" | "text",
+    "einheit": "Ohm" | null, "rolle": "stammdatum" | "messwert" | "abgeleitet",
+    "auswahllisteRef": "netzsystem" | null}, ...]}
+Vererbte (wirksame) Werte wie das Netzsystem eines Stromkreises stehen im Katalog als
+eigene abgeleitete IDs unter "wirksam.*" (rolle "abgeleitet").
 """
 from decimal import Decimal
 import hashlib
@@ -73,7 +82,15 @@ FUNKTIONEN = {
     "vorhanden": (1, 1),
     "tabelle": (3, None),
 }
-TODO_RE = re.compile(r"todo", re.IGNORECASE)
+# "TODO" als eigenständiges Wort (Groß-/Kleinschreibung egal, auch "TODOs", "TODO:"),
+# aber nicht als Wortteil wie in "Fotodokumentation".
+TODO_RE = re.compile(r"(?<![^\W\d_])todos?(?![^\W\d_])", re.IGNORECASE)
+KATALOG_ID_RE = re.compile(r"[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+")
+MAX_SICHERE_GANZZAHL = 2**53
+# Schlüssel, deren Werte Bezeichner/Verweise sind und nicht auf TODO geprüft werden
+TODO_IGNORIERTE_SCHLUESSEL = {"id", "ref", "quelleId", "formelId", "mangelschemaId", "klasseCode",
+                              "auswahllisteRef", "ersatzverfahrenFuer", "messgroesse",
+                              "katalogVariable", "variable", "vorgaengerPaketId"}
 
 
 class FormelFehler(Exception):
@@ -94,11 +111,17 @@ def tokenize(s):
 
 
 class Parser:
-    """Rekursiver Abstieg mit einfacher statischer Typ-Inferenz ('bool' | 'zahl' | 'text' | 'unbekannt')."""
+    """Rekursiver Abstieg mit statischer Typprüfung ('bool' | 'zahl' | 'text' | 'unbekannt').
 
-    def __init__(self, text):
+    ``typen`` ordnet deklarierten Variablennamen ihren Typ zu (aus der Variablendeklaration
+    bzw. dem Variablenkatalog). 'unbekannt' wird toleriert (z. B. Code-Werte ohne Katalog),
+    jeder statisch erkennbare Typkonflikt ist ein Formelfehler.
+    """
+
+    def __init__(self, text, typen=None):
         self.t = tokenize(text)
         self.i = 0
+        self.typen = typen or {}
         self.namen = set()
         self.aufrufe = []  # (funktion, [argumente als (art, wert)])
         self.ergebnis_typ = "unbekannt"
@@ -113,6 +136,11 @@ class Parser:
         self.i += 1
         return art, w
 
+    @staticmethod
+    def erwarte(typ, erlaubt, kontext):
+        if typ != "unbekannt" and typ not in erlaubt:
+            raise FormelFehler(f"{kontext} erwartet {'/'.join(erlaubt)}, gefunden {typ}")
+
     def parse(self):
         self.ergebnis_typ = self.oder()
         if self.i != len(self.t):
@@ -122,34 +150,45 @@ class Parser:
     def oder(self):
         t = self.und()
         while self.peek()[1] == "oder":
+            self.erwarte(t, ("bool",), "'oder'")
             self.nimm()
-            self.und()
+            self.erwarte(self.und(), ("bool",), "'oder'")
             t = "bool"
         return t
 
     def und(self):
         t = self.nicht()
         while self.peek()[1] == "und":
+            self.erwarte(t, ("bool",), "'und'")
             self.nimm()
-            self.nicht()
+            self.erwarte(self.nicht(), ("bool",), "'und'")
             t = "bool"
         return t
 
     def nicht(self):
         if self.peek()[1] == "nicht":
             self.nimm()
-            self.nicht()
+            self.erwarte(self.nicht(), ("bool",), "'nicht'")
             return "bool"
         return self.vergleich()
 
     def vergleich(self):
         t = self.summe()
         w = self.peek()[1]
-        if w in ("<", "<=", ">", ">=", "==", "!="):
+        if w in ("<", "<=", ">", ">="):
             self.nimm()
-            self.summe()
+            t2 = self.summe()
+            self.erwarte(t, ("zahl",), f"'{w}'")
+            self.erwarte(t2, ("zahl",), f"'{w}'")
+            return "bool"
+        if w in ("==", "!="):
+            self.nimm()
+            t2 = self.summe()
+            if "unbekannt" not in (t, t2) and t != t2:
+                raise FormelFehler(f"'{w}' vergleicht {t} mit {t2}")
             return "bool"
         if w == "in":
+            self.erwarte(t, ("zahl", "text"), "'in'")
             self.nimm()
             self.nimm("[")
             self.literal()
@@ -173,16 +212,18 @@ class Parser:
     def summe(self):
         t = self.produkt()
         while self.peek()[1] in ("+", "-"):
-            self.nimm()
-            self.produkt()
+            op = self.nimm()[1]
+            self.erwarte(t, ("zahl",), f"'{op}'")
+            self.erwarte(self.produkt(), ("zahl",), f"'{op}'")
             t = "zahl"
         return t
 
     def produkt(self):
         t = self.potenz()
         while self.peek()[1] in ("*", "/"):
-            self.nimm()
-            self.potenz()
+            op = self.nimm()[1]
+            self.erwarte(t, ("zahl",), f"'{op}'")
+            self.erwarte(self.potenz(), ("zahl",), f"'{op}'")
             t = "zahl"
         return t
 
@@ -190,14 +231,15 @@ class Parser:
         t = self.unaer()
         if self.peek()[1] == "^":
             self.nimm()
-            self.potenz()
+            self.erwarte(t, ("zahl",), "'^'")
+            self.erwarte(self.potenz(), ("zahl",), "'^'")
             return "zahl"
         return t
 
     def unaer(self):
         if self.peek()[1] == "-":
             self.nimm()
-            self.unaer()
+            self.erwarte(self.unaer(), ("zahl",), "unäres '-'")
             return "zahl"
         return self.primaer()
 
@@ -235,14 +277,26 @@ class Parser:
                     raise FormelFehler(f"{w}() mit falscher Argumentanzahl ({len(args)})")
                 self.aufrufe.append((w, args))
                 if w == "vorhanden":
+                    if args[0][0] != "name":
+                        raise FormelFehler("vorhanden() erwartet genau einen Variablennamen")
                     return "bool"
                 if w == "wenn":
-                    if arg_typen[1] == arg_typen[2]:
-                        return arg_typen[1]
-                    return "unbekannt"
+                    self.erwarte(arg_typen[0], ("bool",), "wenn() Bedingung")
+                    a, b = arg_typen[1], arg_typen[2]
+                    if a == "unbekannt":
+                        return b
+                    if b == "unbekannt" or a == b:
+                        return a
+                    raise FormelFehler(f"wenn() liefert je nach Zweig {a} oder {b}")
+                if w == "tabelle":
+                    for at in arg_typen[2:]:
+                        self.erwarte(at, ("zahl", "text"), "tabelle() Schlüssel")
+                    return "zahl"
+                for at in arg_typen:
+                    self.erwarte(at, ("zahl",), f"{w}()")
                 return "zahl"
             self.namen.add(w)
-            return "unbekannt"
+            return self.typen.get(w, "unbekannt")
         raise FormelFehler(f"unerwartet: {w!r}")
 
     def argument(self):
@@ -260,7 +314,13 @@ def _jcs_number(val):
     if isinstance(val, bool):
         return "true" if val else "false"
     if isinstance(val, int):
-        return str(val)
+        if abs(val) <= MAX_SICHERE_GANZZAHL:
+            return str(val)
+        # RFC 8785: Zahlen sind IEEE-754-Doubles; größere Ganzzahlen wie ECMAScript ausgeben
+        try:
+            val = float(val)
+        except OverflowError:
+            raise ValueError(f"Zahl außerhalb des IEEE-754-Bereichs: {val}") from None
     if not math.isfinite(val):
         raise ValueError(f"Nicht-endliche Zahl im JSON nicht zulässig: {val}")
     if val == 0.0:
@@ -349,12 +409,95 @@ def kanonischer_hash(paket):
 
 
 # ---------------------------------------------------------------- Prüfung
-def pruefe(schema_pfad, paket_pfad):
+class DoppelterSchluessel(ValueError):
+    pass
+
+
+def _ohne_doppelte_schluessel(paare):
+    obj = {}
+    for k, v in paare:
+        if k in obj:
+            raise DoppelterSchluessel(f"JSON-Schlüssel doppelt: {k!r}")
+        obj[k] = v
+    return obj
+
+
+def lade_json(pfad):
+    """Lädt JSON nach I-JSON (RFC 7493, Voraussetzung für RFC 8785): doppelte Schlüssel
+    und nicht-endliche Zahlen (NaN/Infinity) werden abgelehnt."""
+    def keine_sonderzahl(c):
+        raise ValueError(f"Nicht-endliche Zahl im JSON nicht zulässig: {c}")
+    with open(pfad, encoding="utf-8") as f:
+        return json.load(f, object_pairs_hook=_ohne_doppelte_schluessel, parse_constant=keine_sonderzahl)
+
+
+def _zu_grosse_ganzzahlen(obj, pfad, out):
+    if isinstance(obj, bool):
+        return
+    if isinstance(obj, int) and abs(obj) > MAX_SICHERE_GANZZAHL:
+        out.append(pfad or "/")
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            _zu_grosse_ganzzahlen(v, f"{pfad}/{k}", out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _zu_grosse_ganzzahlen(v, f"{pfad}/{i}", out)
+
+
+def _texte_mit_todo(obj, pfad, out):
+    """Sammelt TODO-Fundstellen in Textwerten eines Eintrags; verschachtelte Einträge mit
+    eigenem Nachweis werden übersprungen (sie werden selbst geprüft)."""
+    if isinstance(obj, str):
+        if TODO_RE.search(obj):
+            out.append(pfad)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "nachweis" or k in TODO_IGNORIERTE_SCHLUESSEL:
+                continue
+            if isinstance(v, dict) and "nachweis" in v:
+                continue
+            if isinstance(v, list):
+                for i, x in enumerate(v):
+                    if not (isinstance(x, dict) and "nachweis" in x):
+                        _texte_mit_todo(x, f"{pfad}/{k}/{i}", out)
+                continue
+            _texte_mit_todo(v, f"{pfad}/{k}", out)
+
+
+def lade_katalog(pfad, fehler):
+    try:
+        k = lade_json(pfad)
+    except (ValueError, OSError) as e:
+        fehler.append(f"Variablenkatalog {pfad}: {e}")
+        return None
+    if not isinstance(k, dict) or not isinstance(k.get("version"), str) or not isinstance(k.get("variablen"), list):
+        fehler.append("Variablenkatalog: erwartet {\"version\": \"…\", \"variablen\": [...]}")
+        return None
+    eintraege = {}
+    for i, v in enumerate(k["variablen"]):
+        if not isinstance(v, dict) or not isinstance(v.get("id"), str):
+            fehler.append(f"Variablenkatalog /variablen/{i}: id fehlt")
+            continue
+        if v["id"] in eintraege:
+            fehler.append(f"Variablenkatalog: ID doppelt: {v['id']}")
+        if v.get("datentyp") not in ("zahl", "bool", "code", "text"):
+            fehler.append(f"Variablenkatalog {v['id']}: datentyp muss zahl/bool/code/text sein")
+        if v.get("datentyp") == "zahl" and v.get("einheit") not in DIMENSIONEN:
+            fehler.append(f"Variablenkatalog {v['id']}: Zahl ohne gültige Einheit")
+        eintraege[v["id"]] = v
+    return {"version": k["version"], "variablen": eintraege}
+
+
+KATALOG_TYP = {"zahl": "zahl", "bool": "bool", "code": "text", "text": "text"}
+
+
+def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
     fehler, warnungen = [], []
-    with open(schema_pfad, encoding="utf-8") as f:
-        schema = json.load(f)
-    with open(paket_pfad, encoding="utf-8") as f:
-        paket = json.load(f)
+    schema = lade_json(schema_pfad)
+    try:
+        paket = lade_json(paket_pfad)
+    except ValueError as e:
+        return [f"JSON: {e}"], warnungen, None, 0, 0
 
     if jsonschema is not None:
         v = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
@@ -366,8 +509,32 @@ def pruefe(schema_pfad, paket_pfad):
     else:
         warnungen.append("Python-Paket 'jsonschema' nicht installiert – JSON-Schema-Prüfung übersprungen, nur Fachlogik geprüft.")
 
+    grosse = []
+    _zu_grosse_ganzzahlen(paket, "", grosse)
+    for pf in grosse:
+        fehler.append(f"{pf}: Ganzzahl größer als 2^53 – nicht verlustfrei als IEEE-754-Double darstellbar (RFC 8785)")
+
     # Grundprüfung Paket-Metadaten
     meta = paket["paket"]
+
+    katalog = None
+    if katalog_pfad:
+        katalog = lade_katalog(katalog_pfad, fehler)
+        if katalog and katalog["version"] != meta["benoetigtKatalogVersion"]:
+            fehler.append(
+                f"Paket benötigt Variablenkatalog {meta['benoetigtKatalogVersion']}, vorhanden ist {katalog['version']}"
+            )
+    else:
+        warnungen.append("Kein Variablenkatalog angegeben (--katalog) – Katalog-Verweise nicht geprüft.")
+    kvars = katalog["variablen"] if katalog else None
+
+    def katalog_eintrag(var_id, ort):
+        if kvars is None:
+            return None
+        e = kvars.get(var_id)
+        if e is None:
+            fehler.append(f"{ort}: {var_id!r} nicht im Variablenkatalog")
+        return e
     if meta.get("gueltigBis") and meta["gueltigBis"] < meta["gueltigAb"]:
         fehler.append(f"Paket {meta['id']}: gueltigBis ({meta['gueltigBis']}) liegt vor gueltigAb ({meta['gueltigAb']})")
 
@@ -431,18 +598,14 @@ def pruefe(schema_pfad, paket_pfad):
             if q and TODO_RE.search(q.get("ausgabe") or ""):
                 fehler.append(f"{pfad}: verified=true, aber Quelle {q['id']} hat TODO in ausgabe")
 
-    # TODO-Prüfung auf verifizierten Fachfeldern
-    for b in paket["begriffe"]:
-        if b["nachweis"]["verified"] and TODO_RE.search(b.get("erlaeuterung") or ""):
-            fehler.append(f"Begriff {b['id']}: verified=true, aber erlaeuterung enthält TODO")
-    for s in paket["mangelschemata"]:
-        if s["nachweis"]["verified"] and TODO_RE.search(s.get("bezeichnung") or ""):
-            fehler.append(f"Mängelschema {s['id']}: verified=true, aber bezeichnung enthält TODO")
-        for k in s["klassen"]:
-            if k["nachweis"]["verified"] and (
-                TODO_RE.search(k.get("bezeichnung") or "") or TODO_RE.search(k.get("konsequenz") or "")
-            ):
-                fehler.append(f"Mängelklasse {s['id']}/{k['code']}: verified=true, aber TODO in bezeichnung/konsequenz")
+    # TODO-Prüfung auf allen Textfeldern verifizierter Einträge
+    for pfad, n, eintrag in nachweise:
+        if not n["verified"]:
+            continue
+        treffer = []
+        _texte_mit_todo(eintrag, pfad, treffer)
+        for t in treffer:
+            fehler.append(f"{t}: verified=true, aber Text enthält TODO")
 
     # Leere Werte bei verified=true
     for p in paket["parameter"]:
@@ -488,16 +651,47 @@ def pruefe(schema_pfad, paket_pfad):
                 fehler.append(f"Tabelle {t['id']} Zeile {i}: verified=true, aber leere Werte")
 
     # Ausdrücke & Typen & Einheiten-Dimensionen
+    def variablen_typ(var, ort):
+        """Statischer Typ einer deklarierten Variable (für die Typprüfung im Parser)."""
+        if var["herkunft"] in ("parameter", "formel"):
+            return "zahl"  # Parameter sind Zahlen; formel-Verweise müssen ergebnisTyp 'zahl' haben
+        e = katalog_eintrag(var["ref"], ort) if KATALOG_ID_RE.fullmatch(var["ref"]) else None
+        if not KATALOG_ID_RE.fullmatch(var["ref"]):
+            fehler.append(f"{ort}: Variable {var['name']}: ref {var['ref']!r} ist keine Katalog-ID")
+        if e is not None:
+            ke = e.get("einheit")
+            if e.get("datentyp") == "zahl":
+                if var["einheit"] is None or not gleiche_dimension(ke, var["einheit"]):
+                    fehler.append(
+                        f"{ort}: dimensionsfremde Einheit {var['einheit']!r} für Katalogfeld {var['ref']} ({ke!r})"
+                    )
+                elif ke != var["einheit"]:
+                    warnungen.append(
+                        f"{ort}: Einheit {var['einheit']} ≠ Katalog-Einheit {ke} – automatische Umrechnung innerhalb derselben Dimension"
+                    )
+            elif var["einheit"] is not None:
+                fehler.append(f"{ort}: Katalogfeld {var['ref']} ist {e.get('datentyp')}, darf keine Einheit haben")
+            return KATALOG_TYP.get(e.get("datentyp"), "unbekannt")
+        # ohne Katalog: Zahl, wenn eine Einheit deklariert ist; sonst Code-Wert (Text) aus Auswahlliste
+        return "zahl" if var["einheit"] is not None else "unbekannt"
+
     def pruefe_ausdruck(a, ort, erwarte_typ):
+        typen = {var["name"]: variablen_typ(var, ort) for var in a["variablen"]}
         try:
-            p = Parser(a["ausdruck"]).parse()
+            p = Parser(a["ausdruck"], typen).parse()
         except FormelFehler as e:
             fehler.append(f"{ort}: Formelfehler: {e}")
             return
-        if erwarte_typ == "bedingung" and p.ergebnis_typ in ("zahl", "text"):
-            fehler.append(f"{ort}: ergebnisTyp='bedingung', Ausdruck liefert aber {p.ergebnis_typ}")
-        if erwarte_typ == "zahl" and p.ergebnis_typ in ("bool", "text"):
-            fehler.append(f"{ort}: ergebnisTyp='zahl', Ausdruck liefert aber {p.ergebnis_typ}")
+        if erwarte_typ == "bedingung" and p.ergebnis_typ != "bool":
+            if p.ergebnis_typ == "unbekannt":
+                fehler.append(f"{ort}: ergebnisTyp='bedingung', Ergebnistyp des Ausdrucks aber nicht als Bedingung erkennbar")
+            else:
+                fehler.append(f"{ort}: ergebnisTyp='bedingung', Ausdruck liefert aber {p.ergebnis_typ}")
+        if erwarte_typ == "zahl" and p.ergebnis_typ != "zahl":
+            if p.ergebnis_typ == "unbekannt":
+                fehler.append(f"{ort}: ergebnisTyp='zahl', Ergebnistyp des Ausdrucks aber nicht als Zahl erkennbar")
+            else:
+                fehler.append(f"{ort}: ergebnisTyp='zahl', Ausdruck liefert aber {p.ergebnis_typ}")
 
         deklariert = {}
         for var in a["variablen"]:
@@ -559,8 +753,11 @@ def pruefe(schema_pfad, paket_pfad):
 
     def pruefe_bedingung(b, ort):
         for i, teil in enumerate(b["alle"]):
-            if not re.fullmatch(r"[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+", teil["variable"]):
+            ke = None
+            if not KATALOG_ID_RE.fullmatch(teil["variable"]):
                 fehler.append(f"{ort}: Teilbedingung {i}: Variable {teil['variable']!r} ist keine Katalog-ID")
+            else:
+                ke = katalog_eintrag(teil["variable"], f"{ort}: Teilbedingung {i}")
             op = teil["operator"]
             if op in ("in", "nicht_in"):
                 werte = teil.get("werte")
@@ -568,9 +765,23 @@ def pruefe(schema_pfad, paket_pfad):
                     fehler.append(f"{ort}: Teilbedingung {i}: Operator {op!r} erfordert nicht-leere 'werte'")
                 elif len(set(map(str, werte))) != len(werte):
                     warnungen.append(f"{ort}: Teilbedingung {i}: Wert doppelt")
+                if ke is not None and werte:
+                    liste = ke.get("auswahllisteRef")
+                    if ke.get("datentyp") == "code" and liste:
+                        if liste not in listen:
+                            fehler.append(f"{ort}: Teilbedingung {i}: Auswahlliste {liste} fehlt im Regelpaket")
+                        else:
+                            for w in werte:
+                                if w not in listen[liste]:
+                                    fehler.append(f"{ort}: Teilbedingung {i}: Code {w!r} nicht in Auswahlliste {liste}")
             elif op in ("<", "<=", ">", ">="):
                 if not isinstance(teil.get("wert"), (int, float)) or isinstance(teil.get("wert"), bool):
                     fehler.append(f"{ort}: Teilbedingung {i}: Operator {op!r} erfordert numerischen 'wert'")
+                if ke is not None and ke.get("datentyp") != "zahl":
+                    fehler.append(f"{ort}: Teilbedingung {i}: Zahlenvergleich auf {teil['variable']} ({ke.get('datentyp')})")
+                if ke is not None and ke.get("datentyp") == "zahl" and teil.get("einheit") not in (None, ke.get("einheit")):
+                    if not gleiche_dimension(teil.get("einheit"), ke.get("einheit")):
+                        fehler.append(f"{ort}: Teilbedingung {i}: dimensionsfremde Einheit {teil.get('einheit')!r}")
             elif op in ("vorhanden", "fehlt"):
                 if "werte" in teil or "wert" in teil:
                     fehler.append(f"{ort}: Teilbedingung {i}: Operator {op!r} erlaubt weder 'wert' noch 'werte'")
@@ -578,8 +789,14 @@ def pruefe(schema_pfad, paket_pfad):
     for r in paket["pruefregeln"]:
         if r["anwendbarWenn"]:
             pruefe_bedingung(r["anwendbarWenn"], f"Prüfregel {r['id']} anwendbarWenn")
-        if r.get("messgroesse") and not re.fullmatch(r"[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+", r["messgroesse"]):
-            fehler.append(f"Prüfregel {r['id']}: messgroesse {r['messgroesse']!r} ist keine Katalog-ID")
+        if r.get("messgroesse"):
+            if not KATALOG_ID_RE.fullmatch(r["messgroesse"]):
+                fehler.append(f"Prüfregel {r['id']}: messgroesse {r['messgroesse']!r} ist keine Katalog-ID")
+            else:
+                ke = katalog_eintrag(r["messgroesse"], f"Prüfregel {r['id']} messgroesse")
+                # 'abgeleitet' = vererbter Messwert (wirksam.*), z. B. der für ein RCD geltende Erdungswiderstand
+                if ke is not None and ke.get("rolle") not in ("messwert", "abgeleitet"):
+                    fehler.append(f"Prüfregel {r['id']}: messgroesse {r['messgroesse']} ist kein Messwert ({ke.get('rolle')})")
         ersatz = r.get("ersatzverfahrenFuer")
         if ersatz:
             if ersatz == r["id"]:
@@ -599,10 +816,21 @@ def pruefe(schema_pfad, paket_pfad):
             gesehene_schemata.add(sid)
             if sid not in schemata or code not in schemata[sid]:
                 fehler.append(f"Prüfregel {r['id']}: Mängelklasse {mv} existiert nicht")
+        for rr in paket["rechtsrahmen"]:
+            if rr["mangelschemaId"] in schemata and rr["mangelschemaId"] not in gesehene_schemata:
+                warnungen.append(
+                    f"Prüfregel {r['id']}: kein Mängelklassen-Vorschlag für Rechtsrahmen {rr['id']} (Schema {rr['mangelschemaId']})"
+                )
 
     for pl in paket["plausibilitaet"]:
         if pl["anwendbarWenn"]:
             pruefe_bedingung(pl["anwendbarWenn"], f"Plausibilität {pl['id']}")
+        ke = katalog_eintrag(pl["katalogVariable"], f"Plausibilität {pl['id']}")
+        if ke is not None:
+            if ke.get("datentyp") != "zahl":
+                fehler.append(f"Plausibilität {pl['id']}: {pl['katalogVariable']} ist keine Zahl")
+            elif not gleiche_dimension(pl["einheit"], ke.get("einheit")):
+                fehler.append(f"Plausibilität {pl['id']}: dimensionsfremde Einheit {pl['einheit']!r} ({ke.get('einheit')!r})")
     for cl in paket["checklisten"]:
         if cl["anwendbarWenn"]:
             pruefe_bedingung(cl["anwendbarWenn"], f"Checkliste {cl['id']}")
@@ -660,7 +888,17 @@ def pruefe(schema_pfad, paket_pfad):
 
 
 if __name__ == "__main__":
-    fehler, warnungen, paket, gesamt, offen = pruefe(sys.argv[1], sys.argv[2])
+    argv = sys.argv[1:]
+    katalog_pfad = None
+    if "--katalog" in argv:
+        i = argv.index("--katalog")
+        if i + 1 >= len(argv):
+            sys.exit("--katalog erwartet einen Dateipfad")
+        katalog_pfad = argv[i + 1]
+        del argv[i:i + 2]
+    if len(argv) != 2:
+        sys.exit(__doc__)
+    fehler, warnungen, paket, gesamt, offen = pruefe(argv[0], argv[1], katalog_pfad)
     for f in fehler:
         print("FEHLER   ", f)
     for w in warnungen:
