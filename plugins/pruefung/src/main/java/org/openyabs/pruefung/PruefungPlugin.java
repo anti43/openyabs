@@ -61,8 +61,13 @@ public final class PruefungPlugin implements YabsExtension {
     }
 
     @Override
+    public java.util.List<mpv5.plugin.api.migration.PluginMigration> migrations() {
+        return org.openyabs.pruefung.db.PruefungMigrations.all();
+    }
+
+    @Override
     public void start(ExtensionContext ctx) throws Exception {
-        // Commands, schema migrations, PrivacyContributor, LockedDocumentProvider, and Swing UI
-        // are wired incrementally in M1.5 and M3.
+        // Commands, PrivacyContributor, LockedDocumentProvider, and Swing UI
+        // are wired in M3.
     }
 }

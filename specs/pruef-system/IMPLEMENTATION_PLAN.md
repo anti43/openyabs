@@ -15,12 +15,12 @@
   - [x] `specs/pruef-system/schema/bridge_postgres.sql` (PG 15+, RLS, Mode 1 & 2, `SECURITY DEFINER`, Purge)
   - [x] `specs/pruef-system/schema/bridge_mysql.sql` (MySQL 8+/MariaDB 10.6+, Procedures only, Mode 1 & 2, Purge)
 
-- [ ] **M1 – Teil A (yabs-Plugin-API) + Plugin-Kern (Regelpaket-Engine, Lokales Schema, Bridge-Client, QR)**
+- [x] **M1 – Teil A (yabs-Plugin-API) + Plugin-Kern (Regelpaket-Engine, Lokales Schema, Bridge-Client, QR)**
   - [x] **M1.1:** Teil A Migrations-API (`mpv5.plugin.api.migration.*`, `ExtensionContext.migrations()`, `ExtensionManager`) + JUnit 5 Tests
   - [x] **M1.2:** Teil A PDF/A-3b-API (`mpv5.plugin.api.pdfa.*` mit FOP 2.11 + PDFBox 3.0.8 + veraPDF, `ExtensionContext.pdfA()`) + JUnit 5 Tests mit veraPDF-Validierung
   - [x] **M1.3:** Teil A Archiv-API (`mpv5.plugin.api.archive.*`, `ExtensionContext.archive()`) + Fail-Closed `PrivacyContributor` (`Privacy.java`) + JUnit 5 Tests
   - [x] **M1.4:** `plugins/pruefung` Kern: RFC-8785 JCS, I-JSON-Parser, Variablenkatalog-Loader, Regelpaket-1.2-Importer (exakte Parität zu `pruefe_regelpaket_v1.2.py`), Bedingungs- & Formel-Engine (3-wertig, Lazy, Einheitenumrechnung, Qualifikatoren, Vorfahren-/RCBO-Auflösung, `prueffristVorschlaege`, Diff) + JUnit 5 Tests gegen `shared_test_vectors.json` & alle Python-Fehlerfälle
-  - [ ] **M1.5:** `plugins/pruefung` Persistenz & Bridge: Lokales Schema `pruef_*` (über Migrations-API), UUIDv7, verschlüsselter Bridge-Credential-Store, Bridge-Admin-Client (PG & MySQL/MariaDB, TLS `verify-full`/`VERIFY_IDENTITY`, Offline-Start), QR-Code-Generator (ZXing) & Geräteaktivierung + JUnit 5 Tests
+  - [x] **M1.5:** `plugins/pruefung` Persistenz & Bridge: Lokales Schema `pruef_*` (über Migrations-API), UUIDv7, verschlüsselter Bridge-Credential-Store, Bridge-Admin-Client (PG & MySQL/MariaDB, TLS `verify-full`/`VERIFY_IDENTITY`, Offline-Start), QR-Code-Generator (ZXing) & Geräteaktivierung + JUnit 5 Tests
 
 - [ ] **M2 – Teil C: Tablet-App (`apps/pruef-tablet/`, Tauri 2 + React/TS/Tailwind + Rust + Kotlin-Bridge)**
   - [ ] **M2.1:** Projekt-Scaffold + TypeScript-Engine (Bedingungen, Formeln, Vorfahren/RCBO, Qualifikatoren, `prueffristVorschlaege`, RFC-8785 JCS) + Vitest gegen `shared_test_vectors.json`
