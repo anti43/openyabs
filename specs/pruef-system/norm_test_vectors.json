@@ -1,0 +1,70 @@
+{
+  "beschreibung": "Vorlage für fachliche Norm-Testvektoren (separat vom Regelpaket, da regelpaket-1.2.schema.json additionalProperties: false erzwingt). Alle fachlichen Eingaben, Grenzwerte und erwarteten Ergebnisse sind absichtlich null, alle Fundstellen TODO. Der Nutzer befüllt diese Datei aus Originalquellen (VDE-Auswahlabo, BAuA-TRBS, DGUV).",
+  "katalogVersion": "1.0",
+  "faelle": [
+    {
+      "id": "BEISPIEL-norm-zs-tn-ls",
+      "beschreibung": "BEISPIEL: Schleifenimpedanz im TN-System mit Leitungsschutzschalter",
+      "regelId": "regel-zs-tn",
+      "fundstelle": "TODO",
+      "eingaben": {
+        "wirksam.netzsystem": null,
+        "wirksam.nennspannung_gegen_erde": null,
+        "stromkreis.schutzeinrichtung.charakteristik": null,
+        "stromkreis.schutzeinrichtung.nennstrom": null,
+        "stromkreis.schleifenimpedanz_ZS": null
+      },
+      "erwartet": {
+        "anwendbar": null,
+        "grenzwert": null,
+        "ergebnis": null
+      }
+    },
+    {
+      "id": "BEISPIEL-norm-tt-rcd",
+      "beschreibung": "BEISPIEL: Abschaltbedingung im TT-System mit RCD",
+      "regelId": "regel-tt-abschaltung",
+      "fundstelle": "TODO",
+      "eingaben": {
+        "wirksam.netzsystem": null,
+        "wirksam.erdungswiderstand_RA": null,
+        "rcd.bemessungsdifferenzstrom": null
+      },
+      "erwartet": {
+        "anwendbar": null,
+        "grenzwert": null,
+        "ergebnis": null
+      }
+    },
+    {
+      "id": "BEISPIEL-norm-riso-bestand",
+      "beschreibung": "BEISPIEL: Isolationswiderstand im Bestand",
+      "regelId": "TODO",
+      "fundstelle": "TODO",
+      "eingaben": {
+        "stromkreis.iso_pruefspannung": null,
+        "stromkreis.isolationswiderstand_Riso": null
+      },
+      "erwartet": {
+        "anwendbar": null,
+        "grenzwert": null,
+        "ergebnis": null
+      }
+    },
+    {
+      "id": "BEISPIEL-norm-zpa-gruppe1",
+      "beschreibung": "BEISPIEL: Zusätzlicher Schutzpotentialausgleich (ZPA) in Raumgruppe 1",
+      "regelId": "TODO",
+      "fundstelle": "TODO",
+      "eingaben": {
+        "bereich.medizinische_raumgruppe": null,
+        "bereich.zpa_widerstand_max": null
+      },
+      "erwartet": {
+        "anwendbar": null,
+        "grenzwert": null,
+        "ergebnis": null
+      }
+    }
+  ]
+}
