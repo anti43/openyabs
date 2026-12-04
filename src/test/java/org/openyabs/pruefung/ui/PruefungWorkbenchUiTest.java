@@ -412,6 +412,12 @@ class PruefungWorkbenchUiTest {
             assertTrue(v2Row >= 0);
             rpTable.setRowSelectionInterval(v2Row, v2Row);
             buttonByPrefix(rpTab, "Freigeben").doClick();
+            for (int r = 0; r < rpTable.getRowCount(); r++) {
+                if ("2026.2".equals(rpTable.getValueAt(r, 2))) {
+                    rpTable.setRowSelectionInterval(r, r);
+                    break;
+                }
+            }
             buttonByPrefix(rpTab, "Auf Bridge veröffentlichen").doClick();
             assertEquals(1, publishedPackages.size());
 

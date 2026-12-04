@@ -63,7 +63,7 @@ import org.openyabs.pruefung.engine.JcsCanonicalizer;
  * MySQL/MariaDB SQL paths, multi-chunk reassembly, SHA-256 verification failures,
  * reservation override, tablet provisioning/revocation, and remote purge.
  */
-class BridgeAdminClientFullTest {
+public class BridgeAdminClientFullTest {
 
     @TempDir
     Path tempDir;
@@ -102,6 +102,7 @@ class BridgeAdminClientFullTest {
 
     private static void createBridgeTables(Connection c, boolean postgresSchema) throws SQLException {
         String p = postgresSchema ? "pruef_bridge." : "";
+        String binType = postgresSchema ? "BYTEA" : "BLOB";
         try (Statement st = c.createStatement()) {
             if (postgresSchema) {
                 st.execute("CREATE SCHEMA IF NOT EXISTS pruef_bridge");
@@ -112,25 +113,25 @@ class BridgeAdminClientFullTest {
                     + "device_token_hash CHAR(64), activated_at TIMESTAMP, revoked_at TIMESTAMP, last_seen_at TIMESTAMP)");
             st.execute("CREATE TABLE " + p + "bridge_rule_packages ("
                     + "paket_uuid VARCHAR(36) PRIMARY KEY, paket_id VARCHAR(80), rules_version VARCHAR(32), "
-                    + "katalog_version VARCHAR(16), sha256 CHAR(64), is_draft BOOLEAN, canonical_json CLOB, "
+                    + "katalog_version VARCHAR(16), sha256 CHAR(64), is_draft BOOLEAN, canonical_json TEXT, "
                     + "published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, active BOOLEAN)");
             st.execute("CREATE TABLE " + p + "bridge_instruments ("
                     + "instrument_id VARCHAR(36) PRIMARY KEY, label VARCHAR(120), manufacturer VARCHAR(120), "
                     + "model VARCHAR(120), serial_number VARCHAR(120), calibration_valid_until DATE, "
-                    + "uncertainty_percent DOUBLE, active BOOLEAN, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+                    + "uncertainty_percent DOUBLE PRECISION, active BOOLEAN, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
             st.execute("CREATE TABLE " + p + "bridge_orders ("
                     + "order_id VARCHAR(36) PRIMARY KEY, assigned_device_id VARCHAR(36), status VARCHAR(32), "
-                    + "order_snapshot_json CLOB, payload_json CLOB, manifest_json CLOB, manifest_sha256 CHAR(64), "
+                    + "order_snapshot_json TEXT, payload_json TEXT, manifest_json TEXT, manifest_sha256 CHAR(64), "
                     + "accepted_at TIMESTAMP, purged_at TIMESTAMP, reservation_override_reason VARCHAR(500), "
                     + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
             st.execute("CREATE TABLE " + p + "bridge_order_chunks ("
                     + "order_id VARCHAR(36), attachment_id VARCHAR(36), chunk_index INT, total_chunks INT, "
                     + "attachment_kind VARCHAR(32), mime_type VARCHAR(80), attachment_sha256 CHAR(64), "
-                    + "chunk_sha256 CHAR(64), chunk_data BLOB, PRIMARY KEY (order_id, attachment_id, chunk_index))");
+                    + "chunk_sha256 CHAR(64), chunk_data " + binType + ", PRIMARY KEY (order_id, attachment_id, chunk_index))");
             st.execute("CREATE TABLE " + p + "bridge_order_audit_events ("
                     + "event_id VARCHAR(36) PRIMARY KEY, order_id VARCHAR(36), device_id VARCHAR(36), "
                     + "occurred_at TIMESTAMP, entity_type VARCHAR(64), entity_id VARCHAR(36), "
-                    + "field_name VARCHAR(120), old_value CLOB, new_value CLOB, reason VARCHAR(500))");
+                    + "field_name VARCHAR(120), old_value TEXT, new_value TEXT, reason VARCHAR(500))");
             if (postgresSchema) {
                 st.execute("CREATE ALIAS pruef_bridge.bridge_purge_order FOR \""
                         + BridgeAdminClientFullTest.class.getName() + ".h2PurgeOrderPg\"");
