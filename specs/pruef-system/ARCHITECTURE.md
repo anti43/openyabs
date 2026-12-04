@@ -9,11 +9,11 @@ Alle technischen Aussagen zu openYabs stützen sich direkt auf den Quellcode im 
 ## 1. Systemarchitektur & vollständiger Datenfluss
 
 ### 1.1 Komponentenübersicht
-- **System of Record (führend):** Lokales openYabs (Java 21, H2/Derby/MySQL/PostgreSQL) + lokaler Safe-Storage (Archiv-API aus Teil A). Kernbuchhaltung, Rechnungen, GoBD-Archiv und Kundenstamm verlassen das lokale System nie.
-- **Teil A – yabs-Plugin-API-Erweiterung (`src/main/java/mpv5/plugin/api/`):**
-  - `migration`: Dialektbezogene, transaktionale Plugin-Schema-Migrationen (`H2`, `DERBY`, `MYSQL`, `POSTGRES`) mit Versionsprüfung (`yabs_plugin_schema_version`).
-  - `pdfa`: Allgemeine PDF/A-3b-Erzeugung auf Basis von **Apache FOP 2.11** (`lib/fop-core-2.11.jar`) und **Apache PDFBox 3.0.8** (`lib/pdfbox-3.0.8.jar`) mit sRGB-ICC-Profil, Schriftarten-Einbettung, echten Seitenumbrüchen/wiederholten Tabellenköpfen, eingebetteten Dateien (`AFRelationship`) und **veraPDF-Validierung** (`lib/validation-model-jakarta-1.30.2.jar` / `org.mustangproject.validator.PDFValidator`).
-  - `archive`: Unveränderliche lokale Ablage mit SHA-256-Prüfsumme, Integritätsprüfung, Verknüpfung zu yabs-Datensätzen sowie Anbindung an `LockedDocumentProvider` und Fail-Closed-`PrivacyContributor`.
+- **System of Record (führend):** Lokales openYabs (Java 21, H2/Derby/MySQL/PostgreSQL) + lokaler Safe-Storage (plugin-internes Archiv, Teil A). Kernbuchhaltung, Rechnungen, GoBD-Archiv und Kundenstamm verlassen das lokale System nie.
+- **Teil A – plugin-interne Infrastruktur (`plugins/pruefung`, kein Eingriff in den yabs-Kern):**
+  - `org.openyabs.pruefung.db.migration`: Dialektbezogene Schema-Migrationen des Plugins (`H2`, `DERBY`, `MYSQL`, `POSTGRES`) mit Versionsprüfung (`pruef_schema_version`), ausgeführt im eigenen `start()` auf der bestehenden yabs-Verbindung.
+  - `org.openyabs.pruefung.pdfa`: PDF/A-3b-Erzeugung auf Basis von **Apache FOP 2.11** (`lib/fop-core-2.11.jar`) und **Apache PDFBox 3.0.8** (`lib/pdfbox-3.0.8.jar`) mit sRGB-ICC-Profil, Schriftarten-Einbettung, echten Seitenumbrüchen/wiederholten Tabellenköpfen, eingebetteten Dateien (`AFRelationship`) und **veraPDF-Validierung** über den vorhandenen Mustang-Validator.
+  - `org.openyabs.pruefung.archive`: Unveränderliche lokale Ablage im `dataFolder()` des Plugins mit SHA-256-Prüfsumme, Integritätsprüfung (`pruef_archiv`), Verknüpfung zu yabs-Datensätzen sowie Anbindung an die bestehenden `LockedDocumentProvider` und `PrivacyContributor`.
 - **Teil B – Prüf-Plugin (`plugins/pruefung/`, gebaut als `build/plugins/pruefung.jar`):**
   - Regelpaket-Verwaltung (Format 1.2, RFC-8785 JCS, Editor, Freigabe), Objekt-/Messmittel-/Auftragsverwaltung (neu, Folgeprüfung, direkte lokale Erfassung ohne Bridge), verbindliche Formel- & Bedingungs-Engine, Vollständigkeits-Gate, Versionierung (`v1`/`v2`/Nachprüfungsprotokoll), Audit-Hash-Kette, PDF/A-3b-Prüfbericht & Gefahrenhinweis, Remote-Bridge-Sync & **vollständige Remote-Bereinigung**, Messgeräte-CSV-Import (M4).
 - **Flüchtige Remote-SQL-Brücke (`pruef_bridge` auf PostgreSQL 15+ oder MySQL 8+/MariaDB 10.6+):**
@@ -27,7 +27,7 @@ Alle technischen Aussagen zu openYabs stützen sich direkt auf den Quellcode im 
 flowchart LR
     subgraph LocalYabs["Lokales openYabs (System of Record)"]
         YCore["yabs Kern (Contact, Item, CompanyInfo, Privacy)"]
-        PartA["Teil A APIs (Migration, PDF/A-3b, Archiv)"]
+        PartA["Teil A, plugin-intern (Migration, PDF/A-3b, Archiv)"]
         Plugin["Teil B: Prüf-Plugin (pruef_* DB + Engine)"]
         Vault["Lokaler Safe-Storage (PDF/A, Fotos, Snapshots)"]
         YCore <--> Plugin
@@ -68,7 +68,7 @@ flowchart LR
 ## 2. Datenbankschemata als Schnittstellenverträge
 
 ### 2.1 Lokales Schema `pruef_*` (openYabs, dialekttauglich H2 / Derby / MySQL / PostgreSQL)
-Alle Tabellen werden über die Teil-A-Migrations-API (ohne `DatabaseConnection.withPrefix`/`runQueries`) angelegt. Fachliche Primärschlüssel sind UUIDv7 (`VARCHAR(36)`). Große Textspalten nutzen das dialektbezogene `CLOB`/`LONGTEXT`/`TEXT`-Mapping; Zeitstempel `TIMESTAMP` (MySQL `DATETIME(3)`).
+Alle Tabellen legt das Plugin selbst über seine internen Migrationen (Teil A, ohne `DatabaseConnection.withPrefix`/`runQueries`) auf der bestehenden yabs-Verbindung an. Fachliche Primärschlüssel sind UUIDv7 (`VARCHAR(36)`). Große Textspalten nutzen das dialektbezogene `CLOB`/`LONGTEXT`/`TEXT`-Mapping; Zeitstempel `TIMESTAMP` (MySQL `DATETIME(3)`).
 
 | Tabelle | Zweck & Schlüsselspalten |
 |---|---|
@@ -88,7 +88,7 @@ Alle Tabellen werden über die Teil-A-Migrations-API (ohne `DatabaseConnection.w
 
 **Unveränderlichkeit finalisierter Protokolle:**
 1. Anwendungslogik sperrt alle Schreibzugriffe auf `pruef_auftrag`, `pruef_knoten`, `pruef_mangel`, `pruef_checkliste_antwort`, `pruef_unterschrift` sobald `status IN ('final', 'bridge_bereinigt')` (Ausnahme: erlaubter Statusübergang `final` → `bridge_bereinigt` für `bridge_purged_at` + `status` ausschließlich nach Remote-Löschung).
-2. Hash-Kette in `pruef_audit_log` (analog `plugins/gobd`) + SHA-256-Archiv-Verifikation über Teil A + `LockedDocumentProvider`.
+2. Hash-Kette in `pruef_audit_log` (analog `plugins/gobd`) + SHA-256-Archiv-Verifikation über das plugin-interne Archiv (Teil A) + `LockedDocumentProvider`.
 3. Wo von der lokalen DB unterstützt (PostgreSQL/MySQL), optionale `BEFORE UPDATE/DELETE`-Trigger; unter H2/Derby über die transaktionale Sperrprüfung und Hash-Kette abgesichert.
 
 ### 2.2 Remote-Bridge-Schema `pruef_bridge` (PostgreSQL & MySQL/MariaDB)
@@ -140,38 +140,38 @@ Erzeugung im Plugin über die bereits in openYabs enthaltene ZXing-Bibliothek (`
 
 ---
 
-## 5. Spezifikation der yabs-API-Erweiterung (Teil A)
+## 5. Spezifikation der plugin-internen Infrastruktur (Teil A)
 
-Alle neuen Schnittstellen liegen unter `mpv5.plugin.api.*`, werden über `default`-Methoden an `ExtensionContext` abwärtskompatibel bereitgestellt und in `ExtensionManager` implementiert.
+Alle Bausteine liegen im Plugin (`plugins/pruefung`, Pakete `org.openyabs.pruefung.db.migration`, `.pdfa`, `.archive`). Der yabs-Kern (`src/main`) bleibt unverändert; das Plugin nutzt nur die bestehende Plugin-API, die bestehende Datenbankverbindung und die Bibliotheken in `lib/`. Datenbanken früherer Entwicklungsstände (Tabellen `yabs_plugin_schema_version` / `yabs_plugin_archive`) werden beim ersten Start einmalig übernommen.
 
-### 5.1 Migrations-API (`mpv5.plugin.api.migration`)
+### 5.1 Migrationen (`org.openyabs.pruefung.db.migration`)
 - `DatabaseDialect`: `H2`, `DERBY`, `MYSQL`, `POSTGRES` (ermittelt über `ConnectionTypeHandler` / `SqlDialect` / JDBC `DatabaseMetaData`).
 - `PluginMigration`: Version (`int > 0`), Beschreibung, dialektspezifische SQL-Statements (`Map<DatabaseDialect, List<String>>` oder Dialekt-Resolver), SHA-256-Prüfsumme.
-- `MigrationService` (`ctx.migrations()`):
-  - Verwaltet Metadatentabelle `yabs_plugin_schema_version (plugin_id, version, description, checksum, applied_at)`.
-  - Führt ausstehende Migrationen strikt in aufsteigender Reihenfolge transaktional über direkte JDBC-Statements aus (**ohne** `DatabaseConnection.withPrefix` / `runQueries`, blockiert nicht den Swing-EDT).
+- `JdbcMigrationService` (im `start()` des Plugins aufgerufen):
+  - Verwaltet die plugin-eigene Metadatentabelle `pruef_schema_version (plugin_id, version, description, checksum, applied_at)`.
+  - Führt ausstehende Migrationen strikt in aufsteigender Reihenfolge transaktional über direkte JDBC-Statements aus (**ohne** `DatabaseConnection.withPrefix` / `runQueries`). MySQL/MariaDB committen DDL implizit.
   - Bricht den Plugin-Start mit `SchemaVersionException` ab, wenn die DB eine höhere Schemaversion enthält als das Plugin unterstützt oder eine bereits angewandte Migrations-Prüfsumme abweicht.
 
-### 5.2 PDF/A-3b-API (`mpv5.plugin.api.pdfa`)
+### 5.2 PDF/A-3b (`org.openyabs.pruefung.pdfa`)
 - **Technologie-Begründung für PDF/A-3b + FOP 2.11 / PDFBox 3.0.8:**
   - **PDF/A-3b** (ISO 19005-3) erlaubt gegenüber PDF/A-1b/2b das normgerechte Einbetten beliebiger maschinenlesbarer Begleitdateien (hier: kanonischer JSON-Datensnapshot mit `AFRelationship="Data"`, analog ZUGFeRD/Factur-X), während vollständige Schriftarten-Einbettung und geräteunabhängige Farbdarstellung (sRGB ICC OutputIntent) für langfristige Lesbarkeit sorgen.
   - **Apache FOP 2.11** (in `lib/fop-core-2.11.jar`) bietet nativen XSL-FO-Layout-Satz mit **echtem Seitenumbruch, automatischer Tabellenkopf-Wiederholung (`fo:table-header`)**, `fo:page-number`/`fo:page-number-citation-last` („Seite X von Y“), eingebetteten TrueType-Schriften (`Liberation Sans` / System-Fonts) und direktem `pdf-a-mode=PDF/A-3b`-Ausgabemodus.
   - **Apache PDFBox 3.0.8** (`lib/pdfbox-3.0.8.jar`) dient zum Nachrüsten/Prüfen eingebetteter Dateien, XMP-Metadaten (inkl. `pdfaExtension` für Associated Files) sowie Wasserzeichen/Stempel ohne die veraltete `xdocreport`/`itext-2.1.7`-Strecke.
   - **Validierung:** Automatische PDF/A-3b-Prüfung über **veraPDF** (`org.verapdf.gf.foundry.VeraGreenfieldFoundryProvider` / `PDFAFlavour.PDFA_3_B`, bereits in `lib/validation-model-jakarta-1.30.2.jar` + `lib/validator-2.26.0.jar` über Mustang vorhanden).
-- Schnittstelle `PdfAService` (`ctx.pdfA()`):
+- Schnittstelle `PdfAService` (Implementierung `FopPdfAService`):
   - `PdfADocument` Builder: Metadaten (Titel, Autor, Sprache), Briefkopf (`CompanyInfo`), optionales Wasserzeichen, Abschnitte, Key-Value-Blöcke, mehrseitige `PdfATable` mit wiederholtem Kopf, eingebettete Bilder/Unterschriften (`PdfAImage`), `PdfAEmbeddedFile` (Name, MIME-Type, Beschreibung, `AFRelationship`, Bytes).
   - `void renderToPdfA3b(PdfADocument doc, File target) throws PdfAException`
   - `PdfAValidationResult validatePdfA3b(File pdfFile)` (veraPDF-Validierung).
 
-### 5.3 Archiv-API (`mpv5.plugin.api.archive`) & Fail-Closed-`PrivacyContributor`
-- `ArchiveService` (`ctx.archive()`):
-  - Unveränderliche Ablage unter `<pluginDataFolder>/archive/<yyyy>/<archiveId>_<safeName>` (mit Read-Only-Dateirechten) + Metadatentabelle `yabs_plugin_archive (archive_id, plugin_id, entity_type, entity_id, yabs_contact_id, yabs_item_id, original_name, mime_type, size_bytes, sha256, relative_path, retention_until, created_at)`.
+### 5.3 Archiv (`org.openyabs.pruefung.archive`) & Fail-Closed-`PrivacyContributor`
+- `ArchiveService` (Implementierung `LocalArchiveService`):
+  - Unveränderliche Ablage unter `<pluginDataFolder>/archive/<yyyy>/<archiveId>_<safeName>` (mit Read-Only-Dateirechten) + Metadatentabelle `pruef_archiv (archive_id, plugin_id, entity_type, entity_id, yabs_contact_id, yabs_item_id, original_name, mime_type, size_bytes, sha256, relative_path, retention_until, created_at)`.
   - `ArchiveEntry store(ArchiveRequest req)` (berechnet SHA-256, schreibt atomar via Temp-Datei + Move, setzt Read-Only).
   - `boolean verify(String archiveId)` / `List<ArchiveVerificationIssue> verifyAll()`.
   - `LockedDocumentProvider asLockedDocumentProvider()` zur direkten Verknüpfung archivierter Dokumente mit `DatabaseObject`.
-- **Fail-Closed-Erweiterung von `PrivacyContributor` & `mpv5.handler.Privacy`:**
-  - `PrivacyContributor` erhält die abwärtskompatible Methode `default String deletionBlockedReason(Contact contact) { return null; }`.
-  - `Privacy.check(Contact)` und `Privacy.deleteFinally(Contact)` behandeln jede nicht-leere `deletionBlockedReason` sowie jede Ausnahme aus `retentionUntil`/`deletionBlockedReason`/`onDeleteFinally` **Fail-Closed** (Kontaktlöschung wird verweigert, statt Fehler zu schlucken).
+- **Fail-Closed über den bestehenden `PrivacyContributor`-Hook (keine Kernänderung):**
+  - `PruefungPrivacyContributor.retentionUntil(Contact)` meldet eine Aufbewahrung bis mindestens morgen, solange unbereinigte Bridge-Daten des Kontakts nicht ausgeschlossen werden können (Bridge nicht erreichbar oder noch nicht bereinigt). `Privacy` sperrt den Kontakt dann statt ihn zu löschen; `Privacy.expired()` und `Privacy.deleteFinally()` rufen `check()` erneut auf, prüfen also unmittelbar vor dem Löschen noch einmal.
+  - Der Hook fängt alle Ausnahmen selbst ab und meldet im Zweifel „aufbewahren“, da der Kern Ausnahmen aus `retentionUntil` nur protokolliert (sonst fail-open).
 
 ---
 

@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.archive;
+package org.openyabs.pruefung.archive;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,9 +33,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import mpv5.plugin.api.LockedDocumentProvider;
-import mpv5.plugin.api.archive.ArchiveEntry;
-import mpv5.plugin.api.archive.ArchiveRequest;
-import mpv5.plugin.api.archive.ArchiveVerificationIssue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

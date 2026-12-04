@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.pdfa;
+package org.openyabs.pruefung.pdfa;
 
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
@@ -43,10 +43,6 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.sax.SAXResult;
 import javax.xml.transform.stream.StreamSource;
-import mpv5.plugin.api.pdfa.PdfADocument;
-import mpv5.plugin.api.pdfa.PdfAException;
-import mpv5.plugin.api.pdfa.PdfAService;
-import mpv5.plugin.api.pdfa.PdfAValidationResult;
 import org.apache.fop.apps.FOUserAgent;
 import org.apache.fop.apps.Fop;
 import org.apache.fop.apps.FopFactory;

@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import mpv5.db.objects.Contact;
 import mpv5.plugin.api.PrivacyContributor;
-import mpv5.plugin.api.archive.ArchiveService;
+import org.openyabs.pruefung.archive.ArchiveService;
 import org.openyabs.pruefung.bridge.BridgeAdminClient;
 import org.openyabs.pruefung.db.PruefungRepository;
 import org.openyabs.pruefung.model.DomainModels.CaptureMode;
@@ -43,6 +43,13 @@ import org.openyabs.pruefung.model.DomainModels.OrderStatus;
  * been verified, and the Remote-Bridge is unreachable or still holds unpurged
  * data, permanent deletion is strictly refused (Fail-Closed) until the bridge
  * has been checked and cleaned.
+ * <p>
+ * Uses only the existing core hook {@link #retentionUntil(Contact)}: while deletion
+ * is blocked it reports a retention date of tomorrow, so openYabs keeps (blocks) the
+ * contact instead of deleting it and checks again on its next retention run.
+ * {@link mpv5.handler.Privacy#deleteFinally(Contact)} re-runs that check right
+ * before deleting, so no contact is deleted while bridge data may still exist. The
+ * hook never throws: the core ignores exceptions from it, which would fail open.
  */
 public final class PruefungPrivacyContributor implements PrivacyContributor {
 
@@ -65,14 +72,32 @@ public final class PruefungPrivacyContributor implements PrivacyContributor {
         if (contact == null || contact.__getIDS() <= 0) {
             return null;
         }
-        LocalDate latest = archiveService.latestRetentionForContact(contact.__getIDS());
+        LocalDate latest;
+        String blocked;
+        try {
+            latest = archiveService.latestRetentionForContact(contact.__getIDS());
+            blocked = deletionBlockedReason(contact);
+        } catch (RuntimeException e) {
+            latest = null;
+            blocked = "DSGVO-Löschung gesperrt (Fail-Closed): Prüfdaten konnten nicht geprüft werden (" + e.getMessage() + ").";
+        }
+        if (blocked != null) {
+            mpv5.logging.Log.Debug(PruefungPrivacyContributor.class, blocked);
+            LocalDate tomorrow = LocalDate.now().plusDays(1);
+            if (latest == null || latest.isBefore(tomorrow)) {
+                latest = tomorrow;
+            }
+        }
         if (latest == null) {
             return null;
         }
         return Date.from(latest.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
-    @Override
+    /**
+     * @return why permanent deletion of the contact must be refused (Fail-Closed), or
+     * {@code null}; feeds {@link #retentionUntil(Contact)}
+     */
     public String deletionBlockedReason(Contact contact) {
         if (contact == null || contact.__getIDS() <= 0) {
             return null;

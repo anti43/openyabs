@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.migration;
+package org.openyabs.pruefung.db.migration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,9 +27,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
-import mpv5.plugin.api.migration.DatabaseDialect;
-import mpv5.plugin.api.migration.PluginMigration;
-import mpv5.plugin.api.migration.SchemaVersionException;
 import org.junit.jupiter.api.Test;
 
 class JdbcMigrationServiceTest {
@@ -77,10 +74,39 @@ class JdbcMigrationServiceTest {
             assertEquals(2, svc.migrate(List.of(v1, v2)));
 
             try (Statement st = c.createStatement();
-                    ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM yabs_plugin_schema_version WHERE plugin_id = 'org.example.plugin'")) {
+                    ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM pruef_schema_version WHERE plugin_id = 'org.example.plugin'")) {
                 assertTrue(rs.next());
                 assertEquals(2, rs.getInt(1));
             }
+        }
+    }
+
+    @Test
+    void takesOverVersionsFromLegacyCoreTableOnce() throws Exception {
+        try (Connection c = openMemoryH2()) {
+            // database set up by an earlier build, when the migration service lived in the core
+            try (Statement st = c.createStatement()) {
+                st.execute("CREATE TABLE p_legacy (id VARCHAR(36) PRIMARY KEY)");
+                st.execute("CREATE TABLE yabs_plugin_schema_version (plugin_id VARCHAR(120) NOT NULL, version INTEGER NOT NULL, "
+                        + "description VARCHAR(255) NOT NULL, checksum CHAR(64) NOT NULL, applied_at TIMESTAMP NOT NULL, "
+                        + "PRIMARY KEY (plugin_id, version))");
+            }
+            PluginMigration v1 = PluginMigration.builder(1, "Create legacy table")
+                    .sql("CREATE TABLE p_legacy (id VARCHAR(36) PRIMARY KEY)")
+                    .build();
+            try (java.sql.PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO yabs_plugin_schema_version VALUES ('org.example.legacy', 1, 'Create legacy table', ?, CURRENT_TIMESTAMP)")) {
+                ps.setString(1, v1.checksum());
+                ps.executeUpdate();
+            }
+            JdbcMigrationService svc = new JdbcMigrationService("org.example.legacy", () -> c);
+            // v1 must not run again (the table exists already), only v2
+            PluginMigration v2 = PluginMigration.builder(2, "Add note")
+                    .sql("ALTER TABLE p_legacy ADD COLUMN note VARCHAR(50)")
+                    .build();
+            assertEquals(2, svc.migrate(List.of(v1, v2)));
+            assertEquals(2, svc.currentVersion());
+            assertTrue(JdbcMigrationService.tableExists(c, JdbcMigrationService.VERSION_TABLE));
         }
     }
 

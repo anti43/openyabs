@@ -36,9 +36,9 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import mpv5.db.objects.Contact;
-import mpv5.plugin.archive.LocalArchiveService;
-import mpv5.plugin.migration.JdbcMigrationService;
-import mpv5.plugin.pdfa.FopPdfAService;
+import org.openyabs.pruefung.archive.LocalArchiveService;
+import org.openyabs.pruefung.db.migration.JdbcMigrationService;
+import org.openyabs.pruefung.pdfa.FopPdfAService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.openyabs.pruefung.bridge.BridgeAdminClient;
@@ -497,6 +497,10 @@ class PruefungWorkflowIntegrationTest {
             String blockedUnreachable = privacy.deletionBlockedReason(contact);
             assertNotNull(blockedUnreachable);
             assertTrue(blockedUnreachable.contains("Fail-Closed"));
+            // the core only asks retentionUntil(): while blocked, the contact must be kept at least until tomorrow
+            java.util.Date keepWhileUnreachable = privacy.retentionUntil(contact);
+            assertNotNull(keepWhileUnreachable);
+            assertTrue(keepWhileUnreachable.after(new java.util.Date()));
             assertThrows(IllegalStateException.class, () -> privacy.onDeleteFinally(contact));
 
             bridgeUnreachable.set(false);

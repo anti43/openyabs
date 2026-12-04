@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.api.migration;
+package org.openyabs.pruefung.db.migration;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
