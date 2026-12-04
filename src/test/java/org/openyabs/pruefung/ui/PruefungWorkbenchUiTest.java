@@ -459,6 +459,12 @@ class PruefungWorkbenchUiTest {
             // Pull from bridge
             buttonByPrefix(ordersTab, "Von Bridge holen").doClick();
             assertEquals(OrderStatus.UEBERNOMMEN, repo.findOrder(bridgeOrderId).orElseThrow().status);
+            for (int r = 0; r < orderTable.getRowCount(); r++) {
+                if (bridgeOrderId.equals(orderTable.getValueAt(r, 0))) {
+                    orderTable.setRowSelectionInterval(r, r);
+                    break;
+                }
+            }
 
             // Add a circuit node so CSV import & batchConfirmGreen work
             PlantNodeRecord circuit = new PlantNodeRecord();

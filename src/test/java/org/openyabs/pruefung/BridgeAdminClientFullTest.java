@@ -96,7 +96,18 @@ public class BridgeAdminClientFullTest {
                     if ("close".equals(method.getName())) {
                         return null;
                     }
-                    return method.invoke(target, args);
+                    if ("prepareStatement".equals(method.getName()) && args != null && args.length >= 1 && args[0] instanceof String sql) {
+                        int idx = sql.indexOf(" ON CONFLICT ");
+                        if (idx > 0) {
+                            args = args.clone();
+                            args[0] = sql.substring(0, idx).replaceFirst("^INSERT INTO ", "MERGE INTO ");
+                        }
+                    }
+                    try {
+                        return method.invoke(target, args);
+                    } catch (java.lang.reflect.InvocationTargetException ite) {
+                        throw ite.getCause();
+                    }
                 });
     }
 

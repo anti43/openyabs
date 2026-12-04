@@ -200,6 +200,7 @@ class PruefungRepositoryAndInfraCoverageTest {
 
             // Tablet insert + update
             TabletRecord tab = new TabletRecord();
+            tab.deviceId = "dev-repo-1";
             tab.label = "Tab 1";
             tab.authMode = "mode2";
             tab.dbLogin = "tab_user";
