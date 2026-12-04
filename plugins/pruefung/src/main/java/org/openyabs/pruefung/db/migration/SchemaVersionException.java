@@ -14,20 +14,21 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.api.pdfa;
+package org.openyabs.pruefung.db.migration;
 
 /**
- * Exception thrown when PDF/A-3b creation or validation fails.
+ * Thrown when a plugin's database schema cannot be migrated safely or is at a
+ * version incompatible with the running plugin build.
  */
-public class PdfAException extends RuntimeException {
+public class SchemaVersionException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    public PdfAException(String message) {
+    public SchemaVersionException(String message) {
         super(message);
     }
 
-    public PdfAException(String message, Throwable cause) {
+    public SchemaVersionException(String message, Throwable cause) {
         super(message, cause);
     }
 }
