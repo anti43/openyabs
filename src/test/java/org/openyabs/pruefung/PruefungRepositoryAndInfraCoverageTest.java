@@ -314,9 +314,9 @@ class PruefungRepositoryAndInfraCoverageTest {
             assertThrows(IllegalArgumentException.class, () -> repo.loadAggregate("missing-order"));
 
             // Protocol numbers across prefixes and years
-            assertEquals("PR-2026-00001", repo.allocateProtocolNumber("PR", 2026));
-            assertEquals("PR-2026-00002", repo.allocateProtocolNumber("PR", 2026));
-            assertEquals("BA-2027-00001", repo.allocateProtocolNumber("BA", 2027));
+            assertEquals("PR-2026-0001", repo.allocateProtocolNumber("PR", 2026));
+            assertEquals("PR-2026-0002", repo.allocateProtocolNumber("PR", 2026));
+            assertEquals("BA-2027-0001", repo.allocateProtocolNumber("BA", 2027));
 
             // Immutability guards: FINAL -> only FINAL -> BRIDGE_BEREINIGT allowed; node update blocked
             ord.status = OrderStatus.FINAL;

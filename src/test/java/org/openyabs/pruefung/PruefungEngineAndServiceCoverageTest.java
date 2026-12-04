@@ -706,8 +706,12 @@ class PruefungEngineAndServiceCoverageTest {
             ord.ausschluesseJson = "[\"Serverraum gesperrt\"]";
             repo.saveOrder(ord);
 
+            String rootObjNodeId = repo.loadAggregate(ord.orderId).nodes.stream()
+                    .filter(n -> "objekt".equals(n.ebene)).findFirst().map(n -> n.nodeId).orElse(null);
+
             PlantNodeRecord ber = new PlantNodeRecord();
             ber.orderId = ord.orderId;
+            ber.parentNodeId = rootObjNodeId;
             ber.ebene = "bereich";
             ber.bezeichnung = "Waschhalle";
             ber.datenJson = "{\"bereich.raumart\":[\"feuchtraum\"]}";
