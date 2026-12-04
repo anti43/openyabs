@@ -17,7 +17,6 @@
 package org.openyabs.pruefung.db;
 
 import java.util.List;
-import org.openyabs.pruefung.db.migration.DatabaseDialect;
 import org.openyabs.pruefung.db.migration.PluginMigration;
 
 /**
@@ -27,7 +26,7 @@ import org.openyabs.pruefung.db.migration.PluginMigration;
  */
 public final class PruefungMigrations {
 
-    public static final int LATEST_VERSION = 2;
+    public static final int LATEST_VERSION = 1;
 
     private PruefungMigrations() {
     }
@@ -109,8 +108,8 @@ public final class PruefungMigrations {
                         + "version_nr INTEGER NOT NULL, "
                         + "version_grund VARCHAR(500), "
                         + "protokollnummer VARCHAR(64), "
-                        + "paket_uuid VARCHAR(36) NOT NULL, "
-                        + "rechtsrahmen_id VARCHAR(80) NOT NULL, "
+                        + "paket_uuid VARCHAR(36), "
+                        + "rechtsrahmen_id VARCHAR(80), "
                         + "status VARCHAR(32) NOT NULL, "
                         + "erfassungsmodus VARCHAR(24) NOT NULL, "
                         + "assigned_device_id VARCHAR(36), "
@@ -123,7 +122,7 @@ public final class PruefungMigrations {
                         + "bewertung_json ${TEXT}, "
                         + "empfohlene_frist_monate INTEGER, "
                         + "frist_begruendung VARCHAR(500), "
-                        + "gesamtergebnis VARCHAR(64), "
+                        + "gesamtergebnis VARCHAR(500), "
                         + "gesamtergebnis_bestaetigt ${BOOLEAN} NOT NULL, "
                         + "kalibrierung_ausnahme_grund VARCHAR(500), "
                         + "pdf_archive_id VARCHAR(64), "
@@ -254,26 +253,6 @@ public final class PruefungMigrations {
                         + ")${TABLE_SUFFIX}")
                 .build();
 
-        PluginMigration v2 = PluginMigration.builder(2,
-                "Allow nullable paket_uuid/rechtsrahmen_id and wider gesamtergebnis for reports without measurements (v2)")
-                .forDialect(DatabaseDialect.H2,
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid SET NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id SET NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis VARCHAR(500)")
-                .forDialect(DatabaseDialect.DERBY,
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis SET DATA TYPE VARCHAR(500)")
-                .forDialect(DatabaseDialect.MYSQL,
-                        "ALTER TABLE pruef_auftrag MODIFY COLUMN paket_uuid VARCHAR(36) NULL",
-                        "ALTER TABLE pruef_auftrag MODIFY COLUMN rechtsrahmen_id VARCHAR(80) NULL",
-                        "ALTER TABLE pruef_auftrag MODIFY COLUMN gesamtergebnis VARCHAR(500)")
-                .forDialect(DatabaseDialect.POSTGRES,
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid DROP NOT NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id DROP NOT NULL",
-                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis TYPE VARCHAR(500)")
-                .build();
-
-        return List.of(v1, v2);
+        return List.of(v1);
     }
 }

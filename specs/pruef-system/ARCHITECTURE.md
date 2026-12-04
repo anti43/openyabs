@@ -142,7 +142,7 @@ Erzeugung im Plugin über die bereits in openYabs enthaltene ZXing-Bibliothek (`
 
 ## 5. Spezifikation der plugin-internen Infrastruktur (Teil A)
 
-Alle Bausteine liegen im Plugin (`plugins/pruefung`, Pakete `org.openyabs.pruefung.db.migration`, `.pdfa`, `.archive`). Der yabs-Kern (`src/main`) bleibt unverändert; das Plugin nutzt nur die bestehende Plugin-API, die bestehende Datenbankverbindung und die Bibliotheken in `lib/`. Datenbanken früherer Entwicklungsstände (Tabellen `yabs_plugin_schema_version` / `yabs_plugin_archive`) werden beim ersten Start einmalig übernommen.
+Alle Bausteine liegen im Plugin (`plugins/pruefung`, Pakete `org.openyabs.pruefung.db.migration`, `.pdfa`, `.archive`). Der yabs-Kern (`src/main`) bleibt unverändert; das Plugin nutzt nur die bestehende Plugin-API, die bestehende Datenbankverbindung und die Bibliotheken in `lib/`.
 
 ### 5.1 Migrationen (`org.openyabs.pruefung.db.migration`)
 - `DatabaseDialect`: `H2`, `DERBY`, `MYSQL`, `POSTGRES` (ermittelt über `ConnectionTypeHandler` / `SqlDialect` / JDBC `DatabaseMetaData`).

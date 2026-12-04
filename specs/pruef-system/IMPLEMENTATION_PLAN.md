@@ -19,7 +19,7 @@
   - [x] **M1.1:** Teil A Migrationen – plugin-intern (`org.openyabs.pruefung.db.migration.*`, Aufruf im `start()` des Plugins, Tabelle `pruef_schema_version`) + JUnit 5 Tests
   - [x] **M1.2:** Teil A PDF/A-3b – plugin-intern (`org.openyabs.pruefung.pdfa.*` mit FOP 2.11 + PDFBox 3.0.8 + veraPDF) + JUnit 5 Tests mit veraPDF-Validierung
   - [x] **M1.3:** Teil A Archiv – plugin-intern (`org.openyabs.pruefung.archive.*`, Tabelle `pruef_archiv`) + Fail-Closed über den bestehenden `PrivacyContributor.retentionUntil` + JUnit 5 Tests
-  - [x] **M1.3a:** Rückbau der Kernänderungen: `src/main` unverändert gegenüber master (keine neuen Kern-APIs, keine Änderung an `ExtensionManager`, `ExtensionContext`, `YabsExtension`, `PrivacyContributor`, `Privacy`)
+  - [x] **M1.3a:** Kern-Trennung: `src/main` unverändert gegenüber `master` (keine neuen Kern-APIs, keine Änderung an `ExtensionManager`, `ExtensionContext`, `YabsExtension`, `PrivacyContributor`, `Privacy`)
   - [x] **M1.4:** `plugins/pruefung` Kern: RFC-8785 JCS, I-JSON-Parser, Variablenkatalog-Loader, Regelpaket-1.2-Importer (exakte Parität zu `pruefe_regelpaket_v1.2.py`), Bedingungs- & Formel-Engine (3-wertig, Lazy, Einheitenumrechnung, Qualifikatoren, Vorfahren-/RCBO-Auflösung, `prueffristVorschlaege`, Diff) + JUnit 5 Tests gegen `shared_test_vectors.json` & alle Python-Fehlerfälle
   - [x] **M1.5:** `plugins/pruefung` Persistenz & Bridge: Lokales Schema `pruef_*` (plugin-interne Migrationen), UUIDv7, verschlüsselter Bridge-Credential-Store, Bridge-Admin-Client (PG & MySQL/MariaDB, TLS `verify-full`/`VERIFY_IDENTITY`, Offline-Start), QR-Code-Generator (ZXing) & Geräteaktivierung + JUnit 5 Tests
 

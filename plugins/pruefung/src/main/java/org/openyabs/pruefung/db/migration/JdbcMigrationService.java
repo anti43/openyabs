@@ -50,11 +50,6 @@ import mpv5.db.common.DatabaseConnection;
 public final class JdbcMigrationService implements MigrationService {
 
     public static final String VERSION_TABLE = "pruef_schema_version";
-    /**
-     * Version table used by earlier development builds, when this service lived in the
-     * openYabs core; versions recorded there are taken over once (see adoptLegacyVersions).
-     */
-    static final String LEGACY_VERSION_TABLE = "yabs_plugin_schema_version";
 
     private final String pluginId;
     private final Supplier<Connection> connectionSupplier;
@@ -140,9 +135,6 @@ public final class JdbcMigrationService implements MigrationService {
                 ensureVersionTable(c, dialect);
 
                 Map<Integer, String> applied = loadAppliedChecksums(c);
-                if (applied.isEmpty() && adoptLegacyVersions(c)) {
-                    applied = loadAppliedChecksums(c);
-                }
                 int currentMax = 0;
                 for (Integer v : applied.keySet()) {
                     if (v > currentMax) {
@@ -247,41 +239,6 @@ public final class JdbcMigrationService implements MigrationService {
                 c.setAutoCommit(false);
             }
         }
-    }
-
-    /**
-     * Takes over the versions of this schema id from the legacy core version table, so a
-     * database set up by an earlier build does not run the CREATE TABLE migrations again.
-     *
-     * @return true if versions were taken over
-     */
-    private boolean adoptLegacyVersions(Connection c) throws SQLException {
-        if (!tableExists(c, LEGACY_VERSION_TABLE)) {
-            return false;
-        }
-        try (PreparedStatement ps = c.prepareStatement(
-                "INSERT INTO " + VERSION_TABLE + " (plugin_id, version, description, checksum, applied_at) "
-                + "SELECT plugin_id, version, description, checksum, applied_at FROM " + LEGACY_VERSION_TABLE
-                + " WHERE plugin_id = ?")) {
-            ps.setString(1, pluginId);
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    /**
-     * @return true if the table exists (checks the name as given, upper and lower case,
-     * because H2/Derby store unquoted names upper case and PostgreSQL lower case)
-     */
-    public static boolean tableExists(Connection c, String table) throws SQLException {
-        java.sql.DatabaseMetaData md = c.getMetaData();
-        for (String name : new String[]{table, table.toUpperCase(java.util.Locale.ROOT), table.toLowerCase(java.util.Locale.ROOT)}) {
-            try (ResultSet rs = md.getTables(null, null, name, new String[]{"TABLE"})) {
-                if (rs.next()) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     private int maxAppliedVersion(Connection c) throws SQLException {

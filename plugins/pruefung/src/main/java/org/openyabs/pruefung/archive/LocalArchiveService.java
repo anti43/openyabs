@@ -55,14 +55,7 @@ import org.openyabs.pruefung.db.migration.JdbcMigrationService;
 public final class LocalArchiveService implements ArchiveService {
 
     public static final String ARCHIVE_TABLE = "pruef_archiv";
-    /**
-     * Archive table of earlier development builds, when this service lived in the openYabs
-     * core; its rows of this plugin are copied once into {@link #ARCHIVE_TABLE}.
-     */
-    static final String LEGACY_ARCHIVE_TABLE = "yabs_plugin_archive";
     private static final String SCHEMA_ID = "org.openyabs.pruefung.archiv";
-    private static final String COLUMNS = "archive_id, plugin_id, entity_type, entity_id, yabs_contact_id, "
-            + "yabs_item_id, original_name, mime_type, size_bytes, sha256, relative_path, retention_until, created_at";
 
     private final String pluginId;
     private final File archiveRoot;
@@ -118,38 +111,8 @@ public final class LocalArchiveService implements ArchiveService {
                     .sql("CREATE INDEX idx_pruef_archiv_entity ON " + ARCHIVE_TABLE + " (plugin_id, entity_type, entity_id)")
                     .sql("CREATE INDEX idx_pruef_archiv_contact ON " + ARCHIVE_TABLE + " (plugin_id, yabs_contact_id)")
                     .build();
-            JdbcMigrationService migrations = new JdbcMigrationService(SCHEMA_ID, connectionSupplier);
-            boolean created = migrations.currentVersion() == 0;
-            migrations.migrate(List.of(v1));
-            if (created) {
-                adoptLegacyArchive();
-            }
+            new JdbcMigrationService(SCHEMA_ID, connectionSupplier).migrate(List.of(v1));
             schemaInitialized = true;
-        }
-    }
-
-    /**
-     * Copies this plugin's entries from the archive table of earlier builds (when the
-     * archive service lived in the openYabs core). The files themselves stay where they are.
-     */
-    private void adoptLegacyArchive() {
-        Connection c = connectionSupplier.get();
-        if (c == null) {
-            return;
-        }
-        synchronized (c) {
-            try {
-                if (!JdbcMigrationService.tableExists(c, LEGACY_ARCHIVE_TABLE)) {
-                    return;
-                }
-                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + ARCHIVE_TABLE + " (" + COLUMNS + ") SELECT "
-                        + COLUMNS + " FROM " + LEGACY_ARCHIVE_TABLE + " WHERE plugin_id = ?")) {
-                    ps.setString(1, pluginId);
-                    ps.executeUpdate();
-                }
-            } catch (SQLException e) {
-                throw new IllegalStateException("Übernahme des bisherigen Archivs fehlgeschlagen: " + e.getMessage(), e);
-            }
         }
     }
 

@@ -82,35 +82,6 @@ class JdbcMigrationServiceTest {
     }
 
     @Test
-    void takesOverVersionsFromLegacyCoreTableOnce() throws Exception {
-        try (Connection c = openMemoryH2()) {
-            // database set up by an earlier build, when the migration service lived in the core
-            try (Statement st = c.createStatement()) {
-                st.execute("CREATE TABLE p_legacy (id VARCHAR(36) PRIMARY KEY)");
-                st.execute("CREATE TABLE yabs_plugin_schema_version (plugin_id VARCHAR(120) NOT NULL, version INTEGER NOT NULL, "
-                        + "description VARCHAR(255) NOT NULL, checksum CHAR(64) NOT NULL, applied_at TIMESTAMP NOT NULL, "
-                        + "PRIMARY KEY (plugin_id, version))");
-            }
-            PluginMigration v1 = PluginMigration.builder(1, "Create legacy table")
-                    .sql("CREATE TABLE p_legacy (id VARCHAR(36) PRIMARY KEY)")
-                    .build();
-            try (java.sql.PreparedStatement ps = c.prepareStatement(
-                    "INSERT INTO yabs_plugin_schema_version VALUES ('org.example.legacy', 1, 'Create legacy table', ?, CURRENT_TIMESTAMP)")) {
-                ps.setString(1, v1.checksum());
-                ps.executeUpdate();
-            }
-            JdbcMigrationService svc = new JdbcMigrationService("org.example.legacy", () -> c);
-            // v1 must not run again (the table exists already), only v2
-            PluginMigration v2 = PluginMigration.builder(2, "Add note")
-                    .sql("ALTER TABLE p_legacy ADD COLUMN note VARCHAR(50)")
-                    .build();
-            assertEquals(2, svc.migrate(List.of(v1, v2)));
-            assertEquals(2, svc.currentVersion());
-            assertTrue(JdbcMigrationService.tableExists(c, JdbcMigrationService.VERSION_TABLE));
-        }
-    }
-
-    @Test
     void rejectsIncompatibleNewerDatabaseVersion() throws Exception {
         try (Connection c = openMemoryH2()) {
             JdbcMigrationService svc = new JdbcMigrationService("org.example.newer", () -> c);

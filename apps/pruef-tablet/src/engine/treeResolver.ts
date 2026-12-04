@@ -4,7 +4,6 @@
  * Exact parity with PlantTreeResolver.java and shared_test_vectors.json.
  */
 import type {
-  InspectionRule,
   IntervalProposalDef,
   Level,
   OrientingWarning,
