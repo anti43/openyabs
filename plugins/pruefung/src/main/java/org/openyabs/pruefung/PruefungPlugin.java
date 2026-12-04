@@ -26,8 +26,10 @@ import mpv5.db.objects.Item;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.plugin.api.SearchResult;
 import mpv5.plugin.api.YabsExtension;
-import mpv5.plugin.api.archive.ArchiveService;
-import mpv5.plugin.api.migration.PluginMigration;
+import org.openyabs.pruefung.archive.ArchiveService;
+import org.openyabs.pruefung.archive.LocalArchiveService;
+import org.openyabs.pruefung.db.migration.JdbcMigrationService;
+import org.openyabs.pruefung.pdfa.FopPdfAService;
 import org.openyabs.pruefung.bridge.BridgeAdminClient;
 import org.openyabs.pruefung.bridge.BridgeConfig;
 import org.openyabs.pruefung.bridge.EncryptedCredentialStore;
@@ -82,21 +84,20 @@ public final class PruefungPlugin implements YabsExtension {
     }
 
     @Override
-    public List<PluginMigration> migrations() {
-        return PruefungMigrations.all();
-    }
-
-    @Override
     public void start(ExtensionContext ctx) throws Exception {
+        // The plugin owns its tables (pruef_*): it creates and migrates them itself on the
+        // existing openYabs database connection, like the other bundled plugins. A failure
+        // here makes start() fail, so openYabs shows the plugin as failed.
+        new JdbcMigrationService(ID, PruefungPlugin::currentConnection).migrate(PruefungMigrations.all());
         PruefungRepository repo = new PruefungRepository(PruefungPlugin::currentConnection);
-        ArchiveService archive = ctx.archive();
+        ArchiveService archive = new LocalArchiveService(ID, ctx.dataFolder());
         VariableCatalog catalog = VariableCatalog.loadBundled();
 
         BridgeConfig bridgeConfig = PruefungWorkbenchUi.loadBridgeNonSecretSettings(ctx.settings());
         EncryptedCredentialStore credStore = new EncryptedCredentialStore(new File(ctx.dataFolder(), "bridge-credentials.enc"));
         BridgeAdminClient bridgeClient = new BridgeAdminClient(bridgeConfig, credStore);
 
-        InspectionWorkflowService workflow = new InspectionWorkflowService(repo, archive, ctx.pdfA(), catalog, bridgeClient);
+        InspectionWorkflowService workflow = new InspectionWorkflowService(repo, archive, new FopPdfAService(), catalog, bridgeClient);
         PruefungWorkbenchUi ui = new PruefungWorkbenchUi(ctx, repo, workflow, bridgeConfig, credStore);
 
         // Fail-Closed GDPR PrivacyContributor

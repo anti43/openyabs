@@ -33,7 +33,7 @@ import java.sql.Statement;
 import java.time.Instant;
 import java.util.Properties;
 import java.util.UUID;
-import mpv5.plugin.migration.JdbcMigrationService;
+import org.openyabs.pruefung.db.migration.JdbcMigrationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.openyabs.pruefung.bridge.BridgeAdminClient;

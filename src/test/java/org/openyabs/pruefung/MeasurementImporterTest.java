@@ -24,7 +24,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.List;
 import java.util.UUID;
-import mpv5.plugin.migration.JdbcMigrationService;
+import org.openyabs.pruefung.db.migration.JdbcMigrationService;
 import org.junit.jupiter.api.Test;
 import org.openyabs.pruefung.db.PruefungMigrations;
 import org.openyabs.pruefung.db.PruefungRepository;
