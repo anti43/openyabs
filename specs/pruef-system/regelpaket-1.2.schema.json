@@ -819,7 +819,7 @@
             "rcd",
             "stromkreis"
           ],
-          "description": "Anlagenebene der Regel. Hinweis: Ein RCBO-Stromkreis (FI/LS-Kombi) ist im UI ein Stromkreis ohne RCD-Zwischenknoten, wertet aber regeltechnisch sowohl 'stromkreis'- als auch 'rcd'-Regeln (mit denselben rcd.*-Katalogvariablen) aus, damit RCD-Regeln nicht doppelt gepflegt werden müssen."
+          "description": "Anlagenebene der Regel. Hinweis: Ein RCBO-Stromkreis (FI/LS-Kombi) ist im UI ein Stromkreis ohne RCD-Zwischenknoten, wertet aber regeltechnisch sowohl 'stromkreis'- als auch 'rcd'-Regeln (mit denselben rcd.*-Katalogvariablen) aus, damit RCD-Regeln nicht doppelt gepflegt werden müssen. Ebenen-Variablen beziehen sich auf den nächsten Vorfahren der jeweiligen Ebene; 'verteiler' und 'rcd' sind gleichrangig (ein RCD kann einem Unterverteiler vorgeschaltet sein), unzulässig sind nur echte Kind-Ebenen (stromkreis.* außerhalb von stromkreis-Regeln; verteiler.*/rcd.* in objekt- oder bereich-Regeln)."
         },
         "messgroesse": {
           "type": [
@@ -1062,7 +1062,7 @@
         },
         "prueffristVorschlaege": {
           "type": "array",
-          "description": "Optionale bedingte Prüffrist-Vorschläge (z. B. kürzere Fristen für bestimmte bereich.raumart oder bereich.medizinische_raumgruppe). Greifen mehrere Vorschläge im Auftrag, schlägt die Software den kürzesten anwendbaren Richtwert als Orientierung vor; der Prüfer bestätigt oder ändert begründet.",
+          "description": "Optionale bedingte Prüffrist-Vorschläge (z. B. kürzere Fristen für bestimmte bereich.raumart oder bereich.medizinische_raumgruppe). Greifen mehrere Vorschläge im Auftrag, schlägt die Software den kürzesten anwendbaren Richtwert als Orientierung vor; der Prüfer bestätigt oder ändert begründet. Ist ein kürzerer Vorschlag in mindestens einem Teilbereich 'unklar', wird er als offener Punkt angezeigt und nicht automatisch vorbelegt; das Vollständigkeits-Gate sperrt bis zur Klärung oder begründeten Festlegung durch den Prüfer.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1270,7 +1270,7 @@
       "required": [
         "alle"
       ],
-      "description": "Einfache Anwendbarkeitsbedingung, die Tablet-App und yabs-Plugin identisch auswerten. Alle Teilbedingungen müssen zutreffen (UND). Für ODER über verschiedene Felder zwei Einträge anlegen. Unterstützt Mengenprüfung (in/nicht_in), Existenzprüfung (vorhanden/fehlt) und Zahlenvergleiche (<, <=, >, >=). Mehrfachauswahl (Katalog-Datentyp 'code_liste', z. B. bereich.raumart): 'in' ist wahr, wenn mindestens ein gewählter Code in 'werte' liegt (Schnittmenge ≠ ∅); 'nicht_in' ist wahr, wenn kein gewählter Code in 'werte' liegt; explizit leere Auswahl [] ist ein bekannter Wert (in → falsch, nicht_in → wahr, vorhanden → falsch, fehlt → wahr), nur null ergibt 'unklar'. Dreiwertige Auswertung: Fehlt der Wert einer Variablen (null, außer bei vorhanden/fehlt), ist die Teilbedingung 'unklar'. Gesamtergebnis: 'falsch', wenn eine Teilbedingung falsch ist; sonst 'unklar', wenn eine unklar ist; sonst 'wahr'. 'unklar' gilt nie still als nicht anwendbar: Die Regel/Checkliste bleibt anwendbar, App und Plugin fordern den fehlenden Wert an, und das Vollständigkeits-Gate sperrt bis zur Klärung oder Begründung. Vererbte Werte (z. B. Netzsystem, Erdungswiderstand, Errichtungsjahr) über die abgeleiteten Katalog-IDs wirksam.* ansprechen.",
+      "description": "Einfache Anwendbarkeitsbedingung, die Tablet-App und yabs-Plugin identisch auswerten. Alle Teilbedingungen müssen zutreffen (UND). Für ODER über verschiedene Felder zwei Einträge anlegen. Unterstützt Mengenprüfung (in/nicht_in), Existenzprüfung (vorhanden/fehlt) und Zahlenvergleiche (<, <=, >, >=). Mehrfachauswahl (Katalog-Datentyp 'code_liste', z. B. bereich.raumart): 'in' ist wahr, wenn mindestens ein gewählter Code in 'werte' liegt (Schnittmenge ≠ ∅); 'nicht_in' ist wahr, wenn kein gewählter Code in 'werte' liegt; explizit leere Auswahl [] ist ein bekannter Wert (in → falsch, nicht_in → wahr, vorhanden → falsch, fehlt → wahr), nur null ergibt 'unklar'. Strukturell nicht vorhanden ≠ nicht erfasst: Gibt es den referenzierten Knoten im Anlagenbaum nicht (z. B. rcd.* an einem Stromkreis ohne vorgeschalteten RCD und ohne RCBO), ist der Wert bekannt abwesend (vorhanden → falsch, fehlt → wahr, in → falsch, nicht_in → wahr, Zahlenvergleiche → falsch). Ebenen-Variablen (verteiler.*, rcd.* usw.) beziehen sich auf den nächsten Vorfahren dieser Ebene in der tatsächlichen Vorfahrenkette. Dreiwertige Auswertung: Fehlt der Wert einer Variablen an einem existierenden Knoten (null, außer bei vorhanden/fehlt), ist die Teilbedingung 'unklar'. Gesamtergebnis: 'falsch', wenn eine Teilbedingung falsch ist; sonst 'unklar', wenn eine unklar ist; sonst 'wahr'. 'unklar' gilt nie still als nicht anwendbar: Die Regel/Checkliste bleibt anwendbar, App und Plugin fordern den fehlenden Wert an, und das Vollständigkeits-Gate sperrt bis zur Klärung oder Begründung. Vererbte Werte (z. B. Netzsystem, Erdungswiderstand, Errichtungsjahr) über die abgeleiteten Katalog-IDs wirksam.* ansprechen.",
       "properties": {
         "alle": {
           "type": "array",

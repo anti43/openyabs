@@ -15,7 +15,8 @@ nicht geprüft; es erscheint eine Warnung. Erwartetes Katalogformat (Version 1.0
   {"version": "1.0", "variablen": [{"id": "stromkreis.schleifenimpedanz_ZS",
     "ebene": "stromkreis", "datentyp": "zahl" | "bool" | "code" | "code_liste" | "text",
     "einheit": "Ohm" | null, "rolle": "stammdatum" | "messwert" | "abgeleitet",
-    "auswahllisteRef": "netzsystem" | null}, ...]}
+    "auswahllisteRef": "netzsystem" | null,
+    "qualifikatorErlaubt": true | false (optional, nur bei zahl + messwert)}, ...]}
 Vererbte (wirksame) Werte wie das Netzsystem eines Stromkreises stehen im Katalog als
 eigene abgeleitete IDs unter "wirksam.*" (rolle "abgeleitet").
 """
@@ -56,12 +57,15 @@ DIMENSIONEN = {
     "Jahre": "dauer",
 }
 
+# Ebenen-Variablen beziehen sich auf den nächsten Vorfahren dieser Ebene in der tatsächlichen
+# Vorfahrenkette. 'verteiler' und 'rcd' sind gleichrangig, weil ein RCD sowohl unter als auch
+# über einem (Unter-)Verteiler hängen kann; unzulässig sind nur echte Kind-Ebenen.
 EBENEN_RANG = {
     "objekt": 0,
     "bereich": 1,
     "verteiler": 2,
-    "rcd": 3,
-    "stromkreis": 4,
+    "rcd": 2,
+    "stromkreis": 3,
 }
 CHECKLISTEN_EBENEN = ("objekt", "bereich", "verteiler")
 
@@ -495,6 +499,11 @@ def lade_katalog(pfad, fehler):
             fehler.append(f"Variablenkatalog {v['id']}: Zahl ohne gültige Einheit")
         if v.get("ebene") is not None and v.get("ebene") not in EBENEN_RANG:
             fehler.append(f"Variablenkatalog {v['id']}: unbekannte Ebene {v.get('ebene')!r}")
+        if "qualifikatorErlaubt" in v:
+            if not isinstance(v["qualifikatorErlaubt"], bool):
+                fehler.append(f"Variablenkatalog {v['id']}: qualifikatorErlaubt muss true/false sein")
+            elif v["qualifikatorErlaubt"] and (v.get("datentyp") != "zahl" or v.get("rolle") != "messwert"):
+                fehler.append(f"Variablenkatalog {v['id']}: qualifikatorErlaubt nur bei datentyp 'zahl' und rolle 'messwert'")
         eintraege[v["id"]] = v
     return {"version": k["version"], "variablen": eintraege}
 
@@ -668,7 +677,8 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
 
     # Ausdrücke & Typen & Einheiten-Dimensionen
     def pruefe_ebene(ke, var_id, ziel_ebene, ort):
-        """Prüft, dass keine Katalogvariable einer tieferen Kind-Ebene referenziert wird."""
+        """Prüft, dass keine Katalogvariable einer echten Kind-Ebene referenziert wird
+        (verteiler und rcd sind gleichrangig, siehe EBENEN_RANG)."""
         if ke is None or ziel_ebene not in EBENEN_RANG:
             return
         if ke.get("rolle") == "abgeleitet" or var_id.startswith("wirksam."):
