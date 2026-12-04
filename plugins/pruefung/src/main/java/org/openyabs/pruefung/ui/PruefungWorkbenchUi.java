@@ -90,10 +90,44 @@ public final class PruefungWorkbenchUi {
             "Abgrenzung: Prüfungen nach Klausel SK 3602 / VdS 2871, ortsveränderliche Betriebsmittel "
             + "(VDE 0701/0702), Raumgruppe 2, ausgewiesene Ex-Bereiche und IT-Systeme werden nicht abgebildet.";
 
+    interface UiPrompts {
+        void showMessage(java.awt.Component parent, Object message, String title, int messageType);
+
+        int showConfirm(java.awt.Component parent, Object message, String title, int optionType, int messageType);
+
+        String showInput(java.awt.Component parent, String message);
+
+        java.io.File chooseOpenFile(java.awt.Component parent);
+
+        UiPrompts SWING_DEFAULT = new UiPrompts() {
+            @Override
+            public void showMessage(java.awt.Component parent, Object message, String title, int messageType) {
+                JOptionPane.showMessageDialog(parent, message, title, messageType);
+            }
+
+            @Override
+            public int showConfirm(java.awt.Component parent, Object message, String title, int optionType, int messageType) {
+                return JOptionPane.showConfirmDialog(parent, message, title, optionType, messageType);
+            }
+
+            @Override
+            public String showInput(java.awt.Component parent, String message) {
+                return JOptionPane.showInputDialog(parent, message);
+            }
+
+            @Override
+            public java.io.File chooseOpenFile(java.awt.Component parent) {
+                JFileChooser fc = new JFileChooser();
+                return fc.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION ? fc.getSelectedFile() : null;
+            }
+        };
+    }
+
     private final ExtensionContext ctx;
     private final PruefungRepository repo;
     private final InspectionWorkflowService workflow;
     private final EncryptedCredentialStore credentialStore;
+    private final UiPrompts prompts;
     private BridgeConfig bridgeConfig;
 
     private JLabel bridgeStatusLabel;
@@ -102,11 +136,18 @@ public final class PruefungWorkbenchUi {
     public PruefungWorkbenchUi(ExtensionContext ctx, PruefungRepository repo,
             InspectionWorkflowService workflow, BridgeConfig bridgeConfig,
             EncryptedCredentialStore credentialStore) {
+        this(ctx, repo, workflow, bridgeConfig, credentialStore, UiPrompts.SWING_DEFAULT);
+    }
+
+    PruefungWorkbenchUi(ExtensionContext ctx, PruefungRepository repo,
+            InspectionWorkflowService workflow, BridgeConfig bridgeConfig,
+            EncryptedCredentialStore credentialStore, UiPrompts prompts) {
         this.ctx = ctx;
         this.repo = repo;
         this.workflow = workflow;
         this.bridgeConfig = bridgeConfig;
         this.credentialStore = credentialStore;
+        this.prompts = prompts == null ? UiPrompts.SWING_DEFAULT : prompts;
     }
 
     public JComponent createMainWorkbench() {
@@ -270,13 +311,14 @@ public final class PruefungWorkbenchUi {
                     showOrderBreakdown(orderId, detailArea);
                 })));
         csvBtn.addActionListener(e -> withSelectedOrder(orderTable, orderModel, orderId -> {
-            JFileChooser fc = new JFileChooser();
-            if (fc.showOpenDialog(panel) == JFileChooser.APPROVE_OPTION) {
+            java.io.File selectedFile = prompts.chooseOpenFile(panel);
+            if (selectedFile != null) {
                 try {
-                    String csv = Files.readString(fc.getSelectedFile().toPath(), StandardCharsets.UTF_8);
+                    String csv = Files.readString(selectedFile.toPath(), StandardCharsets.UTF_8);
                     MeasurementImporter imp = VendorCsvImporters.detect(csv);
                     if (imp == null) {
-                        JOptionPane.showMessageDialog(panel, "CSV-Format nicht erkannt (unterstützt: Benning, Gossen Metrawatt, Fluke).");
+                        prompts.showMessage(panel, "CSV-Format nicht erkannt (unterstützt: Benning, Gossen Metrawatt, Fluke).",
+                                "Hinweis", JOptionPane.INFORMATION_MESSAGE);
                         return;
                     }
                     var rows = imp.parseCsv(csv);
@@ -303,7 +345,7 @@ public final class PruefungWorkbenchUi {
                 String msg = g.passed
                         ? "Vollständigkeits-Gate bestanden – Finalisierung möglich."
                         : "Finalisierung gesperrt:\n- " + String.join("\n- ", g.blockers);
-                JOptionPane.showMessageDialog(panel, msg, "Vollständigkeits-Gate",
+                prompts.showMessage(panel, msg, "Vollständigkeits-Gate",
                         g.passed ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
             } catch (Exception ex) {
                 showError(ex);
@@ -323,7 +365,7 @@ public final class PruefungWorkbenchUi {
                     showOrderBreakdown(orderId, detailArea);
                 })));
         v2Btn.addActionListener(e -> withSelectedOrder(orderTable, orderModel, orderId -> {
-            String reason = JOptionPane.showInputDialog(panel, "Begründung für neue Version (Pflicht):");
+            String reason = prompts.showInput(panel, "Begründung für neue Version (Pflicht):");
             if (reason != null && !reason.trim().isEmpty()) {
                 try {
                     workflow.createCorrectionVersion(orderId, reason, currentActor());
@@ -401,10 +443,11 @@ public final class PruefungWorkbenchUi {
         try {
             List<InspectionObject> objs = repo.listObjects();
             if (objs.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "Bitte zuerst mindestens ein Objekt anlegen.");
+                prompts.showMessage(null, "Bitte zuerst mindestens ein Objekt anlegen.",
+                        "Hinweis", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
-            int ok = JOptionPane.showConfirmDialog(null,
+            int ok = prompts.showConfirm(null,
                     "<html><body style='width:420px'><b>" + VisualSurvey.titel(type) + "</b><br><br>"
                     + VisualSurvey.HINWEIS + "<br><br>Diesen Hinweis enthält der Bericht auf dem Deckblatt und "
                     + "auf jeder Seite. " + VisualSurvey.titel(type) + " anlegen?</body></html>",
@@ -426,7 +469,8 @@ public final class PruefungWorkbenchUi {
             List<InspectionObject> objs = repo.listObjects();
             List<RulePackageRecord> rps = repo.listRulePackages();
             if (objs.isEmpty() || rps.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "Bitte zuerst mindestens ein Objekt und ein Regelpaket anlegen/importieren.");
+                prompts.showMessage(null, "Bitte zuerst mindestens ein Objekt und ein Regelpaket anlegen/importieren.",
+                        "Hinweis", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
             InspectionObject obj = objs.get(0);
@@ -519,10 +563,10 @@ public final class PruefungWorkbenchUi {
         JButton pushBtn = new JButton("Auf Bridge veröffentlichen");
 
         importBtn.addActionListener(e -> {
-            JFileChooser fc = new JFileChooser();
-            if (fc.showOpenDialog(panel) == JFileChooser.APPROVE_OPTION) {
+            java.io.File selectedFile = prompts.chooseOpenFile(panel);
+            if (selectedFile != null) {
                 try {
-                    String json = Files.readString(fc.getSelectedFile().toPath(), StandardCharsets.UTF_8);
+                    String json = Files.readString(selectedFile.toPath(), StandardCharsets.UTF_8);
                     RuleImportOutcome out = workflow.importRulePackage(json, currentActor());
                     StringBuilder summary = new StringBuilder();
                     summary.append("Import erfolgreich: ").append(out.record().paketId)
@@ -534,7 +578,7 @@ public final class PruefungWorkbenchUi {
                         RulePackageDiff.DiffEntry d = out.diffToActive().get(i);
                         summary.append("\n  - ").append(d.kind()).append(' ').append(d.section()).append('/').append(d.id());
                     }
-                    JOptionPane.showMessageDialog(panel, summary.toString(), "Regelpaket importiert", JOptionPane.INFORMATION_MESSAGE);
+                    prompts.showMessage(panel, summary.toString(), "Regelpaket importiert", JOptionPane.INFORMATION_MESSAGE);
                     reloadRps.run();
                 } catch (Exception ex) {
                     showError(ex);
@@ -547,7 +591,7 @@ public final class PruefungWorkbenchUi {
                 return;
             }
             String uuid = String.valueOf(rpModel.getValueAt(row, 0));
-            String newVer = JOptionPane.showInputDialog(panel, "Neue rulesVersion für verifizierte Version (z. B. 2027.2):");
+            String newVer = prompts.showInput(panel, "Neue rulesVersion für verifizierte Version (z. B. 2027.2):");
             if (newVer != null && !newVer.trim().isEmpty()) {
                 try {
                     workflow.batchVerifyAsNewVersion(uuid, newVer.trim(), null, null, null, null, currentActor(), LocalDate.now());
@@ -641,7 +685,7 @@ public final class PruefungWorkbenchUi {
         JButton addObjBtn = new JButton("Prüfobjekt anlegen");
         JButton addInstBtn = new JButton("Messmittel anlegen");
         addObjBtn.addActionListener(e -> {
-            String name = JOptionPane.showInputDialog(panel, "Bezeichnung des Prüfobjekts:");
+            String name = prompts.showInput(panel, "Bezeichnung des Prüfobjekts:");
             if (name != null && !name.trim().isEmpty()) {
                 try {
                     InspectionObject o = new InspectionObject();
@@ -656,7 +700,7 @@ public final class PruefungWorkbenchUi {
             }
         });
         addInstBtn.addActionListener(e -> {
-            String label = JOptionPane.showInputDialog(panel, "Bezeichnung des Messmittels (z. B. PROFITEST MXTRA):");
+            String label = prompts.showInput(panel, "Bezeichnung des Messmittels (z. B. PROFITEST MXTRA):");
             if (label != null && !label.trim().isEmpty()) {
                 try {
                     MeasuringInstrument i = new MeasuringInstrument();
@@ -768,7 +812,8 @@ public final class PruefungWorkbenchUi {
             addFormRow(p, c2, 0, "Bridge-Admin-Passwort:", adminPw);
             addFormRow(p, c2, 1, "Tablet-Transport-Passwort (Modus 2):", tabPw);
             addFormRow(p, c2, 2, "Masterpasswort (leer = nur für diese Sitzung im RAM):", masterPw);
-            if (JOptionPane.showConfirmDialog(panel, p, "Geschützte Bridge-Zugangsdaten", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            if (prompts.showConfirm(panel, p, "Geschützte Bridge-Zugangsdaten",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
                 try {
                     BridgeSecrets sec = new BridgeSecrets(new String(adminPw.getPassword()), new String(tabPw.getPassword()));
                     char[] mp = masterPw.getPassword();
@@ -789,7 +834,7 @@ public final class PruefungWorkbenchUi {
         testBtn.addActionListener(e -> refreshBridgeStatusAsync());
 
         qrBtn.addActionListener(e -> {
-            String label = JOptionPane.showInputDialog(panel, "Bezeichnung des Tablets (z. B. Tablet Baustelle 1):");
+            String label = prompts.showInput(panel, "Bezeichnung des Tablets (z. B. Tablet Baustelle 1):");
             if (label == null || label.trim().isEmpty()) {
                 return;
             }
@@ -817,7 +862,7 @@ public final class PruefungWorkbenchUi {
                 try {
                     BufferedImage qrImg = prov.qrPayload().renderQrImage(280);
                     JLabel imgLabel = new JLabel(new ImageIcon(qrImg));
-                    JOptionPane.showMessageDialog(panel, imgLabel,
+                    prompts.showMessage(panel, imgLabel,
                             "Einmal-QR-Code (gültig 15 Min.) – " + prov.label(), JOptionPane.PLAIN_MESSAGE);
                 } catch (Exception ex) {
                     showError(ex);
@@ -875,7 +920,7 @@ public final class PruefungWorkbenchUi {
     private void withSelectedOrder(JTable table, DefaultTableModel model, java.util.function.Consumer<String> action) {
         int r = table.getSelectedRow();
         if (r < 0) {
-            JOptionPane.showMessageDialog(table, "Bitte zuerst einen Auftrag auswählen.");
+            prompts.showMessage(table, "Bitte zuerst einen Auftrag auswählen.", "Hinweis", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         action.accept(String.valueOf(model.getValueAt(r, 0)));
@@ -894,7 +939,7 @@ public final class PruefungWorkbenchUi {
 
     private void showError(Throwable t) {
         String msg = t.getCause() != null ? t.getCause().getMessage() : t.getMessage();
-        JOptionPane.showMessageDialog(null, msg == null ? t.toString() : msg, "Fehler", JOptionPane.ERROR_MESSAGE);
+        prompts.showMessage(null, msg == null ? t.toString() : msg, "Fehler", JOptionPane.ERROR_MESSAGE);
     }
 
     public static BridgeConfig loadBridgeNonSecretSettings(PluginSettings settings) {

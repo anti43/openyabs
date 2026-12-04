@@ -85,12 +85,16 @@ public final class PruefungPlugin implements YabsExtension {
 
     @Override
     public void start(ExtensionContext ctx) throws Exception {
+        start(ctx, PruefungPlugin::currentConnection);
+    }
+
+    void start(ExtensionContext ctx, java.util.function.Supplier<Connection> connectionSupplier) throws Exception {
         // The plugin owns its tables (pruef_*): it creates and migrates them itself on the
         // existing openYabs database connection, like the other bundled plugins. A failure
         // here makes start() fail, so openYabs shows the plugin as failed.
-        new JdbcMigrationService(ID, PruefungPlugin::currentConnection).migrate(PruefungMigrations.all());
-        PruefungRepository repo = new PruefungRepository(PruefungPlugin::currentConnection);
-        ArchiveService archive = new LocalArchiveService(ID, ctx.dataFolder());
+        new JdbcMigrationService(ID, connectionSupplier).migrate(PruefungMigrations.all());
+        PruefungRepository repo = new PruefungRepository(connectionSupplier);
+        ArchiveService archive = new LocalArchiveService(ID, new File(ctx.dataFolder(), "archive"), connectionSupplier);
         VariableCatalog catalog = VariableCatalog.loadBundled();
 
         BridgeConfig bridgeConfig = PruefungWorkbenchUi.loadBridgeNonSecretSettings(ctx.settings());
