@@ -100,3 +100,30 @@ jobs:
       - name: Run Rust core tests (Argon2id, AES-256-GCM, SQLite vault, rustls BridgeClient, chunked sync)
         working-directory: apps/pruef-tablet/src-tauri
         run: cargo test -- --nocapture
+
+  plugin-coverage:
+    name: Prüf-Plugin Coverage (JaCoCo >= 90%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install fonts and virtual display
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation xvfb
+      - name: Run Prüf-Plugin JUnit 5 suite with JaCoCo
+        run: >-
+          xvfb-run -a ./gradlew --no-daemon
+          --init-script specs/pruef-system/tests/pruefung-jacoco.init.gradle
+          test --tests "org.openyabs.pruefung.*" jacocoPruefungReport
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruefung-jacoco-report
+          path: build/reports/jacoco/jacocoPruefungReport/
+          if-no-files-found: ignore
+      - name: Verify >= 90% plugin line coverage
+        run: python3 specs/pruef-system/tests/check_plugin_coverage.py --min 90.0
