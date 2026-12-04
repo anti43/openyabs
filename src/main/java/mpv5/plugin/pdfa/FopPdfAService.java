@@ -109,10 +109,7 @@ public final class FopPdfAService implements PdfAService {
                 foUserAgent.setSubject(document.subject());
             }
 
-            boolean hasAttachments = !document.embeddedFiles().isEmpty();
-            File fopOut = hasAttachments
-                    ? (intermediate = File.createTempFile("yabs-pdfa-", ".pdf"))
-                    : targetFile;
+            File fopOut = (intermediate = File.createTempFile("yabs-pdfa-", ".pdf"));
 
             String foXml = buildXslFo(document);
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(fopOut))) {
@@ -123,9 +120,7 @@ public final class FopPdfAService implements PdfAService {
                 transformer.transform(new StreamSource(new StringReader(foXml)), res);
             }
 
-            if (hasAttachments) {
-                attachEmbeddedFilesPdfA3b(fopOut, targetFile, document.embeddedFiles());
-            }
+            finalizePdfA3bWithPdfBox(fopOut, targetFile, document);
         } catch (PdfAException e) {
             throw e;
         } catch (Exception e) {
@@ -183,49 +178,104 @@ public final class FopPdfAService implements PdfAService {
         }
     }
 
-    private static void attachEmbeddedFilesPdfA3b(File sourcePdf, File targetPdf,
-            List<PdfADocument.EmbeddedFile> attachments) throws IOException {
+    private static void finalizePdfA3bWithPdfBox(File sourcePdf, File targetPdf, PdfADocument document) throws IOException {
         try (PDDocument doc = Loader.loadPDF(sourcePdf)) {
             PDDocumentCatalog catalog = doc.getDocumentCatalog();
-            PDDocumentNameDictionary names = catalog.getNames();
-            if (names == null) {
-                names = new PDDocumentNameDictionary(catalog);
-                catalog.setNames(names);
-            }
-            PDEmbeddedFilesNameTreeNode efTree = names.getEmbeddedFiles();
-            Map<String, PDComplexFileSpecification> efMap = new LinkedHashMap<String, PDComplexFileSpecification>();
-            if (efTree != null && efTree.getNames() != null) {
-                efMap.putAll(efTree.getNames());
-            } else {
-                efTree = new PDEmbeddedFilesNameTreeNode();
-            }
-
-            COSArray afArray = new COSArray();
             Calendar now = GregorianCalendar.getInstance(TimeZone.getTimeZone("UTC"));
-            for (PdfADocument.EmbeddedFile att : attachments) {
-                PDComplexFileSpecification fs = new PDComplexFileSpecification();
-                fs.setFile(att.filename);
-                fs.setFileUnicode(att.filename);
-                fs.setFileDescription(att.description);
-                fs.getCOSObject().setName(COSName.getPDFName("AFRelationship"), att.afRelationship);
+            now.set(Calendar.MILLISECOND, 0);
 
-                PDEmbeddedFile ef = new PDEmbeddedFile(doc, new ByteArrayInputStream(att.content), COSName.FLATE_DECODE);
-                ef.setSubtype(att.mimeType);
-                ef.setSize(att.content.length);
-                ef.setCreationDate(now);
-                ef.setModDate(now);
-
-                fs.setEmbeddedFile(ef);
-                fs.setEmbeddedFileUnicode(ef);
-
-                efMap.put(att.filename, fs);
-                afArray.add(fs);
+            // Synchronize Info dictionary and clean ISO 19005-3 XMP packet (predefined schemas only)
+            org.apache.pdfbox.pdmodel.PDDocumentInformation info = new org.apache.pdfbox.pdmodel.PDDocumentInformation();
+            String creator = "openYabs";
+            String producer = "Apache FOP 2.11 / Apache PDFBox 3.0.8";
+            info.setTitle(document.title());
+            if (!document.author().isEmpty()) {
+                info.setAuthor(document.author());
             }
+            if (!document.subject().isEmpty()) {
+                info.setSubject(document.subject());
+            }
+            info.setCreator(creator);
+            info.setProducer(producer);
+            info.setCreationDate(now);
+            info.setModificationDate(now);
+            doc.setDocumentInformation(info);
 
-            efTree.setNames(efMap);
-            names.setEmbeddedFiles(efTree);
-            catalog.setNames(names);
-            catalog.getCOSObject().setItem(COSName.getPDFName("AF"), afArray);
+            String isoDate = java.time.format.DateTimeFormatter.ISO_INSTANT.format(now.toInstant());
+            StringBuilder xmp = new StringBuilder(1024);
+            xmp.append("<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
+            xmp.append("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n");
+            xmp.append("  <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
+            xmp.append("    <rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\">\n");
+            xmp.append("      <pdfaid:part>3</pdfaid:part>\n");
+            xmp.append("      <pdfaid:conformance>B</pdfaid:conformance>\n");
+            xmp.append("    </rdf:Description>\n");
+            xmp.append("    <rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n");
+            xmp.append("      <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">").append(xmlText(document.title())).append("</rdf:li></rdf:Alt></dc:title>\n");
+            if (!document.author().isEmpty()) {
+                xmp.append("      <dc:creator><rdf:Seq><rdf:li>").append(xmlText(document.author())).append("</rdf:li></rdf:Seq></dc:creator>\n");
+            }
+            if (!document.subject().isEmpty()) {
+                xmp.append("      <dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">").append(xmlText(document.subject())).append("</rdf:li></rdf:Alt></dc:description>\n");
+            }
+            xmp.append("    </rdf:Description>\n");
+            xmp.append("    <rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\">\n");
+            xmp.append("      <xmp:CreatorTool>").append(xmlText(creator)).append("</xmp:CreatorTool>\n");
+            xmp.append("      <xmp:CreateDate>").append(isoDate).append("</xmp:CreateDate>\n");
+            xmp.append("      <xmp:ModifyDate>").append(isoDate).append("</xmp:ModifyDate>\n");
+            xmp.append("    </rdf:Description>\n");
+            xmp.append("    <rdf:Description rdf:about=\"\" xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\">\n");
+            xmp.append("      <pdf:Producer>").append(xmlText(producer)).append("</pdf:Producer>\n");
+            xmp.append("    </rdf:Description>\n");
+            xmp.append("  </rdf:RDF>\n");
+            xmp.append("</x:xmpmeta>\n");
+            xmp.append("<?xpacket end=\"w\"?>");
+
+            org.apache.pdfbox.pdmodel.common.PDMetadata metadata = new org.apache.pdfbox.pdmodel.common.PDMetadata(doc);
+            metadata.importXMPMetadata(xmp.toString().getBytes(StandardCharsets.UTF_8));
+            catalog.setMetadata(metadata);
+
+            List<PdfADocument.EmbeddedFile> attachments = document.embeddedFiles();
+            if (!attachments.isEmpty()) {
+                PDDocumentNameDictionary names = catalog.getNames();
+                if (names == null) {
+                    names = new PDDocumentNameDictionary(catalog);
+                    catalog.setNames(names);
+                }
+                PDEmbeddedFilesNameTreeNode efTree = names.getEmbeddedFiles();
+                Map<String, PDComplexFileSpecification> efMap = new LinkedHashMap<String, PDComplexFileSpecification>();
+                if (efTree != null && efTree.getNames() != null) {
+                    efMap.putAll(efTree.getNames());
+                } else {
+                    efTree = new PDEmbeddedFilesNameTreeNode();
+                }
+
+                COSArray afArray = new COSArray();
+                for (PdfADocument.EmbeddedFile att : attachments) {
+                    PDComplexFileSpecification fs = new PDComplexFileSpecification();
+                    fs.setFile(att.filename);
+                    fs.setFileUnicode(att.filename);
+                    fs.setFileDescription(att.description);
+                    fs.getCOSObject().setName(COSName.getPDFName("AFRelationship"), att.afRelationship);
+
+                    PDEmbeddedFile ef = new PDEmbeddedFile(doc, new ByteArrayInputStream(att.content), COSName.FLATE_DECODE);
+                    ef.setSubtype(att.mimeType);
+                    ef.setSize(att.content.length);
+                    ef.setCreationDate(now);
+                    ef.setModDate(now);
+
+                    fs.setEmbeddedFile(ef);
+                    fs.setEmbeddedFileUnicode(ef);
+
+                    efMap.put(att.filename, fs);
+                    afArray.add(fs);
+                }
+
+                efTree.setNames(efMap);
+                names.setEmbeddedFiles(efTree);
+                catalog.setNames(names);
+                catalog.getCOSObject().setItem(COSName.getPDFName("AF"), afArray);
+            }
 
             doc.save(targetPdf);
         }
