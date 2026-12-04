@@ -32,6 +32,6 @@
   - [x] **M3.2:** PDF/A-3b Prüfbericht (`CompanyInfo`-Briefkopf, DIN A4, Tabellen mit Seitenumbruch & wiederholtem Kopf, Fotos, JSON-Snapshot-Einbettung, Entwurfs-Wasserzeichen, Seite X von Y) & 1-Seiten-Gefahrenhinweis + JUnit 5 Tests mit veraPDF-Validierung
   - [x] **M3.3:** Swing-UI (`PruefungPlugin implements YabsExtension`): Dashboard, Regelpaket-Editor (tabellarisch, Offene-Nachweise-Filter, Stapel-Verifizierung, Diff, Freigabe), Objekt-/Messmittel-/Bridge-/Tablet-Verwaltung (QR-Dialog), Prüfer-Workbench (Anlagenbaum, Korrektur mit Audit-Grund, Berechnungsnachweis, Stapel-Bestätigung, Gate, Finalisierung & Nachprüfung) + Integrationstests
 
-- [ ] **M4 – Messgeräte-CSV-Import (`MeasurementImporter`) & vollständige CI-Absicherung**
+- [x] **M4 – Messgeräte-CSV-Import (`MeasurementImporter`) & vollständige CI-Absicherung**
   - [x] **M4.1:** `MeasurementImporter`-SPI + CSV-Importer für Benning, Gossen Metrawatt und Fluke + JUnit 5 Tests
-  - [ ] **M4.2:** GitHub Actions CI-Erweiterung (Bridge-DB-Sicherheitstests gegen echte PostgreSQL 15 & MySQL 8 Service-Container für Modus 1 & Modus 2, Python-Referenzprüfer, Vitest & Cargo-Tests der Tablet-App) + grüner Gesamt-CI-Durchlauf auf PR #276
+  - [x] **M4.2:** GitHub Actions CI-Erweiterung (Bridge-DB-Sicherheitstests gegen echte PostgreSQL 15 & MySQL 8 Service-Container für Modus 1 & Modus 2, Python-Referenzprüfer, Vitest & Cargo-Tests der Tablet-App) + grüner Gesamt-CI-Durchlauf auf PR #276
