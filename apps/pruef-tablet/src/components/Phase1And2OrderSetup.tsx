@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { InspectionOrderState, MeasuringInstrument, OldDefectStatus } from '../model/types';
+import { isVisualSurvey } from '../model/visualSurvey';
 
 export interface Phase1And2Props {
   order: InspectionOrderState;
@@ -467,60 +468,62 @@ export const Phase1And2OrderSetup: React.FC<Phase1And2Props> = ({
         </div>
       </section>
 
-      {/* Phase 2: Measuring Instruments */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">Phase 2 – Messmittel</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {instruments.map((inst) => {
-            const expired = inst.calibrationValidUntil < todayIso;
-            const selected = order.stickyDefaults.instrumentId === inst.instrumentId;
-            return (
-              <button
-                key={inst.instrumentId}
-                type="button"
-                onClick={() =>
-                  onUpdateOrder((p) => ({
-                    ...p,
-                    hasLocalChanges: true,
-                    stickyDefaults: { ...p.stickyDefaults, instrumentId: inst.instrumentId },
-                  }))
-                }
-                className={`rounded-xl border-2 p-3 text-left ${
-                  selected ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{inst.label}</span>
-                  {selected && (
-                    <span className="rounded bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">
-                      Standard aktiv
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-slate-600">
-                  {inst.manufacturer} {inst.model} · SN {inst.serialNumber}
-                </div>
-                <div
-                  className={`mt-1 text-xs font-semibold ${
-                    expired ? 'text-red-700' : 'text-emerald-700'
+      {/* Phase 2: Measuring Instruments (not for a visual survey: it has no measurements) */}
+      {!isVisualSurvey(order) && (
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">Phase 2 – Messmittel</h2>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {instruments.map((inst) => {
+              const expired = inst.calibrationValidUntil < todayIso;
+              const selected = order.stickyDefaults.instrumentId === inst.instrumentId;
+              return (
+                <button
+                  key={inst.instrumentId}
+                  type="button"
+                  onClick={() =>
+                    onUpdateOrder((p) => ({
+                      ...p,
+                      hasLocalChanges: true,
+                      stickyDefaults: { ...p.stickyDefaults, instrumentId: inst.instrumentId },
+                    }))
+                  }
+                  className={`rounded-xl border-2 p-3 text-left ${
+                    selected ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white'
                   }`}
                 >
-                  Kalibrierung gültig bis: {inst.calibrationValidUntil}
-                  {expired ? ' — ABGELAUFEN!' : ''}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {isSelectedCalExpired && (
-          <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
-            Warnung: Kalibrierung des gewählten Messgeräts ist abgelaufen (
-            {selectedInstrument?.calibrationValidUntil}). Die Finalisierung wird in yabs gesperrt,
-            sofern keine dokumentierte Ausnahme freigegeben wird.
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">{inst.label}</span>
+                    {selected && (
+                      <span className="rounded bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">
+                        Standard aktiv
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-600">
+                    {inst.manufacturer} {inst.model} · SN {inst.serialNumber}
+                  </div>
+                  <div
+                    className={`mt-1 text-xs font-semibold ${
+                      expired ? 'text-red-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    Kalibrierung gültig bis: {inst.calibrationValidUntil}
+                    {expired ? ' — ABGELAUFEN!' : ''}
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </section>
+
+          {isSelectedCalExpired && (
+            <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-800">
+              Warnung: Kalibrierung des gewählten Messgeräts ist abgelaufen (
+              {selectedInstrument?.calibrationValidUntil}). Die Finalisierung wird in yabs gesperrt,
+              sofern keine dokumentierte Ausnahme freigegeben wird.
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

@@ -360,7 +360,8 @@ export interface InspectionOrderState {
   gebaeudetyp?: string;
   paketUuid: string;
   rechtsrahmenId: string;
-  protokollTyp: 'hauptpruefung' | 'folgepruefung' | 'nachpruefung';
+  /** 'bestandsaufnahme' = visuelle Bestandsaufnahme / technische Kaufberatung (keine Messungen, siehe visualSurvey.ts) */
+  protokollTyp: 'hauptpruefung' | 'folgepruefung' | 'nachpruefung' | 'bestandsaufnahme';
   vorprotokollId?: string;
   stammdatenBestaetigt?: boolean;
   status: OrderStatus;

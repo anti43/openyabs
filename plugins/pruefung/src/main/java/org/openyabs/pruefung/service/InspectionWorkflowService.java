@@ -57,6 +57,7 @@ import org.openyabs.pruefung.model.DomainModels.OrderStatus;
 import org.openyabs.pruefung.model.DomainModels.PaPointRecord;
 import org.openyabs.pruefung.model.DomainModels.PlantNodeRecord;
 import org.openyabs.pruefung.model.DomainModels.ProtocolType;
+import org.openyabs.pruefung.model.VisualSurvey;
 import org.openyabs.pruefung.model.DomainModels.RulePackageRecord;
 import org.openyabs.pruefung.model.DomainModels.SignatureRecord;
 import org.openyabs.pruefung.service.CompletenessGate.GateResult;
@@ -270,6 +271,23 @@ public final class InspectionWorkflowService {
 
     public InspectionOrder createOrder(String objektId, String paketUuid, String rechtsrahmenId,
             CaptureMode mode, String actor) throws SQLException {
+        return createOrderOfType(ProtocolType.HAUPTPRUEFUNG, objektId, paketUuid, rechtsrahmenId, mode, actor);
+    }
+
+    /**
+     * Creates a visual survey / technical purchase consultation
+     * ({@link ProtocolType#BESTANDSAUFNAHME}): only visual inspection, no measurements, no
+     * testing, no legal framework and no recommended inspection interval. The report says so
+     * on every page ({@link VisualSurvey#HINWEIS}). A rule package is optional; if given, its
+     * checklists for visual inspection can be used and it must be released before finalizing.
+     */
+    public InspectionOrder createVisualSurveyOrder(String objektId, String paketUuid,
+            CaptureMode mode, String actor) throws SQLException {
+        return createOrderOfType(ProtocolType.BESTANDSAUFNAHME, objektId, paketUuid, null, mode, actor);
+    }
+
+    private InspectionOrder createOrderOfType(ProtocolType type, String objektId, String paketUuid,
+            String rechtsrahmenId, CaptureMode mode, String actor) throws SQLException {
         InspectionObject obj = repo.findObject(objektId)
                 .orElseThrow(() -> new IllegalArgumentException("Objekt nicht gefunden: " + objektId));
         InspectionOrder ord = new InspectionOrder();
@@ -281,7 +299,7 @@ public final class InspectionWorkflowService {
         ord.erfassungsmodus = mode == null ? CaptureMode.LOKAL_DIREKT : mode;
         ord.status = ord.erfassungsmodus == CaptureMode.LOKAL_DIREKT
                 ? OrderStatus.IN_BEARBEITUNG : OrderStatus.LOKAL_VORBEREITET;
-        ord.protokollTyp = ProtocolType.HAUPTPRUEFUNG;
+        ord.protokollTyp = type;
         ord.versionNr = 1;
         ord.pruefbeginn = LocalDate.now();
         ord.stammdatenSnapshotJson = buildObjectSnapshotJson(obj);
@@ -298,7 +316,9 @@ public final class InspectionWorkflowService {
         repo.saveNode(root);
 
         repo.appendAudit(ord.orderId, "plugin", actor, Instant.now(), "auftrag", ord.orderId,
-                "CREATE", "status", null, ord.status.dbValue, "Neuer Auftrag (" + ord.erfassungsmodus.dbValue + ")");
+                "CREATE", "status", null, ord.status.dbValue,
+                (type.ohneMessungen() ? "Neue " + VisualSurvey.TITEL : "Neuer Auftrag")
+                + " (" + ord.erfassungsmodus.dbValue + ")");
         return ord;
     }
 
@@ -314,6 +334,7 @@ public final class InspectionWorkflowService {
         if (!prior.order.status.isImmutable()) {
             throw new IllegalStateException("Folgeprüfung erfordert ein finalisiertes Vorprotokoll");
         }
+        requireInspectionProtocol(prior.order, "Folgeprüfung");
         InspectionOrder ord = new InspectionOrder();
         ord.orderId = UuidV7.nextId();
         ord.objektId = prior.order.objektId;
@@ -461,6 +482,7 @@ public final class InspectionWorkflowService {
         if (!main.order.status.isImmutable()) {
             throw new IllegalStateException("Nachprüfungsprotokoll erfordert ein finalisiertes Hauptprotokoll");
         }
+        requireInspectionProtocol(main.order, "Nachprüfungsprotokoll");
         InspectionOrder np = new InspectionOrder();
         np.orderId = UuidV7.nextId();
         np.objektId = main.order.objektId;
@@ -589,13 +611,31 @@ public final class InspectionWorkflowService {
     // ---------------------------------------------------------------- Evaluation, Gate & Finalization
 
     public OrderEvaluationReport evaluateOrder(String orderId) throws SQLException {
-        return evalService.evaluate(repo.loadAggregate(orderId));
+        return evaluate(repo.loadAggregate(orderId));
     }
 
     public GateResult checkCompletenessGate(String orderId, LocalDate refDate) throws SQLException {
         OrderAggregate agg = repo.loadAggregate(orderId);
-        OrderEvaluationReport eval = evalService.evaluate(agg);
-        return CompletenessGate.check(agg, eval, refDate);
+        OrderEvaluationReport eval = evaluate(agg);
+        return CompletenessGate.check(agg, eval, refDate, catalog);
+    }
+
+    /**
+     * Rule evaluation; a visual survey has no measurements, so no limit values are
+     * evaluated for it (empty report).
+     */
+    private OrderEvaluationReport evaluate(OrderAggregate agg) {
+        if (agg.order.protokollTyp.ohneMessungen()) {
+            return new OrderEvaluationReport();
+        }
+        return evalService.evaluate(agg);
+    }
+
+    private static void requireInspectionProtocol(InspectionOrder order, String what) {
+        if (order.protokollTyp.ohneMessungen()) {
+            throw new IllegalStateException(what + " ist nur zu einem Prüfprotokoll möglich: "
+                    + VisualSurvey.TITEL + " ist keine Prüfung nach DIN VDE 0105-100.");
+        }
     }
 
     /**
@@ -604,6 +644,7 @@ public final class InspectionWorkflowService {
      */
     public int batchConfirmGreenCircuits(String orderId, String actor) throws SQLException {
         OrderAggregate agg = repo.loadAggregate(orderId);
+        requireInspectionProtocol(agg.order, "Stapel-Bestätigung gemessener Stromkreise");
         OrderEvaluationReport eval = evalService.evaluate(agg);
         Map<String, List<RuleEvaluationService.RuleEvalItem>> byNode = new LinkedHashMap<String, List<RuleEvaluationService.RuleEvalItem>>();
         for (RuleEvaluationService.RuleEvalItem item : eval.items) {
@@ -661,8 +702,8 @@ public final class InspectionWorkflowService {
         if (agg.order.status.isImmutable()) {
             throw new IllegalStateException("Auftrag ist bereits finalisiert: " + agg.order.protokollnummer);
         }
-        OrderEvaluationReport eval = evalService.evaluate(agg);
-        GateResult gate = CompletenessGate.check(agg, eval, referenceDate);
+        OrderEvaluationReport eval = evaluate(agg);
+        GateResult gate = CompletenessGate.check(agg, eval, referenceDate, catalog);
         if (!gate.passed) {
             throw new IllegalStateException("Vollständigkeits-Gate sperrt Finalisierung:\n- "
                     + String.join("\n- ", gate.blockers));
@@ -670,7 +711,9 @@ public final class InspectionWorkflowService {
 
         LocalDate ref = referenceDate == null ? LocalDate.now() : referenceDate;
         if (agg.order.protokollnummer == null || agg.order.protokollnummer.isEmpty()) {
-            agg.order.protokollnummer = repo.allocateProtocolNumber(protocolPrefix, ref.getYear());
+            String prefix = agg.order.protokollTyp.ohneMessungen()
+                    ? protocolPrefix + VisualSurvey.NUMMERNKREIS_SUFFIX : protocolPrefix;
+            agg.order.protokollnummer = repo.allocateProtocolNumber(prefix, ref.getYear());
         }
         agg.order.finalizedAt = Instant.now();
         agg.order.finalizedBy = actor == null ? "Prüfer" : actor;
@@ -845,6 +888,9 @@ public final class InspectionWorkflowService {
         root.put("orderId", agg.order.orderId);
         root.put("protokollnummer", agg.order.protokollnummer);
         root.put("protokollTyp", agg.order.protokollTyp.dbValue);
+        if (agg.order.protokollTyp.ohneMessungen()) {
+            root.put("hinweis", VisualSurvey.HINWEIS);
+        }
         root.put("versionNr", agg.order.versionNr);
         root.put("paketId", agg.rulePackage != null ? agg.rulePackage.paketId : "");
         root.put("rulesVersion", agg.rulePackage != null ? agg.rulePackage.rulesVersion : "");

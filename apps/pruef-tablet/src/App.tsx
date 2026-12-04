@@ -6,6 +6,7 @@ import { OnboardingUnlock } from './components/OnboardingUnlock';
 import { Phase1And2OrderSetup } from './components/Phase1And2OrderSetup';
 import { Phase5Measurement } from './components/Phase5Measurement';
 import { createInitialOrder, DEMO_INSTRUMENTS, SYNTHETIC_RULE_PACKAGE } from './data/demoBootstrap';
+import { isVisualSurvey, SURVEY_NOTICE, SURVEY_TITLE } from './model/visualSurvey';
 
 type TabKey = 'phase12' | 'phase3' | 'phase4' | 'phase5' | 'phase6' | 'finish';
 
@@ -54,14 +55,23 @@ export const App: React.FC<AppProps> = ({
     );
   }
 
-  const tabs: { key: TabKey; label: string }[] = [
-    { key: 'phase12', label: '1–2 Auftrag & Gerät' },
-    { key: 'phase3', label: '3 Vorbereitung' },
-    { key: 'phase4', label: '4 Besichtigen' },
-    { key: 'phase5', label: '5 Messen' },
-    { key: 'phase6', label: '6 Erproben' },
-    { key: 'finish', label: 'Mängel & Upload' },
-  ];
+  // a visual survey has no measuring instruments, no measuring and no testing phase
+  const survey = isVisualSurvey(order);
+  const tabs: { key: TabKey; label: string }[] = survey
+    ? [
+        { key: 'phase12', label: '1 Auftrag' },
+        { key: 'phase3', label: '3 Vorbereitung' },
+        { key: 'phase4', label: '4 Besichtigen' },
+        { key: 'finish', label: 'Feststellungen & Upload' },
+      ]
+    : [
+        { key: 'phase12', label: '1–2 Auftrag & Gerät' },
+        { key: 'phase3', label: '3 Vorbereitung' },
+        { key: 'phase4', label: '4 Besichtigen' },
+        { key: 'phase5', label: '5 Messen' },
+        { key: 'phase6', label: '6 Erproben' },
+        { key: 'finish', label: 'Mängel & Upload' },
+      ];
 
   const handleShareVorab = (defect: DefectRecord) => {
     setSharedVorabBanner(
@@ -78,7 +88,8 @@ export const App: React.FC<AppProps> = ({
               openYabs Prüf-Tablet · {order.objektBezeichnung}
             </div>
             <div className="text-xs text-slate-500">
-              Offline-Modus aktiv · Regelpaket {rulePackage.paketId} v{rulePackage.rulesVersion}
+              {survey ? `${SURVEY_TITLE} · ` : ''}Offline-Modus aktiv · Regelpaket {rulePackage.paketId} v
+              {rulePackage.rulesVersion}
             </div>
           </div>
 
@@ -117,6 +128,16 @@ export const App: React.FC<AppProps> = ({
       </header>
 
       <main className="mx-auto max-w-5xl p-4">
+        {survey && (
+          <div
+            role="note"
+            data-testid="survey-notice"
+            className="mb-4 rounded-xl border-2 border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-900"
+          >
+            <div className="mb-1 text-sm font-bold">{SURVEY_TITLE}</div>
+            {SURVEY_NOTICE}
+          </div>
+        )}
         {sharedVorabBanner && (
           <div className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-bold text-red-900">
             {sharedVorabBanner}
@@ -149,14 +170,14 @@ export const App: React.FC<AppProps> = ({
             onUpdateOrder={setOrder}
           />
         )}
-        {activeTab === 'phase5' && (
+        {!survey && activeTab === 'phase5' && (
           <Phase5Measurement
             order={order}
             rulePackage={rulePackage}
             onUpdateOrder={setOrder}
           />
         )}
-        {activeTab === 'phase6' && (
+        {!survey && activeTab === 'phase6' && (
           <ChecklistPhase
             phase="erproben"
             title="Phase 6 – Erproben & Prüftasten-Übersicht"
