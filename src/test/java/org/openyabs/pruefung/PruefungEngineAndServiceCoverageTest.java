@@ -191,31 +191,29 @@ class PruefungEngineAndServiceCoverageTest {
         assertEquals(Qualifier.LT, Qualifier.parse("<"));
         assertThrows(IllegalArgumentException.class, () -> Qualifier.parse("~"));
 
-        // ConditionEvaluator: mindestensEins + all operators
+        // ConditionEvaluator: alle + all supported Format 1.2 operators (in, nicht_in, <, <=, >, >=, vorhanden, fehlt, absent, missing)
         VariableCatalog cat = VariableCatalog.loadBundled();
         ConditionEvaluator.FieldResolver res = var -> switch (var) {
             case "objekt.netzsystem" -> ResolvedField.present("TN-S", null, "n0");
             case "objekt.errichtungsjahr" -> ResolvedField.present(2015, "Jahr", "n0");
             case "stromkreis.tags" -> ResolvedField.present(List.of("a", "b"), null, "n1");
+            case "stromkreis.empty" -> ResolvedField.present("", null, "n1");
+            case "stromkreis.emptyList" -> ResolvedField.present(List.of(), null, "n1");
             case "stromkreis.flag" -> ResolvedField.present(true, null, "n1");
             case "stromkreis.absent" -> ResolvedField.absent();
             default -> ResolvedField.missing(null, "n1");
         };
         assertEquals(TruthValue.WAHR, ConditionEvaluator.evaluate(null, res, cat).truthValue);
-        assertEquals(TruthValue.WAHR, ConditionEvaluator.evaluate(MAPPER.readTree("""
-                {"mindestensEins":[
-                  {"variable":"objekt.netzsystem","operator":"==","wert":"TT"},
-                  {"variable":"objekt.netzsystem","operator":"!=","wert":"TT"}
-                ]}"""), res, cat).truthValue);
+        assertEquals(TruthValue.WAHR, ConditionEvaluator.evaluate(MAPPER.readTree("{\"alle\":[]}"), res, cat).truthValue);
         assertEquals(TruthValue.UNKLAR, ConditionEvaluator.evaluate(MAPPER.readTree("""
-                {"mindestensEins":[
-                  {"variable":"objekt.netzsystem","operator":"==","wert":"TT"},
-                  {"variable":"stromkreis.unknown","operator":"==","wert":"x"}
+                {"alle":[
+                  {"variable":"objekt.netzsystem","operator":"in","werte":["TN-S"]},
+                  {"variable":"stromkreis.unknown","operator":"in","werte":["x"]}
                 ]}"""), res, cat).truthValue);
         assertEquals(TruthValue.FALSCH, ConditionEvaluator.evaluate(MAPPER.readTree("""
-                {"mindestensEins":[
+                {"alle":[
                   {"variable":"objekt.netzsystem","operator":"in","werte":["TT","IT"]},
-                  {"variable":"objekt.errichtungsjahr","operator":"<","wert":2000}
+                  {"variable":"stromkreis.unknown","operator":"in","werte":["x"]}
                 ]}"""), res, cat).truthValue);
         assertEquals(TruthValue.WAHR, ConditionEvaluator.evaluate(MAPPER.readTree("""
                 {"alle":[
@@ -223,10 +221,14 @@ class PruefungEngineAndServiceCoverageTest {
                   {"variable":"objekt.errichtungsjahr","operator":">=","wert":2015},
                   {"variable":"objekt.errichtungsjahr","operator":"<=","wert":2020},
                   {"variable":"objekt.errichtungsjahr","operator":">","wert":2010},
-                  {"variable":"stromkreis.tags","operator":"enthaelt","wert":"a"},
-                  {"variable":"stromkreis.tags","operator":"nicht_enthaelt","wert":"z"},
-                  {"variable":"stromkreis.flag","operator":"ist_gesetzt"},
-                  {"variable":"stromkreis.absent","operator":"ist_nicht_gesetzt"}
+                  {"variable":"objekt.errichtungsjahr","operator":"<","wert":2025},
+                  {"variable":"stromkreis.tags","operator":"in","werte":["a"]},
+                  {"variable":"stromkreis.tags","operator":"vorhanden"},
+                  {"variable":"stromkreis.flag","operator":"vorhanden"},
+                  {"variable":"stromkreis.empty","operator":"fehlt"},
+                  {"variable":"stromkreis.emptyList","operator":"fehlt"},
+                  {"variable":"stromkreis.absent","operator":"fehlt"},
+                  {"variable":"stromkreis.absent","operator":"nicht_in","werte":["x"]}
                 ]}"""), res, cat).truthValue);
 
         // UnitSystem edge cases
@@ -269,12 +271,12 @@ class PruefungEngineAndServiceCoverageTest {
         assertEquals("standard", recStd.status);
         var recUnklar = PlantTreeResolver.evaluateIntervalProposals(48.0, List.of(
                 new IntervalProposalInput("p-short", 12.0, MAPPER.readTree("""
-                        {"alle":[{"variable":"bereich.raumart","operator":"==","wert":"feuchtraum"}]}"""))),
+                        {"alle":[{"variable":"bereich.raumart","operator":"in","werte":["feuchtraum"]}]}"""))),
                 resolvers, cat);
         assertEquals("unklar_offen", recUnklar.status);
         var recMatch = PlantTreeResolver.evaluateIntervalProposals(48.0, List.of(
                 new IntervalProposalInput("p-tns", 24.0, MAPPER.readTree("""
-                        {"alle":[{"variable":"wirksam.netzsystem","operator":"==","wert":"TN-S"}]}"""))),
+                        {"alle":[{"variable":"wirksam.netzsystem","operator":"in","werte":["TN-S"]}]}"""))),
                 resolvers, cat);
         assertEquals("vorschlag", recMatch.status);
         assertEquals(24.0, recMatch.recommendedMonths);
@@ -516,16 +518,20 @@ class PruefungEngineAndServiceCoverageTest {
           "auswahllisten": [
             {"id": "netzsystem", "bezeichnung": "Netzsystem", "eintraege": [
               {"code": "TN-S", "bezeichnung": "TN-S", "hinweis": null, "aktiv": true,
-               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}}
+               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
+            ]},
+            {"id": "raumart", "bezeichnung": "Raumart", "eintraege": [
+              {"code": "feuchtraum", "bezeichnung": "Feuchtraum", "hinweis": null, "aktiv": true,
+               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
             ]}
           ],
           "parameter": [
             {"id": "p-frist", "bezeichnung": "Standardfrist", "symbol": "T", "wert": 48, "einheit": "Monate",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "p-kurz", "bezeichnung": "Kurzfrist", "symbol": "T_k", "wert": 12, "einheit": "Monate",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "p-fak", "bezeichnung": "Faktor", "symbol": "k", "wert": 0.67, "einheit": "1",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "tabellen": [
             {"id": "t-limits", "bezeichnung": "Synthetische Grenzwerte",
@@ -591,7 +597,7 @@ class PruefungEngineAndServiceCoverageTest {
              "mangelschemaId": "ms-1", "prueffristRichtwertParameterId": "p-frist",
              "prueffristVorschlaege": [
                {"id": "pv-feucht", "bezeichnung": "Feuchtraum", "fristParameterId": "p-kurz",
-                "anwendbarWenn": {"alle": [{"variable": "bereich.raumart", "operator": "==", "wert": "feuchtraum"}]},
+                "anwendbarWenn": {"alle": [{"variable": "bereich.raumart", "operator": "in", "werte": ["feuchtraum"]}]},
                 "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
              ],
              "pdfHinweisTextbausteinIds": ["tb-1"],
@@ -704,7 +710,7 @@ class PruefungEngineAndServiceCoverageTest {
             ber.orderId = ord.orderId;
             ber.ebene = "bereich";
             ber.bezeichnung = "Waschhalle";
-            ber.datenJson = "{\"bereich.raumart\":\"feuchtraum\"}";
+            ber.datenJson = "{\"bereich.raumart\":[\"feuchtraum\"]}";
             repo.saveNode(ber);
 
             PlantNodeRecord rcbo = new PlantNodeRecord();
