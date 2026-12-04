@@ -1,0 +1,129 @@
+name: Prüf-System Verification
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python-spec-and-vectors:
+    name: Spec 1.2, Variable Catalog & Shared Vectors (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install jsonschema for reference validator
+        run: python3 -m pip install --no-cache-dir jsonschema
+      - name: Run Python spec, catalog, JCS vector & terminology checks
+        run: python3 specs/pruef-system/tests/verify_shared_vectors.py
+
+  bridge-security-postgres:
+    name: Bridge Security & Isolation (PostgreSQL 15)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pruef_bridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run PostgreSQL 15 Mode 1 & Mode 2 security integration tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PGDATABASE: pruef_bridge
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: python3 specs/pruef-system/tests/test_bridge_postgres.py
+
+  bridge-security-mysql:
+    name: Bridge Security & Isolation (MySQL 8.0 + Binlog)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: rootpw
+          MYSQL_DATABASE: pruef_bridge
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -prootpw"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MySQL client
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+      - name: Run MySQL 8.0 Mode 1 & Mode 2 security integration tests
+        env:
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: "3306"
+          MYSQL_DATABASE: pruef_bridge
+          MYSQL_USER: root
+          MYSQL_PASSWORD: rootpw
+        run: python3 specs/pruef-system/tests/test_bridge_mysql.py
+
+  tablet-app-ts-and-rust:
+    name: Tablet-App (TypeScript Vitest + Vite + Rust Core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/pruef-tablet/package-lock.json
+      - name: Install & test TypeScript engine + React UI + Vite build
+        working-directory: apps/pruef-tablet
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust core tests (Argon2id, AES-256-GCM, SQLite vault, rustls BridgeClient, chunked sync)
+        working-directory: apps/pruef-tablet/src-tauri
+        run: cargo test -- --nocapture
+
+  plugin-coverage:
+    name: Prüf-Plugin Coverage (JaCoCo >= 90%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install fonts and virtual display
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation xvfb
+      - name: Run Prüf-Plugin JUnit 5 suite with JaCoCo
+        run: >-
+          xvfb-run -a ./gradlew --no-daemon
+          --init-script specs/pruef-system/tests/pruefung-jacoco.init.gradle
+          test --tests "org.openyabs.pruefung.*" jacocoPruefungReport
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruefung-jacoco-report
+          path: build/reports/jacoco/jacocoPruefungReport/
+          if-no-files-found: ignore
+      - name: Verify >= 90% plugin line coverage
+        run: python3 specs/pruef-system/tests/check_plugin_coverage.py --min 90.0

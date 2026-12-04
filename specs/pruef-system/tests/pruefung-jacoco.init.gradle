@@ -1,0 +1,29 @@
+// Gradle init script to collect JaCoCo coverage exclusively for plugins/pruefung
+// without modifying root build.gradle or src/main/.
+allprojects {
+    afterEvaluate { project ->
+        if (project.plugins.hasPlugin('java') && project.sourceSets.findByName('pruefung') != null) {
+            project.apply(plugin: 'jacoco')
+            project.jacoco {
+                toolVersion = '0.8.12'
+            }
+            project.tasks.named('test').configure {
+                jacoco {
+                    includes = ['org.openyabs.pruefung.*']
+                }
+            }
+            def pruefungSourceSet = project.sourceSets.named('pruefung').get()
+            project.tasks.register('jacocoPruefungReport', org.gradle.testing.jacoco.tasks.JacocoReport) {
+                dependsOn project.tasks.named('test')
+                executionData.setFrom(project.fileTree(project.layout.buildDirectory.dir('jacoco')).include('*.exec'))
+                sourceDirectories.setFrom(pruefungSourceSet.allJava.srcDirs)
+                classDirectories.setFrom(pruefungSourceSet.output.classesDirs)
+                reports {
+                    csv.required = true
+                    xml.required = true
+                    html.required = true
+                }
+            }
+        }
+    }
+}

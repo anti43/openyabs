@@ -1,0 +1,34 @@
+[package]
+name = "pruef-tablet-core"
+version = "1.0.0"
+edition = "2021"
+description = "Rust core for the openYabs Prüf-Tablet app (Argon2id, AES-256-GCM, encrypted SQLite, rustls PostgreSQL/MySQL BridgeClient)"
+
+[lib]
+name = "pruef_tablet_core"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+aes-gcm = "0.10"
+argon2 = "0.5"
+async-trait = "0.1"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
+mysql_async = { version = "0.34", default-features = false, features = ["default-rustls", "minimal-rust"] }
+rand = "0.8"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "1.0"
+tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+tokio-postgres = "0.7"
+tokio-postgres-rustls = "0.13"
+webpki-roots = "0.26"
+zeroize = { version = "1.8", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3.14"
