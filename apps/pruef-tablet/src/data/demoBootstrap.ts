@@ -116,7 +116,9 @@ export const DEMO_INSTRUMENTS: MeasuringInstrument[] = [
   },
 ];
 
-export function createInitialOrder(protokollTyp: 'hauptpruefung' | 'folgepruefung' = 'hauptpruefung'): InspectionOrderState {
+export function createInitialOrder(
+  protokollTyp: 'hauptpruefung' | 'folgepruefung' | 'bestandsaufnahme' | 'kaufberatung' = 'hauptpruefung',
+): InspectionOrderState {
   return {
     orderId: 'ord-demo-1',
     objektId: 'obj-1',
@@ -124,7 +126,9 @@ export function createInitialOrder(protokollTyp: 'hauptpruefung' | 'folgepruefun
     standortAdresse: 'Industriestraße 12, 12345 Musterstadt',
     gebaeudetyp: 'Gewerbe / Werkstatt',
     paketUuid: 'synth-ui-demo',
-    rechtsrahmenId: 'gewerblich',
+    // reports without measurements have no legal framework (they are no inspection)
+    rechtsrahmenId:
+      protokollTyp === 'bestandsaufnahme' || protokollTyp === 'kaufberatung' ? '' : 'gewerblich',
     protokollTyp,
     vorprotokollId: protokollTyp === 'folgepruefung' ? 'PR-2022-0042' : undefined,
     status: 'reserviert',

@@ -80,12 +80,30 @@ public final class DomainModels {
     public enum ProtocolType {
         HAUPTPRUEFUNG("hauptpruefung"),
         FOLGEPRUEFUNG("folgepruefung"),
-        NACHPRUEFUNG("nachpruefung");
+        NACHPRUEFUNG("nachpruefung"),
+        /**
+         * Visuelle Bestandsaufnahme: only visual inspection, no measurements, no testing;
+         * not an inspection according to DIN VDE 0105-100 (see {@link VisualSurvey}).
+         */
+        BESTANDSAUFNAHME("bestandsaufnahme"),
+        /**
+         * Technische Kaufberatung: like {@link #BESTANDSAUFNAHME} (visual only, no
+         * measurements, no testing, no inspection), for a prospective buyer.
+         */
+        KAUFBERATUNG("kaufberatung");
 
         public final String dbValue;
 
         ProtocolType(String dbValue) {
             this.dbValue = dbValue;
+        }
+
+        /**
+         * @return true for report types without measurements (they are no inspection
+         * protocol and must never be used as one)
+         */
+        public boolean ohneMessungen() {
+            return this == BESTANDSAUFNAHME || this == KAUFBERATUNG;
         }
 
         public static ProtocolType fromDb(String s) {
