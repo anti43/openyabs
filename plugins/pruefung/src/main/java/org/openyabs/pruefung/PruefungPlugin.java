@@ -16,8 +16,29 @@
  */
 package org.openyabs.pruefung;
 
+import java.io.File;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import mpv5.db.common.DatabaseConnection;
+import mpv5.db.objects.Item;
 import mpv5.plugin.api.ExtensionContext;
+import mpv5.plugin.api.SearchResult;
 import mpv5.plugin.api.YabsExtension;
+import mpv5.plugin.api.archive.ArchiveService;
+import mpv5.plugin.api.migration.PluginMigration;
+import org.openyabs.pruefung.bridge.BridgeAdminClient;
+import org.openyabs.pruefung.bridge.BridgeConfig;
+import org.openyabs.pruefung.bridge.EncryptedCredentialStore;
+import org.openyabs.pruefung.db.PruefungMigrations;
+import org.openyabs.pruefung.db.PruefungRepository;
+import org.openyabs.pruefung.engine.VariableCatalog;
+import org.openyabs.pruefung.model.DomainModels.InspectionObject;
+import org.openyabs.pruefung.model.DomainModels.InspectionOrder;
+import org.openyabs.pruefung.service.InspectionWorkflowService;
+import org.openyabs.pruefung.service.PruefungPrivacyContributor;
+import org.openyabs.pruefung.ui.PruefungWorkbenchUi;
 
 /**
  * openYabs plugin for periodic inspection of fixed electrical installations
@@ -61,13 +82,87 @@ public final class PruefungPlugin implements YabsExtension {
     }
 
     @Override
-    public java.util.List<mpv5.plugin.api.migration.PluginMigration> migrations() {
-        return org.openyabs.pruefung.db.PruefungMigrations.all();
+    public List<PluginMigration> migrations() {
+        return PruefungMigrations.all();
     }
 
     @Override
     public void start(ExtensionContext ctx) throws Exception {
-        // Commands, PrivacyContributor, LockedDocumentProvider, and Swing UI
-        // are wired in M3.
+        PruefungRepository repo = new PruefungRepository(PruefungPlugin::currentConnection);
+        ArchiveService archive = ctx.archive();
+        VariableCatalog catalog = VariableCatalog.loadBundled();
+
+        BridgeConfig bridgeConfig = PruefungWorkbenchUi.loadBridgeNonSecretSettings(ctx.settings());
+        EncryptedCredentialStore credStore = new EncryptedCredentialStore(new File(ctx.dataFolder(), "bridge-credentials.enc"));
+        BridgeAdminClient bridgeClient = new BridgeAdminClient(bridgeConfig, credStore);
+
+        InspectionWorkflowService workflow = new InspectionWorkflowService(repo, archive, ctx.pdfA(), catalog, bridgeClient);
+        PruefungWorkbenchUi ui = new PruefungWorkbenchUi(ctx, repo, workflow, bridgeConfig, credStore);
+
+        // Fail-Closed GDPR PrivacyContributor
+        ctx.addPrivacyContributor(new PruefungPrivacyContributor(repo, archive, workflow::bridgeClient));
+
+        // LockedDocumentProvider for finalized protocols linked to openYabs items
+        ctx.addLockedDocumentProvider(archive.asLockedDocumentProvider(record -> {
+            if (!(record instanceof Item) || record.__getIDS() <= 0) {
+                return null;
+            }
+            try {
+                return repo.findFinalizedOrderByItemId(record.__getIDS())
+                        .map(o -> o.pdfArchiveId)
+                        .orElse(null);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }));
+
+        // Setup page (Bridge, TLS, Tablets) + main workbench command
+        ctx.addSetup("Prüf-System: Setup & Bridge", "Prüf-System",
+                "Remote-SQL-Brücke (PostgreSQL/MySQL), geschützte Zugangsdaten und Tablet-Verwaltung",
+                ui::createSetupPage);
+        ctx.addCommand("Prüf-System: Aufträge & Prüfungen",
+                "Übersicht über Prüfaufträge, Regelpakete (Format 1.2), Objekte, Bewertung und PDF/A-3b-Berichte",
+                () -> ctx.openTab("Prüf-System (Ortsfeste Anlagen)", ui.createMainWorkbench()));
+
+        // Search anything integration (Shift-Shift)
+        ctx.addSearchProvider(query -> {
+            List<SearchResult> results = new ArrayList<SearchResult>();
+            if (query == null || query.trim().length() < 2) {
+                return results;
+            }
+            String needle = query.trim().toLowerCase(Locale.ROOT);
+            try {
+                for (InspectionOrder o : repo.listOrders()) {
+                    String nr = o.protokollnummer == null ? o.orderId : o.protokollnummer;
+                    if (nr.toLowerCase(Locale.ROOT).contains(needle) || o.status.dbValue.contains(needle)) {
+                        results.add(new SearchResult("Prüfauftrag " + nr, o.status.dbValue + " (v" + o.versionNr + ")",
+                                () -> ctx.openTab("Prüf-System (Ortsfeste Anlagen)", ui.createMainWorkbench())));
+                    }
+                }
+                for (InspectionObject obj : repo.listObjects()) {
+                    if (obj.bezeichnung != null && obj.bezeichnung.toLowerCase(Locale.ROOT).contains(needle)) {
+                        results.add(new SearchResult("Prüfobjekt " + obj.bezeichnung,
+                                obj.standortOrt == null ? "" : obj.standortOrt,
+                                () -> ctx.openTab("Prüf-System (Ortsfeste Anlagen)", ui.createMainWorkbench())));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            return results;
+        });
+
+        // Offline-tolerant background bridge check (never blocks EDT, never fails startup if offline)
+        if (bridgeConfig.enabled) {
+            ctx.background(() -> workflow.bridgeClient().testConnection(), status -> {
+                if (!status.online()) {
+                    ctx.notify("Prüf-System gestartet (Offline-Modus – " + status.message() + ")");
+                }
+            });
+        }
+    }
+
+    private static Connection currentConnection() {
+        DatabaseConnection dc = DatabaseConnection.getConnector();
+        return dc == null ? null : dc.getConnection();
     }
 }
