@@ -115,8 +115,18 @@ class PruefungEngineAndServiceCoverageTest {
 
     @Test
     void formulaEvaluatorConditionEvaluatorUnitsTreeCatalogAndDiffEdgeCases() throws Exception {
-        // FormulaEvaluator: unary, runden, min/max/abs, lazy und/oder, wenn, in, ==/!=, div0, tabelle, qualifiers
+        // FormulaEvaluator: unary, wurzel, vorhanden, min/max/abs, power, lazy und/oder, wenn, in, ==/!=, div0, tabelle, qualifiers
         FormulaEvaluator.TableLookup lookup = (tbl, col, keys, units) -> "t1".equals(tbl) && "val".equals(col) ? 10.0 : null;
+        Map<String, org.openyabs.pruefung.engine.FormulaAst.ValueType> types = Map.ofEntries(
+                Map.entry("x", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL),
+                Map.entry("y", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL),
+                Map.entry("gt5", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL),
+                Map.entry("lt5", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL),
+                Map.entry("s", org.openyabs.pruefung.engine.FormulaAst.ValueType.TEXT),
+                Map.entry("bTrue", org.openyabs.pruefung.engine.FormulaAst.ValueType.BOOL),
+                Map.entry("bFalse", org.openyabs.pruefung.engine.FormulaAst.ValueType.BOOL),
+                Map.entry("miss", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL),
+                Map.entry("absVar", org.openyabs.pruefung.engine.FormulaAst.ValueType.ZAHL));
         Map<String, BoundValue> env = Map.ofEntries(
                 Map.entry("x", BoundValue.number(5.0, "Ohm")),
                 Map.entry("y", BoundValue.number(0.0, "Ohm")),
@@ -128,49 +138,54 @@ class PruefungEngineAndServiceCoverageTest {
                 Map.entry("miss", BoundValue.missing("Ohm")),
                 Map.entry("absVar", BoundValue.absent()));
         FormulaEvaluator ev = new FormulaEvaluator(env, lookup);
+        java.util.function.Function<String, EvalResult> evalExpr = expr -> ev.evaluate(FormulaParser.parse(expr, types).ast);
 
-        assertEquals(-5.0, ev.evaluate(FormulaParser.parse("-x")).asDouble());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("nicht bFalse")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("bFalse und miss > 1")).asBoolean()); // lazy short-circuit
-        assertEquals(true, ev.evaluate(FormulaParser.parse("bTrue oder miss > 1")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("miss > 1 und bFalse")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("miss > 1 oder bTrue")).asBoolean());
-        assertFalse(ev.evaluate(FormulaParser.parse("miss > 1 und bTrue")).isOk());
-        assertFalse(ev.evaluate(FormulaParser.parse("miss > 1 oder bFalse")).isOk());
-        assertEquals(3.0, ev.evaluate(FormulaParser.parse("runden(2.6)")).asDouble());
-        assertEquals(2.65, ev.evaluate(FormulaParser.parse("runden(2.646, 2)")).asDouble(), 1e-9);
-        assertEquals(2.0, ev.evaluate(FormulaParser.parse("min(5, 2, 9)")).asDouble());
-        assertEquals(9.0, ev.evaluate(FormulaParser.parse("max(5, 2, 9)")).asDouble());
-        assertEquals(5.0, ev.evaluate(FormulaParser.parse("abs(-x)")).asDouble());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("s == \"TN-S\"")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("s != \"TT\"")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("bTrue != bFalse")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("x != 6")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("-x in [-5, -1, 0]")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("s in [\"TN-S\", \"TN-C-S\"]")).asBoolean());
-        assertEquals(10.0, ev.evaluate(FormulaParser.parse("tabelle(\"t1\", \"val\", x)")).asDouble());
-        assertFalse(ev.evaluate(FormulaParser.parse("tabelle(\"missing\", \"val\", x)")).isOk());
-        assertFalse(ev.evaluate(FormulaParser.parse("x / y")).isOk()); // division by zero
-        assertEquals(1.0, ev.evaluate(FormulaParser.parse("wenn(bTrue, 1, x / y)")).asDouble()); // lazy wenn
-        assertEquals(2.0, ev.evaluate(FormulaParser.parse("wenn(bFalse, x / y, 2)")).asDouble());
+        assertEquals(-5.0, evalExpr.apply("-x").asDouble());
+        assertEquals(true, evalExpr.apply("nicht bFalse").asBoolean());
+        assertEquals(false, evalExpr.apply("bFalse und miss > 1").asBoolean()); // lazy short-circuit
+        assertEquals(true, evalExpr.apply("bTrue oder miss > 1").asBoolean());
+        assertEquals(false, evalExpr.apply("miss > 1 und bFalse").asBoolean());
+        assertEquals(true, evalExpr.apply("miss > 1 oder bTrue").asBoolean());
+        assertFalse(evalExpr.apply("miss > 1 und bTrue").isOk());
+        assertFalse(evalExpr.apply("miss > 1 oder bFalse").isOk());
+        assertEquals(3.0, evalExpr.apply("wurzel(9)").asDouble());
+        assertFalse(evalExpr.apply("wurzel(-1)").isOk());
+        assertEquals(8.0, evalExpr.apply("2 ^ 3").asDouble());
+        assertEquals(true, evalExpr.apply("vorhanden(x)").asBoolean());
+        assertEquals(false, evalExpr.apply("vorhanden(miss)").asBoolean());
+        assertEquals(false, evalExpr.apply("vorhanden(absVar)").asBoolean());
+        assertEquals(2.0, evalExpr.apply("min(5, 2, 9)").asDouble());
+        assertEquals(9.0, evalExpr.apply("max(5, 2, 9)").asDouble());
+        assertEquals(5.0, evalExpr.apply("abs(-x)").asDouble());
+        assertEquals(true, evalExpr.apply("s == \"TN-S\"").asBoolean());
+        assertEquals(true, evalExpr.apply("s != \"TT\"").asBoolean());
+        assertEquals(true, evalExpr.apply("bTrue != bFalse").asBoolean());
+        assertEquals(true, evalExpr.apply("x != 6").asBoolean());
+        assertEquals(true, evalExpr.apply("-x in [-5, -1, 0]").asBoolean());
+        assertEquals(true, evalExpr.apply("s in [\"TN-S\", \"TN-C-S\"]").asBoolean());
+        assertEquals(10.0, evalExpr.apply("tabelle(\"t1\", \"val\", x)").asDouble());
+        assertFalse(evalExpr.apply("tabelle(\"missing\", \"val\", x)").isOk());
+        assertFalse(evalExpr.apply("x / y").isOk()); // division by zero
+        assertEquals(1.0, evalExpr.apply("wenn(bTrue, 1, x / y)").asDouble()); // lazy wenn
+        assertEquals(2.0, evalExpr.apply("wenn(bFalse, x / y, 2)").asDouble());
 
         // Qualifier comparisons (GT & LT on LHS & RHS + both qualified -> nichtBewertbar + arithmetic -> nichtBewertbar)
-        assertEquals(true, ev.evaluate(FormulaParser.parse("gt5 > 4")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("gt5 >= 5")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("gt5 <= 5")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("gt5 < 5")).asBoolean());
-        assertFalse(ev.evaluate(FormulaParser.parse("gt5 > 6")).isOk());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("lt5 < 6")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("lt5 <= 5")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("lt5 >= 5")).asBoolean());
-        assertEquals(false, ev.evaluate(FormulaParser.parse("lt5 > 5")).asBoolean());
-        assertFalse(ev.evaluate(FormulaParser.parse("lt5 < 4")).isOk());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("4 < gt5")).asBoolean());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("6 > lt5")).asBoolean());
-        assertFalse(ev.evaluate(FormulaParser.parse("gt5 > lt5")).isOk());
-        assertFalse(ev.evaluate(FormulaParser.parse("gt5 + 1")).isOk());
-        assertFalse(ev.evaluate(FormulaParser.parse("gt5 == 5")).isOk());
-        assertEquals(true, ev.evaluate(FormulaParser.parse("gt5 != 5")).asBoolean());
+        assertEquals(true, evalExpr.apply("gt5 > 4").asBoolean());
+        assertEquals(true, evalExpr.apply("gt5 >= 5").asBoolean());
+        assertEquals(false, evalExpr.apply("gt5 <= 5").asBoolean());
+        assertEquals(false, evalExpr.apply("gt5 < 5").asBoolean());
+        assertFalse(evalExpr.apply("gt5 > 6").isOk());
+        assertEquals(true, evalExpr.apply("lt5 < 6").asBoolean());
+        assertEquals(true, evalExpr.apply("lt5 <= 5").asBoolean());
+        assertEquals(false, evalExpr.apply("lt5 >= 5").asBoolean());
+        assertEquals(false, evalExpr.apply("lt5 > 5").asBoolean());
+        assertFalse(evalExpr.apply("lt5 < 4").isOk());
+        assertEquals(true, evalExpr.apply("4 < gt5").asBoolean());
+        assertEquals(true, evalExpr.apply("6 > lt5").asBoolean());
+        assertFalse(evalExpr.apply("gt5 > lt5").isOk());
+        assertFalse(evalExpr.apply("gt5 + 1").isOk());
+        assertFalse(evalExpr.apply("gt5 == 5").isOk());
+        assertEquals(true, evalExpr.apply("gt5 != 5").asBoolean());
         assertEquals(Qualifier.EQ, Qualifier.parse(null));
         assertEquals(Qualifier.GT, Qualifier.parse(">"));
         assertEquals(Qualifier.LT, Qualifier.parse("<"));
@@ -743,7 +758,8 @@ class PruefungEngineAndServiceCoverageTest {
             repo.saveDefect(def);
 
             byte[] png = tinyPng();
-            var photoArch = archive.store(ArchiveRequest.builder("photo", ord.orderId, "mangel.png", "image/png", png).build());
+            var photoArch = archive.store(ArchiveRequest.builder("mangel.png", "image/png", png)
+                    .entity("photo", ord.orderId).build());
             AttachmentRecord photoAtt = new AttachmentRecord();
             photoAtt.orderId = ord.orderId;
             photoAtt.defectId = def.defectId;
@@ -753,7 +769,8 @@ class PruefungEngineAndServiceCoverageTest {
             photoAtt.archiveId = photoArch.archiveId();
             repo.saveAttachment(photoAtt);
 
-            var sigArch = archive.store(ArchiveRequest.builder("signature", ord.orderId, "sig.png", "image/png", png).build());
+            var sigArch = archive.store(ArchiveRequest.builder("sig.png", "image/png", png)
+                    .entity("signature", ord.orderId).build());
             AttachmentRecord sigAtt = new AttachmentRecord();
             sigAtt.orderId = ord.orderId;
             sigAtt.kind = "signature";

@@ -199,8 +199,9 @@ class PruefungPluginTest {
             obj.standortOrt = "Hamburg";
             repo.saveObject(obj);
 
-            var entry = archive.store(ArchiveRequest.builder("order_pdf", "ord-item-1", "report.pdf",
+            var entry = archive.store(ArchiveRequest.builder("report.pdf",
                     "application/pdf", "%PDF-1.4\n".getBytes(StandardCharsets.UTF_8))
+                    .entity("order_pdf", "ord-item-1")
                     .yabsContactId(7).yabsItemId(42).retentionUntil(LocalDate.now().plusYears(10)).build());
 
             InspectionOrder ord = new InspectionOrder();

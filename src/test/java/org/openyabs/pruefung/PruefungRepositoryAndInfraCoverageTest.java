@@ -410,8 +410,9 @@ class PruefungRepositoryAndInfraCoverageTest {
             assertTrue(exported.get("pruef_system_auftraege.json").contains(ord.orderId));
 
             // Bridge reports no remote orders -> deletion allowed + purges expired archive + deletes contact data
-            archive.store(ArchiveRequest.builder("pdf", ord.orderId, "old.pdf", "application/pdf",
+            archive.store(ArchiveRequest.builder("old.pdf", "application/pdf",
                     "old".getBytes(StandardCharsets.UTF_8))
+                    .entity("pdf", ord.orderId)
                     .yabsContactId(10).retentionUntil(LocalDate.now().minusDays(1)).build());
             BridgeAdminClient cleanBridge = new BridgeAdminClient(new BridgeConfig(), null) {
                 @Override
@@ -458,13 +459,13 @@ class PruefungRepositoryAndInfraCoverageTest {
 
             // Wrong expected SHA throws
             assertThrows(IllegalArgumentException.class, () -> archive.store(
-                    ArchiveRequest.builder("pdf", "e1", "test.pdf", "application/pdf", data)
-                            .expectedSha256("0".repeat(64)).build()));
+                    ArchiveRequest.builder("test.pdf", "application/pdf", data)
+                            .entity("pdf", "e1").expectedSha256("0".repeat(64)).build()));
 
             // Long filename sanitization + custom archiveId + all getters
             String longName = "a".repeat(150) + " äöü.pdf";
-            ArchiveEntry e1 = archive.store(ArchiveRequest.builder("pdf", "e1", longName, "application/pdf", data)
-                    .archiveId("fixed-id-1").expectedSha256(sha)
+            ArchiveEntry e1 = archive.store(ArchiveRequest.builder(longName, "application/pdf", data)
+                    .entity("pdf", "e1").archiveId("fixed-id-1").expectedSha256(sha)
                     .yabsContactId(42).yabsItemId(7).retentionUntil(LocalDate.now().plusYears(5)).build());
             assertEquals("fixed-id-1", e1.archiveId());
             assertEquals("org.openyabs.pruefung", e1.pluginId());
@@ -481,7 +482,8 @@ class PruefungRepositoryAndInfraCoverageTest {
 
             // Duplicate archiveId throws
             assertThrows(IllegalStateException.class, () -> archive.store(
-                    ArchiveRequest.builder("pdf", "e1", "dup.pdf", "application/pdf", data).archiveId("fixed-id-1").build()));
+                    ArchiveRequest.builder("dup.pdf", "application/pdf", data)
+                            .entity("pdf", "e1").archiveId("fixed-id-1").build()));
 
             // Lookups
             assertTrue(archive.findById(null).isEmpty());
