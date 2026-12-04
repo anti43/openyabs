@@ -469,6 +469,16 @@ public final class ExtensionManager {
                             Log.Debug(ExtensionManager.class, e);
                         }
                     }
+                    try {
+                        runDeclaredMigrations(i);
+                    } catch (Throwable t) {
+                        i.state = State.FAILED;
+                        i.error = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
+                        Log.Debug(ExtensionManager.class, t);
+                        if (host != null) {
+                            host.error(name(i), t);
+                        }
+                    }
                 }
                 final int total = todo.size();
                 ui(() -> {
@@ -508,6 +518,14 @@ public final class ExtensionManager {
         }, "yabs-plugins");
         t.setDaemon(true);
         t.start();
+    }
+
+    private void runDeclaredMigrations(Installed i) {
+        List<mpv5.plugin.api.migration.PluginMigration> list = i.extension.migrations();
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        new mpv5.plugin.migration.JdbcMigrationService(i.id()).migrate(list);
     }
 
     private void notifyHost(String message) {
@@ -569,6 +587,7 @@ public final class ExtensionManager {
 
         Context ctx = new Context(i);
         try {
+            runDeclaredMigrations(i);
             i.extension.start(ctx);
             i.state = State.RUNNING;
             fireChanged();
@@ -1776,6 +1795,21 @@ public final class ExtensionManager {
             File d = new File(folder, safeName(owner));
             d.mkdirs();
             return d;
+        }
+
+        @Override
+        public mpv5.plugin.api.migration.MigrationService migrations() {
+            return new mpv5.plugin.migration.JdbcMigrationService(owner);
+        }
+
+        @Override
+        public mpv5.plugin.api.pdfa.PdfAService pdfA() {
+            return new mpv5.plugin.pdfa.FopPdfAService();
+        }
+
+        @Override
+        public mpv5.plugin.api.archive.ArchiveService archive() {
+            return new mpv5.plugin.archive.LocalArchiveService(owner, dataFolder());
         }
 
         @Override

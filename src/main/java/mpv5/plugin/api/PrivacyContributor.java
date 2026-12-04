@@ -52,6 +52,20 @@ public interface PrivacyContributor {
     }
 
     /**
+     * Optional fail-closed guard invoked before a contact is permanently
+     * deleted (and during retention checks). Return a non-empty localized
+     * explanation to refuse deletion (for example, if unpurged remote bridge
+     * data may still exist and the remote system is unreachable), or
+     * {@code null} if deletion is not blocked by this plugin.
+     *
+     * @param contact the contact being checked for permanent deletion
+     * @return reason why deletion is blocked, or {@code null}
+     */
+    default String deletionBlockedReason(Contact contact) {
+        return null;
+    }
+
+    /**
      * Called when a contact is permanently deleted after all retention periods
      * have expired ({@link mpv5.handler.Privacy#deleteFinally(Contact)}), so
      * the plugin can delete its own records for this contact.

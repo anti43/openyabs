@@ -115,6 +115,18 @@ public interface YabsExtension {
     }
 
     /**
+     * Optional versioned, dialect-aware database schema migrations declared by
+     * this plugin. openYabs runs them transactionally off the Swing EDT before
+     * invoking {@link #start(ExtensionContext)} and prevents plugin startup if
+     * the database schema version is incompatible.
+     *
+     * @return list of migrations (empty by default)
+     */
+    default java.util.List<mpv5.plugin.api.migration.PluginMigration> migrations() {
+        return java.util.Collections.emptyList();
+    }
+
+    /**
      * Starts the plugin: register commands, pages, listeners ... (called on
      * the Swing thread)
      *

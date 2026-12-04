@@ -455,4 +455,25 @@ public interface ExtensionContext {
     default String yabsVersion() {
         return mpv5.globals.VersionInfo.number();
     }
+
+    /**
+     * @return dialect-aware schema migration service for this plugin
+     */
+    default mpv5.plugin.api.migration.MigrationService migrations() {
+        throw new UnsupportedOperationException("MigrationService is not configured in this ExtensionContext");
+    }
+
+    /**
+     * @return general-purpose PDF/A-3b rendering and veraPDF validation service
+     */
+    default mpv5.plugin.api.pdfa.PdfAService pdfA() {
+        return new mpv5.plugin.pdfa.FopPdfAService();
+    }
+
+    /**
+     * @return immutable local archive service for this plugin
+     */
+    default mpv5.plugin.api.archive.ArchiveService archive() {
+        throw new UnsupportedOperationException("ArchiveService is not configured in this ExtensionContext");
+    }
 }
