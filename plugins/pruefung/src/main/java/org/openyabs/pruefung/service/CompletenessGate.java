@@ -211,13 +211,14 @@ public final class CompletenessGate {
     }
 
     /**
-     * Gate for a visual survey / technical purchase consultation: no rule evaluation, no
+     * Gate for a report without measurements (visual survey or technical purchase consultation): no rule evaluation, no
      * instruments, no recommended inspection interval, no defect classes of a legal framework,
      * but it must not contain any measured value at all, so the report can never suggest
      * that measurements were made.
      */
     static GateResult checkVisualSurvey(OrderAggregate agg, VariableCatalog catalog) {
         List<String> blockers = new ArrayList<String>();
+        String titel = VisualSurvey.titel(agg.order.protokollTyp);
         String andersAnlegen = " – Messwerte entfernen oder den Auftrag als Prüfung (Hauptprüfung) anlegen.";
 
         // a rule package is optional (checklists for visual inspection); if used it must be released
@@ -229,11 +230,11 @@ public final class CompletenessGate {
 
         // no measured values of any kind
         if (!collectUsedInstrumentIds(agg).isEmpty()) {
-            blockers.add(VisualSurvey.TITEL + " enthält Messgeräte-Zuordnungen" + andersAnlegen);
+            blockers.add(titel + " enthält Messgeräte-Zuordnungen" + andersAnlegen);
         }
         for (PaPointRecord p : agg.paPoints) {
             if (p.messwertOhm != null) {
-                blockers.add(VisualSurvey.TITEL + " enthält einen Potentialausgleich-Messwert ('"
+                blockers.add(titel + " enthält einen Potentialausgleich-Messwert ('"
                         + p.bezeichnung + "')" + andersAnlegen);
             }
         }
@@ -245,7 +246,7 @@ public final class CompletenessGate {
             d.fields().forEachRemaining(e -> {
                 VariableCatalog.VariableDef def = catalog.get(e.getKey());
                 if (def != null && "messwert".equals(def.rolle) && hasValue(e.getValue())) {
-                    blockers.add(VisualSurvey.TITEL + " enthält den Messwert '" + e.getKey() + "' am Knoten '"
+                    blockers.add(titel + " enthält den Messwert '" + e.getKey() + "' am Knoten '"
                             + n.bezeichnung + "'" + andersAnlegen);
                 }
             });

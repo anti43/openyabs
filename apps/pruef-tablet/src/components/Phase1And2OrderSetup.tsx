@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { InspectionOrderState, MeasuringInstrument, OldDefectStatus } from '../model/types';
-import { isVisualSurvey } from '../model/visualSurvey';
+import { isWithoutMeasurements } from '../model/visualSurvey';
 
 export interface Phase1And2Props {
   order: InspectionOrderState;
@@ -468,8 +468,8 @@ export const Phase1And2OrderSetup: React.FC<Phase1And2Props> = ({
         </div>
       </section>
 
-      {/* Phase 2: Measuring Instruments (not for a visual survey: it has no measurements) */}
-      {!isVisualSurvey(order) && (
+      {/* Phase 2: Measuring Instruments (not for reports without measurements) */}
+      {!isWithoutMeasurements(order) && (
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold text-slate-900">Phase 2 – Messmittel</h2>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
