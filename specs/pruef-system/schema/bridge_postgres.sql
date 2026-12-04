@@ -159,6 +159,15 @@ AS $$
     SELECT encode(digest(convert_to(p_secret, 'UTF8'), 'sha256'), 'hex')::CHAR(64);
 $$;
 
+CREATE OR REPLACE FUNCTION pruef_bridge._sha256_bytes_hex(p_data BYTEA)
+RETURNS CHAR(64)
+LANGUAGE sql
+IMMUTABLE STRICT
+SET search_path = pruef_bridge, public
+AS $$
+    SELECT encode(digest(p_data, 'sha256'), 'hex')::CHAR(64);
+$$;
+
 CREATE OR REPLACE FUNCTION pruef_bridge._require_active_device(
     p_device_id    VARCHAR(36),
     p_device_token TEXT
@@ -469,7 +478,7 @@ BEGIN
         RAISE EXCEPTION 'ORDER_NOT_WRITABLE';
     END IF;
 
-    IF encode(digest(p_chunk_data, 'sha256'), 'hex') <> p_chunk_sha256 THEN
+    IF pruef_bridge._sha256_bytes_hex(p_chunk_data) <> p_chunk_sha256 THEN
         RAISE EXCEPTION 'CHUNK_CHECKSUM_MISMATCH';
     END IF;
 
@@ -581,7 +590,7 @@ DECLARE
 BEGIN
     PERFORM pruef_bridge._require_active_device(p_device_id, p_device_token);
 
-    IF encode(digest(convert_to(p_manifest_json, 'UTF8'), 'sha256'), 'hex') <> p_manifest_sha256 THEN
+    IF pruef_bridge._sha256_hex(p_manifest_json) <> p_manifest_sha256 THEN
         RAISE EXCEPTION 'MANIFEST_CHECKSUM_MISMATCH';
     END IF;
 

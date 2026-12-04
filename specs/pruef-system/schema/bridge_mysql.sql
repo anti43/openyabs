@@ -411,7 +411,7 @@ BEGIN
         p_attachment_kind, p_mime_type, p_attachment_sha256, p_chunk_sha256, p_chunk_data
     );
 
-    SELECT 1 AS stored;
+    SELECT 1 AS ok;
 END$$
 
 DROP PROCEDURE IF EXISTS bridge_list_uploaded_chunks$$
@@ -479,7 +479,7 @@ BEGIN
         p_entity_type, p_entity_id, p_field_name, p_old_value, p_new_value, p_reason
     );
 
-    SELECT 1 AS stored;
+    SELECT 1 AS ok;
 END$$
 
 DROP PROCEDURE IF EXISTS bridge_finalize_upload$$
