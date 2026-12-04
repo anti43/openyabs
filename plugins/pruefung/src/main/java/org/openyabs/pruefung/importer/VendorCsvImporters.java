@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.openyabs.pruefung.db.PruefungRepository;
+import org.openyabs.pruefung.importer.MeasurementImporter.ImportedMeasurement;
 import org.openyabs.pruefung.model.DomainModels.OrderAggregate;
 import org.openyabs.pruefung.model.DomainModels.PlantNodeRecord;
 
