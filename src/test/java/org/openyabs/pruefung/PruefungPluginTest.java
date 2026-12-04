@@ -221,21 +221,21 @@ class PruefungPluginTest {
             assertNull(ldp.lockedDocument(new Contact()));
             Item zeroItem = new Item() {
                 @Override
-                public int __getIDS() {
+                public Integer __getIDS() {
                     return 0;
                 }
             };
             assertNull(ldp.lockedDocument(zeroItem));
             Item missingItem = new Item() {
                 @Override
-                public int __getIDS() {
+                public Integer __getIDS() {
                     return 999;
                 }
             };
             assertNull(ldp.lockedDocument(missingItem));
             Item linkedItem = new Item() {
                 @Override
-                public int __getIDS() {
+                public Integer __getIDS() {
                     return 42;
                 }
             };
