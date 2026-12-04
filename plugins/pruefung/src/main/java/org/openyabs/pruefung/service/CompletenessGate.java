@@ -27,12 +27,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.openyabs.pruefung.engine.ConditionEvaluator.TruthValue;
+import org.openyabs.pruefung.engine.VariableCatalog;
 import org.openyabs.pruefung.model.DomainModels.ChecklistAnswerRecord;
 import org.openyabs.pruefung.model.DomainModels.DefectRecord;
 import org.openyabs.pruefung.model.DomainModels.MeasuringInstrument;
 import org.openyabs.pruefung.model.DomainModels.OrderAggregate;
+import org.openyabs.pruefung.model.DomainModels.PaPointRecord;
 import org.openyabs.pruefung.model.DomainModels.PlantNodeRecord;
 import org.openyabs.pruefung.model.DomainModels.SignatureRecord;
+import org.openyabs.pruefung.model.VisualSurvey;
 import org.openyabs.pruefung.service.RuleEvaluationService.EvalOutcome;
 import org.openyabs.pruefung.service.RuleEvaluationService.OrderEvaluationReport;
 import org.openyabs.pruefung.service.RuleEvaluationService.RuleEvalItem;
@@ -61,6 +64,17 @@ public final class CompletenessGate {
     }
 
     public static GateResult check(OrderAggregate agg, OrderEvaluationReport eval, LocalDate referenceDate) {
+        return check(agg, eval, referenceDate, null);
+    }
+
+    /**
+     * @param catalog variable catalog (to recognize measured values); null = bundled catalog
+     */
+    public static GateResult check(OrderAggregate agg, OrderEvaluationReport eval, LocalDate referenceDate,
+            VariableCatalog catalog) {
+        if (agg.order.protokollTyp.ohneMessungen()) {
+            return checkVisualSurvey(agg, catalog == null ? VariableCatalog.loadBundled() : catalog);
+        }
         List<String> blockers = new ArrayList<String>();
         LocalDate ref = referenceDate == null ? LocalDate.now() : referenceDate;
 
@@ -194,6 +208,90 @@ public final class CompletenessGate {
         }
 
         return new GateResult(blockers);
+    }
+
+    /**
+     * Gate for a report without measurements (visual survey or technical purchase consultation): no rule evaluation, no
+     * instruments, no recommended inspection interval, no defect classes of a legal framework,
+     * but it must not contain any measured value at all, so the report can never suggest
+     * that measurements were made.
+     */
+    static GateResult checkVisualSurvey(OrderAggregate agg, VariableCatalog catalog) {
+        List<String> blockers = new ArrayList<String>();
+        String titel = VisualSurvey.titel(agg.order.protokollTyp);
+        String andersAnlegen = " – Messwerte entfernen oder den Auftrag als Prüfung (Hauptprüfung) anlegen.";
+
+        // a rule package is optional (checklists for visual inspection); if used it must be released
+        if (agg.rulePackage != null
+                && (!"freigegeben".equals(agg.rulePackage.status) || agg.rulePackage.unverifiedCount > 0)) {
+            blockers.add("Regelpaket '" + agg.rulePackage.paketId + " " + agg.rulePackage.rulesVersion
+                    + "' ist im Entwurfsmodus oder nicht freigegeben (unverifiziert: " + agg.rulePackage.unverifiedCount + ").");
+        }
+
+        // no measured values of any kind
+        if (!collectUsedInstrumentIds(agg).isEmpty()) {
+            blockers.add(titel + " enthält Messgeräte-Zuordnungen" + andersAnlegen);
+        }
+        for (PaPointRecord p : agg.paPoints) {
+            if (p.messwertOhm != null) {
+                blockers.add(titel + " enthält einen Potentialausgleich-Messwert ('"
+                        + p.bezeichnung + "')" + andersAnlegen);
+            }
+        }
+        for (PlantNodeRecord n : agg.nodes) {
+            JsonNode d = parseJson(n.datenJson);
+            if (d == null || !d.isObject()) {
+                continue;
+            }
+            d.fields().forEachRemaining(e -> {
+                VariableCatalog.VariableDef def = catalog.get(e.getKey());
+                if (def != null && "messwert".equals(def.rolle) && hasValue(e.getValue())) {
+                    blockers.add(titel + " enthält den Messwert '" + e.getKey() + "' am Knoten '"
+                            + n.bezeichnung + "'" + andersAnlegen);
+                }
+            });
+        }
+
+        for (PlantNodeRecord n : agg.nodes) {
+            if (n.ausgeschlossen && isBlank(n.ausschlussGrund)) {
+                blockers.add("Ausschluss ohne Begründung am Knoten '" + n.bezeichnung + "'.");
+            }
+        }
+        for (ChecklistAnswerRecord a : agg.checklistAnswers) {
+            if ("np".equalsIgnoreCase(a.status) && isBlank(a.begruendung)) {
+                blockers.add("Checklistenpunkt '" + a.punktId + "' mit Status n.p. hat keine Begründung.");
+            }
+        }
+        for (DefectRecord d : agg.defects) {
+            if (isBlank(d.titel) || isBlank(d.beschreibung)) {
+                blockers.add("Feststellung '" + (isBlank(d.titel) ? d.defectId : d.titel)
+                        + "' braucht Titel und Beschreibung.");
+            }
+        }
+        if (isBlank(agg.order.gesamtergebnis) || !agg.order.gesamtergebnisBestaetigt) {
+            blockers.add("Zusammenfassung / Gesamteindruck wurde noch nicht bestätigt.");
+        }
+        boolean hasSig = false;
+        for (SignatureRecord s : agg.signatures) {
+            if ("pruefer".equalsIgnoreCase(s.rolle) && !isBlank(s.signerName) && !s.abwesendOderVerweigert) {
+                hasSig = true;
+            }
+        }
+        if (!hasSig) {
+            blockers.add("Unterschrift der Elektrofachkraft fehlt.");
+        }
+        return new GateResult(blockers);
+    }
+
+    private static boolean hasValue(JsonNode v) {
+        if (v == null || v.isNull() || v.isMissingNode()) {
+            return false;
+        }
+        if (v.isObject()) {
+            JsonNode w = v.get("wert");
+            return w != null && !w.isNull() && !(w.isTextual() && w.asText().trim().isEmpty());
+        }
+        return !(v.isTextual() && v.asText().trim().isEmpty());
     }
 
     private static Set<String> collectUsedInstrumentIds(OrderAggregate agg) {

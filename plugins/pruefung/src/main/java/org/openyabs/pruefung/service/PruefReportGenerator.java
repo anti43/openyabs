@@ -44,6 +44,7 @@ import org.openyabs.pruefung.model.DomainModels.OrderRoles;
 import org.openyabs.pruefung.model.DomainModels.PaPointRecord;
 import org.openyabs.pruefung.model.DomainModels.PlantNodeRecord;
 import org.openyabs.pruefung.model.DomainModels.ProtocolType;
+import org.openyabs.pruefung.model.VisualSurvey;
 import org.openyabs.pruefung.model.DomainModels.SignatureRecord;
 import org.openyabs.pruefung.service.RuleEvaluationService.OrderEvaluationReport;
 import org.openyabs.pruefung.service.RuleEvaluationService.RuleEvalItem;
@@ -80,6 +81,9 @@ public final class PruefReportGenerator {
             String snapshotSha256,
             File targetPdf) {
 
+        if (agg.order.protokollTyp.ohneMessungen()) {
+            return generateVisualSurveyReportPdfA3b(agg, canonicalSnapshotJson, snapshotSha256, targetPdf);
+        }
         boolean draft = agg.rulePackage == null
                 || !"freigegeben".equals(agg.rulePackage.status)
                 || agg.rulePackage.unverifiedCount > 0;
@@ -342,6 +346,184 @@ public final class PruefReportGenerator {
     }
 
     /**
+     * Report without measurements: visual survey ({@link ProtocolType#BESTANDSAUFNAHME}) or
+     * technical purchase consultation ({@link ProtocolType#KAUFBERATUNG}). It states on the cover and in the footer of
+     * every page that no measurements were made and that it does not replace a safety
+     * inspection according to DIN VDE 0105-100, and it has no sections that only make sense
+     * for an inspection: no instruments, no measurement table, no rule results, no
+     * recommended inspection interval, no legal framework.
+     */
+    PdfAValidationResult generateVisualSurveyReportPdfA3b(
+            OrderAggregate agg,
+            String canonicalSnapshotJson,
+            String snapshotSha256,
+            File targetPdf) {
+        boolean draft = agg.rulePackage != null
+                && (!"freigegeben".equals(agg.rulePackage.status) || agg.rulePackage.unverifiedCount > 0);
+        OrderRoles roles = parseRoles(agg.order.rollenJson);
+        String title = VisualSurvey.titel(agg.order.protokollTyp);
+        String protoRef = (agg.order.protokollnummer != null ? agg.order.protokollnummer : "ENTWURF")
+                + " (v" + agg.order.versionNr + ")";
+
+        PdfADocument.Builder b = PdfADocument.builder(title)
+                .withCompanyLetterhead(protoRef)
+                .subject(title)
+                .footerLeft(VisualSurvey.HINWEIS_KURZ + " | Datei-Integritätsprüfsumme: " + shortHash(snapshotSha256));
+        if (draft) {
+            b.watermark(DRAFT_WATERMARK);
+        }
+
+        b.heading(1, title);
+        b.callout(VisualSurvey.HINWEIS, "#B3261E", "#FCE8E6");
+        if (agg.order.versionNr > 1 && agg.order.versionGrund != null) {
+            b.callout("Korrekturversion v" + agg.order.versionNr + " – Begründung: " + agg.order.versionGrund,
+                    "#1A2332", "#EEF4FA");
+        }
+
+        String period = (agg.order.pruefbeginn != null ? agg.order.pruefbeginn.toString() : "–")
+                + (agg.order.pruefende != null && !agg.order.pruefende.equals(agg.order.pruefbeginn)
+                ? " bis " + agg.order.pruefende : "");
+        String siteAddr = agg.object == null ? "" : joinNonEmpty(", ",
+                agg.object.standortStrasse,
+                joinNonEmpty(" ", agg.object.standortPlz, agg.object.standortOrt));
+        String errichtungsjahrText = "–";
+        if (agg.object != null && agg.object.errichtungsjahr != null) {
+            errichtungsjahrText = agg.object.errichtungsjahr
+                    + (agg.object.errichtungsjahrGeschaetzt ? " (geschätzt – keine Bestandsunterlagen vorhanden)" : "");
+        }
+        b.keyValues("Objekt & Auftragsdaten",
+                "Berichtsnummer", protoRef,
+                "Datum der Begehung", period,
+                "Objekt / Anlage", agg.object != null ? safe(agg.object.bezeichnung) : "–",
+                "Standortadresse", siteAddr.isEmpty() ? "–" : siteAddr,
+                "Ansprechpartner vor Ort", agg.object != null
+                        ? joinNonEmpty(" / ", agg.object.ansprechpartnerName, agg.object.ansprechpartnerTelefon) : "–",
+                "Errichtungsjahr (laut Angabe / Augenschein)", errichtungsjahrText,
+                "Netzsystem (laut Angabe / Augenschein, nicht messtechnisch ermittelt)",
+                agg.object != null ? safe(agg.object.netzsystem) : "–");
+        b.keyValues("Beteiligte",
+                "Auftraggeber", safe(roles.anlagenbetreiber),
+                "Elektrofachkraft / Qualifikation", joinNonEmpty(" – ", roles.prueferName, roles.prueferQualifikation));
+
+        if (!agg.checklistAnswers.isEmpty()) {
+            b.heading(2, "Besichtigung (Checklisten)");
+            List<List<String>> clRows = new ArrayList<List<String>>();
+            for (ChecklistAnswerRecord a : agg.checklistAnswers) {
+                clRows.add(List.of(safe(a.checklisteId), safe(a.punktId), safe(a.status),
+                        joinNonEmpty(" / ", a.begruendung, a.bemerkung)));
+            }
+            b.table(null, List.of("Checkliste", "Punkt", "Status", "Begründung / Bemerkung"),
+                    List.of(22, 26, 12, 40), clRows, true);
+        }
+
+        List<List<String>> nodeRows = new ArrayList<List<String>>();
+        for (PlantNodeRecord n : agg.nodes) {
+            if (n.ausgeschlossen || "objekt".equals(n.ebene)) {
+                continue;
+            }
+            JsonNode d = parseJson(n.datenJson);
+            String angaben = d == null ? "" : joinNonEmpty(", ",
+                    joinNonEmpty(" ", d.path("stromkreis.leitungstyp").asText(""),
+                            d.path("stromkreis.querschnitt").isNumber()
+                                    ? formatNum(d.get("stromkreis.querschnitt").doubleValue()) + " mm2" : ""),
+                    joinNonEmpty(" ", d.path("stromkreis.schutzeinrichtung.art").asText(""),
+                            d.path("stromkreis.schutzeinrichtung.charakteristik").asText(""),
+                            d.path("stromkreis.schutzeinrichtung.nennstrom").isNumber()
+                                    ? formatNum(d.get("stromkreis.schutzeinrichtung.nennstrom").doubleValue()) + " A" : ""));
+            nodeRows.add(List.of(safe(n.ebene), safe(n.nummer), safe(n.bezeichnung) + (n.istRcbo ? " [RCBO]" : ""),
+                    angaben.isEmpty() ? "–" : angaben));
+        }
+        if (!nodeRows.isEmpty()) {
+            b.heading(2, "Vorgefundene Anlagenteile (nur Sichtbefund, ohne Messung)");
+            b.table(null, List.of("Ebene", "Nr.", "Bezeichnung", "Angaben (Augenschein / Beschriftung)"),
+                    List.of(14, 10, 36, 40), nodeRows, true);
+        }
+
+        b.heading(2, "Feststellungen");
+        if (agg.defects.isEmpty()) {
+            b.paragraph("Bei der Besichtigung wurden keine Auffälligkeiten festgestellt. Diese Aussage bezieht sich "
+                    + "nur auf den sichtbaren Zustand und sagt nichts über die Wirksamkeit der Schutzmaßnahmen aus.");
+        } else {
+            List<List<String>> defRows = new ArrayList<List<String>>();
+            for (DefectRecord d : agg.defects) {
+                String einstufung = d.klasseFinal != null ? d.klasseFinal : d.klasseVorschlagTablet;
+                defRows.add(List.of(safe(einstufung), safe(d.titel), safe(d.ortText), safe(d.beschreibung)));
+            }
+            b.table(null, List.of("Einstufung", "Feststellung", "Ort", "Beschreibung / Empfehlung"),
+                    List.of(12, 24, 20, 44), defRows, true);
+            for (AttachmentRecord att : agg.attachments) {
+                if (att.defectId != null && ("photo".equals(att.kind) || "thermography".equals(att.kind))) {
+                    byte[] imgBytes = loadArchivedBytes(att.archiveId);
+                    if (imgBytes != null && imgBytes.length > 0) {
+                        b.image("Anhang (" + att.kind + ") – SHA-256: " + shortHash(att.sha256),
+                                imgBytes, att.mimeType, 95, 55);
+                    }
+                }
+            }
+        }
+
+        List<List<String>> exclRows = new ArrayList<List<String>>();
+        for (PlantNodeRecord n : agg.nodes) {
+            if (n.ausgeschlossen) {
+                exclRows.add(List.of(safe(n.ebene), safe(n.bezeichnung), safe(n.ausschlussGrund)));
+            }
+        }
+        if (!exclRows.isEmpty()) {
+            b.heading(2, "Nicht besichtigte Anlagenteile");
+            b.table(null, List.of("Ebene", "Anlagenteil", "Begründung"), List.of(15, 35, 50), exclRows, true);
+        }
+
+        b.heading(2, "Zusammenfassung / Gesamteindruck");
+        b.paragraph(safe(agg.order.gesamtergebnis));
+        b.boldParagraph(VisualSurvey.HINWEIS);
+        b.keyValues(null,
+                "Verwendete Checklisten (Regelpaket)",
+                agg.rulePackage != null
+                        ? agg.rulePackage.paketId + " v" + agg.rulePackage.rulesVersion + " | " + agg.rulePackage.sha256
+                        : "–",
+                "Datei-Integritätsprüfsumme (JSON-Snapshot SHA-256)", safe(snapshotSha256));
+
+        b.heading(2, "Unterschriften");
+        List<PdfADocument.SignatureEntry> sigEntries = new ArrayList<PdfADocument.SignatureEntry>();
+        for (SignatureRecord s : agg.signatures) {
+            if ("gefahrenhinweis_betreiber".equals(s.rolle)) {
+                continue;
+            }
+            byte[] sigImg = null;
+            if (s.attachmentId != null) {
+                for (AttachmentRecord a : agg.attachments) {
+                    if (s.attachmentId.equals(a.attachmentId)) {
+                        sigImg = loadArchivedBytes(a.archiveId);
+                        break;
+                    }
+                }
+            }
+            String roleLabel = "pruefer".equals(s.rolle) ? "Elektrofachkraft" : "Kenntnisnahme Auftraggeber";
+            String datePlace = joinNonEmpty(", ", s.signedAt != null ? TS_FMT.format(s.signedAt) : "", s.ort);
+            sigEntries.add(new PdfADocument.SignatureEntry(roleLabel, safe(s.signerName), datePlace,
+                    sigImg, "image/png", s.abwesendOderVerweigert ? safe(s.grund) : null));
+        }
+        if (!sigEntries.isEmpty()) {
+            b.signatures(sigEntries);
+        }
+        b.mutedParagraph("Hinweis: Elektronisch erfasste Unterschriften stellen einfache elektronische Signaturen dar. "
+                + "Die Datei-Integritätsprüfsumme dient der technischen Prüfung auf nachträgliche Dateiänderungen.");
+
+        if (canonicalSnapshotJson != null && !canonicalSnapshotJson.isEmpty()) {
+            b.embedFile(agg.order.protokollTyp.dbValue + "-snapshot.json", "application/json",
+                    "Kanonischer JSON-Datensnapshot: " + title, "Data",
+                    canonicalSnapshotJson.getBytes(StandardCharsets.UTF_8));
+        }
+
+        pdfAService.renderToPdfA3b(b.build(), targetPdf);
+        PdfAValidationResult validation = pdfAService.validatePdfA3b(targetPdf);
+        if (!validation.isCompliant()) {
+            throw new PdfAException("Erzeugter Bericht besteht veraPDF PDF/A-3b-Prüfung nicht: " + validation.errors());
+        }
+        return validation;
+    }
+
+    /**
      * Generates and veraPDF-validates the dedicated 1-page PDF/A-3b
      * {@code Gefahrenhinweis} (hazard notice) for acute safety defects.
      */
@@ -359,7 +541,9 @@ public final class PruefReportGenerator {
 
         PdfADocument.Builder b = PdfADocument.builder("Gefahrenhinweis – Akute Gefahr")
                 .withCompanyLetterhead(protoRef)
-                .footerLeft("Gefahrenhinweis zum Prüfprotokoll " + safe(agg.order.protokollnummer));
+                .footerLeft((agg.order.protokollTyp.ohneMessungen()
+                        ? "Gefahrenhinweis zum Bericht " + safe(agg.order.protokollnummer) + " | " + VisualSurvey.HINWEIS_KURZ
+                        : "Gefahrenhinweis zum Prüfprotokoll " + safe(agg.order.protokollnummer)));
 
         if (draft) {
             b.watermark(DRAFT_WATERMARK);
