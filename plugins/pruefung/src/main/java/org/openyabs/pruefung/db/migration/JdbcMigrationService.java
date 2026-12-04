@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package mpv5.plugin.migration;
+package org.openyabs.pruefung.db.migration;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -33,10 +33,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import mpv5.db.common.DatabaseConnection;
-import mpv5.plugin.api.migration.DatabaseDialect;
-import mpv5.plugin.api.migration.MigrationService;
-import mpv5.plugin.api.migration.PluginMigration;
-import mpv5.plugin.api.migration.SchemaVersionException;
 
 /**
  * JDBC implementation of {@link MigrationService}.
@@ -44,11 +40,21 @@ import mpv5.plugin.api.migration.SchemaVersionException;
  * Operates directly on JDBC {@link Connection}s without
  * {@code DatabaseConnection.withPrefix} or {@code DatabaseConnection.runQueries},
  * executes each migration inside a transaction, and tracks applied versions per
- * plugin in {@code yabs_plugin_schema_version}.
+ * schema id in the plugin's own table {@code pruef_schema_version}.
+ * <p>
+ * Owned by the Prüf-System plugin (not by the openYabs core): the plugin creates and
+ * migrates its tables itself on the existing openYabs database connection, like the
+ * other bundled plugins do. Note that MySQL/MariaDB commit DDL implicitly, so there a
+ * failed migration can leave partially created tables behind.
  */
 public final class JdbcMigrationService implements MigrationService {
 
-    public static final String VERSION_TABLE = "yabs_plugin_schema_version";
+    public static final String VERSION_TABLE = "pruef_schema_version";
+    /**
+     * Version table used by earlier development builds, when this service lived in the
+     * openYabs core; versions recorded there are taken over once (see adoptLegacyVersions).
+     */
+    static final String LEGACY_VERSION_TABLE = "yabs_plugin_schema_version";
 
     private final String pluginId;
     private final Supplier<Connection> connectionSupplier;
@@ -134,6 +140,9 @@ public final class JdbcMigrationService implements MigrationService {
                 ensureVersionTable(c, dialect);
 
                 Map<Integer, String> applied = loadAppliedChecksums(c);
+                if (applied.isEmpty() && adoptLegacyVersions(c)) {
+                    applied = loadAppliedChecksums(c);
+                }
                 int currentMax = 0;
                 for (Integer v : applied.keySet()) {
                     if (v > currentMax) {
@@ -238,6 +247,41 @@ public final class JdbcMigrationService implements MigrationService {
                 c.setAutoCommit(false);
             }
         }
+    }
+
+    /**
+     * Takes over the versions of this schema id from the legacy core version table, so a
+     * database set up by an earlier build does not run the CREATE TABLE migrations again.
+     *
+     * @return true if versions were taken over
+     */
+    private boolean adoptLegacyVersions(Connection c) throws SQLException {
+        if (!tableExists(c, LEGACY_VERSION_TABLE)) {
+            return false;
+        }
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO " + VERSION_TABLE + " (plugin_id, version, description, checksum, applied_at) "
+                + "SELECT plugin_id, version, description, checksum, applied_at FROM " + LEGACY_VERSION_TABLE
+                + " WHERE plugin_id = ?")) {
+            ps.setString(1, pluginId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * @return true if the table exists (checks the name as given, upper and lower case,
+     * because H2/Derby store unquoted names upper case and PostgreSQL lower case)
+     */
+    public static boolean tableExists(Connection c, String table) throws SQLException {
+        java.sql.DatabaseMetaData md = c.getMetaData();
+        for (String name : new String[]{table, table.toUpperCase(java.util.Locale.ROOT), table.toLowerCase(java.util.Locale.ROOT)}) {
+            try (ResultSet rs = md.getTables(null, null, name, new String[]{"TABLE"})) {
+                if (rs.next()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private int maxAppliedVersion(Connection c) throws SQLException {

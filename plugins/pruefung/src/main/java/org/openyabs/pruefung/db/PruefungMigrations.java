@@ -17,12 +17,12 @@
 package org.openyabs.pruefung.db;
 
 import java.util.List;
-import mpv5.plugin.api.migration.PluginMigration;
+import org.openyabs.pruefung.db.migration.PluginMigration;
 
 /**
  * Versioned local schema migrations ({@code pruef_*}) for the Prüf-Plugin in
  * openYabs (portable across H2, Derby, MySQL/MariaDB, and PostgreSQL via the
- * Teil-A {@link mpv5.plugin.api.migration.MigrationService}).
+ * Teil-A {@link org.openyabs.pruefung.db.migration.MigrationService}).
  */
 public final class PruefungMigrations {
 

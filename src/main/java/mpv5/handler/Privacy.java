@@ -177,28 +177,19 @@ public final class Privacy {
         public Date keepUntil;
 
         /**
-         * reasons reported by plugins why this contact must not be permanently
-         * deleted yet (fail-closed, e.g. unreachable remote bridge with
-         * potentially unpurged data)
-         */
-        public final List<String> blockedReasons = new ArrayList<String>();
-
-        /**
          * @return true if records of the contact must be kept: the contact
          * can not be deleted, only blocked
          */
         public boolean mustKeep() {
-            return keepUntil != null || !blockedReasons.isEmpty();
+            return keepUntil != null;
         }
 
         /**
          * @param today
-         * @return true if all retention periods are over and no fail-closed
-         * deletion blocks remain
+         * @return true if all retention periods are over
          */
         public boolean expired(Date today) {
-            return blockedReasons.isEmpty()
-                    && (keepUntil == null || keepUntil.before(DateConverter.getStartOfDay(today)));
+            return keepUntil == null || keepUntil.before(DateConverter.getStartOfDay(today));
         }
     }
 
@@ -334,16 +325,6 @@ public final class Privacy {
                     later(r, contributor.retentionUntil(c));
                 } catch (Throwable t) {
                     Log.Debug(Privacy.class, t);
-                    r.blockedReasons.add("Prüfung der Aufbewahrungsfrist fehlgeschlagen: " + t.getMessage());
-                }
-                try {
-                    String blocked = contributor.deletionBlockedReason(c);
-                    if (blocked != null && !blocked.trim().isEmpty()) {
-                        r.blockedReasons.add(blocked.trim());
-                    }
-                } catch (Throwable t) {
-                    Log.Debug(Privacy.class, t);
-                    r.blockedReasons.add("Löschprüfung eines Plugins fehlgeschlagen: " + t.getMessage());
                 }
             }
         }
@@ -479,42 +460,28 @@ public final class Privacy {
         if (!c.save(true)) {
             throw new IllegalStateException(Messages.NOT_POSSIBLE + ": " + c.__getCname());
         }
-        Date effectiveKeepUntil = r.keepUntil != null ? r.keepUntil : new Date();
-        String until = new SimpleDateFormat("yyyy-MM-dd").format(effectiveKeepUntil);
+        String until = new SimpleDateFormat("yyyy-MM-dd").format(r.keepUntil);
         Contact own = canonical(c);
         ValueProperty.addOrUpdateProperty(KEY_BLOCKED, new SimpleDateFormat("yyyy-MM-dd").format(new Date()), own);
         ValueProperty.addOrUpdateProperty(KEY_KEEP_UNTIL, until, own);
         Activity.record(c, Activity.Kind.WARNING, String.format(Messages.PRIVACY_BLOCKED_LOG.toString(),
-                r.deletable.size(), DateConverter.getDefDateString(effectiveKeepUntil)));
+                r.deletable.size(), DateConverter.getDefDateString(r.keepUntil)));
         Log.Debug(Privacy.class, "Contact " + id + " blocked until " + until);
         return r;
     }
 
     /**
      * Deletes a contact with all its documents for good - only when nothing
-     * must be kept any more (all retention periods are over), no plugin blocks
-     * deletion, and no invoice is open
+     * must be kept any more (all retention periods are over) and no invoice
+     * is open
      *
      * @param c
-     * @return false if records must still be kept or a plugin refused deletion
+     * @return false if records must still be kept
      */
     public static boolean deleteFinally(Contact c) {
         Report r = check(c);
         if (!r.expired(new Date()) || !r.open.isEmpty()) {
             return false;
-        }
-        mpv5.plugin.ExtensionManager em = mpv5.plugin.ExtensionManager.instanceOrNull();
-        if (em != null) {
-            for (mpv5.plugin.api.PrivacyContributor contributor : em.privacyContributors()) {
-                try {
-                    contributor.onDeleteFinally(c);
-                } catch (Throwable t) {
-                    // Fail-closed: if a plugin cannot verify/purge its records (e.g. unreachable remote bridge),
-                    // refuse final deletion of the contact.
-                    Log.Debug(Privacy.class, t);
-                    return false;
-                }
-            }
         }
         int id = c.__getIDS();
         for (Document d : r.retained) {
@@ -529,6 +496,16 @@ public final class Privacy {
         }
         update("DELETE FROM valueproperties WHERE contextids IN (" + contextIds("contacts") + ") AND objectids = " + id);
         update("DELETE FROM addresses WHERE contactsids = " + id);
+        mpv5.plugin.ExtensionManager em = mpv5.plugin.ExtensionManager.instanceOrNull();
+        if (em != null) {
+            for (mpv5.plugin.api.PrivacyContributor contributor : em.privacyContributors()) {
+                try {
+                    contributor.onDeleteFinally(c);
+                } catch (Throwable t) {
+                    Log.Debug(Privacy.class, t);
+                }
+            }
+        }
         //the rest (income, conversations, appointments, ...) by the database (ON DELETE CASCADE)
         update("DELETE FROM contacts WHERE ids = " + id);
         Activity.record(c, Activity.Kind.DELETED, String.format(Messages.PRIVACY_DELETED_LOG.toString(), c.__getCNumber()));
