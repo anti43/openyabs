@@ -185,7 +185,7 @@ class PruefungEngineAndServiceCoverageTest {
         assertFalse(evalExpr.apply("gt5 > lt5").isOk());
         assertFalse(evalExpr.apply("gt5 + 1").isOk());
         assertFalse(evalExpr.apply("gt5 == 5").isOk());
-        assertEquals(true, evalExpr.apply("gt5 != 5").asBoolean());
+        assertFalse(evalExpr.apply("gt5 != 5").isOk());
         assertEquals(Qualifier.EQ, Qualifier.parse(null));
         assertEquals(Qualifier.GT, Qualifier.parse(">"));
         assertEquals(Qualifier.LT, Qualifier.parse("<"));
@@ -529,39 +529,33 @@ class PruefungEngineAndServiceCoverageTest {
           ],
           "tabellen": [
             {"id": "t-limits", "bezeichnung": "Synthetische Grenzwerte",
-             "schluessel": [{"name": "In", "datentyp": "zahl", "einheit": "A"}],
-             "spalten": [{"name": "ZsMax", "datentyp": "zahl", "einheit": "Ohm"}],
+             "schluessel": [{"name": "In", "typ": "zahl", "auswahllisteRef": null, "einheit": "A"}],
+             "spalten": [{"name": "ZsMax", "einheit": "Ohm"}],
              "zeilen": [{"schluessel": {"In": 16}, "werte": {"ZsMax": 2.0}}],
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Tab. 1", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Tab. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "formeln": [
             {"id": "f-zs-limit", "bezeichnung": "Grenzwert Z_S", "ergebnisTyp": "zahl", "ergebnisEinheit": "Ohm",
              "berechnung": {"ausdruck": "tabelle(\\"t-limits\\", \\"ZsMax\\", In) * k", "variablen": [
-               {"name": "In", "herkunft": "katalog", "ref": "stromkreis.sicherung_nennstrom_In", "einheit": "A"},
+               {"name": "In", "herkunft": "katalog", "ref": "stromkreis.schutzeinrichtung.nennstrom", "einheit": "A"},
                {"name": "k", "herkunft": "parameter", "ref": "p-fak", "einheit": "1"}
              ]},
              "darstellung": "Z_S_max * k",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "f-zs-check", "bezeichnung": "Z_S <= Grenzwert", "ergebnisTyp": "bedingung", "ergebnisEinheit": null,
              "berechnung": {"ausdruck": "Z_S <= tabelle(\\"t-limits\\", \\"ZsMax\\", In) * k", "variablen": [
                {"name": "Z_S", "herkunft": "katalog", "ref": "stromkreis.schleifenimpedanz_ZS", "einheit": "Ohm"},
-               {"name": "In", "herkunft": "katalog", "ref": "stromkreis.sicherung_nennstrom_In", "einheit": "A"},
+               {"name": "In", "herkunft": "katalog", "ref": "stromkreis.schutzeinrichtung.nennstrom", "einheit": "A"},
                {"name": "k", "herkunft": "parameter", "ref": "p-fak", "einheit": "1"}
              ]},
              "darstellung": "Z_S <= Z_S_max * k",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "f-rcd-ta", "bezeichnung": "RCD t_A", "ergebnisTyp": "bedingung", "ergebnisEinheit": null,
              "berechnung": {"ausdruck": "t_A <= 300", "variablen": [
                {"name": "t_A", "herkunft": "katalog", "ref": "rcd.ausloesezeit_tA", "einheit": "ms"}
              ]},
              "darstellung": "t_A <= 300 ms",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 3", "verified": false}},
-            {"id": "f-plaus", "bezeichnung": "Plausibilitaet Z_S", "ergebnisTyp": "bedingung", "ergebnisEinheit": null,
-             "berechnung": {"ausdruck": "Z_S < 0.05", "variablen": [
-               {"name": "Z_S", "herkunft": "katalog", "ref": "stromkreis.schleifenimpedanz_ZS", "einheit": "Ohm"}
-             ]},
-             "darstellung": "Z_S < 0.05",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 4", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 3", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "pruefregeln": [
             {"id": "r-zs", "bezeichnung": "Z_S-Regel", "ebene": "stromkreis",
@@ -569,48 +563,54 @@ class PruefungEngineAndServiceCoverageTest {
              "anwendbarWenn": null, "formelId": "f-zs-check", "grenzwertFormelId": "f-zs-limit",
              "faktorEnthaeltMessunsicherheit": true, "pflichtmessung": true,
              "beiNichtErfuellt": {"mangelklasseVorschlaege": [{"mangelschemaId": "ms-1", "klasseCode": "K1"}], "meldung": "Z_S hoch"},
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 2", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "r-rcd-bestand", "bezeichnung": "RCD-Bestandsschutz-Regel", "ebene": "rcd",
              "messgroesse": "rcd.ausloesezeit_tA", "ersatzverfahrenFuer": null,
              "anwendbarWenn": {"alle": [{"variable": "wirksam.errichtungsjahr", "operator": ">=", "wert": 2020}]},
              "bestandsschutzHinweis": "Altanlage vor 2020: Nachrüstung empfohlen",
              "formelId": "f-rcd-ta", "pflichtmessung": true,
              "beiNichtErfuellt": {"mangelklasseVorschlaege": [{"mangelschemaId": "ms-1", "klasseCode": "K1"}], "meldung": "t_A hoch"},
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 3", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 3", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "plausibilitaet": [
-            {"id": "pl-low-zs", "bezeichnung": "Sehr niedrige Z_S", "ebene": "stromkreis",
-             "formelId": "f-plaus", "hinweis": "Messwert ungewöhnlich niedrig – Messleitung prüfen",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 4", "verified": false}}
+            {"id": "pl-low-zs", "katalogVariable": "stromkreis.schleifenimpedanz_ZS", "einheit": "Ohm",
+             "anwendbarWenn": {"alle": [{"variable": "wirksam.netzsystem", "operator": "in", "werte": ["TN-S"]}]},
+             "warnenWennKleiner": 0.05, "warnenWennGroesser": 100.0,
+             "meldung": "Messwert ungewöhnlich niedrig – Messleitung prüfen",
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 4", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "mangelschemata": [
             {"id": "ms-1", "bezeichnung": "Schema", "klassen": [
               {"code": "K1", "bezeichnung": "Erheblich", "rang": 1, "istMangel": true, "konsequenz": "Beheben",
                "erzeugtGefahrenhinweisBlatt": true,
-               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false}}
-            ], "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false}}
+               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false, "verifiedBy": null, "verifiedAt": null}}
+            ], "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "rechtsrahmen": [
             {"id": "rr-1", "bezeichnung": "Rechtsrahmen 1", "beschreibung": "Test", "quellenIds": ["src-1"],
              "mangelschemaId": "ms-1", "prueffristRichtwertParameterId": "p-frist",
              "prueffristVorschlaege": [
-               {"id": "pv-feucht", "bezeichnung": "Feuchtraum", "parameterId": "p-kurz",
-                "anwendbarWenn": {"alle": [{"variable": "bereich.raumart", "operator": "==", "wert": "feuchtraum"}]}}
+               {"id": "pv-feucht", "bezeichnung": "Feuchtraum", "fristParameterId": "p-kurz",
+                "anwendbarWenn": {"alle": [{"variable": "bereich.raumart", "operator": "==", "wert": "feuchtraum"}]},
+                "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
              ],
              "pdfHinweisTextbausteinIds": ["tb-1"],
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ],
           "checklisten": [
-            {"id": "cl-1", "bezeichnung": "Sichtprüfung", "ebene": "verteiler", "punkte": [
-              {"id": "p-1", "text": "Gehäuse intakt",
-               "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 6", "verified": false}}
-            ]}
+            {"id": "cl-1", "phase": "besichtigen", "ebene": "bereich", "bezeichnung": "Sichtprüfung", "anwendbarWenn": null,
+             "gruppen": [
+               {"id": "g-1", "titel": "Allgemein", "punkte": [
+                 {"id": "p-1", "text": "Gehäuse intakt", "anwendbarWenn": null, "fotoEmpfohlen": false,
+                  "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 6", "verified": false, "verifiedBy": null, "verifiedAt": null}}
+               ]}
+             ]}
           ],
           "textbausteine": [
             {"id": "tb-1", "verwendung": "pdf_rechtsrahmen", "text": "Hinweistext Rechtsrahmen",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false}},
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 1", "verified": false, "verifiedBy": null, "verifiedAt": null}},
             {"id": "tb-2", "verwendung": "gefahrenhinweis_blatt", "text": "Gefahrenhinweis-Text",
-             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false}}
+             "nachweis": {"quelleId": "src-1", "fundstelle": "Abs. 5", "verified": false, "verifiedBy": null, "verifiedAt": null}}
           ]
         }
         """;
@@ -715,7 +715,7 @@ class PruefungEngineAndServiceCoverageTest {
             rcbo.nummer = "F1";
             rcbo.istRcbo = true;
             rcbo.datenJson = "{\"_instrumentId\":\"" + expInst.instrumentId
-                    + "\",\"stromkreis.sicherung_nennstrom_In\":16,\"stromkreis.schleifenimpedanz_ZS\":{\"wert\":0.03,\"qualifikator\":\"=\"},\"rcd.ausloesezeit_tA\":{\"wert\":25,\"qualifikator\":\"=\"}}";
+                    + "\",\"stromkreis.schutzeinrichtung.nennstrom\":16,\"stromkreis.schleifenimpedanz_ZS\":{\"wert\":0.03,\"qualifikator\":\"=\"},\"rcd.ausloesezeit_tA\":{\"wert\":25,\"qualifikator\":\"=\"}}";
             repo.saveNode(rcbo);
 
             PlantNodeRecord excl = new PlantNodeRecord();

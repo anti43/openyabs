@@ -111,12 +111,10 @@ public final class JdbcMigrationService implements MigrationService {
         if (migrations == null) {
             migrations = List.of();
         }
-        List<PluginMigration> sorted = new ArrayList<PluginMigration>(migrations);
-        sorted.sort(Comparator.comparingInt(PluginMigration::version));
-
+        List<PluginMigration> sorted = new ArrayList<PluginMigration>(migrations.size());
         Set<Integer> seen = new HashSet<Integer>();
         int maxDeclared = 0;
-        for (PluginMigration m : sorted) {
+        for (PluginMigration m : migrations) {
             if (m == null) {
                 throw new SchemaVersionException("Null migration in list for plugin " + pluginId);
             }
@@ -126,7 +124,9 @@ public final class JdbcMigrationService implements MigrationService {
             if (m.version() > maxDeclared) {
                 maxDeclared = m.version();
             }
+            sorted.add(m);
         }
+        sorted.sort(Comparator.comparingInt(PluginMigration::version));
 
         Connection c = requireConnection();
         synchronized (c) {

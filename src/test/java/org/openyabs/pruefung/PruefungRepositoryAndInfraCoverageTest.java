@@ -101,6 +101,7 @@ class PruefungRepositoryAndInfraCoverageTest {
 
             // Rule packages: draft unverified -> blocked release, verified -> release, second release archives first
             RulePackageRecord rp1 = new RulePackageRecord();
+            rp1.paketUuid = "uuid-rp-1";
             rp1.paketId = "pkg-1";
             rp1.rulesVersion = "1.0";
             rp1.katalogVersion = "1.0";
@@ -114,6 +115,7 @@ class PruefungRepositoryAndInfraCoverageTest {
             assertThrows(IllegalArgumentException.class, () -> repo.releaseRulePackage("non-existent", "Prüfer", Instant.now()));
 
             RulePackageRecord rp2 = new RulePackageRecord();
+            rp2.paketUuid = "uuid-rp-2";
             rp2.paketId = "pkg-1";
             rp2.rulesVersion = "1.1";
             rp2.katalogVersion = "1.0";
@@ -129,6 +131,7 @@ class PruefungRepositoryAndInfraCoverageTest {
             assertThrows(IllegalStateException.class, () -> repo.releaseRulePackage(rp2.paketUuid, "Prüfer", Instant.now()));
 
             RulePackageRecord rp3 = new RulePackageRecord();
+            rp3.paketUuid = "uuid-rp-3";
             rp3.paketId = "pkg-1";
             rp3.rulesVersion = "1.2";
             rp3.katalogVersion = "1.0";
@@ -624,9 +627,9 @@ class PruefungRepositoryAndInfraCoverageTest {
 
         // Quoted commas/semicolons + unit scaling (mOhm, kOhm, GOhm, kA, s -> ms) + n.p.
         String csv = "Benning;Stromkreis;Bezeichnung;Geraet_SN;R_LO;R_ISO;U_ISO;Z_S;Z_I;I_K;t_A;I_A;U_B\n"
-                + "F1;\"Licht; Flur\";SN1;150 mOhm;1,5 GOhm;500 V;0,002 kOhm;0,35 Ohm;1,2 kA;0,025 s;22 mA;12 V\n"
-                + "F2;\"Steckdose\";SN1;n.p.;500 kOhm;500 V;0,5 Ohm;0,4 Ohm;400 A;18 ms;21 mA;10 V\n"
-                + ";;SN1;;;;;;;;;;\n";
+                + "1;F1;\"Licht; Flur\";SN1;150 mOhm;1,5 GOhm;500 V;0,002 kOhm;0,35 Ohm;1,2 kA;0,025 s;22 mA;12 V\n"
+                + "2;F2;\"Steckdose\";SN1;n.p.;500 kOhm;500 V;0,5 Ohm;0,4 Ohm;400 A;18 ms;21 mA;10 V\n"
+                + "3;;;SN1;;;;;;;;;;\n";
         assertNotNull(VendorCsvImporters.detect(csv));
         List<MeasurementImporter.ImportedMeasurement> rows = benning.parseCsv(csv);
         assertEquals(2, rows.size());

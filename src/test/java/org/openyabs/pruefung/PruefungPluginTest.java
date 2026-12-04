@@ -219,14 +219,26 @@ class PruefungPluginTest {
             // Exercise LockedDocumentProvider (non-Item, Item id<=0, Item without order, Item with finalized order)
             LockedDocumentProvider ldp = ctx.lockedProviders.get(0);
             assertNull(ldp.lockedDocument(new Contact()));
-            Item zeroItem = new Item();
-            zeroItem.setIDS(0);
+            Item zeroItem = new Item() {
+                @Override
+                public int __getIDS() {
+                    return 0;
+                }
+            };
             assertNull(ldp.lockedDocument(zeroItem));
-            Item missingItem = new Item();
-            missingItem.setIDS(999);
+            Item missingItem = new Item() {
+                @Override
+                public int __getIDS() {
+                    return 999;
+                }
+            };
             assertNull(ldp.lockedDocument(missingItem));
-            Item linkedItem = new Item();
-            linkedItem.setIDS(42);
+            Item linkedItem = new Item() {
+                @Override
+                public int __getIDS() {
+                    return 42;
+                }
+            };
             File lockedFile = ldp.lockedDocument(linkedItem);
             assertNotNull(lockedFile);
             assertTrue(lockedFile.isFile());
