@@ -532,9 +532,12 @@ public final class PruefReportGenerator {
             List<DefectRecord> hazardDefects,
             File targetPdf) {
         JsonNode pkg = parseJson(agg.rulePackage == null ? null : agg.rulePackage.canonicalJson);
-        boolean draft = agg.rulePackage == null
-                || !"freigegeben".equals(agg.rulePackage.status)
-                || agg.rulePackage.unverifiedCount > 0;
+        boolean draft = agg.order.protokollTyp.ohneMessungen()
+                ? (agg.rulePackage != null
+                        && (!"freigegeben".equals(agg.rulePackage.status) || agg.rulePackage.unverifiedCount > 0))
+                : (agg.rulePackage == null
+                        || !"freigegeben".equals(agg.rulePackage.status)
+                        || agg.rulePackage.unverifiedCount > 0);
 
         String protoRef = (agg.order.protokollnummer != null ? agg.order.protokollnummer : "ENTWURF")
                 + " – GEFAHRENHINWEIS";

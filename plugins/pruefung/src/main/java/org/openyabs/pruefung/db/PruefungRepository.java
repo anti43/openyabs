@@ -844,7 +844,8 @@ public final class PruefungRepository {
             agg.order = findOrder(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Auftrag nicht gefunden: " + orderId));
             agg.object = findObject(agg.order.objektId).orElse(null);
-            agg.rulePackage = findRulePackage(agg.order.paketUuid).orElse(null);
+            agg.rulePackage = agg.order.paketUuid == null
+                    ? null : findRulePackage(agg.order.paketUuid).orElse(null);
 
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT * FROM pruef_knoten WHERE order_id = ? ORDER BY sort_order ASC, node_id ASC")) {
