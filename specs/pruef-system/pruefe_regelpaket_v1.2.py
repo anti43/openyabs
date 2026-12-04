@@ -795,6 +795,19 @@ def pruefe(schema_pfad, paket_pfad, katalog_pfad=None):
                 fehler.append(f"{ort}: Tabelle {tid} hat keine Spalte {spalte}")
             if len(args) - 2 != len(t["schluessel"]):
                 fehler.append(f"{ort}: tabelle({tid}) braucht {len(t['schluessel'])} Schlüsselwert(e)")
+            else:
+                for schluessel, (arg_art, arg_wert) in zip(t["schluessel"], args[2:]):
+                    if schluessel["typ"] == "zahl" and schluessel.get("einheit") is not None and arg_art == "name" and arg_wert in deklariert:
+                        ve = deklariert[arg_wert].get("einheit")
+                        se = schluessel["einheit"]
+                        if not gleiche_dimension(se, ve):
+                            fehler.append(
+                                f"{ort}: tabelle({tid}) Schlüssel {schluessel['name']}: dimensionsfremde Einheit {ve!r} für Variable {arg_wert!r} ({se!r})"
+                            )
+                        elif ve != se:
+                            warnungen.append(
+                                f"{ort}: tabelle({tid}) Schlüssel {schluessel['name']}: Einheit {ve} ≠ Schlüsseleinheit {se} – automatische Umrechnung innerhalb derselben Dimension"
+                            )
 
     for f in paket["formeln"]:
         pruefe_ausdruck(f["berechnung"], f"Formel {f['id']}", f["ergebnisTyp"])
