@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS bridge_devices (
     last_seen_at       DATETIME(3),
     created_at         DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT chk_bridge_dev_mode CHECK (auth_mode IN ('mode1', 'mode2'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS bridge_rule_packages (
     paket_uuid         VARCHAR(36)  PRIMARY KEY,
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS bridge_rule_packages (
     canonical_json     LONGTEXT     NOT NULL,
     published_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     active             TINYINT(1)   NOT NULL DEFAULT 1
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS bridge_instruments (
     instrument_id            VARCHAR(36)  PRIMARY KEY,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS bridge_instruments (
     uncertainty_percent      DOUBLE,
     active                   TINYINT(1)   NOT NULL DEFAULT 1,
     updated_at               DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS bridge_orders (
     order_id                     VARCHAR(36)  PRIMARY KEY,
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS bridge_orders (
         'bereitgestellt', 'reserviert', 'hochgeladen',
         'uebernommen', 'bridge_bereinigt', 'konflikt'
     ))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS bridge_order_chunks (
     order_id           VARCHAR(36)  NOT NULL,
@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS bridge_order_chunks (
     PRIMARY KEY (order_id, attachment_id, chunk_index),
     CONSTRAINT fk_bridge_chunks_order FOREIGN KEY (order_id) REFERENCES bridge_orders(order_id) ON DELETE CASCADE,
     CONSTRAINT chk_bridge_chunk_kind CHECK (attachment_kind IN ('photo', 'thermography', 'signature', 'payload'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS bridge_order_audit_events (
     event_id           VARCHAR(36)  PRIMARY KEY,
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS bridge_order_audit_events (
     reason             VARCHAR(500),
     CONSTRAINT fk_bridge_audit_order  FOREIGN KEY (order_id) REFERENCES bridge_orders(order_id) ON DELETE CASCADE,
     CONSTRAINT fk_bridge_audit_device FOREIGN KEY (device_id) REFERENCES bridge_devices(device_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE INDEX idx_bridge_orders_status ON bridge_orders(status);
 CREATE INDEX idx_bridge_orders_device ON bridge_orders(assigned_device_id);
