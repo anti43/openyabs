@@ -1,0 +1,895 @@
+{
+  "version": "1.0",
+  "variablen": [
+    {
+      "id": "objekt.gebaeudetyp",
+      "ebene": "objekt",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "gebaeudetyp"
+    },
+    {
+      "id": "objekt.netzsystem",
+      "ebene": "objekt",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "netzsystem"
+    },
+    {
+      "id": "objekt.nennspannung_gegen_erde",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.nennspannung_aussenleiter",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.netzfrequenz",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "Hz",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.hauptabsicherung_art",
+      "ebene": "objekt",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "schutzeinrichtung-art"
+    },
+    {
+      "id": "objekt.hauptabsicherung_nennstrom",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.errichtungsjahr",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.errichtungsjahr_geschaetzt",
+      "ebene": "objekt",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.errichtungsnorm",
+      "ebene": "objekt",
+      "datentyp": "text",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.erdungswiderstand_RA",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "objekt.erdungswiderstand_RE",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "objekt.hpa_vorhanden",
+      "ebene": "objekt",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.hpa_durchgaengigkeit_R",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "objekt.hat_medizinische_bereiche",
+      "ebene": "objekt",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.hat_ex_bereiche",
+      "ebene": "objekt",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "objekt.umgebungstemperatur",
+      "ebene": "objekt",
+      "datentyp": "zahl",
+      "einheit": "Grad_C",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": false
+    },
+    {
+      "id": "bereich.raumart",
+      "ebene": "bereich",
+      "datentyp": "code_liste",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "raumart"
+    },
+    {
+      "id": "bereich.medizinische_raumgruppe",
+      "ebene": "bereich",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "medizinische-raumgruppe"
+    },
+    {
+      "id": "bereich.betreiber_raumklassifizierung_vorhanden",
+      "ebene": "bereich",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "bereich.betreiber_raumklassifizierung_nachweis",
+      "ebene": "bereich",
+      "datentyp": "text",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "bereich.zpa_schiene_vorhanden",
+      "ebene": "bereich",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "bereich.zpa_widerstand_max",
+      "ebene": "bereich",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "bereich.ist_ex_bereich",
+      "ebene": "bereich",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "bereich.hat_sicherheitsstromversorgung",
+      "ebene": "bereich",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.typ",
+      "ebene": "verteiler",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "verteiler-typ"
+    },
+    {
+      "id": "verteiler.netzsystem",
+      "ebene": "verteiler",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "netzsystem"
+    },
+    {
+      "id": "verteiler.nennspannung_gegen_erde",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.errichtungsjahr",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.errichtungsjahr_geschaetzt",
+      "ebene": "verteiler",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.errichtungsnorm",
+      "ebene": "verteiler",
+      "datentyp": "text",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.erdungswiderstand_RA",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "verteiler.erdungswiderstand_RE",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "verteiler.hpa_durchgaengigkeit_R",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "verteiler.vorsicherung_art",
+      "ebene": "verteiler",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "schutzeinrichtung-art"
+    },
+    {
+      "id": "verteiler.vorsicherung_nennstrom",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.spd_vorhanden",
+      "ebene": "verteiler",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.spd_typ",
+      "ebene": "verteiler",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "spd-typ"
+    },
+    {
+      "id": "verteiler.spd_status_ok",
+      "ebene": "verteiler",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.afdd_vorhanden",
+      "ebene": "verteiler",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.afdd_prueftaste_ok",
+      "ebene": "verteiler",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "verteiler.thermografie_delta_T",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "K",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": false
+    },
+    {
+      "id": "verteiler.thermografie_max_T",
+      "ebene": "verteiler",
+      "datentyp": "zahl",
+      "einheit": "Grad_C",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": false
+    },
+    {
+      "id": "rcd.typ",
+      "ebene": "rcd",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "rcd-typ"
+    },
+    {
+      "id": "rcd.zeitverhalten",
+      "ebene": "rcd",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "rcd-zeitverhalten"
+    },
+    {
+      "id": "rcd.bemessungsdifferenzstrom",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "mA",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "rcd.bemessungsstrom",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "rcd.polzahl",
+      "ebene": "rcd",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "polzahl"
+    },
+    {
+      "id": "rcd.pruefstrom_multiplikator",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "rcd.ausloesezeit_tA",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "ms",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.ausloesezeit_tA_0",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "ms",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.ausloesezeit_tA_180",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "ms",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.ausloesestrom_IA",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "mA",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.ausloesezeit_tA_dc",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "ms",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.ausloesestrom_IA_dc",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "mA",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.beruehrungsspannung_UB",
+      "ebene": "rcd",
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "rcd.prueftaste_ok",
+      "ebene": "rcd",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.art",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "stromkreis-art"
+    },
+    {
+      "id": "stromkreis.ist_rcbo",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzmassnahme",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "schutzmassnahme"
+    },
+    {
+      "id": "stromkreis.polzahl",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "polzahl"
+    },
+    {
+      "id": "stromkreis.leitungstyp",
+      "ebene": "stromkreis",
+      "datentyp": "text",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.adernzahl",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.querschnitt",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "mm2",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.leitungslaenge",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "m",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.errichtungsjahr",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.errichtungsjahr_geschaetzt",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.errichtungsnorm",
+      "ebene": "stromkreis",
+      "datentyp": "text",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.art",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "schutzeinrichtung-art"
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.charakteristik",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "ls-charakteristik"
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.betriebsklasse",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "sicherung-betriebsklasse"
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.nennstrom",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.einstellstrom_Ir",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.kurzschluss_ausloesestrom_Ii",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzeinrichtung.verzoegerung_tv",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "ms",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.afdd_vorhanden",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.afdd_prueftaste_ok",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.schutzleiter_RLO",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.isolationswiderstand_Riso",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "MOhm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.isolationswiderstand_Riso_L1",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "MOhm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.isolationswiderstand_Riso_L2",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "MOhm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.isolationswiderstand_Riso_L3",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "MOhm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.iso_pruefspannung",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.iso_messart",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": "iso-messart"
+    },
+    {
+      "id": "stromkreis.differenzstrom_I_diff",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "mA",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.ableitstrom_I_ea",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "mA",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.schleifenimpedanz_ZS",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.schleifenimpedanz_ZS_L1",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.schleifenimpedanz_ZS_L2",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.schleifenimpedanz_ZS_L3",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.zs_no_trip",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.netzinnenwiderstand_ZI",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.kurzschlussstrom_IK",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.kurzschlussstrom_IK_L1",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.kurzschlussstrom_IK_L2",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.kurzschlussstrom_IK_L3",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "A",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.spannungsfall_dU",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Prozent",
+      "rolle": "messwert",
+      "auswahllisteRef": null,
+      "qualifikatorErlaubt": true
+    },
+    {
+      "id": "stromkreis.drehfeld_ok",
+      "ebene": "stromkreis",
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "stromkreis.drehfeld_richtung",
+      "ebene": "stromkreis",
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "messwert",
+      "auswahllisteRef": "drehfeld-richtung"
+    },
+    {
+      "id": "stromkreis.geraet_messunsicherheit",
+      "ebene": "stromkreis",
+      "datentyp": "zahl",
+      "einheit": "Prozent",
+      "rolle": "stammdatum",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.netzsystem",
+      "ebene": null,
+      "datentyp": "code",
+      "einheit": null,
+      "rolle": "abgeleitet",
+      "auswahllisteRef": "netzsystem"
+    },
+    {
+      "id": "wirksam.erdungswiderstand_RA",
+      "ebene": null,
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.erdungswiderstand_RE",
+      "ebene": null,
+      "datentyp": "zahl",
+      "einheit": "Ohm",
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.errichtungsjahr",
+      "ebene": null,
+      "datentyp": "zahl",
+      "einheit": "1",
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.errichtungsjahr_geschaetzt",
+      "ebene": null,
+      "datentyp": "bool",
+      "einheit": null,
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.nennspannung_gegen_erde",
+      "ebene": null,
+      "datentyp": "zahl",
+      "einheit": "V",
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    },
+    {
+      "id": "wirksam.netzfrequenz",
+      "ebene": null,
+      "datentyp": "zahl",
+      "einheit": "Hz",
+      "rolle": "abgeleitet",
+      "auswahllisteRef": null
+    }
+  ]
+}
