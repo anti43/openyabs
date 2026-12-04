@@ -2,9 +2,9 @@ name: Prüf-System Verification
 
 on:
   push:
-    branches: [master, main, pruef-system-spec-v4]
+    branches: [master]
   pull_request:
-    branches: [master, main]
+  workflow_dispatch:
 
 jobs:
   python-spec-and-vectors:
