@@ -64,6 +64,8 @@ import org.openyabs.pruefung.db.PruefungRepository;
 import org.openyabs.pruefung.engine.RulePackageDiff;
 import org.openyabs.pruefung.importer.MeasurementImporter;
 import org.openyabs.pruefung.importer.VendorCsvImporters;
+import org.openyabs.pruefung.model.VisualSurvey;
+import org.openyabs.pruefung.model.DomainModels.ProtocolType;
 import org.openyabs.pruefung.model.DomainModels.CaptureMode;
 import org.openyabs.pruefung.model.DomainModels.InspectionObject;
 import org.openyabs.pruefung.model.DomainModels.InspectionOrder;
@@ -229,6 +231,10 @@ public final class PruefungWorkbenchUi {
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         JButton newLocalBtn = new JButton("Neu (Lokal ohne Bridge)");
         JButton newBridgeBtn = new JButton("Neu (Tablet-Bridge)");
+        JButton surveyBtn = new JButton("Neu: " + VisualSurvey.TITEL_BESTANDSAUFNAHME + " (ohne Messung)");
+        surveyBtn.setToolTipText(VisualSurvey.HINWEIS);
+        JButton purchaseBtn = new JButton("Neu: " + VisualSurvey.TITEL_KAUFBERATUNG + " (ohne Messung)");
+        purchaseBtn.setToolTipText(VisualSurvey.HINWEIS);
         JButton followUpBtn = new JButton("Folgeprüfung");
         JButton pullBtn = new JButton("Von Bridge holen (SHA-256)");
         JButton csvBtn = new JButton("Messgeräte-CSV importieren");
@@ -240,6 +246,8 @@ public final class PruefungWorkbenchUi {
 
         newLocalBtn.addActionListener(e -> createOrderInteractive(CaptureMode.LOKAL_DIREKT, reloadOrders));
         newBridgeBtn.addActionListener(e -> createOrderInteractive(CaptureMode.TABLET_BRIDGE, reloadOrders));
+        surveyBtn.addActionListener(e -> createReportWithoutMeasurementsInteractive(ProtocolType.BESTANDSAUFNAHME, reloadOrders));
+        purchaseBtn.addActionListener(e -> createReportWithoutMeasurementsInteractive(ProtocolType.KAUFBERATUNG, reloadOrders));
         followUpBtn.addActionListener(e -> withSelectedOrder(orderTable, orderModel, orderId -> {
             try {
                 InspectionOrder fu = workflow.createFollowUpOrder(orderId, null, CaptureMode.TABLET_BRIDGE, currentActor());
@@ -335,7 +343,7 @@ public final class PruefungWorkbenchUi {
             }
         }));
 
-        for (JButton b : new JButton[]{newLocalBtn, newBridgeBtn, followUpBtn, pullBtn, csvBtn, greenBtn, gateBtn, finalizeBtn, v2Btn, reinspBtn}) {
+        for (JButton b : new JButton[]{newLocalBtn, newBridgeBtn, surveyBtn, purchaseBtn, followUpBtn, pullBtn, csvBtn, greenBtn, gateBtn, finalizeBtn, v2Btn, reinspBtn}) {
             toolbar.add(b);
         }
         panel.add(toolbar, BorderLayout.NORTH);
@@ -382,6 +390,35 @@ public final class PruefungWorkbenchUi {
             area.setCaretPosition(0);
         } catch (Exception ex) {
             area.setText("Fehler bei Auswertung: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Creates a visual survey or technical purchase consultation after the user confirmed the
+     * notice that no measurements are made and the report is no inspection according to
+     * DIN VDE 0105-100. A released rule package is used for its checklists if there is one.
+     */
+    private void createReportWithoutMeasurementsInteractive(ProtocolType type, Runnable onDone) {
+        try {
+            List<InspectionObject> objs = repo.listObjects();
+            if (objs.isEmpty()) {
+                JOptionPane.showMessageDialog(null, "Bitte zuerst mindestens ein Objekt anlegen.");
+                return;
+            }
+            int ok = JOptionPane.showConfirmDialog(null,
+                    "<html><body style='width:420px'><b>" + VisualSurvey.titel(type) + "</b><br><br>"
+                    + VisualSurvey.HINWEIS + "<br><br>Diesen Hinweis enthält der Bericht auf dem Deckblatt und "
+                    + "auf jeder Seite. " + VisualSurvey.titel(type) + " anlegen?</body></html>",
+                    VisualSurvey.titel(type), JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (ok != JOptionPane.OK_OPTION) {
+                return;
+            }
+            InspectionObject obj = objs.get(0);
+            String paketUuid = repo.findActiveReleasedRulePackage().map(rp -> rp.paketUuid).orElse(null);
+            workflow.createReportWithoutMeasurements(type, obj.objektId, paketUuid, CaptureMode.LOKAL_DIREKT, currentActor());
+            onDone.run();
+        } catch (Exception ex) {
+            showError(ex);
         }
     }
 
