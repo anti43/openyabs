@@ -117,7 +117,7 @@ export const DEMO_INSTRUMENTS: MeasuringInstrument[] = [
 ];
 
 export function createInitialOrder(
-  protokollTyp: 'hauptpruefung' | 'folgepruefung' | 'bestandsaufnahme' = 'hauptpruefung',
+  protokollTyp: 'hauptpruefung' | 'folgepruefung' | 'bestandsaufnahme' | 'kaufberatung' = 'hauptpruefung',
 ): InspectionOrderState {
   return {
     orderId: 'ord-demo-1',
@@ -126,8 +126,9 @@ export function createInitialOrder(
     standortAdresse: 'Industriestraße 12, 12345 Musterstadt',
     gebaeudetyp: 'Gewerbe / Werkstatt',
     paketUuid: 'synth-ui-demo',
-    // a visual survey has no legal framework (it is no inspection)
-    rechtsrahmenId: protokollTyp === 'bestandsaufnahme' ? '' : 'gewerblich',
+    // reports without measurements have no legal framework (they are no inspection)
+    rechtsrahmenId:
+      protokollTyp === 'bestandsaufnahme' || protokollTyp === 'kaufberatung' ? '' : 'gewerblich',
     protokollTyp,
     vorprotokollId: protokollTyp === 'folgepruefung' ? 'PR-2022-0042' : undefined,
     status: 'reserviert',

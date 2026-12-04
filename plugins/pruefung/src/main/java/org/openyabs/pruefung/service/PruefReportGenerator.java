@@ -346,8 +346,8 @@ public final class PruefReportGenerator {
     }
 
     /**
-     * Report of a visual survey / technical purchase consultation
-     * ({@link ProtocolType#BESTANDSAUFNAHME}). It states on the cover and in the footer of
+     * Report without measurements: visual survey ({@link ProtocolType#BESTANDSAUFNAHME}) or
+     * technical purchase consultation ({@link ProtocolType#KAUFBERATUNG}). It states on the cover and in the footer of
      * every page that no measurements were made and that it does not replace a safety
      * inspection according to DIN VDE 0105-100, and it has no sections that only make sense
      * for an inspection: no instruments, no measurement table, no rule results, no
@@ -361,7 +361,7 @@ public final class PruefReportGenerator {
         boolean draft = agg.rulePackage != null
                 && (!"freigegeben".equals(agg.rulePackage.status) || agg.rulePackage.unverifiedCount > 0);
         OrderRoles roles = parseRoles(agg.order.rollenJson);
-        String title = VisualSurvey.TITEL;
+        String title = VisualSurvey.titel(agg.order.protokollTyp);
         String protoRef = (agg.order.protokollnummer != null ? agg.order.protokollnummer : "ENTWURF")
                 + " (v" + agg.order.versionNr + ")";
 
@@ -510,8 +510,8 @@ public final class PruefReportGenerator {
                 + "Die Datei-Integritätsprüfsumme dient der technischen Prüfung auf nachträgliche Dateiänderungen.");
 
         if (canonicalSnapshotJson != null && !canonicalSnapshotJson.isEmpty()) {
-            b.embedFile("bestandsaufnahme-snapshot.json", "application/json",
-                    "Kanonischer JSON-Datensnapshot der Bestandsaufnahme", "Data",
+            b.embedFile(agg.order.protokollTyp.dbValue + "-snapshot.json", "application/json",
+                    "Kanonischer JSON-Datensnapshot: " + title, "Data",
                     canonicalSnapshotJson.getBytes(StandardCharsets.UTF_8));
         }
 

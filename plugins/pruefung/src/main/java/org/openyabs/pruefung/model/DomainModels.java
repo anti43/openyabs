@@ -82,11 +82,15 @@ public final class DomainModels {
         FOLGEPRUEFUNG("folgepruefung"),
         NACHPRUEFUNG("nachpruefung"),
         /**
-         * Visuelle Bestandsaufnahme / technische Kaufberatung: only visual inspection,
-         * no measurements, no testing; not an inspection according to DIN VDE 0105-100
-         * (see {@link VisualSurvey}).
+         * Visuelle Bestandsaufnahme: only visual inspection, no measurements, no testing;
+         * not an inspection according to DIN VDE 0105-100 (see {@link VisualSurvey}).
          */
-        BESTANDSAUFNAHME("bestandsaufnahme");
+        BESTANDSAUFNAHME("bestandsaufnahme"),
+        /**
+         * Technische Kaufberatung: like {@link #BESTANDSAUFNAHME} (visual only, no
+         * measurements, no testing, no inspection), for a prospective buyer.
+         */
+        KAUFBERATUNG("kaufberatung");
 
         public final String dbValue;
 
@@ -99,7 +103,7 @@ public final class DomainModels {
          * protocol and must never be used as one)
          */
         public boolean ohneMessungen() {
-            return this == BESTANDSAUFNAHME;
+            return this == BESTANDSAUFNAHME || this == KAUFBERATUNG;
         }
 
         public static ProtocolType fromDb(String s) {

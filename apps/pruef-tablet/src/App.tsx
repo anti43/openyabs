@@ -6,7 +6,7 @@ import { OnboardingUnlock } from './components/OnboardingUnlock';
 import { Phase1And2OrderSetup } from './components/Phase1And2OrderSetup';
 import { Phase5Measurement } from './components/Phase5Measurement';
 import { createInitialOrder, DEMO_INSTRUMENTS, SYNTHETIC_RULE_PACKAGE } from './data/demoBootstrap';
-import { isVisualSurvey, SURVEY_NOTICE, SURVEY_TITLE } from './model/visualSurvey';
+import { SURVEY_NOTICE, surveyTitle } from './model/visualSurvey';
 
 type TabKey = 'phase12' | 'phase3' | 'phase4' | 'phase5' | 'phase6' | 'finish';
 
@@ -55,8 +55,8 @@ export const App: React.FC<AppProps> = ({
     );
   }
 
-  // a visual survey has no measuring instruments, no measuring and no testing phase
-  const survey = isVisualSurvey(order);
+  // reports without measurements: no measuring instruments, no measuring and no testing phase
+  const survey = surveyTitle(order);
   const tabs: { key: TabKey; label: string }[] = survey
     ? [
         { key: 'phase12', label: '1 Auftrag' },
@@ -88,7 +88,7 @@ export const App: React.FC<AppProps> = ({
               openYabs Prüf-Tablet · {order.objektBezeichnung}
             </div>
             <div className="text-xs text-slate-500">
-              {survey ? `${SURVEY_TITLE} · ` : ''}Offline-Modus aktiv · Regelpaket {rulePackage.paketId} v
+              {survey ? `${survey} · ` : ''}Offline-Modus aktiv · Regelpaket {rulePackage.paketId} v
               {rulePackage.rulesVersion}
             </div>
           </div>
@@ -134,7 +134,7 @@ export const App: React.FC<AppProps> = ({
             data-testid="survey-notice"
             className="mb-4 rounded-xl border-2 border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-900"
           >
-            <div className="mb-1 text-sm font-bold">{SURVEY_TITLE}</div>
+            <div className="mb-1 text-sm font-bold">{survey}</div>
             {SURVEY_NOTICE}
           </div>
         )}

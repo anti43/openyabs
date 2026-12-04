@@ -5,7 +5,7 @@ import { App } from '../../App';
 import { createInitialOrder } from '../../data/demoBootstrap';
 import { ORIENTING_NOTICE_TEXT } from '../../engine/treeResolver';
 import { VORAB_HAZARD_BANNER } from '../DefectsSignaturesSync';
-import { SURVEY_NOTICE, SURVEY_TITLE } from '../../model/visualSurvey';
+import { SURVEY_NOTICE, SURVEY_TITLES } from '../../model/visualSurvey';
 
 describe('Tablet-App Baustellen-UI Workflow (Phasen 1-6)', () => {
   it('shows QR onboarding with lost-master-password warning and unlocks after setup', () => {
@@ -91,22 +91,25 @@ describe('Tablet-App Baustellen-UI Workflow (Phasen 1-6)', () => {
     expect(screen.getAllByText(/3,2/).length).toBeGreaterThan(0);
   });
 
-  it('visual survey: shows the fixed no-measurement notice on every tab and offers no measuring, testing or instruments', () => {
-    render(<App initialOrder={createInitialOrder('bestandsaufnahme')} />);
+  it.each(['bestandsaufnahme', 'kaufberatung'] as const)(
+    '%s: shows its title and the fixed no-measurement notice on every tab, no measuring, testing or instruments',
+    (typ) => {
+      render(<App initialOrder={createInitialOrder(typ)} />);
 
-    expect(screen.getByTestId('survey-notice').textContent).toContain(SURVEY_NOTICE);
-    expect(screen.getAllByText(new RegExp(SURVEY_TITLE)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: /5 Messen/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /6 Erproben/i })).toBeNull();
-    expect(screen.queryByText(/Phase 2 – Messmittel/i)).toBeNull();
+      expect(screen.getByTestId('survey-notice').textContent).toContain(SURVEY_NOTICE);
+      expect(screen.getByTestId('survey-notice').textContent).toContain(SURVEY_TITLES[typ]);
+      expect(screen.queryByRole('button', { name: /5 Messen/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /6 Erproben/i })).toBeNull();
+      expect(screen.queryByText(/Phase 2 – Messmittel/i)).toBeNull();
 
-    for (const tab of [/4 Besichtigen/i, /Feststellungen & Upload/i]) {
-      fireEvent.click(screen.getByRole('button', { name: tab }));
-      expect(screen.getByTestId('survey-notice').textContent).toContain(
-        'keine Prüfung nach DIN VDE 0105-100',
-      );
-    }
-  });
+      for (const tab of [/4 Besichtigen/i, /Feststellungen & Upload/i]) {
+        fireEvent.click(screen.getByRole('button', { name: tab }));
+        expect(screen.getByTestId('survey-notice').textContent).toContain(
+          'keine Prüfung nach DIN VDE 0105-100',
+        );
+      }
+    },
+  );
 
   it('supports acute hazard Vorab-Gefahrenmeldung share banner and upload workflow', () => {
     render(<App />);

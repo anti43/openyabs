@@ -32,8 +32,9 @@ import java.util.UUID;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.openyabs.pruefung.archive.LocalArchiveService;
 import org.openyabs.pruefung.db.PruefungMigrations;
 import org.openyabs.pruefung.db.PruefungRepository;
@@ -54,16 +55,17 @@ import org.openyabs.pruefung.service.InspectionWorkflowService;
 import org.openyabs.pruefung.service.InspectionWorkflowService.FinalizationOutcome;
 
 /**
- * Visuelle Bestandsaufnahme / technische Kaufberatung: no measurements, no inspection
- * according to DIN VDE 0105-100, and the report says so on every page.
+ * Reports without measurements (visuelle Bestandsaufnahme, technische Kaufberatung): no
+ * measurements, no inspection according to DIN VDE 0105-100, and the report says so on every page.
  */
 class VisualSurveyTest {
 
     @TempDir
     Path tempDir;
 
-    @Test
-    void surveyWithoutMeasurementsIsFinalizedWithNoticeOnEveryPage() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = ProtocolType.class, names = {"BESTANDSAUFNAHME", "KAUFBERATUNG"})
+    void reportWithoutMeasurementsIsFinalizedWithNoticeOnEveryPage(ProtocolType type) throws Exception {
         String db = "vs_" + UUID.randomUUID().toString().replace("-", "");
         try (Connection c = DriverManager.getConnection("jdbc:h2:mem:" + db + ";DB_CLOSE_DELAY=-1", "sa", "")) {
             new JdbcMigrationService(PruefungPlugin.ID, () -> c).migrate(PruefungMigrations.all());
@@ -84,8 +86,9 @@ class VisualSurveyTest {
             repo.saveObject(obj);
 
             // no rule package needed: no limit values are evaluated
-            InspectionOrder order = wf.createVisualSurveyOrder(obj.objektId, null, CaptureMode.LOKAL_DIREKT, "Erika Elektro");
-            assertEquals(ProtocolType.BESTANDSAUFNAHME, order.protokollTyp);
+            InspectionOrder order = wf.createReportWithoutMeasurements(type, obj.objektId, null,
+                    CaptureMode.LOKAL_DIREKT, "Erika Elektro");
+            assertEquals(type, order.protokollTyp);
             assertNull(order.rechtsrahmenId);
             String rootId = repo.loadAggregate(order.orderId).nodes.get(0).nodeId;
 
@@ -138,12 +141,14 @@ class VisualSurveyTest {
 
             FinalizationOutcome fin = wf.finalizeOrder(order.orderId, "Erika Elektro", LocalDate.of(2026, 12, 5));
             assertEquals(OrderStatus.FINAL, fin.order().status);
-            assertTrue(fin.order().protokollnummer.startsWith("PR-BA-2026-"), fin.order().protokollnummer);
+            String range = type == ProtocolType.KAUFBERATUNG ? "PR-KB-2026-" : "PR-BA-2026-";
+            assertTrue(fin.order().protokollnummer.startsWith(range), fin.order().protokollnummer);
 
             File pdf = archive.resolveFile(fin.pdfArchive());
             try (PDDocument d = Loader.loadPDF(pdf)) {
                 PDFTextStripper stripper = new PDFTextStripper();
                 String all = stripper.getText(d).replaceAll("\\s+", " ");
+                assertTrue(all.contains(VisualSurvey.titel(type)), all);
                 assertTrue(all.contains("Es sind keine Messungen und keine Erprobungen erfolgt"), all);
                 assertTrue(all.contains("keine Prüfung nach DIN VDE 0105-100"), all);
                 assertFalse(all.contains("Messtabelle"));
@@ -162,5 +167,14 @@ class VisualSurveyTest {
             assertThrows(IllegalStateException.class,
                     () -> wf.createReinspectionProtocol(order.orderId, "Erika Elektro"));
         }
+    }
+
+    @org.junit.jupiter.api.Test
+    void twoSeparateTypesWithoutMeasurements() {
+        assertTrue(ProtocolType.BESTANDSAUFNAHME.ohneMessungen() && ProtocolType.KAUFBERATUNG.ohneMessungen());
+        assertFalse(ProtocolType.HAUPTPRUEFUNG.ohneMessungen() || ProtocolType.FOLGEPRUEFUNG.ohneMessungen()
+                || ProtocolType.NACHPRUEFUNG.ohneMessungen());
+        assertEquals("Visuelle Bestandsaufnahme", VisualSurvey.titel(ProtocolType.BESTANDSAUFNAHME));
+        assertEquals("Technische Kaufberatung", VisualSurvey.titel(ProtocolType.KAUFBERATUNG));
     }
 }

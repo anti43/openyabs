@@ -275,15 +275,21 @@ public final class InspectionWorkflowService {
     }
 
     /**
-     * Creates a visual survey / technical purchase consultation
-     * ({@link ProtocolType#BESTANDSAUFNAHME}): only visual inspection, no measurements, no
-     * testing, no legal framework and no recommended inspection interval. The report says so
-     * on every page ({@link VisualSurvey#HINWEIS}). A rule package is optional; if given, its
-     * checklists for visual inspection can be used and it must be released before finalizing.
+     * Creates a report without measurements: {@link ProtocolType#BESTANDSAUFNAHME} (visual
+     * survey) or {@link ProtocolType#KAUFBERATUNG} (technical purchase consultation). Only
+     * visual inspection, no measurements, no testing, no legal framework and no recommended
+     * inspection interval; the report says so on every page ({@link VisualSurvey#HINWEIS}).
+     * A rule package is optional; if given, its checklists for visual inspection can be used
+     * and it must be released before finalizing.
+     *
+     * @param type BESTANDSAUFNAHME or KAUFBERATUNG
      */
-    public InspectionOrder createVisualSurveyOrder(String objektId, String paketUuid,
+    public InspectionOrder createReportWithoutMeasurements(ProtocolType type, String objektId, String paketUuid,
             CaptureMode mode, String actor) throws SQLException {
-        return createOrderOfType(ProtocolType.BESTANDSAUFNAHME, objektId, paketUuid, null, mode, actor);
+        if (type == null || !type.ohneMessungen()) {
+            throw new IllegalArgumentException("Typ ohne Messungen erwartet (Bestandsaufnahme oder Kaufberatung): " + type);
+        }
+        return createOrderOfType(type, objektId, paketUuid, null, mode, actor);
     }
 
     private InspectionOrder createOrderOfType(ProtocolType type, String objektId, String paketUuid,
@@ -317,7 +323,7 @@ public final class InspectionWorkflowService {
 
         repo.appendAudit(ord.orderId, "plugin", actor, Instant.now(), "auftrag", ord.orderId,
                 "CREATE", "status", null, ord.status.dbValue,
-                (type.ohneMessungen() ? "Neue " + VisualSurvey.TITEL : "Neuer Auftrag")
+                (type.ohneMessungen() ? "Neu: " + VisualSurvey.titel(type) : "Neuer Auftrag")
                 + " (" + ord.erfassungsmodus.dbValue + ")");
         return ord;
     }
@@ -634,7 +640,7 @@ public final class InspectionWorkflowService {
     private static void requireInspectionProtocol(InspectionOrder order, String what) {
         if (order.protokollTyp.ohneMessungen()) {
             throw new IllegalStateException(what + " ist nur zu einem Prüfprotokoll möglich: "
-                    + VisualSurvey.TITEL + " ist keine Prüfung nach DIN VDE 0105-100.");
+                    + VisualSurvey.titel(order.protokollTyp) + " ist keine Prüfung nach DIN VDE 0105-100.");
         }
     }
 
@@ -712,7 +718,7 @@ public final class InspectionWorkflowService {
         LocalDate ref = referenceDate == null ? LocalDate.now() : referenceDate;
         if (agg.order.protokollnummer == null || agg.order.protokollnummer.isEmpty()) {
             String prefix = agg.order.protokollTyp.ohneMessungen()
-                    ? protocolPrefix + VisualSurvey.NUMMERNKREIS_SUFFIX : protocolPrefix;
+                    ? protocolPrefix + VisualSurvey.nummernkreisSuffix(agg.order.protokollTyp) : protocolPrefix;
             agg.order.protokollnummer = repo.allocateProtocolNumber(prefix, ref.getYear());
         }
         agg.order.finalizedAt = Instant.now();

@@ -16,9 +16,12 @@
  */
 package org.openyabs.pruefung.model;
 
+import org.openyabs.pruefung.model.DomainModels.ProtocolType;
+
 /**
- * Fixed texts of the protocol type {@link DomainModels.ProtocolType#BESTANDSAUFNAHME}
- * (visuelle Bestandsaufnahme / technische Kaufberatung).
+ * Fixed texts of the report types without measurements:
+ * {@link ProtocolType#BESTANDSAUFNAHME} (visuelle Bestandsaufnahme) and
+ * {@link ProtocolType#KAUFBERATUNG} (technische Kaufberatung).
  * <p>
  * The notice is part of the software, not of the rule package: it cannot be edited or
  * left out, and it appears in the app, on every page of the PDF and in the JSON
@@ -26,13 +29,15 @@ package org.openyabs.pruefung.model;
  */
 public final class VisualSurvey {
 
-    public static final String TITEL = "Visuelle Bestandsaufnahme / technische Kaufberatung";
+    public static final String TITEL_BESTANDSAUFNAHME = "Visuelle Bestandsaufnahme";
+
+    public static final String TITEL_KAUFBERATUNG = "Technische Kaufberatung";
 
     /**
-     * Full notice on the cover page, in the app and in the snapshot.
+     * Full notice on the cover page, in the app and in the snapshot (same for both types).
      */
     public static final String HINWEIS = "Wichtiger Hinweis: Dieser Bericht beruht ausschließlich auf einer "
-            + "visuellen Bestandsaufnahme (Besichtigen). Es sind keine Messungen und keine Erprobungen erfolgt. "
+            + "Besichtigung der elektrischen Anlage. Es sind keine Messungen und keine Erprobungen erfolgt. "
             + "Der Bericht ist keine Prüfung nach DIN VDE 0105-100 und ersetzt keine Sicherheitsprüfung der "
             + "elektrischen Anlage (auch keine wiederkehrende Prüfung nach DGUV Vorschrift 3 bzw. BetrSichV). "
             + "Ohne Messungen sind insbesondere keine Aussagen zur Wirksamkeit der Schutzmaßnahmen möglich "
@@ -45,12 +50,21 @@ public final class VisualSurvey {
     public static final String HINWEIS_KURZ = "Keine Messungen erfolgt – kein Ersatz für eine "
             + "Sicherheitsprüfung nach DIN VDE 0105-100";
 
+    private VisualSurvey() {
+    }
+
+    /**
+     * @return report title of a type without measurements
+     */
+    public static String titel(ProtocolType type) {
+        return type == ProtocolType.KAUFBERATUNG ? TITEL_KAUFBERATUNG : TITEL_BESTANDSAUFNAHME;
+    }
+
     /**
      * Suffix of the number range, so these reports never share numbers with inspection
-     * protocols ({@code <PRÄFIX>-BA-<JAHR>-<LAUFNUMMER>}).
+     * protocols or with each other ({@code <PRÄFIX>-BA-…} / {@code <PRÄFIX>-KB-…}).
      */
-    public static final String NUMMERNKREIS_SUFFIX = "-BA";
-
-    private VisualSurvey() {
+    public static String nummernkreisSuffix(ProtocolType type) {
+        return type == ProtocolType.KAUFBERATUNG ? "-KB" : "-BA";
     }
 }
