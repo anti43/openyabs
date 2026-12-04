@@ -867,7 +867,7 @@ class PruefungEngineAndServiceCoverageTest {
             assertTrue(pdfA.validatePdfA3b(customPdfFile).isCompliant());
             File corruptPdfFile = tempDir.resolve("corrupt.pdf").toFile();
             Files.writeString(corruptPdfFile.toPath(), "not-a-pdf", StandardCharsets.UTF_8);
-            assertFalse(pdfA.validatePdfA3b(corruptPdfFile).isCompliant());
+            assertThrows(PdfAException.class, () -> pdfA.validatePdfA3b(corruptPdfFile));
             assertThrows(IllegalArgumentException.class,
                     () -> PdfADocument.builder("x").embedFile("  ", "text/plain", "", "", new byte[0]));
 
