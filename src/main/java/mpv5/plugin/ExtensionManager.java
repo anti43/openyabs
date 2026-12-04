@@ -471,12 +471,12 @@ public final class ExtensionManager {
                     }
                     try {
                         runDeclaredMigrations(i);
-                    } catch (Throwable t) {
+                    } catch (Throwable migErr) {
                         i.state = State.FAILED;
-                        i.error = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
-                        Log.Debug(ExtensionManager.class, t);
+                        i.error = migErr.getClass().getSimpleName() + (migErr.getMessage() == null ? "" : ": " + migErr.getMessage());
+                        Log.Debug(ExtensionManager.class, migErr);
                         if (host != null) {
-                            host.error(name(i), t);
+                            host.error(name(i), migErr);
                         }
                     }
                 }
