@@ -17,6 +17,7 @@
 package org.openyabs.pruefung.db;
 
 import java.util.List;
+import org.openyabs.pruefung.db.migration.DatabaseDialect;
 import org.openyabs.pruefung.db.migration.PluginMigration;
 
 /**
@@ -26,7 +27,7 @@ import org.openyabs.pruefung.db.migration.PluginMigration;
  */
 public final class PruefungMigrations {
 
-    public static final int LATEST_VERSION = 1;
+    public static final int LATEST_VERSION = 2;
 
     private PruefungMigrations() {
     }
@@ -253,6 +254,23 @@ public final class PruefungMigrations {
                         + ")${TABLE_SUFFIX}")
                 .build();
 
-        return List.of(v1);
+        // v2: reports without measurements (Bestandsaufnahme, Kaufberatung) have no legal
+        // framework and an optional rule package, so both columns may be empty. Changing a
+        // column's NULL constraint has no portable SQL, hence one statement set per database.
+        PluginMigration v2 = PluginMigration.builder(2, "pruef_auftrag: paket_uuid und rechtsrahmen_id optional")
+                .forDialect(DatabaseDialect.H2,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid SET NULL",
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id SET NULL")
+                .forDialect(DatabaseDialect.DERBY,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid NULL",
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id NULL")
+                .forDialect(DatabaseDialect.MYSQL,
+                        "ALTER TABLE pruef_auftrag MODIFY paket_uuid VARCHAR(36) NULL",
+                        "ALTER TABLE pruef_auftrag MODIFY rechtsrahmen_id VARCHAR(80) NULL")
+                .forDialect(DatabaseDialect.POSTGRES,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid DROP NOT NULL",
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id DROP NOT NULL")
+                .build();
+        return List.of(v1, v2);
     }
 }
