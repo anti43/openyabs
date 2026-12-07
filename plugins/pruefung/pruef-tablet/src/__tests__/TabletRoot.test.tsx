@@ -7,7 +7,7 @@ import type { TabletBackend, TabletStatus } from '../backend/tabletBackend';
 import { SURVEY_NOTICE } from '../model/visualSurvey';
 
 const SNAPSHOT = readFileSync(
-  resolve(__dirname, '../../../../specs/pruef-system/bridge_order_snapshot_example.json'),
+  resolve(__dirname, '../../../specs/bridge_order_snapshot_example.json'),
   'utf-8',
 );
 const ORDER_ID = JSON.parse(SNAPSHOT).orderId as string;

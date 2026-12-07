@@ -1,5 +1,5 @@
 //! MySQL 8.0+ / MariaDB 10.6+ `BridgeClient` implementation using `mysql_async` with `rustls`.
-//! Matches `specs/pruef-system/schema/bridge_mysql.sql` parameter-for-parameter (Stored Procedures only).
+//! Matches `plugins/pruefung/specs/schema/bridge_mysql.sql` parameter-for-parameter (Stored Procedures only).
 
 use async_trait::async_trait;
 use mysql_async::{prelude::Queryable, Conn, OptsBuilder, Pool, SslOpts};

@@ -1,6 +1,6 @@
 //! Shared `BridgeClient` trait and `rustls` TLS/CA-pinning builder.
-//! Matches the exact SQL signatures in `specs/pruef-system/schema/bridge_postgres.sql`
-//! and `specs/pruef-system/schema/bridge_mysql.sql`.
+//! Matches the exact SQL signatures in `plugins/pruefung/specs/schema/bridge_postgres.sql`
+//! and `plugins/pruefung/specs/schema/bridge_mysql.sql`.
 
 pub mod mysql;
 pub mod postgres;

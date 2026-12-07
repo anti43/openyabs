@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RulePackageFormatError, rulePackageFromFormat12 } from '../rulePackageAdapter';
 
 const TEMPLATE = readFileSync(
-  resolve(__dirname, '../../../../../specs/pruef-system/regelpaket-vorlage-1.2.json'),
+  resolve(__dirname, '../../../../specs/regelpaket-vorlage-1.2.json'),
   'utf-8',
 );
 

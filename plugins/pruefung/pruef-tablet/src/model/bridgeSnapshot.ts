@@ -11,7 +11,7 @@ import type {
 /**
  * Order snapshot the plugin puts on the bridge (bridge_orders.order_snapshot_json) and the
  * tablet receives when it reserves the order. Contract: BridgeOrderSnapshot.java in the plugin;
- * example: specs/pruef-system/bridge_order_snapshot_example.json (both tested against it).
+ * example: plugins/pruefung/specs/bridge_order_snapshot_example.json (both tested against it).
  */
 export const BRIDGE_SNAPSHOT_VERSION = 1;
 

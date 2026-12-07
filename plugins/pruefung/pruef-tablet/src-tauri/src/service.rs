@@ -455,7 +455,7 @@ mod tests {
     async fn setup_unlock_reserve_save_and_upload_through_the_service() {
         let dir = tempdir().unwrap();
         let mock = Arc::new(MockBridge::new("dev-1", "setup-1"));
-        let example = include_str!("../../../../specs/pruef-system/bridge_order_snapshot_example.json");
+        let example = include_str!("../../../specs/bridge_order_snapshot_example.json");
         let order_id = "01936f2a-7b00-7000-8000-000000000001";
         {
             let mut s = mock.state.lock().unwrap();
