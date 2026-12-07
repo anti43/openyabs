@@ -11,8 +11,8 @@ import re
 import subprocess
 import sys
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
-SPECS_DIR = REPO_ROOT / "specs" / "pruef-system"
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[4]
+SPECS_DIR = pathlib.Path(__file__).resolve().parents[1]
 GOLDEN_VORLAGE_SHA = "f39e3b17103248afbfe102b514f269b31a9b791fcef95f7da807c93384d1c470"
 
 
@@ -79,11 +79,11 @@ def check_shared_jcs_vectors(ref):
 def check_no_prohibited_terms():
     pattern = re.compile(r"(gerichtsfest|rechtssicher|manipulationssicher|e-check)", re.IGNORECASE)
     scan_dirs = [
-        REPO_ROOT / "plugins" / "pruefung",
+        REPO_ROOT / "plugins" / "pruefung" / "src",
         REPO_ROOT / "src" / "main" / "java" / "mpv5" / "plugin",
-        REPO_ROOT / "apps" / "pruef-tablet" / "src",
-        REPO_ROOT / "apps" / "pruef-tablet" / "src-tauri" / "src",
-        REPO_ROOT / "apps" / "pruef-tablet" / "android-bridge",
+        REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "src",
+        REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "src-tauri" / "src",
+        REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "android-bridge",
     ]
     hits = []
     for base in scan_dirs:

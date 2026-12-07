@@ -1,5 +1,5 @@
 //! PostgreSQL 15+ `BridgeClient` implementation using `tokio-postgres` + `tokio-postgres-rustls`.
-//! Matches `specs/pruef-system/schema/bridge_postgres.sql` parameter-for-parameter.
+//! Matches `plugins/pruefung/specs/schema/bridge_postgres.sql` parameter-for-parameter.
 
 use async_trait::async_trait;
 use tokio_postgres::{Client, Config};

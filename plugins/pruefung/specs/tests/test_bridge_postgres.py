@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Real PostgreSQL 15+ security & workflow integration test for specs/pruef-system/schema/bridge_postgres.sql.
+Real PostgreSQL 15+ security & workflow integration test for plugins/pruefung/specs/schema/bridge_postgres.sql.
 Verifies BOTH Mode 1 (dedicated DB login per tablet + RLS) and Mode 2 (shared pruef_bridge_tablet role):
   1. Zero direct SELECT/INSERT/UPDATE/DELETE privileges on base tables & zero access to bridge_purge_order
   2. One-time + expiry enforcement in bridge_activate_device (and Mode 1 login match)

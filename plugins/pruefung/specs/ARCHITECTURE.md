@@ -18,7 +18,7 @@ Alle technischen Aussagen zu openYabs stützen sich direkt auf den Quellcode im 
   - Regelpaket-Verwaltung (Format 1.2, RFC-8785 JCS, Editor, Freigabe), Objekt-/Messmittel-/Auftragsverwaltung (neu, Folgeprüfung, direkte lokale Erfassung ohne Bridge), verbindliche Formel- & Bedingungs-Engine, Vollständigkeits-Gate, Versionierung (`v1`/`v2`/Nachprüfungsprotokoll), Audit-Hash-Kette, PDF/A-3b-Prüfbericht & Gefahrenhinweis, Remote-Bridge-Sync & **vollständige Remote-Bereinigung**, Messgeräte-CSV-Import (M4).
 - **Flüchtige Remote-SQL-Brücke (`pruef_bridge` auf PostgreSQL 15+ oder MySQL 8+/MariaDB 10.6+):**
   - Reiner Transport- und Synchronisationspuffer (aktives Regelpaket, aktive Messmittel, gerade laufende Außendienst-Aufträge). Keine yabs-Kerntabellen.
-- **Teil C – Tablet-App (`apps/pruef-tablet/`, Tauri 2 + TypeScript/React/Tailwind + Rust-Kern + Android Kotlin-Bridge):**
+- **Teil C – Tablet-App (`plugins/pruefung/pruef-tablet/`, Tauri 2 + TypeScript/React/Tailwind + Rust-Kern + Android Kotlin-Bridge):**
   - QR-Onboarding, Argon2id + AES-256-GCM + Android Keystore/Biometrie, verschlüsseltes lokales SQLite + verschlüsselte Fotos, Offline-Erfassung Phasen 1–6 mit orientierender Vor-Ort-Grenzwertwarnung, Vorab-Gefahrenhinweis, Zwischen-Sync und fortsetzbarer Chunk-Upload.
 
 ### 1.2 End-to-End-Datenfluss
@@ -106,7 +106,7 @@ Beide Schemata implementieren dieselben 10 Tablet-Routinen (`bridge_activate_dev
 - **Gemeinsame Testvektoren:** [`shared_test_vectors.json`](shared_test_vectors.json) — verbindliche Testvektoren für RFC-8785 JCS, I-JSON-Ablehnung, dreiwertige `anwendbarWenn`-Bedingungen (inkl. `code_liste` & strukturelle Abwesenheit), Formeln (inkl. Lazy-Evaluation, `tabelle()` mit Einheitenumrechnung, Typfehler), Qualifikatoren (`>`/`<`/`=`), Vorfahren- & `wirksam.*`-Auflösung (inkl. RCBO und vorgeschaltetem RCD vor UV) und existenzielle `prueffristVorschlaege`-Auswertung.
 - **Norm-Testvektor-Platzhalter:** [`norm_test_vectors.json`](norm_test_vectors.json) — getrennt von `regelpaket-1.2.json` (`additionalProperties: false`), alle Fachwerte `null`, Fundstellen `"TODO"`.
 - **Java-Datenmodell (`org.openyabs.pruefung.model.*`):** Records/POJOs für `RulePackage`, `VariableCatalog`, `PlantNode`, `MeasurementValue` (`Double value`, `String unit`, `Qualifier qualifier` (`EQ`/`GT`/`LT`), `String instrumentId`, optional `L1`/`L2`/`L3`), `PaPoint`, `ChecklistAnswer`, `Defect`, `HazardNotice`, `SignatureRecord`, `InspectionOrder`, `UploadManifest`, `AuditEvent`.
-- **TypeScript-Datenmodell (`apps/pruef-tablet/src/model/types.ts`):** 1:1-JSON-Spiegelung der Java-Modelle (UUIDv7-Strings, ISO-8601-Zeitstempel, identische Feldnamen für Snapshots, Payloads und Manifeste).
+- **TypeScript-Datenmodell (`plugins/pruefung/pruef-tablet/src/model/types.ts`):** 1:1-JSON-Spiegelung der Java-Modelle (UUIDv7-Strings, ISO-8601-Zeitstempel, identische Feldnamen für Snapshots, Payloads und Manifeste).
 
 ---
 

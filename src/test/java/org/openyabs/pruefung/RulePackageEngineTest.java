@@ -65,7 +65,7 @@ class RulePackageEngineTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static JsonNode loadSharedVectors() throws Exception {
-        String text = Files.readString(Path.of("specs/pruef-system/shared_test_vectors.json"), StandardCharsets.UTF_8);
+        String text = Files.readString(Path.of("plugins/pruefung/specs/shared_test_vectors.json"), StandardCharsets.UTF_8);
         return MAPPER.readTree(text);
     }
 
@@ -94,14 +94,14 @@ class RulePackageEngineTest {
         VariableCatalog catalog = VariableCatalog.loadBundled();
         assertEquals("1.0", catalog.version());
 
-        String templateJson = Files.readString(Path.of("specs/pruef-system/regelpaket-vorlage-1.2.json"), StandardCharsets.UTF_8);
+        String templateJson = Files.readString(Path.of("plugins/pruefung/specs/regelpaket-vorlage-1.2.json"), StandardCharsets.UTF_8);
         ValidationReport report = RulePackageValidator.validate(templateJson, catalog);
 
         assertTrue(report.valid, "Expected template valid, got errors: " + report.errors);
         assertEquals(22, report.totalNachweise);
         assertEquals(22, report.unverifiedCount);
         assertTrue(report.draftMode);
-        // Exact SHA-256 produced by python3 -I specs/pruef-system/pruefe_regelpaket_v1.2.py
+        // Exact SHA-256 produced by python3 -I plugins/pruefung/specs/pruefe_regelpaket_v1.2.py
         assertEquals("f39e3b17103248afbfe102b514f269b31a9b791fcef95f7da807c93384d1c470", report.sha256);
     }
 
@@ -332,7 +332,7 @@ class RulePackageEngineTest {
     @Test
     void validatorRejectsReferenceErrorCasesAndComputesDiff() throws Exception {
         VariableCatalog catalog = VariableCatalog.loadBundled();
-        String baseText = Files.readString(Path.of("specs/pruef-system/regelpaket-vorlage-1.2.json"), StandardCharsets.UTF_8);
+        String baseText = Files.readString(Path.of("plugins/pruefung/specs/regelpaket-vorlage-1.2.json"), StandardCharsets.UTF_8);
 
         // 1. Word-boundary TODO check: "Fotodokumentation" is valid, "TODO:" is rejected
         assertFalse(RulePackageValidator.containsTodo("Fotodokumentation der Verteilung"));

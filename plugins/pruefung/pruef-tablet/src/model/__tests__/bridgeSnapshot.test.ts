@@ -6,7 +6,7 @@ import { isWithoutMeasurements, SURVEY_NOTICE } from '../visualSurvey';
 
 // same contract example the plugin's BridgeOrderPublishTest checks its snapshots against
 const EXAMPLE = readFileSync(
-  resolve(__dirname, '../../../../../specs/pruef-system/bridge_order_snapshot_example.json'),
+  resolve(__dirname, '../../../../specs/bridge_order_snapshot_example.json'),
   'utf-8',
 );
 const INSPECTOR = { name: 'Erika Elektro', qualifikation: 'Elektromeisterin' };
