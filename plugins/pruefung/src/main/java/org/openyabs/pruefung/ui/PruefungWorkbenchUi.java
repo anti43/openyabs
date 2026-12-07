@@ -236,6 +236,7 @@ public final class PruefungWorkbenchUi {
         JButton purchaseBtn = new JButton("Neu: " + VisualSurvey.TITEL_KAUFBERATUNG + " (ohne Messung)");
         purchaseBtn.setToolTipText(VisualSurvey.HINWEIS);
         JButton followUpBtn = new JButton("Folgeprüfung");
+        JButton pushOrderBtn = new JButton("Auf Bridge bereitstellen");
         JButton pullBtn = new JButton("Von Bridge holen (SHA-256)");
         JButton csvBtn = new JButton("Messgeräte-CSV importieren");
         JButton greenBtn = new JButton("Alle grünen bestätigen");
@@ -256,6 +257,25 @@ public final class PruefungWorkbenchUi {
             } catch (Exception ex) {
                 showError(ex);
             }
+        }));
+        pushOrderBtn.addActionListener(e -> withSelectedOrder(orderTable, orderModel, orderId -> {
+            String device = JOptionPane.showInputDialog(null,
+                    "Geräte-ID des Tablets (leer = jedes eingerichtete Tablet):", "Auf Bridge bereitstellen",
+                    JOptionPane.QUESTION_MESSAGE);
+            if (device == null) {
+                return;
+            }
+            ctx.background(() -> {
+                try {
+                    InspectionOrder o = workflow.publishOrderToBridge(orderId, device, currentActor());
+                    return "Auftrag bereitgestellt (" + o.protokollTyp.dbValue + ").";
+                } catch (Exception ex) {
+                    throw new RuntimeException(ex);
+                }
+            }, msg -> {
+                ctx.notify(msg);
+                reloadOrders.run();
+            });
         }));
         pullBtn.addActionListener(e -> withSelectedOrder(orderTable, orderModel, orderId ->
                 ctx.background(() -> {
@@ -343,7 +363,7 @@ public final class PruefungWorkbenchUi {
             }
         }));
 
-        for (JButton b : new JButton[]{newLocalBtn, newBridgeBtn, surveyBtn, purchaseBtn, followUpBtn, pullBtn, csvBtn, greenBtn, gateBtn, finalizeBtn, v2Btn, reinspBtn}) {
+        for (JButton b : new JButton[]{newLocalBtn, newBridgeBtn, surveyBtn, purchaseBtn, followUpBtn, pushOrderBtn, pullBtn, csvBtn, greenBtn, gateBtn, finalizeBtn, v2Btn, reinspBtn}) {
             toolbar.add(b);
         }
         panel.add(toolbar, BorderLayout.NORTH);
@@ -413,9 +433,16 @@ public final class PruefungWorkbenchUi {
             if (ok != JOptionPane.OK_OPTION) {
                 return;
             }
+            Object[] modes = {"Tablet (Bridge)", "Direkt lokal"};
+            int m = JOptionPane.showOptionDialog(null, "Wo wird die Besichtigung erfasst?", VisualSurvey.titel(type),
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, modes, modes[0]);
+            if (m < 0) {
+                return;
+            }
+            CaptureMode mode = m == 0 ? CaptureMode.TABLET_BRIDGE : CaptureMode.LOKAL_DIREKT;
             InspectionObject obj = objs.get(0);
             String paketUuid = repo.findActiveReleasedRulePackage().map(rp -> rp.paketUuid).orElse(null);
-            workflow.createReportWithoutMeasurements(type, obj.objektId, paketUuid, CaptureMode.LOKAL_DIREKT, currentActor());
+            workflow.createReportWithoutMeasurements(type, obj.objektId, paketUuid, mode, currentActor());
             onDone.run();
         } catch (Exception ex) {
             showError(ex);
