@@ -14,7 +14,8 @@
       {
         "title": "openYabs Prüf-Tablet",
         "width": 1024,
-        "height": 768
+        "height": 768,
+        "label": "main"
       }
     ],
     "security": {
@@ -23,6 +24,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all"
+    "targets": "all",
+    "icon": [
+      "icons/icon.png"
+    ]
   }
 }

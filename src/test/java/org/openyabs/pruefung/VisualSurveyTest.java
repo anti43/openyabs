@@ -147,7 +147,7 @@ class VisualSurveyTest {
             File pdf = archive.resolveFile(fin.pdfArchive());
             try (PDDocument d = Loader.loadPDF(pdf)) {
                 PDFTextStripper stripper = new PDFTextStripper();
-                String all = stripper.getText(d).replaceAll("\\s+", " ");
+                String all = normalize(stripper.getText(d));
                 assertTrue(all.contains(VisualSurvey.titel(type)), all);
                 assertTrue(all.contains("Es sind keine Messungen und keine Erprobungen erfolgt"), all);
                 assertTrue(all.contains("keine Prüfung nach DIN VDE 0105-100"), all);
@@ -156,7 +156,7 @@ class VisualSurveyTest {
                 for (int page = 1; page <= d.getNumberOfPages(); page++) {
                     stripper.setStartPage(page);
                     stripper.setEndPage(page);
-                    String text = stripper.getText(d).replaceAll("\\s+", " ");
+                    String text = normalize(stripper.getText(d));
                     assertTrue(text.contains(VisualSurvey.HINWEIS_KURZ), "Seite " + page + ": " + text);
                 }
             }
@@ -176,5 +176,12 @@ class VisualSurveyTest {
                 || ProtocolType.NACHPRUEFUNG.ohneMessungen());
         assertEquals("Visuelle Bestandsaufnahme", VisualSurvey.titel(ProtocolType.BESTANDSAUFNAHME));
         assertEquals("Technische Kaufberatung", VisualSurvey.titel(ProtocolType.KAUFBERATUNG));
+    }
+
+    /**
+     * Joins the text lines of the PDF: the renderer may wrap after a hyphen ("0105-" / "100").
+     */
+    private static String normalize(String pdfText) {
+        return pdfText.replaceAll("\\s+", " ").replace("- ", "-");
     }
 }

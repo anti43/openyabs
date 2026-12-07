@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { DefectRecord, InspectionOrderState, MeasuringInstrument, RulePackage } from './model/types';
 import { ChecklistPhase } from './components/ChecklistPhase';
 import { DefectsSignaturesSync } from './components/DefectsSignaturesSync';
@@ -17,6 +17,16 @@ export interface AppProps {
   rulePackage?: RulePackage;
   instruments?: MeasuringInstrument[];
   todayIso?: string;
+  /**
+   * Real-app hooks (TabletRoot, Rust core). Without them the app runs on demo data with
+   * in-memory state, as in the browser and the UI tests.
+   */
+  onOrderChange?: (order: InspectionOrderState) => void;
+  onLock?: () => void;
+  onBack?: () => void;
+  onIntermediateSync?: (order: InspectionOrderState) => Promise<void>;
+  /** @returns 'hochgeladen' or 'konflikt' */
+  onFinalUpload?: (order: InspectionOrderState) => Promise<'hochgeladen' | 'konflikt'>;
 }
 
 export const App: React.FC<AppProps> = ({
@@ -26,6 +36,11 @@ export const App: React.FC<AppProps> = ({
   rulePackage = SYNTHETIC_RULE_PACKAGE,
   instruments = DEMO_INSTRUMENTS,
   todayIso = '2026-12-04',
+  onOrderChange,
+  onLock,
+  onBack,
+  onIntermediateSync,
+  onFinalUpload,
 }) => {
   const [configured, setConfigured] = useState(initialConfigured);
   const [locked, setLocked] = useState(initialLocked);
@@ -33,6 +48,12 @@ export const App: React.FC<AppProps> = ({
   const [activeTab, setActiveTab] = useState<TabKey>('phase12');
   const [order, setOrder] = useState<InspectionOrderState>(() => initialOrder ?? createInitialOrder());
   const [sharedVorabBanner, setSharedVorabBanner] = useState<string | null>(null);
+  const [backendMessage, setBackendMessage] = useState<string | null>(null);
+
+  // persist every change of the order (encrypted working copy in the Rust core)
+  useEffect(() => {
+    onOrderChange?.(order);
+  }, [order, onOrderChange]);
 
   const unuploadedCount = order.hasLocalChanges || !order.uploadedAt ? 1 : 0;
 
@@ -99,9 +120,18 @@ export const App: React.FC<AppProps> = ({
                 Nicht hochgeladen: {unuploadedCount}
               </span>
             )}
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800"
+              >
+                Auftragsliste
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setLocked(true)}
+              onClick={() => (onLock ? onLock() : setLocked(true))}
               className="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-800"
             >
               Sperren
@@ -136,6 +166,11 @@ export const App: React.FC<AppProps> = ({
           >
             <div className="mb-1 text-sm font-bold">{survey}</div>
             {SURVEY_NOTICE}
+          </div>
+        )}
+        {backendMessage && (
+          <div role="status" className="mb-4 rounded-xl border border-slate-300 bg-white p-3 text-xs font-bold text-slate-900">
+            {backendMessage}
           </div>
         )}
         {sharedVorabBanner && (
@@ -192,17 +227,45 @@ export const App: React.FC<AppProps> = ({
             rulePackage={rulePackage}
             unuploadedCount={unuploadedCount}
             onUpdateOrder={setOrder}
-            onIntermediateSync={() =>
-              setOrder((p) => ({ ...p, lastIntermediateSyncAt: new Date().toISOString() }))
-            }
-            onFinalChunkedUpload={() =>
-              setOrder((p) => ({
-                ...p,
-                status: 'hochgeladen',
-                uploadedAt: new Date().toISOString(),
-                hasLocalChanges: false,
-              }))
-            }
+            onIntermediateSync={() => {
+              const markSynced = () =>
+                setOrder((p) => ({ ...p, lastIntermediateSyncAt: new Date().toISOString() }));
+              if (!onIntermediateSync) {
+                markSynced();
+                return;
+              }
+              onIntermediateSync(order)
+                .then(() => {
+                  markSynced();
+                  setBackendMessage('Zwischenstand auf die Bridge gesichert.');
+                })
+                .catch((e) => setBackendMessage(`Zwischen-Sync fehlgeschlagen: ${String(e)}`));
+            }}
+            onFinalChunkedUpload={() => {
+              const markUploaded = () =>
+                setOrder((p) => ({
+                  ...p,
+                  status: 'hochgeladen',
+                  uploadedAt: new Date().toISOString(),
+                  hasLocalChanges: false,
+                }));
+              if (!onFinalUpload) {
+                markUploaded();
+                return;
+              }
+              onFinalUpload(order)
+                .then((outcome) => {
+                  if (outcome === 'konflikt') {
+                    setBackendMessage(
+                      'Upload abgelehnt: Die Reservierung wurde in yabs aufgehoben. Der Auftrag bleibt auf dem Tablet; bitte Rücksprache mit dem Büro.',
+                    );
+                    return;
+                  }
+                  markUploaded();
+                  setBackendMessage('Erfassung vollständig hochgeladen und auf dem Tablet schreibgeschützt.');
+                })
+                .catch((e) => setBackendMessage(`Upload fehlgeschlagen (wird beim nächsten Versuch fortgesetzt): ${String(e)}`));
+            }}
             onShareVorabHazardPdf={handleShareVorab}
           />
         )}
