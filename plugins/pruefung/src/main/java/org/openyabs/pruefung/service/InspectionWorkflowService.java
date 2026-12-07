@@ -37,6 +37,7 @@ import org.openyabs.pruefung.archive.ArchiveRequest;
 import org.openyabs.pruefung.archive.ArchiveService;
 import org.openyabs.pruefung.pdfa.PdfAService;
 import org.openyabs.pruefung.bridge.BridgeAdminClient;
+import org.openyabs.pruefung.bridge.BridgeOrderSnapshot;
 import org.openyabs.pruefung.bridge.BridgeAdminClient.PulledAuditEvent;
 import org.openyabs.pruefung.bridge.BridgeAdminClient.PulledOrderBundle;
 import org.openyabs.pruefung.bridge.BridgeAdminClient.ReassembledAttachment;
@@ -523,6 +524,50 @@ public final class InspectionWorkflowService {
                 "CREATE_REINSPECTION", "hauptprotokoll_id", null, mainOrderId,
                 "Nachprüfungsprotokoll zu " + main.order.protokollnummer);
         return np;
+    }
+
+    // ---------------------------------------------------------------- Bridge Push
+
+    /**
+     * Puts a prepared order on the Remote-Bridge for the tablets
+     * ({@code lokal_vorbereitet} -> {@code bereitgestellt}). The bridge receives the
+     * {@link BridgeOrderSnapshot} (including the protocol type, so the tablet knows whether
+     * measuring and testing apply). Publishing again while the order is still
+     * {@code bereitgestellt} replaces the snapshot, e.g. to assign another tablet.
+     *
+     * @param assignedDeviceId tablet the order is meant for, or null for any tablet
+     */
+    public InspectionOrder publishOrderToBridge(String orderId, String assignedDeviceId, String actor) throws SQLException {
+        if (bridgeClient == null) {
+            throw new IllegalStateException("Keine Remote-Bridge konfiguriert.");
+        }
+        OrderAggregate agg = repo.loadAggregate(orderId);
+        InspectionOrder ord = agg.order;
+        if (ord.erfassungsmodus != CaptureMode.TABLET_BRIDGE) {
+            throw new IllegalStateException("Auftrag ist für die direkte lokale Erfassung angelegt, nicht für die Tablet-Bridge.");
+        }
+        if (ord.status != OrderStatus.LOKAL_VORBEREITET && ord.status != OrderStatus.BEREITGESTELLT) {
+            throw new IllegalStateException("Nur vorbereitete Aufträge können bereitgestellt werden (Status: "
+                    + ord.status.dbValue + ").");
+        }
+        String snapshot;
+        try {
+            snapshot = MAPPER.writeValueAsString(BridgeOrderSnapshot.build(agg, MAPPER));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Auftrags-Snapshot konnte nicht erzeugt werden: " + e.getMessage(), e);
+        }
+        String device = assignedDeviceId == null || assignedDeviceId.trim().isEmpty() ? null : assignedDeviceId.trim();
+        bridgeClient.pushOrder(ord.orderId, device, snapshot);
+
+        String oldStatus = ord.status.dbValue;
+        ord.status = OrderStatus.BEREITGESTELLT;
+        ord.assignedDeviceId = device;
+        repo.saveOrder(ord);
+        repo.appendAudit(ord.orderId, "plugin", actor, Instant.now(), "auftrag", ord.orderId,
+                "BRIDGE_PUSH", "status", oldStatus, ord.status.dbValue,
+                "Auf Bridge bereitgestellt (" + ord.protokollTyp.dbValue + ", Tablet: "
+                + (device == null ? "beliebig" : device) + ")");
+        return ord;
     }
 
     // ---------------------------------------------------------------- Bridge Pull & Safe Storage

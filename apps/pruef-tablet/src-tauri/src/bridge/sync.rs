@@ -29,6 +29,70 @@ pub enum SyncError {
     NotConfigured,
     #[error("Auftrag lokal nicht gefunden: {0}")]
     OrderNotFound(String),
+    #[error("Ungültiger Auftrags-Snapshot: {0}")]
+    InvalidSnapshot(String),
+}
+
+/// Version of the order snapshot format the plugin puts on the bridge
+/// (BridgeOrderSnapshot.java; example: specs/pruef-system/bridge_order_snapshot_example.json).
+pub const ORDER_SNAPSHOT_VERSION: u64 = 1;
+
+/// Protocol types the app can capture. Reports without measurements
+/// ("bestandsaufnahme", "kaufberatung") have no measuring and testing phases.
+pub const KNOWN_PROTOCOL_TYPES: [&str; 5] = [
+    "hauptpruefung",
+    "folgepruefung",
+    "nachpruefung",
+    "bestandsaufnahme",
+    "kaufberatung",
+];
+
+/// Checks a reserved order's snapshot before the tablet works with it: supported version,
+/// known protocol type and the expected order. A tablet must never capture an order whose
+/// protocol type it does not know (e.g. take measurements in a Kaufberatung).
+pub fn validate_order_snapshot(snapshot_json: &str, order_id: &str) -> Result<(), SyncError> {
+    let v: serde_json::Value = serde_json::from_str(snapshot_json)
+        .map_err(|e| SyncError::InvalidSnapshot(format!("kein gültiges JSON ({e})")))?;
+    let version = v.get("snapshotVersion").and_then(|x| x.as_u64());
+    if version != Some(ORDER_SNAPSHOT_VERSION) {
+        return Err(SyncError::InvalidSnapshot(format!(
+            "Version {version:?} nicht unterstützt (erwartet {ORDER_SNAPSHOT_VERSION}) – bitte App aktualisieren"
+        )));
+    }
+    let typ = v.get("protokollTyp").and_then(|x| x.as_str()).unwrap_or("");
+    if !KNOWN_PROTOCOL_TYPES.contains(&typ) {
+        return Err(SyncError::InvalidSnapshot(format!("unbekannter Protokolltyp '{typ}'")));
+    }
+    if v.get("orderId").and_then(|x| x.as_str()) != Some(order_id) {
+        return Err(SyncError::InvalidSnapshot("Snapshot gehört zu einem anderen Auftrag".into()));
+    }
+    Ok(())
+}
+
+/// Reserves an order on the bridge for this tablet and stores its snapshot encrypted as the
+/// local working copy (status "reserviert"). Its keys (rollen, pflichtabfrage, knoten/daten)
+/// are the ones the plugin reads back from the upload. Returns the snapshot for the UI, which
+/// builds its order state from it (src/model/bridgeSnapshot.ts). Nothing is stored if the
+/// snapshot is missing or invalid.
+pub async fn reserve_order_for_capture<B: BridgeClient>(
+    client: &B,
+    store: &EncryptedLocalStore,
+    key: &VaultKey,
+    order_id: &str,
+) -> Result<String, SyncError> {
+    let creds = store
+        .load_bridge_credentials(key)?
+        .ok_or(SyncError::NotConfigured)?;
+    let summary = client
+        .reserve_order(&creds.device_id, &creds.device_token, order_id)
+        .await?;
+    let snapshot = summary
+        .order_snapshot_json
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| SyncError::InvalidSnapshot("Bridge lieferte keinen Snapshot".into()))?;
+    validate_order_snapshot(&snapshot, order_id)?;
+    store.save_order_json(key, order_id, "reserviert", false, None, &snapshot)?;
+    Ok(snapshot)
 }
 
 #[derive(Debug, Clone)]
@@ -250,6 +314,7 @@ mod tests {
         uploaded_chunks_counter: usize,
         force_conflict: bool,
         intermediate_syncs: usize,
+        order_snapshot: Option<String>,
     }
 
     struct MockBridge {
@@ -315,10 +380,11 @@ mod tests {
             _t: &str,
             order_id: &str,
         ) -> Result<BridgeOrderSummary, BridgeError> {
+            let snapshot = self.state.lock().unwrap().order_snapshot.clone();
             Ok(BridgeOrderSummary {
                 order_id: order_id.into(),
                 status: "reserviert".into(),
-                order_snapshot_json: Some("{}".into()),
+                order_snapshot_json: snapshot.or_else(|| Some("{}".into())),
             })
         }
 
@@ -493,5 +559,56 @@ mod tests {
         assert_eq!(report.outcome, FinalizeOutcome::Uploaded);
         assert_eq!(report.manifest.attachments[0].sha256, sha256_hex(&photo_data));
         assert_eq!(store.count_unuploaded_orders().unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn reserves_order_and_stores_the_snapshot_with_its_protocol_type() {
+        let dir = tempdir().unwrap();
+        let store = EncryptedLocalStore::open(dir.path()).unwrap();
+        let (_, key) = create_kdf_header_with_params("Baustelle#2026!", 1024, 1, 1).unwrap();
+        store
+            .save_bridge_credentials(
+                &key,
+                &StoredBridgeCredentials {
+                    bridge_type: "postgres".into(),
+                    host: "bridge.internal".into(),
+                    port: 5432,
+                    database: "pruef_bridge".into(),
+                    auth_mode: "mode2".into(),
+                    db_user: "pruef_bridge_tablet".into(),
+                    db_password: "pw".into(),
+                    device_id: "dev-tablet-1".into(),
+                    device_token: "token".into(),
+                    ca_pem_or_pin: "sha256:cafebabe".into(),
+                },
+            )
+            .unwrap();
+        let bridge = MockBridge::new("dev-tablet-1", "setup");
+
+        // contract example shared with the plugin and the app tests
+        let example = include_str!("../../../../../specs/pruef-system/bridge_order_snapshot_example.json");
+        let order_id = "01936f2a-7b00-7000-8000-000000000001";
+        bridge.state.lock().unwrap().order_snapshot = Some(example.to_string());
+        let snapshot = reserve_order_for_capture(&bridge, &store, &key, order_id)
+            .await
+            .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&snapshot).unwrap();
+        assert_eq!(v["protokollTyp"], "kaufberatung");
+        assert_eq!(store.load_order_json(&key, order_id).unwrap().as_deref(), Some(example));
+
+        // unknown protocol type or other version: rejected, nothing stored
+        for bad in [
+            example.replace("\"kaufberatung\"", "\"sk3602\""),
+            example.replace("\"snapshotVersion\": 1", "\"snapshotVersion\": 2"),
+        ] {
+            bridge.state.lock().unwrap().order_snapshot = Some(bad);
+            let err = reserve_order_for_capture(&bridge, &store, &key, "ord-x").await;
+            assert!(matches!(err, Err(SyncError::InvalidSnapshot(_))));
+        }
+        assert!(store.load_order_json(&key, "ord-x").unwrap().is_none());
+
+        // the mock's default "{}" has no version
+        bridge.state.lock().unwrap().order_snapshot = None;
+        assert!(reserve_order_for_capture(&bridge, &store, &key, "ord-y").await.is_err());
     }
 }
