@@ -26,7 +26,7 @@ import {
   type TreeNodeView,
 } from '../treeResolver';
 
-const SPECS_DIR = resolve(__dirname, '../../../../../specs/pruef-system');
+const SPECS_DIR = resolve(__dirname, '../../../../specs');
 const vectors = JSON.parse(readFileSync(resolve(SPECS_DIR, 'shared_test_vectors.json'), 'utf-8'));
 const catalog: VariableCatalog = JSON.parse(
   readFileSync(resolve(SPECS_DIR, 'variablenkatalog-1.0.json'), 'utf-8'),

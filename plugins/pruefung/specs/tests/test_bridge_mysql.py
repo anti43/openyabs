@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Real MySQL 8.0+ security & workflow integration test for specs/pruef-system/schema/bridge_mysql.sql.
+Real MySQL 8.0+ security & workflow integration test for plugins/pruefung/specs/schema/bridge_mysql.sql.
 Runs with binary logging enabled and WITHOUT log_bin_trust_function_creators (proving Stored Procedures only!).
 Verifies BOTH Mode 1 and Mode 2 isolation, zero base-table privileges, one-time/expiry activation,
 revocation, resumable chunked upload, conflict detection, and full admin remote purge.

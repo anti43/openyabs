@@ -34,7 +34,7 @@ pub enum SyncError {
 }
 
 /// Version of the order snapshot format the plugin puts on the bridge
-/// (BridgeOrderSnapshot.java; example: specs/pruef-system/bridge_order_snapshot_example.json).
+/// (BridgeOrderSnapshot.java; example: plugins/pruefung/specs/bridge_order_snapshot_example.json).
 pub const ORDER_SNAPSHOT_VERSION: u64 = 1;
 
 /// Protocol types the app can capture. Reports without measurements
@@ -587,7 +587,7 @@ pub(crate) mod tests {
         let bridge = MockBridge::new("dev-tablet-1", "setup");
 
         // contract example shared with the plugin and the app tests
-        let example = include_str!("../../../../../specs/pruef-system/bridge_order_snapshot_example.json");
+        let example = include_str!("../../../../specs/bridge_order_snapshot_example.json");
         let order_id = "01936f2a-7b00-7000-8000-000000000001";
         bridge.state.lock().unwrap().order_snapshot = Some(example.to_string());
         let snapshot = reserve_order_for_capture(&bridge, &store, &key, order_id)

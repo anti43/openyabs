@@ -25,7 +25,7 @@ import org.openyabs.pruefung.model.DomainModels.ProtocolType;
  * <p>
  * The notice is part of the software, not of the rule package: it cannot be edited or
  * left out, and it appears in the app, on every page of the PDF and in the JSON
- * snapshot. The tablet app uses the same wording ({@code apps/pruef-tablet/src/model/visualSurvey.ts}).
+ * snapshot. The tablet app uses the same wording ({@code plugins/pruefung/pruef-tablet/src/model/visualSurvey.ts}).
  */
 public final class VisualSurvey {
 

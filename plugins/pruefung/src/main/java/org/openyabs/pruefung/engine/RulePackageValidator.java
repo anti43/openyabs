@@ -34,7 +34,7 @@ import org.openyabs.pruefung.engine.FormulaAst.ValueType;
 
 /**
  * Rule package (Format 1.2) validator and importer with exact behavioral parity
- * to {@code specs/pruef-system/pruefe_regelpaket_v1.2.py}.
+ * to {@code plugins/pruefung/specs/pruefe_regelpaket_v1.2.py}.
  */
 public final class RulePackageValidator {
 

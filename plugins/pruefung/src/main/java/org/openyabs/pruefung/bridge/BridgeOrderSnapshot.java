@@ -34,8 +34,8 @@ import org.openyabs.pruefung.model.VisualSurvey;
  * Only what the tablet needs for capturing (minimal master data snapshot, Spec 3.1): order
  * and protocol type, object master data, plant tree, roles, mandatory screening and open
  * defects of the prior protocol. No accounting data, no full customer record. An example
- * is in {@code specs/pruef-system/bridge_order_snapshot_example.json}; the app parses it
- * in {@code apps/pruef-tablet/src/model/bridgeSnapshot.ts}.
+ * is in {@code plugins/pruefung/specs/bridge_order_snapshot_example.json}; the app parses it
+ * in {@code plugins/pruefung/pruef-tablet/src/model/bridgeSnapshot.ts}.
  */
 public final class BridgeOrderSnapshot {
 
