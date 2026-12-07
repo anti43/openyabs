@@ -51,7 +51,7 @@ import org.openyabs.pruefung.service.InspectionWorkflowService;
 
 /**
  * Publishing an order on the bridge: the snapshot carries the protocol type to the tablet and
- * matches the contract example in specs/pruef-system/bridge_order_snapshot_example.json,
+ * matches the contract example in plugins/pruefung/specs/bridge_order_snapshot_example.json,
  * which the tablet app parses in its own test.
  */
 class BridgeOrderPublishTest {
@@ -118,7 +118,7 @@ class BridgeOrderPublishTest {
 
             // same structure as the contract example the app is tested against
             JsonNode example = MAPPER.readTree(Files.readString(
-                    Path.of("specs", "pruef-system", "bridge_order_snapshot_example.json")));
+                    Path.of("plugins", "pruefung", "specs", "bridge_order_snapshot_example.json")));
             assertEquals(keys(example), keys(snap));
             assertEquals(keys(example.get("objekt")), keys(snap.get("objekt")));
             assertEquals(keys(example.get("knoten").get(0)), keys(snap.get("knoten").get(0)));
