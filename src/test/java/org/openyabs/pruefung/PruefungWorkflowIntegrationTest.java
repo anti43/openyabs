@@ -518,11 +518,17 @@ class PruefungWorkflowIntegrationTest {
             assertNotNull(blockedUnpurged);
             assertTrue(blockedUnpurged.contains("unbereinigte"));
 
+            // the electrician classifies the defect captured on the tablet in yabs (required by the gate)
+            DefectRecord tabletDefect = repo.loadAggregate(ord.orderId).defects.stream()
+                    .filter(x -> "def-tab-1".equals(x.defectId)).findFirst().orElseThrow();
+            tabletDefect.klasseFinal = "K1";
+            repo.saveDefect(tabletDefect);
+
             // Finalize order -> automatically triggers Remote-Bridge purge!
             InspectionOrder ready = repo.findOrder(ord.orderId).orElseThrow();
             ready.empfohleneFristMonate = 48;
             ready.fristBegruendung = "Standard";
-            ready.gesamtergebnis = "Ohne Mängel";
+            ready.gesamtergebnis = "Mängel festgestellt";
             ready.gesamtergebnisBestaetigt = true;
             repo.saveOrder(ready);
 
