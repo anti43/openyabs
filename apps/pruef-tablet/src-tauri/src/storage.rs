@@ -4,6 +4,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 use chrono::Utc;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -68,12 +69,26 @@ pub struct StoredAuditEvent {
     pub synced: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LocalOrderEntry {
+    pub order_id: String,
+    pub status: String,
+    pub has_local_changes: bool,
+    pub uploaded_at: Option<String>,
+    pub updated_at: String,
+}
+
 pub struct EncryptedLocalStore {
-    conn: Connection,
+    /// Behind a mutex so the store is `Sync` and can be used across `.await` in Tauri commands.
+    conn: Mutex<Connection>,
     vault_dir: PathBuf,
 }
 
 impl EncryptedLocalStore {
+    fn db(&self) -> MutexGuard<'_, Connection> {
+        self.conn.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     pub fn open(base_dir: &Path) -> Result<Self, StorageError> {
         fs::create_dir_all(base_dir)?;
         let vault_dir = base_dir.join("vault");
@@ -120,7 +135,7 @@ impl EncryptedLocalStore {
                  occurred_at TEXT NOT NULL
              );",
         )?;
-        Ok(Self { conn, vault_dir })
+        Ok(Self { conn: Mutex::new(conn), vault_dir })
     }
 
     pub fn save_bridge_credentials(
@@ -131,7 +146,7 @@ impl EncryptedLocalStore {
         let plain = serde_json::to_vec(creds)?;
         let blob = encrypt_bytes(key, &plain, b"kv:bridge_credentials")?;
         let enc_json = serde_json::to_string(&blob)?;
-        self.conn.execute(
+        self.db().execute(
             "INSERT INTO kv_secrets (key, enc_json, updated_at) VALUES ('bridge_credentials', ?1, ?2)
              ON CONFLICT(key) DO UPDATE SET enc_json=excluded.enc_json, updated_at=excluded.updated_at",
             params![enc_json, Utc::now().to_rfc3339()],
@@ -144,7 +159,7 @@ impl EncryptedLocalStore {
         key: &VaultKey,
     ) -> Result<Option<StoredBridgeCredentials>, StorageError> {
         let row: Option<String> = self
-            .conn
+            .db()
             .query_row(
                 "SELECT enc_json FROM kv_secrets WHERE key = 'bridge_credentials'",
                 [],
@@ -169,7 +184,7 @@ impl EncryptedLocalStore {
         let aad = format!("rule_pkg:{paket_uuid}");
         let blob = encrypt_bytes(key, canonical_json.as_bytes(), aad.as_bytes())?;
         let enc_json = serde_json::to_string(&blob)?;
-        self.conn.execute(
+        self.db().execute(
             "INSERT INTO rule_packages (paket_uuid, sha256, enc_json, updated_at)
              VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(paket_uuid) DO UPDATE SET sha256=excluded.sha256, enc_json=excluded.enc_json, updated_at=excluded.updated_at",
@@ -184,7 +199,7 @@ impl EncryptedLocalStore {
         paket_uuid: &str,
     ) -> Result<Option<(String, String)>, StorageError> {
         let row: Option<(String, String)> = self
-            .conn
+            .db()
             .query_row(
                 "SELECT sha256, enc_json FROM rule_packages WHERE paket_uuid = ?1",
                 params![paket_uuid],
@@ -212,7 +227,7 @@ impl EncryptedLocalStore {
         let aad = format!("order:{order_id}");
         let blob = encrypt_bytes(key, order_json.as_bytes(), aad.as_bytes())?;
         let enc_json = serde_json::to_string(&blob)?;
-        self.conn.execute(
+        self.db().execute(
             "INSERT INTO orders (order_id, status, uploaded_at, has_local_changes, enc_json, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT(order_id) DO UPDATE SET
@@ -239,7 +254,7 @@ impl EncryptedLocalStore {
         order_id: &str,
     ) -> Result<Option<String>, StorageError> {
         let row: Option<String> = self
-            .conn
+            .db()
             .query_row(
                 "SELECT enc_json FROM orders WHERE order_id = ?1",
                 params![order_id],
@@ -255,9 +270,32 @@ impl EncryptedLocalStore {
         Ok(Some(String::from_utf8_lossy(&plain).to_string()))
     }
 
+    /// Local orders (unencrypted status columns only; the order content stays encrypted),
+    /// most recently changed first.
+    pub fn list_orders(&self) -> Result<Vec<LocalOrderEntry>, StorageError> {
+        let db = self.db();
+        let mut stmt = db.prepare(
+            "SELECT order_id, status, has_local_changes, uploaded_at, updated_at FROM orders ORDER BY updated_at DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(LocalOrderEntry {
+                order_id: r.get(0)?,
+                status: r.get(1)?,
+                has_local_changes: r.get::<_, i64>(2)? != 0,
+                uploaded_at: r.get(3)?,
+                updated_at: r.get(4)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
     /// Count of local orders that have not yet been finalized/uploaded to the bridge (Spec §4.2 warning badge).
     pub fn count_unuploaded_orders(&self) -> Result<usize, StorageError> {
-        let count: i64 = self.conn.query_row(
+        let count: i64 = self.db().query_row(
             "SELECT COUNT(*) FROM orders WHERE uploaded_at IS NULL OR has_local_changes = 1",
             [],
             |r| r.get(0),
@@ -283,7 +321,7 @@ impl EncryptedLocalStore {
         let file_path = self.attachment_path(attachment_id);
         fs::write(&file_path, enc_bytes)?;
         let created_at = Utc::now().to_rfc3339();
-        self.conn.execute(
+        self.db().execute(
             "INSERT INTO attachments (attachment_id, order_id, kind, file_name, mime_type, size_bytes, sha256, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
              ON CONFLICT(attachment_id) DO UPDATE SET sha256=excluded.sha256, size_bytes=excluded.size_bytes",
@@ -330,7 +368,8 @@ impl EncryptedLocalStore {
         &self,
         order_id: &str,
     ) -> Result<Vec<StoredAttachmentRecord>, StorageError> {
-        let mut stmt = self.conn.prepare(
+        let db = self.db();
+        let mut stmt = db.prepare(
             "SELECT attachment_id, order_id, kind, file_name, mime_type, size_bytes, sha256, created_at
              FROM attachments WHERE order_id = ?1 ORDER BY created_at ASC",
         )?;
@@ -361,7 +400,7 @@ impl EncryptedLocalStore {
         let aad = format!("audit:{}", event.audit_id);
         let blob = encrypt_bytes(key, &serde_json::to_vec(event)?, aad.as_bytes())?;
         let enc_json = serde_json::to_string(&blob)?;
-        self.conn.execute(
+        self.db().execute(
             "INSERT OR IGNORE INTO local_audit_log (audit_id, order_id, synced, enc_json, occurred_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
             params![
@@ -380,7 +419,8 @@ impl EncryptedLocalStore {
         key: &VaultKey,
         order_id: &str,
     ) -> Result<Vec<StoredAuditEvent>, StorageError> {
-        let mut stmt = self.conn.prepare(
+        let db = self.db();
+        let mut stmt = db.prepare(
             "SELECT audit_id, enc_json FROM local_audit_log
              WHERE order_id = ?1 AND synced = 0 ORDER BY occurred_at ASC",
         )?;
@@ -399,7 +439,7 @@ impl EncryptedLocalStore {
     }
 
     pub fn mark_audit_event_synced(&self, audit_id: &str) -> Result<(), StorageError> {
-        self.conn.execute(
+        self.db().execute(
             "UPDATE local_audit_log SET synced = 1 WHERE audit_id = ?1",
             params![audit_id],
         )?;
@@ -408,22 +448,24 @@ impl EncryptedLocalStore {
 
     /// Removes local copies of orders that were already uploaded before `cutoff_rfc3339` (Spec Threat Model #1).
     pub fn purge_uploaded_orders_before(&self, cutoff_rfc3339: &str) -> Result<usize, StorageError> {
-        let mut stmt = self.conn.prepare(
+        let db = self.db();
+        let mut stmt = db.prepare(
             "SELECT order_id FROM orders WHERE uploaded_at IS NOT NULL AND has_local_changes = 0 AND uploaded_at < ?1",
         )?;
         let order_ids: Vec<String> = stmt
             .query_map(params![cutoff_rfc3339], |r| r.get(0))?
             .collect::<Result<Vec<_>, _>>()?;
         drop(stmt);
+        drop(db);
 
         for oid in &order_ids {
             for att in self.list_attachments_for_order(oid)? {
                 let p = self.attachment_path(&att.attachment_id);
                 let _ = fs::remove_file(p);
             }
-            self.conn.execute("DELETE FROM attachments WHERE order_id = ?1", params![oid])?;
-            self.conn.execute("DELETE FROM local_audit_log WHERE order_id = ?1", params![oid])?;
-            self.conn.execute("DELETE FROM orders WHERE order_id = ?1", params![oid])?;
+            self.db().execute("DELETE FROM attachments WHERE order_id = ?1", params![oid])?;
+            self.db().execute("DELETE FROM local_audit_log WHERE order_id = ?1", params![oid])?;
+            self.db().execute("DELETE FROM orders WHERE order_id = ?1", params![oid])?;
         }
         Ok(order_ids.len())
     }

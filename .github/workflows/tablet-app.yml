@@ -1,0 +1,55 @@
+# Tests of the Prüf-Tablet app (apps/pruef-tablet): TypeScript typecheck and Vitest for the
+# UI, Rust tests for the core (encryption, storage, bridge sync, service), and a compile
+# check of the Tauri app shell. The shared contract files in specs/pruef-system are used by
+# these tests too.
+name: Tablet-App
+
+on:
+  push:
+    branches: [master]
+    paths: ['apps/pruef-tablet/**', 'specs/pruef-system/**', '.github/workflows/tablet-app.yml']
+  pull_request:
+    paths: ['apps/pruef-tablet/**', 'specs/pruef-system/**', '.github/workflows/tablet-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/pruef-tablet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/pruef-tablet/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Vitest
+        run: npm test
+
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/pruef-tablet/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/pruef-tablet/src-tauri
+      - name: Rust tests (core, without the Tauri shell)
+        run: cargo test
+      # the Tauri shell needs the WebView libraries of the platform
+      - name: Install Tauri build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+      - name: Compile check of the Tauri app shell
+        run: cargo check --features app
