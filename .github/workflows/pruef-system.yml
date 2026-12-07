@@ -18,7 +18,7 @@ jobs:
       - name: Install jsonschema for reference validator
         run: python3 -m pip install --no-cache-dir jsonschema
       - name: Run Python spec, catalog, JCS vector & terminology checks
-        run: python3 specs/pruef-system/tests/verify_shared_vectors.py
+        run: python3 plugins/pruefung/specs/tests/verify_shared_vectors.py
 
   bridge-security-postgres:
     name: Bridge Security & Isolation (PostgreSQL 15)
@@ -48,7 +48,7 @@ jobs:
           PGDATABASE: pruef_bridge
           PGUSER: postgres
           PGPASSWORD: postgres
-        run: python3 specs/pruef-system/tests/test_bridge_postgres.py
+        run: python3 plugins/pruefung/specs/tests/test_bridge_postgres.py
 
   bridge-security-mysql:
     name: Bridge Security & Isolation (MySQL 8.0 + Binlog)
@@ -77,7 +77,7 @@ jobs:
           MYSQL_DATABASE: pruef_bridge
           MYSQL_USER: root
           MYSQL_PASSWORD: rootpw
-        run: python3 specs/pruef-system/tests/test_bridge_mysql.py
+        run: python3 plugins/pruefung/specs/tests/test_bridge_mysql.py
 
   tablet-app-ts-and-rust:
     name: Tablet-App (TypeScript Vitest + Vite + Rust Core)
@@ -88,9 +88,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: apps/pruef-tablet/package-lock.json
+          cache-dependency-path: plugins/pruefung/pruef-tablet/package-lock.json
       - name: Install & test TypeScript engine + React UI + Vite build
-        working-directory: apps/pruef-tablet
+        working-directory: plugins/pruefung/pruef-tablet
         run: |
           npm ci
           npx tsc --noEmit
@@ -99,10 +99,10 @@ jobs:
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Run Rust core tests (Argon2id, AES-256-GCM, SQLite vault, rustls BridgeClient, chunked sync, TabletService)
-        working-directory: apps/pruef-tablet/src-tauri
+        working-directory: plugins/pruefung/pruef-tablet/src-tauri
         run: cargo test -- --nocapture
       - name: Install Tauri 2 WebView dependencies & compile-check app shell
-        working-directory: apps/pruef-tablet/src-tauri
+        working-directory: plugins/pruefung/pruef-tablet/src-tauri
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
           cargo check --features app
@@ -122,7 +122,7 @@ jobs:
       - name: Run Prüf-Plugin JUnit 5 suite with JaCoCo
         run: >-
           xvfb-run -a ./gradlew --no-daemon
-          --init-script specs/pruef-system/tests/pruefung-jacoco.init.gradle
+          --init-script plugins/pruefung/specs/tests/pruefung-jacoco.init.gradle
           test --tests "org.openyabs.pruefung.*" jacocoPruefungReport
       - name: Upload JaCoCo coverage report
         if: always()
@@ -132,4 +132,4 @@ jobs:
           path: build/reports/jacoco/jacocoPruefungReport/
           if-no-files-found: ignore
       - name: Verify >= 90% plugin line coverage
-        run: python3 specs/pruef-system/tests/check_plugin_coverage.py --min 90.0
+        run: python3 plugins/pruefung/specs/tests/check_plugin_coverage.py --min 90.0

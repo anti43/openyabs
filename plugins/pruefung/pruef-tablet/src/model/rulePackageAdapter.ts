@@ -11,7 +11,7 @@ import type {
 
 /**
  * Converts a released rule package in Format 1.2 (as the bridge delivers it, see
- * specs/pruef-system/regelpaket-1.2.schema.json) into the app's RulePackage view.
+ * plugins/pruefung/specs/regelpaket-1.2.schema.json) into the app's RulePackage view.
  *
  * Only what the tablet uses is mapped: checklists, rules for the orienting on-site warning,
  * tables and the danger-notice text. Rule formulas are made self-contained for the tablet:
