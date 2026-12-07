@@ -27,7 +27,7 @@ import org.openyabs.pruefung.db.migration.PluginMigration;
  */
 public final class PruefungMigrations {
 
-    public static final int LATEST_VERSION = 2;
+    public static final int LATEST_VERSION = 3;
 
     private PruefungMigrations() {
     }
@@ -271,6 +271,18 @@ public final class PruefungMigrations {
                         "ALTER TABLE pruef_auftrag ALTER COLUMN paket_uuid DROP NOT NULL",
                         "ALTER TABLE pruef_auftrag ALTER COLUMN rechtsrahmen_id DROP NOT NULL")
                 .build();
-        return List.of(v1, v2);
+        // v3: for reports without measurements, gesamtergebnis holds the written summary /
+        // overall impression instead of a short verdict, so 64 characters are too few.
+        PluginMigration v3 = PluginMigration.builder(3, "pruef_auftrag: gesamtergebnis bis 2000 Zeichen")
+                .forDialect(DatabaseDialect.H2,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis SET DATA TYPE VARCHAR(2000)")
+                .forDialect(DatabaseDialect.DERBY,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis SET DATA TYPE VARCHAR(2000)")
+                .forDialect(DatabaseDialect.MYSQL,
+                        "ALTER TABLE pruef_auftrag MODIFY gesamtergebnis VARCHAR(2000) NULL")
+                .forDialect(DatabaseDialect.POSTGRES,
+                        "ALTER TABLE pruef_auftrag ALTER COLUMN gesamtergebnis TYPE VARCHAR(2000)")
+                .build();
+        return List.of(v1, v2, v3);
     }
 }
