@@ -90,7 +90,19 @@ def gitOut = { List<String> cmd ->
         return null
     }
 }
+def pluginVersionOverrides = [:]
+if (hasProperty('pluginVersions')) {
+    property('pluginVersions').toString().split(',').each { entry ->
+        def parts = entry.split('=', 2)
+        if (parts.length == 2 && parts[0].trim() && parts[1].trim()) {
+            pluginVersionOverrides[parts[0].trim()] = parts[1].trim()
+        }
+    }
+}
 def resolvePluginVersion = { String pluginName ->
+    if (pluginVersionOverrides.containsKey(pluginName)) {
+        return pluginVersionOverrides[pluginName]
+    }
     def dirty = gitOut(['git', 'status', '--porcelain', '--', "plugins/${pluginName}"])
     if (dirty != null && !dirty.trim().isEmpty()) {
         return project.version.toString()
