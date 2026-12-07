@@ -576,7 +576,9 @@ public final class PruefReportGenerator {
         List<PdfADocument.SignatureEntry> sigs = new ArrayList<PdfADocument.SignatureEntry>();
         for (SignatureRecord s : agg.signatures) {
             if ("pruefer".equals(s.rolle) || "gefahrenhinweis_betreiber".equals(s.rolle)) {
-                String label = "pruefer".equals(s.rolle) ? "Prüfer" : "Gegenzeichnung Betreiber (Gefahrenhinweis)";
+                String label = "pruefer".equals(s.rolle)
+                        ? (agg.order.protokollTyp.ohneMessungen() ? "Elektrofachkraft" : "Prüfer")
+                        : "Gegenzeichnung Betreiber (Gefahrenhinweis)";
                 String dp = joinNonEmpty(", ", s.signedAt != null ? TS_FMT.format(s.signedAt) : "", s.ort);
                 sigs.add(new PdfADocument.SignatureEntry(label, safe(s.signerName), dp,
                         null, "image/png", s.abwesendOderVerweigert ? safe(s.grund) : null));
