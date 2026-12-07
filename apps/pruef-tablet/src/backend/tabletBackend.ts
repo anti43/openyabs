@@ -53,6 +53,27 @@ export interface UploadSummary {
   outcome: 'hochgeladen' | 'konflikt';
 }
 
+export interface BiometricStatus {
+  /** the device offers fingerprint / face unlock (Android only) */
+  available: boolean;
+  /** a wrapped vault key exists */
+  enabled: boolean;
+  /** possible right now (master password entered within the last 8 h of this app session) */
+  allowedNow: boolean;
+}
+
+/** Photo, thermal image or signature stored encrypted in the Rust vault. */
+export interface AttachmentInfo {
+  attachmentId: string;
+  orderId: string;
+  kind: 'photo' | 'thermography' | 'signature';
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string;
+}
+
 export interface TabletBackend {
   status(): Promise<TabletStatus>;
   setup(qrRaw: string, masterPassword: string): Promise<TabletStatus>;
@@ -67,6 +88,22 @@ export interface TabletBackend {
   saveOrder(orderId: string, orderJson: string): Promise<void>;
   syncOrder(orderId: string): Promise<number>;
   uploadOrder(orderId: string): Promise<UploadSummary>;
+  biometricStatus(): Promise<BiometricStatus>;
+  enableBiometric(): Promise<Omit<BiometricStatus, 'available'>>;
+  disableBiometric(): Promise<Omit<BiometricStatus, 'available'>>;
+  unlockBiometric(): Promise<TabletStatus>;
+  /** camera (Android) */
+  capturePhoto(orderId: string): Promise<AttachmentInfo>;
+  /** gallery / thermal camera import (Android) */
+  importImage(orderId: string, thermography: boolean): Promise<AttachmentInfo>;
+  /** image file chosen in the app (desktop) or signature image */
+  addAttachment(orderId: string, kind: AttachmentInfo['kind'], fileName: string, mimeType: string, dataB64: string): Promise<AttachmentInfo>;
+  attachmentDataUrl(orderId: string, attachmentId: string): Promise<string>;
+}
+
+/** True in the Android app (native camera and fingerprint available). */
+export function isAndroid(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 }
 
 /** True inside the Tauri app (outside, e.g. in the browser, the demo data is shown). */
@@ -88,6 +125,15 @@ export const tauriBackend: TabletBackend = {
   saveOrder: (orderId, orderJson) => invoke('save_order', { orderId, orderJson }),
   syncOrder: (orderId) => invoke('sync_order', { orderId }),
   uploadOrder: (orderId) => invoke('upload_order', { orderId }),
+  biometricStatus: () => invoke('biometric_status'),
+  enableBiometric: () => invoke('enable_biometric'),
+  disableBiometric: () => invoke('disable_biometric'),
+  unlockBiometric: () => invoke('unlock_biometric'),
+  capturePhoto: (orderId) => invoke('capture_photo', { orderId }),
+  importImage: (orderId, thermography) => invoke('import_image', { orderId, thermography }),
+  addAttachment: (orderId, kind, fileName, mimeType, dataB64) =>
+    invoke('add_attachment', { orderId, kind, fileName, mimeType, dataB64 }),
+  attachmentDataUrl: (orderId, attachmentId) => invoke('attachment_data_url', { orderId, attachmentId }),
 };
 
 /** Errors from the Rust core arrive as their German message. */

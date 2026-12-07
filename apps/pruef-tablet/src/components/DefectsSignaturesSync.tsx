@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import type { DefectRecord, InspectionOrderState, RulePackage } from '../model/types';
+import { useMedia } from '../media/MediaContext';
+import type { AttachmentMeta, DefectRecord, InspectionOrderState, RulePackage } from '../model/types';
 
 export const VORAB_HAZARD_BANNER =
   'Vorab-Gefahrenmeldung – archiviertes Original folgt als PDF/A aus dem Prüfberichtssystem';
@@ -30,6 +31,25 @@ export const DefectsSignaturesSync: React.FC<DefectsSignaturesSyncProps> = ({
     'Betreiber nicht vor Ort – elektronische Übermittlung vereinbart',
   );
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const media = useMedia();
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  /** photo of a defect: stored encrypted by the Rust core and embedded in the report */
+  const addDefectPhoto = (d: DefectRecord, action: (titel: string) => Promise<AttachmentMeta>) => {
+    setPhotoError(null);
+    action(`Foto zum Mangel: ${d.titel}`)
+      .then((meta) =>
+        onUpdateOrder((p) => ({
+          ...p,
+          hasLocalChanges: true,
+          attachments: [...p.attachments, meta],
+          defects: p.defects.map((x) =>
+            x.defectId === d.defectId ? { ...x, attachmentIds: [...x.attachmentIds, meta.attachmentId] } : x,
+          ),
+        })),
+      )
+      .catch((e) => setPhotoError(String(e)));
+  };
 
   const addDefect = () => {
     if (!newTitle.trim()) return;
@@ -125,6 +145,11 @@ export const DefectsSignaturesSync: React.FC<DefectsSignaturesSyncProps> = ({
           </div>
         </div>
 
+        {photoError && (
+          <div role="alert" className="mt-2 text-xs font-semibold text-red-700">
+            {photoError}
+          </div>
+        )}
         <div className="mt-3 space-y-3">
           {order.defects.map((d) => (
             <div
@@ -143,6 +168,40 @@ export const DefectsSignaturesSync: React.FC<DefectsSignaturesSyncProps> = ({
                     (endgültige Klassifizierung erfolgt in yabs)
                   </div>
                 </div>
+                {media && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-600">Fotos: {d.attachmentIds.length}</span>
+                    {media.native ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addDefectPhoto(d, (titel) => media.capturePhoto({ defectId: d.defectId, nodeId: d.nodeId, titel }))
+                        }
+                        className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white"
+                      >
+                        Foto zum Mangel
+                      </button>
+                    ) : (
+                      <label className="cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white">
+                        Foto zum Mangel
+                        <input
+                          type="file"
+                          accept="image/*"
+                          aria-label={`Foto zum Mangel ${d.titel}`}
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              addDefectPhoto(d, (titel) =>
+                                media.importFile(file, 'photo', { defectId: d.defectId, nodeId: d.nodeId, titel }),
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
               </div>
 
               {d.erzeugtGefahrenhinweis && (

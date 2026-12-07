@@ -5,7 +5,8 @@ import type { InspectionOrderState, PlantNode } from './types';
  * The tablet's encrypted working copy of an order. It is exactly what the final upload sends
  * to the bridge, so it is in the format the plugin reads back
  * (InspectionWorkflowService.applyUploadedPayload: rollen, pflichtabfrage, knoten with
- * daten, paMesspunkte, checklistenAntworten, maengel, unterschriften). The full app state is
+ * daten, paMesspunkte, checklistenAntworten, maengel, unterschriften, anhaenge = links of the
+ * encrypted photos / thermal images to node, defect and checklist item). The full app state is
  * kept under `appState` so the order can be reopened after an app restart; the plugin
  * ignores that key.
  */
@@ -109,7 +110,18 @@ export function toWorkingCopy(order: InspectionOrderState): string {
       abwesendOderVerweigert: s.abwesendOderVerweigert,
       grund: s.grund ?? null,
     })),
-    appState: order,
+    // the image bytes travel as encrypted chunks with the manifest; here only their links
+    anhaenge: order.attachments.map((a) => ({
+      attachmentId: a.attachmentId,
+      kind: a.kind,
+      nodeId: a.nodeId ?? null,
+      defectId: a.defectId ?? null,
+      checklistePunktId: a.checklistePunktId ?? null,
+      titel: a.titel ?? null,
+      thermografieLastzustand: a.thermografieLastzustand ?? null,
+    })),
+    // previews are shown from the vault on demand, never stored in the working copy
+    appState: { ...order, attachments: order.attachments.map(({ previewDataUrl: _preview, ...a }) => a) },
   });
 }
 

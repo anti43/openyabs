@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useMedia, type MediaLink } from '../media/MediaContext';
+import type { AttachmentMeta } from '../model/types';
 import type {
   ChecklistGroupDef,
   ChecklistStatus,
@@ -130,12 +132,38 @@ export const ChecklistPhase: React.FC<ChecklistPhaseProps> = ({
     }));
   };
 
+  const media = useMedia();
+  const [mediaError, setMediaError] = useState<string | null>(null);
+
+  const addAttachment = (meta: AttachmentMeta) =>
+    onUpdateOrder((prev) => ({ ...prev, hasLocalChanges: true, attachments: [...prev.attachments, meta] }));
+
+  const mediaLink = (isThermography: boolean, punktId?: string): MediaLink | null =>
+    selectedNode
+      ? {
+          nodeId: selectedNode.nodeId,
+          checklistePunktId: punktId,
+          titel: isThermography ? `Thermografie (${selectedNode.bezeichnung})` : `Foto (${selectedNode.bezeichnung})`,
+          thermografieLastzustand: isThermography ? thermoLoadNote || 'Normalbetrieb' : undefined,
+        }
+      : null;
+
+  /** real app: stored encrypted by the Rust core; errors (e.g. cancelled) are shown */
+  const viaMedia = (action: Promise<AttachmentMeta>) => {
+    setMediaError(null);
+    action.then(addAttachment).catch((e) => setMediaError(String(e)));
+  };
+
   const handlePhotoAttach = (
     file: File | null,
     isThermography: boolean,
     punktId?: string,
   ) => {
     if (!file || !selectedNode) return;
+    if (media) {
+      viaMedia(media.importFile(file, isThermography ? 'thermography' : 'photo', mediaLink(isThermography, punktId)!));
+      return;
+    }
     const attId = `att-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
     onUpdateOrder((prev) => ({
       ...prev,
@@ -190,6 +218,24 @@ export const ChecklistPhase: React.FC<ChecklistPhaseProps> = ({
         {/* Photo & Thermography attachment directly on Objekt / Bereich / Verteiler */}
         {phase === 'besichtigen' && selectedNode && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
+            {media?.native && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => viaMedia(media.capturePhoto(mediaLink(false)!))}
+                  className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white"
+                >
+                  Foto aufnehmen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => viaMedia(media.importImage(true, mediaLink(true)!))}
+                  className="rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white"
+                >
+                  Thermografie aus Galerie
+                </button>
+              </>
+            )}
             <label className="cursor-pointer rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white">
               Kamera / Foto an {selectedNode.bezeichnung}
               <input
@@ -215,6 +261,11 @@ export const ChecklistPhase: React.FC<ChecklistPhaseProps> = ({
                 onChange={(e) => handlePhotoAttach(e.target.files?.[0] ?? null, true)}
               />
             </label>
+            {mediaError && (
+              <span role="alert" className="text-xs font-semibold text-red-700">
+                {mediaError}
+              </span>
+            )}
             <span className="text-xs text-slate-600">
               Anhänge an diesem Knoten:{' '}
               <strong>
