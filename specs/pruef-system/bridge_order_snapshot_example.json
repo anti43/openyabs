@@ -1,0 +1,45 @@
+{
+  "snapshotVersion": 1,
+  "orderId": "01936f2a-7b00-7000-8000-000000000001",
+  "objektId": "01936f2a-7b00-7000-8000-000000000002",
+  "protokollTyp": "kaufberatung",
+  "titel": "Technische Kaufberatung",
+  "hinweis": "Wichtiger Hinweis: Dieser Bericht beruht ausschließlich auf einer Besichtigung der elektrischen Anlage. Es sind keine Messungen und keine Erprobungen erfolgt. Der Bericht ist keine Prüfung nach DIN VDE 0105-100 und ersetzt keine Sicherheitsprüfung der elektrischen Anlage (auch keine wiederkehrende Prüfung nach DGUV Vorschrift 3 bzw. BetrSichV). Ohne Messungen sind insbesondere keine Aussagen zur Wirksamkeit der Schutzmaßnahmen möglich (z. B. Abschaltbedingungen, Isolationszustand, Schutzleiterverbindungen, Auslösung von Fehlerstrom-Schutzeinrichtungen).",
+  "paketUuid": null,
+  "rechtsrahmenId": null,
+  "vorprotokollId": null,
+  "pruefbeginn": "2026-12-07",
+  "objekt": {
+    "bezeichnung": "Einfamilienhaus (Kaufobjekt)",
+    "standortAdresse": "Lindenweg 3, 12345 Musterstadt",
+    "ansprechpartner": "Frau Muster / 0123 456789",
+    "gebaeudetyp": "Wohngebäude",
+    "netzsystem": "TN-C-S",
+    "nennspannungGegenErde": 230.0,
+    "netzfrequenz": 50.0,
+    "errichtungsjahr": 1978,
+    "errichtungsjahrGeschaetzt": true
+  },
+  "rollen": null,
+  "pflichtabfrage": null,
+  "knoten": [
+    {
+      "nodeId": "01936f2a-7b00-7000-8000-000000000003",
+      "parentNodeId": null,
+      "sortOrder": 0,
+      "ebene": "objekt",
+      "bezeichnung": "Einfamilienhaus (Kaufobjekt)",
+      "nummer": null,
+      "istRcbo": false,
+      "ausgeschlossen": false,
+      "ausschlussGrund": null,
+      "daten": {
+        "objekt.netzsystem": "TN-C-S",
+        "objekt.errichtungsjahr": 1978,
+        "objekt.errichtungsjahr_geschaetzt": true
+      },
+      "vorjahr": null
+    }
+  ],
+  "altmaengel": []
+}
