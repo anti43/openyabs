@@ -74,7 +74,7 @@ pub fn validate_order_snapshot(snapshot_json: &str, order_id: &str) -> Result<()
 /// are the ones the plugin reads back from the upload. Returns the snapshot for the UI, which
 /// builds its order state from it (src/model/bridgeSnapshot.ts). Nothing is stored if the
 /// snapshot is missing or invalid.
-pub async fn reserve_order_for_capture<B: BridgeClient>(
+pub async fn reserve_order_for_capture<B: BridgeClient + ?Sized>(
     client: &B,
     store: &EncryptedLocalStore,
     key: &VaultKey,
@@ -106,7 +106,7 @@ pub struct UploadProgressReport {
     pub manifest: UploadManifest,
 }
 
-pub async fn activate_tablet_from_qr<B: BridgeClient>(
+pub async fn activate_tablet_from_qr<B: BridgeClient + ?Sized>(
     qr_raw: &str,
     client: &B,
     store: &EncryptedLocalStore,
@@ -134,7 +134,7 @@ pub async fn activate_tablet_from_qr<B: BridgeClient>(
     Ok(creds)
 }
 
-pub async fn sync_order_intermediate<B: BridgeClient>(
+pub async fn sync_order_intermediate<B: BridgeClient + ?Sized>(
     client: &B,
     store: &EncryptedLocalStore,
     key: &VaultKey,
@@ -163,7 +163,7 @@ pub async fn sync_order_intermediate<B: BridgeClient>(
     Ok(synced)
 }
 
-pub async fn upload_and_finalize_order<B: BridgeClient>(
+pub async fn upload_and_finalize_order<B: BridgeClient + ?Sized>(
     client: &B,
     store: &EncryptedLocalStore,
     key: &VaultKey,
@@ -289,7 +289,7 @@ pub async fn upload_and_finalize_order<B: BridgeClient>(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::bridge::{
         BridgeInstrument, BridgeOrderSummary, BridgeRulePackage, UploadedChunkInfo,
@@ -305,7 +305,7 @@ mod tests {
     use tempfile::tempdir;
 
     #[derive(Default)]
-    struct MockBridgeState {
+    pub(crate) struct MockBridgeState {
         setup_tokens: HashMap<String, String>,
         device_token_hashes: HashMap<String, String>,
         chunks: HashMap<(String, String, u32), (Vec<u8>, String)>,
@@ -314,15 +314,16 @@ mod tests {
         uploaded_chunks_counter: usize,
         force_conflict: bool,
         intermediate_syncs: usize,
-        order_snapshot: Option<String>,
+        pub(crate) order_snapshot: Option<String>,
+        pub(crate) available_orders: Vec<BridgeOrderSummary>,
     }
 
-    struct MockBridge {
-        state: Mutex<MockBridgeState>,
+    pub(crate) struct MockBridge {
+        pub(crate) state: Mutex<MockBridgeState>,
     }
 
     impl MockBridge {
-        fn new(device_id: &str, setup_token: &str) -> Self {
+        pub(crate) fn new(device_id: &str, setup_token: &str) -> Self {
             let mut s = MockBridgeState::default();
             s.setup_tokens.insert(device_id.into(), setup_token.into());
             Self { state: Mutex::new(s) }
@@ -371,7 +372,7 @@ mod tests {
             _d: &str,
             _t: &str,
         ) -> Result<Vec<BridgeOrderSummary>, BridgeError> {
-            Ok(vec![])
+            Ok(self.state.lock().unwrap().available_orders.clone())
         }
 
         async fn reserve_order(
