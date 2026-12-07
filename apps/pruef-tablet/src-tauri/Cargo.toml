@@ -8,6 +8,18 @@ description = "Rust core for the openYabs Prüf-Tablet app (Argon2id, AES-256-GC
 name = "pruef_tablet_core"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# The Tauri 2 app shell (window, IPC commands) is behind the feature "app", so the core and
+# its tests build without the platform WebView libraries.
+# Desktop: `cargo tauri dev` / `cargo tauri build`; Android: `cargo tauri android build`.
+[features]
+default = []
+app = ["dep:tauri", "dep:tauri-build"]
+
+[[bin]]
+name = "pruef-tablet"
+path = "src/main.rs"
+required-features = ["app"]
+
 [dependencies]
 aes-gcm = "0.10"
 argon2 = "0.5"
@@ -29,6 +41,11 @@ tokio-postgres = "0.7"
 tokio-postgres-rustls = "0.13"
 webpki-roots = "0.26"
 zeroize = { version = "1.8", features = ["derive"] }
+
+tauri = { version = "2", optional = true }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }
 
 [dev-dependencies]
 tempfile = "3.14"

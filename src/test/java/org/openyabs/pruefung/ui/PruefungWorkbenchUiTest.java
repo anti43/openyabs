@@ -91,6 +91,7 @@ class PruefungWorkbenchUiTest {
     private static final class RecordingPrompts implements PruefungWorkbenchUi.UiPrompts {
         final List<String> messages = new ArrayList<String>();
         final Deque<Integer> confirmAnswers = new ArrayDeque<Integer>();
+        final Deque<Integer> optionAnswers = new ArrayDeque<Integer>();
         final Deque<String> inputAnswers = new ArrayDeque<String>();
         final Deque<File> fileAnswers = new ArrayDeque<File>();
         Consumer<Object> confirmHook;
@@ -111,6 +112,11 @@ class PruefungWorkbenchUiTest {
         @Override
         public String showInput(Component parent, String message) {
             return inputAnswers.isEmpty() ? null : inputAnswers.removeFirst();
+        }
+
+        @Override
+        public int showOption(Component parent, Object message, String title, Object[] options, Object initialValue) {
+            return optionAnswers.isEmpty() ? 1 : optionAnswers.removeFirst();
         }
 
         @Override
@@ -428,12 +434,17 @@ class PruefungWorkbenchUiTest {
             buttonByPrefix(rpTab, "Regelpaket JSON importieren").doClick();
 
             // --- Tab 1: Orders & Evaluation ---
-            // Cancel survey confirm, then accept survey & purchase consultation
+            // Cancel survey confirm, cancel mode option, then create survey (Bridge) & purchase consultation (Local)
             prompts.confirmAnswers.add(JOptionPane.CANCEL_OPTION);
             buttonByPrefix(ordersTab, "Neu: Visuelle Bestandsaufnahme").doClick();
             prompts.confirmAnswers.add(JOptionPane.OK_OPTION);
+            prompts.optionAnswers.add(-1); // cancelled mode choice
             buttonByPrefix(ordersTab, "Neu: Visuelle Bestandsaufnahme").doClick();
             prompts.confirmAnswers.add(JOptionPane.OK_OPTION);
+            prompts.optionAnswers.add(0); // Tablet (Bridge)
+            buttonByPrefix(ordersTab, "Neu: Visuelle Bestandsaufnahme").doClick();
+            prompts.confirmAnswers.add(JOptionPane.OK_OPTION);
+            prompts.optionAnswers.add(1); // Direkt lokal
             buttonByPrefix(ordersTab, "Neu: Technische Kaufberatung").doClick();
 
             // Local & Bridge inspection orders
@@ -443,11 +454,12 @@ class PruefungWorkbenchUiTest {
             JTable orderTable = findAll(ordersTab, JTable.class).get(0);
             assertEquals(4, orderTable.getRowCount());
 
-            // Find the bridge order row & exercise Pull, CSV import (unknown + valid), Batch confirm green, Gate, Finalize, v2, Reinspection, Follow-up
+            // Find the hauptpruefung bridge order row & exercise Push to Bridge, Pull, CSV import, Batch confirm green, Gate, Finalize, v2, Reinspection, Follow-up
             int bridgeRow = -1;
             String bridgeOrderId = null;
             for (int r = 0; r < orderTable.getRowCount(); r++) {
-                if ("tablet_bridge".equals(orderTable.getValueAt(r, 4))) {
+                if ("hauptpruefung".equals(orderTable.getValueAt(r, 2))
+                        && "tablet_bridge".equals(orderTable.getValueAt(r, 4))) {
                     bridgeRow = r;
                     bridgeOrderId = String.valueOf(orderTable.getValueAt(r, 0));
                     break;
@@ -455,6 +467,17 @@ class PruefungWorkbenchUiTest {
             }
             assertNotNull(bridgeOrderId);
             orderTable.setRowSelectionInterval(bridgeRow, bridgeRow);
+
+            // Publish order to bridge ("Auf Bridge bereitstellen")
+            prompts.inputAnswers.add("tablet-ui-1");
+            buttonByPrefix(ordersTab, "Auf Bridge bereitstellen").doClick();
+            assertEquals(OrderStatus.BEREITGESTELLT, repo.findOrder(bridgeOrderId).orElseThrow().status);
+            for (int r = 0; r < orderTable.getRowCount(); r++) {
+                if (bridgeOrderId.equals(orderTable.getValueAt(r, 0))) {
+                    orderTable.setRowSelectionInterval(r, r);
+                    break;
+                }
+            }
 
             // Pull from bridge
             buttonByPrefix(ordersTab, "Von Bridge holen").doClick();
