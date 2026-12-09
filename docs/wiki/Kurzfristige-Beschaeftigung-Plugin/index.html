@@ -1,0 +1,3414 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Searchable OpenYaBS documentation synced from the GitHub wiki (English & Deutsch)">
+      
+      
+      
+        <link rel="canonical" href="https://anti43.github.io/openyabs/wiki/Kurzfristige-Beschaeftigung-Plugin/">
+      
+      
+        <link rel="prev" href="../Kfz-Werkstatt-Plugin/">
+      
+      
+        <link rel="next" href="../Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Kurzfristige Beschäftigung - OpenYaBS Wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#plugin-kurzfristige-beschäftigung" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="OpenYaBS Wiki" class="md-header__button md-logo" aria-label="OpenYaBS Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            OpenYaBS Wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Kurzfristige Beschäftigung
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="blue"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="blue"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/anti43/openyabs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    anti43/openyabs
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="OpenYaBS Wiki" class="md-nav__button md-logo" aria-label="OpenYaBS Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    OpenYaBS Wiki
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/anti43/openyabs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    anti43/openyabs
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deutsch
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deutsch
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Openyabs-Dokumentation-%28DE%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dokumentation (DE)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../YaBS-Beschreibung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beschreibung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Hinweise-und-Neuerungen/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hinweise und Neuerungen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Datenbank/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datenbank
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../E-Rechnung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E-Rechnung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Kleinunternehmer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kleinunternehmer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Datenschutz-DSGVO/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datenschutz (DSGVO)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Journal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Rechnung-stornieren/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rechnung stornieren
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Ist-Yabs-GoBD-konforme-Software/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GoBD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SEPA-Lastschrift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SEPA-Lastschrift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Kontaktliste/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kontaktliste
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QR-Code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR-Code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Dateinamengrundeinstellung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dateinamen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shopify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shopify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Kasse-und-TSE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kasse und TSE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Vorlagen/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vorlagen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Vorlagen-Felder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vorlagenfelder (alle)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Spaltendefinition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spaltendefinition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Skripte/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skripte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins (DE)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plugins (DE)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins (Übersicht)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATEV-Export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DATEV-Export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GoBD-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GoBD-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Handwerker-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Handwerker-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Heilpraktiker-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heilpraktiker-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Kfz-Werkstatt-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kfz-Werkstatt-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzfristige Beschäftigung
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kurzfristige Beschäftigung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#befehle-und-assistenten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Befehle und Assistenten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prüfungen-bei-der-abrechnung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prüfungen bei der Abrechnung
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rechengrößen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rechengrößen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gobd-und-entgeltunterlagen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GoBD und Entgeltunterlagen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#übergabe-an-sv-meldeportal-mein-elster-und-datev" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übergabe an SV-Meldeportal, Mein ELSTER und DATEV
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sepa-überweisung-der-nettolöhne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SEPA-Überweisung der Nettolöhne
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#jahresabschluss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jahresabschluss
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vorlagen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vorlagen
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Vorlagen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#platzhalter-referenz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Platzhalter-Referenz
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#was-das-plugin-nicht-kann--und-warum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Was das Plugin nicht kann – und warum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#datenbank" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datenbank
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schritt für Schritt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Vereinsverwaltung-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vereinsverwaltung-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ScriptOnSavePlugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ScriptOnSavePlugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Plugins-schreiben/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins schreiben
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    English
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    English
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Openyabs-documentation-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation (EN)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Notes-and-changes-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes and changes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Database-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Journal-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Cancelling-an-invoice-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cancelling an invoice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Small-business-VAT-exemption-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Small business VAT exemption
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Data-protection-GDPR-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data protection (GDPR)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SEPA-direct-debit-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SEPA direct debit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Contact-list-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contact list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QR-code-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    QR code
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../File-name-defaults-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File name defaults
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Shopify-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shopify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Cash-register-and-TSE-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cash register and TSE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Templates-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Template-fields-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template fields (all)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Scripts-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins (EN)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plugins (EN)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Plugins-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins (Overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Association-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Association plugin (e.V.)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Car-repair-shop-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Car repair shop plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATEV-export-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DATEV export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GoBD plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Heilpraktiker-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Heilpraktiker plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Short-term-employment-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Short-term employment plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Short-term-employment-step-by-step-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Step by step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Skilled-trades-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skilled trades plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Writing-plugins-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing plugins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#befehle-und-assistenten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Befehle und Assistenten
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prüfungen-bei-der-abrechnung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prüfungen bei der Abrechnung
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rechengrößen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rechengrößen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gobd-und-entgeltunterlagen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GoBD und Entgeltunterlagen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#übergabe-an-sv-meldeportal-mein-elster-und-datev" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Übergabe an SV-Meldeportal, Mein ELSTER und DATEV
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sepa-überweisung-der-nettolöhne" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SEPA-Überweisung der Nettolöhne
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#jahresabschluss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jahresabschluss
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vorlagen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vorlagen
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Vorlagen">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#platzhalter-referenz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Platzhalter-Referenz
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#was-das-plugin-nicht-kann--und-warum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Was das Plugin nicht kann – und warum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#datenbank" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datenbank
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<p><em>English: <a href="../Short-term-employment-plugin-%28EN%29/">Short-term employment plugin</a></em></p>
+<h1 id="plugin-kurzfristige-beschäftigung">Plugin Kurzfristige Beschäftigung<a class="headerlink" href="#plugin-kurzfristige-beschäftigung" title="Permanent link">&para;</a></h1>
+<p>Das Plugin <strong>openyabs-kurzfristige-beschaeftigung</strong> (ID <code>org.openyabs.kurzfristig</code>) verwaltet Aushilfen in <strong>kurzfristiger Beschäftigung</strong> (Sozialversicherung): Stammdaten, Verträge, tägliche Arbeitszeiten, Monatsabrechnung mit Pauschalsteuer von 25 %, Entgeltunterlagen nach GoBD und Beitragsverfahrensverordnung (BVV) sowie die Übergabe an <strong>SV-Meldeportal</strong>, <strong>Mein ELSTER</strong> und <strong>DATEV</strong>. Es liegt YaBS als <strong><code>plugins/openyabs-kurzfristige-beschaeftigung.jar</code></strong> bei (<a href="https://github.com/anti43/openyabs/tree/master/plugins/kurzfristig">Quelltext</a>).</p>
+<p><img alt="Arbeitsoberfläche des Plugins mit Kennzahlen und dem Reiter Beschäftigte" src="../images/kurzfristig-uebersicht.png" /></p>
+<p>Den Arbeitsablauf mit Bildern aller Ansichten und Assistenten zeigt <strong><a href="../Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt/">Kurzfristige Beschäftigung – Schritt für Schritt</a></strong>.</p>
+<blockquote>
+<p><strong>Hinweis:</strong> YaBS ist kein Rechtsanwalt und kein Steuerberater. Die Prüfungen und Berechnungen des Plugins sind Arbeitshilfen ohne Gewähr und ersetzen keine Rechts- oder Steuerberatung. Prüfen Sie die Ergebnisse eigenverantwortlich und klären Sie Zweifelsfälle mit Ihrer Steuerberatung oder der Minijob-Zentrale.</p>
+<p>Das Plugin übermittelt selbst nichts an Sozialversicherung oder Finanzamt (keine zertifizierte Meldeschnittstelle). Es berechnet und bereitet auf; Meldungen, Beitragsnachweis und Lohnsteuer-Anmeldung erfassen Sie im SV-Meldeportal bzw. in Mein ELSTER. Die individuelle Lohnsteuer nach ELStAM berechnet das Plugin nicht, sie wird aus einer geprüften Lohnsteuerberechnung übernommen.</p>
+</blockquote>
+<h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>openyabs-kurzfristige-beschaeftigung.jar</code> über <em>Einstellungen › Plugin-Manager › Java-Plugin importieren...</em> installieren. Benötigt YaBS <strong>2.0.10</strong> oder neuer.</li>
+<li>Beim Start legt das Plugin seine Tabellen an (versionierte Migrationen in <code>short_term_schema_version</code>) – für H2, Derby, MySQL und PostgreSQL.</li>
+<li><em>Einstellungen › Plugins › Kurzfristige Beschäftigung</em> (oder Befehl <em>Kurzfristige Beschäftigung: Setup</em>): Arbeitgeber, <strong>Betriebsnummer</strong>, Steuernummer, Zahl der Beschäftigten (für U1), Kirchensteuerverfahren, Berufsgenossenschaft (Betriebsnummer der BG, Mitglieds-/Unternehmernummer, Beitragsfuß), Auszahlungskonto für die SEPA-Datei (Vorbelegung aus den YaBS-Bankkonten) und Konten (SKR03/SKR04).</li>
+</ol>
+<h2 id="befehle-und-assistenten">Befehle und Assistenten<a class="headerlink" href="#befehle-und-assistenten" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Befehl</th>
+<th style="text-align: left;">Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><em>Kurzfristige Beschäftigung</em></td>
+<td style="text-align: left;">Arbeitsoberfläche mit den Reitern Beschäftigte, Arbeitszeiten, Abrechnungen, Entgeltunterlagen und Rechengrößen</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Kurzfristig: Aushilfe einstellen</em></td>
+<td style="text-align: left;">Assistent: Person → Status (Schüler, Student, Rentner …, Vorbeschäftigungen) → Vertrag → Prüfung (Zeitgrenzen, Rahmenvertrag, Mindestlohn, Pauschalierung) → Meldungen &amp; Unterlagen (Sofortmeldung, Anmeldung 10/20, Personalfragebogen, Statusnachweis)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Kurzfristig: Monat abrechnen</em></td>
+<td style="text-align: left;">Assistent: Monat und Vertrag → Arbeitszeiten erfassen und freigeben → Berechnung mit allen Prüfungen → Festschreiben (Entgeltabrechnung und Arbeitszeitnachweis werden erzeugt und archiviert)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Kurzfristig: Monatsabschluss</em></td>
+<td style="text-align: left;">Assistent: Status der Abrechnungen → DEÜV-Meldungen und Beitragsnachweis → Lohnsteuer-Anmeldung → Export DATEV + Übergabeprotokoll, auf Wunsch SEPA-Überweisungsdatei für die Nettolöhne</td>
+</tr>
+<tr>
+<td style="text-align: left;"><em>Kurzfristig: Jahresabschluss</em></td>
+<td style="text-align: left;">Assistent: Jahr und Status (offene Monate, Arbeitstage je Person) → Unfallversicherung (UV-Jahresmeldung, Lohnnachweis an die BG) → Lohnsteuer (Abgleich der Monate, Werte für Lohnsteuerbescheinigungen) → Lohnkonten archivieren und Jahresübersicht exportieren</td>
+</tr>
+</tbody>
+</table>
+<p>Im Reiter <em>Beschäftigte</em> erzeugt <em>Lohnkonto …</em> das Lohnkonto einer Person für ein Jahr als PDF.</p>
+<p>Zusätzlich: Suche nach Beschäftigten in der YaBS-Suche, ein Journal-Export <em>DATEV Aushilfslöhne</em> (auch im Steuerberater-Paket, Ordner <code>Lohn/</code>) und die Felder <code>[employee.*]</code> in allen YaBS-Vorlagen eines Kontakts, der als Beschäftigte(r) verknüpft ist.</p>
+<h2 id="prüfungen-bei-der-abrechnung">Prüfungen bei der Abrechnung<a class="headerlink" href="#prüfungen-bei-der-abrechnung" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Prüfung</th>
+<th style="text-align: left;">Regel</th>
+<th style="text-align: left;">Ergebnis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Zeitgrenze</td>
+<td style="text-align: left;">70 Arbeitstage im Kalenderjahr (alle Arbeitgeber, Vorbeschäftigungen zählen mit); 3 Monate = 90 Kalendertage bei befristeter Beschäftigung an mindestens 5 Tagen/Woche</td>
+<td style="text-align: left;">Warnung ab 60 Tagen bzw. 75 Kalendertagen, Sperre über 70 bzw. 90</td>
+</tr>
+<tr>
+<td style="text-align: left;">Rahmenvertrag</td>
+<td style="text-align: left;">Höchstens 12 Monate, zwischen zwei Rahmenverträgen mindestens 2 Monate Pause</td>
+<td style="text-align: left;">Sperre</td>
+</tr>
+<tr>
+<td style="text-align: left;">Berufsmäßigkeit</td>
+<td style="text-align: left;">Berufsmäßig ausgeübt und Entgelt über der Geringfügigkeitsgrenze (603 € 2026, 633 € 2027)</td>
+<td style="text-align: left;">Sperre – keine kurzfristige Beschäftigung</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mindestlohn</td>
+<td style="text-align: left;">13,90 €/h (2026), 14,60 €/h (2027); nicht für Unter-18-Jährige ohne Berufsabschluss</td>
+<td style="text-align: left;">Sperre</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pauschalsteuer 25 %</td>
+<td style="text-align: left;">höchstens 18 zusammenhängende Arbeitstage, Stundenlohn ≤ 19 €, Tageslohn ≤ 150 € (entfällt bei unvorhersehbarem Sofortbedarf)</td>
+<td style="text-align: left;">sonst Wechsel auf individuelle Besteuerung nach ELStAM</td>
+</tr>
+<tr>
+<td style="text-align: left;">Arbeitszeit</td>
+<td style="text-align: left;">ArbZG (über 10 h, Pausen), JArbSchG bei Minderjährigen</td>
+<td style="text-align: left;">Warnung</td>
+</tr>
+</tbody>
+</table>
+<p>Pauschalsteuer: 25 % Lohnsteuer, 5,5 % Solidaritätszuschlag, pauschale Kirchensteuer (vereinfachtes Verfahren mit Landessatz oder Nachweisverfahren). KV, PV, RV und AV sind 0 (Personengruppe 110, Beitragsgruppe 0000). Umlagen an die Minijob-Zentrale: <strong>U1</strong> 0,80 % nur bei höchstens 30 Beschäftigten <strong>und</strong> einer Beschäftigung von mehr als 4 Wochen, <strong>U2</strong> 0,22 %, <strong>Insolvenzgeldumlage (U3)</strong> 0,15 %.</p>
+<h2 id="rechengrößen">Rechengrößen<a class="headerlink" href="#rechengrößen" title="Permanent link">&para;</a></h2>
+<p>Alle Werte stehen versioniert in <code>payroll_statutory_rates</code> (Spalte <code>valid_from</code>) und werden mit Gültigkeitsdatum angewendet. Neue Werte trägt man im Reiter <em>Rechengrößen</em> ein; bestehende Werte werden nicht überschrieben, festgeschriebene Abrechnungen enthalten eine Kopie der verwendeten Werte.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Schlüssel</th>
+<th style="text-align: right;">2026</th>
+<th style="text-align: right;">2027</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>min_wage_hourly</code></td>
+<td style="text-align: right;">13,90</td>
+<td style="text-align: right;">14,60</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>geringfuegigkeitsgrenze_monthly</code></td>
+<td style="text-align: right;">603</td>
+<td style="text-align: right;">633</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>flat_tax_rate</code></td>
+<td style="text-align: right;">0,25</td>
+<td style="text-align: right;">0,25</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>soli_rate</code></td>
+<td style="text-align: right;">0,055</td>
+<td style="text-align: right;">0,055</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>flat_tax_max_consecutive_days</code></td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>flat_tax_max_daily_wage</code></td>
+<td style="text-align: right;">150</td>
+<td style="text-align: right;">150</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>flat_tax_max_hourly_wage</code></td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>umlage_u1_rate</code></td>
+<td style="text-align: right;">0,0080</td>
+<td style="text-align: right;">0,0080</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>umlage_u2_rate</code></td>
+<td style="text-align: right;">0,0022</td>
+<td style="text-align: right;">0,0022</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>insolvenzgeldumlage_rate</code></td>
+<td style="text-align: right;">0,0015</td>
+<td style="text-align: right;">0,0015</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_max_working_days</code> / <code>short_term_max_calendar_days</code></td>
+<td style="text-align: right;">70 / 90</td>
+<td style="text-align: right;">70 / 90</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gobd-und-entgeltunterlagen">GoBD und Entgeltunterlagen<a class="headerlink" href="#gobd-und-entgeltunterlagen" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Alle Tabellen haben <code>created_at</code> und <code>updated_at</code>; jede Änderung wird in <code>short_term_audit_log</code> mit SHA-256-Hash-Kette protokolliert.</li>
+<li>Arbeitszeiten haben den Status <em>Entwurf → Freigegeben → Festgeschrieben</em>. Beim Festschreiben einer Abrechnung erhält sie eine Prüfsumme über Beträge und Arbeitszeiten; die Arbeitszeiten werden festgeschrieben und sind nicht mehr änderbar. Korrekturen erfolgen im Folgemonat.</li>
+<li>Entgeltunterlagen (<code>short_term_entgeltunterlage</code>): Datei schreibgeschützt im Plugin-Ordner <code>entgeltunterlagen/</code>, mit SHA-256, Zeitstempel und Aufbewahrungsfrist (Entgeltabrechnung 8 Jahre, übrige Unterlagen 6 Jahre bis Jahresende). <em>Alle prüfen</em> vergleicht die Dateien mit den gespeicherten Prüfsummen.</li>
+</ul>
+<h2 id="übergabe-an-sv-meldeportal-mein-elster-und-datev">Übergabe an SV-Meldeportal, Mein ELSTER und DATEV<a class="headerlink" href="#übergabe-an-sv-meldeportal-mein-elster-und-datev" title="Permanent link">&para;</a></h2>
+<p>Der Monatsabschluss schreibt zwei Dateien:</p>
+<ul>
+<li><strong><code>Uebergabe_SV-Meldeportal_ELSTER_&lt;JJJJ-MM&gt;.csv</code></strong> (Semikolon, UTF-8): DEÜV-Meldungen mit Abgabegrund <strong>20</strong> (Sofortmeldung), <strong>10</strong> (Anmeldung), <strong>30</strong> (Abmeldung), <strong>40</strong> (An- und Abmeldung), PGS 110, BGS 0000; Beitragsnachweis an die Minijob-Zentrale (Betriebsnummer <strong>98000006</strong>) mit U1/U2/U3, Übermittlung bis zum fünftletzten und Fälligkeit am drittletzten Bankarbeitstag; Lohnsteuer-Anmeldung mit den Kennzahlen 86, 42, 41, 49, 47, 61, 62, fällig am 10. des Folgemonats.</li>
+<li><strong><code>EXTF_Buchungsstapel_Lohn_&lt;von&gt;_&lt;bis&gt;.csv</code></strong>: DATEV-Buchungsstapel im selben Format wie der <a href="../DATEV-Export/">DATEV-Export</a> (Berater-/Mandantennummer aus dessen Einstellungen):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Buchung</th>
+<th style="text-align: left;">SKR03</th>
+<th style="text-align: left;">SKR04</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Aushilfslöhne an Verbindlichkeiten Lohn</td>
+<td style="text-align: left;">4190 → 1740</td>
+<td style="text-align: left;">6030 → 3720</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pauschale Steuern (Arbeitgeber trägt) an Verbindlichkeiten Lohnsteuer</td>
+<td style="text-align: left;">4199 → 1741</td>
+<td style="text-align: left;">6040 → 3730</td>
+</tr>
+<tr>
+<td style="text-align: left;">Abwälzung auf den Arbeitnehmer</td>
+<td style="text-align: left;">1740 → 1741</td>
+<td style="text-align: left;">3720 → 3730</td>
+</tr>
+<tr>
+<td style="text-align: left;">Umlagen U1/U2/U3 an Verbindlichkeiten soziale Sicherheit</td>
+<td style="text-align: left;">4130 → 1742</td>
+<td style="text-align: left;">6110 → 3740</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sepa-überweisung-der-nettolöhne">SEPA-Überweisung der Nettolöhne<a class="headerlink" href="#sepa-überweisung-der-nettolöhne" title="Permanent link">&para;</a></h2>
+<p>Im letzten Schritt des Monatsabschlusses kann zusätzlich <strong><code>SEPA_Ueberweisung_Aushilfen_&lt;JJJJ-MM&gt;.xml</code></strong> geschrieben werden: eine Sammelüberweisung im Format <strong>pain.001.001.09</strong> (Kategorie und Zweck <code>SALA</code>) über alle festgeschriebenen Abrechnungen des Monats mit Auszahlungsbetrag größer 0. Verwendungszweck: <em>Lohn MM/JJJJ Name Pers.-Nr.</em>; Ende-zu-Ende-Referenz je Abrechnung. Die Datei wird im Online-Banking oder in der Banksoftware hochgeladen und dort freigegeben – das Plugin selbst hat keinen Bankzugang. Fehlende oder ungültige IBANs werden vorher gemeldet. Ob die Bank pain.001.001.09 annimmt, bitte bei der Bank erfragen (ältere Zugänge erwarten teils noch pain.001.001.03).</p>
+<h2 id="jahresabschluss">Jahresabschluss<a class="headerlink" href="#jahresabschluss" title="Permanent link">&para;</a></h2>
+<p>Der Assistent <em>Kurzfristig: Jahresabschluss</em> (Vorbelegung: bis März das Vorjahr) zählt nur festgeschriebene Abrechnungen und weist auf offene Monate hin. Er zeigt:</p>
+<ul>
+<li><strong>UV-Jahresmeldung</strong> (DEÜV-Abgabegrund <strong>92</strong>) je Beschäftigte(r): Zeitraum, Gefahrtarifstelle, UV-Entgelt, Arbeitsstunden – Erfassung im SV-Meldeportal bis <strong>16. Februar</strong> des Folgejahres.</li>
+<li><strong>Digitaler Lohnnachweis</strong> an die Berufsgenossenschaft: Entgelt, Stunden und Personen je Gefahrtarifstelle – ebenfalls bis <strong>16. Februar</strong>. Dafür werden Betriebsnummer der BG und Mitglieds-/Unternehmernummer aus den Einstellungen gebraucht.</li>
+<li><strong>Lohnsteuer</strong>: Abgleich der zwölf Monate (Kennzahlen 42, 41, 49, Kirchensteuer, U1–U3) mit den abgegebenen Anmeldungen; Werte für die <strong>Lohnsteuerbescheinigung</strong> nur für individuell nach ELStAM besteuerte Löhne (bei Pauschalsteuer gibt es keine) – Übermittlung bis Ende Februar.</li>
+<li><strong>Arbeitstage</strong> je Person einschließlich Vorbeschäftigungen gegen die 70-Tage-Grenze.</li>
+</ul>
+<p>Im letzten Schritt werden die <strong>Lohnkonten</strong> (Vorlage <code>payroll_account</code>) aller Beschäftigten als Entgeltunterlage archiviert (ein zweiter Lauf erzeugt nur auf Wunsch eine <em>neue Fassung</em>) und die Übersicht als <strong><code>Jahresabschluss_Aushilfen_&lt;JJJJ&gt;.csv</code></strong> exportiert.</p>
+<h2 id="vorlagen">Vorlagen<a class="headerlink" href="#vorlagen" title="Permanent link">&para;</a></h2>
+<p>Eingebaut sind vier ODF-Vorlagen (FODT), die als PDF erzeugt werden:</p>
+<ul>
+<li><code>payslip_short_term</code> – Entgeltabrechnung</li>
+<li><code>timesheet_milog</code> – Arbeitszeitnachweis zum Mindestlohn (Zeile mit <code>[workLogs.*]</code> wird je Arbeitstag wiederholt)</li>
+<li><code>onboarding_questionnaire</code> – Personalfragebogen für kurzfristig Beschäftigte</li>
+<li><code>payroll_account</code> – Lohnkonto je Person und Jahr (Querformat; Zeile mit <code>[accountRows.*]</code> wird je Abrechnung wiederholt)</li>
+</ul>
+<p>Mit <em>Vorlagen zum Anpassen exportieren</em> in den Einstellungen werden sie in den Plugin-Ordner <code>vorlagen/</code> kopiert; dort angepasste Dateien ersetzen die eingebauten. Platzhalter sind englische Schlüssel in eckigen Klammern, sichtbare Texte deutsch.</p>
+<h3 id="platzhalter-referenz">Platzhalter-Referenz<a class="headerlink" href="#platzhalter-referenz" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Platzhalter (Key)</th>
+<th>Deutsches Formular-/Abrechnungsfeld</th>
+<th>Vorlagen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[employer.name]</code></td>
+<td>Arbeitgeber (Name/Firma)</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employer.street]</code></td>
+<td>Arbeitgeber ? Stra?e, Hausnummer</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employer.zip]</code></td>
+<td>Arbeitgeber ? PLZ</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employer.city]</code></td>
+<td>Arbeitgeber ? Ort</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employer.betriebsnummer]</code></td>
+<td>Betriebsnummer des Arbeitgebers</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employer.taxNumber]</code></td>
+<td>Steuernummer der lohnsteuerlichen Betriebsst?tte</td>
+<td>payslip_short_term, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.personnelNumber]</code></td>
+<td>Personalnummer</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.firstName]</code></td>
+<td>Vorname</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.lastName]</code></td>
+<td>Familienname</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.fullName]</code></td>
+<td>Name, Vorname (Anzeige)</td>
+<td>payslip_short_term, timesheet_milog, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.birthName]</code></td>
+<td>Geburtsname</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.birthDate]</code></td>
+<td>Geburtsdatum</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.birthPlace]</code></td>
+<td>Geburtsort</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.nationality]</code></td>
+<td>Staatsangeh?rigkeit</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.gender]</code></td>
+<td>Geschlecht</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.street]</code></td>
+<td>Stra?e, Hausnummer</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.zip]</code></td>
+<td>PLZ</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.city]</code></td>
+<td>Ort</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.taxId]</code></td>
+<td>Steuerliche Identifikationsnummer</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.svNumber]</code></td>
+<td>Versicherungsnummer (Rentenversicherung)</td>
+<td>payslip_short_term, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.iban]</code></td>
+<td>IBAN</td>
+<td>payslip_short_term, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.bic]</code></td>
+<td>BIC</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.accountHolder]</code></td>
+<td>Kontoinhaber/in</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.statusGroup]</code></td>
+<td>Status (Sch?ler/in, Student/in, Rentner/in ...)</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.berufsmaessig]</code></td>
+<td>Berufsm??ige Besch?ftigung (Ja/Nein)</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.churchTaxLiable]</code></td>
+<td>Kirchensteuerpflicht (Ja/Nein)</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.churchDenomination]</code></td>
+<td>Konfession</td>
+<td>onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.under18NoTraining]</code></td>
+<td>Unter 18 ohne abgeschlossene Berufsausbildung (Ja/Nein)</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.healthInsuranceType]</code></td>
+<td>Art der Krankenversicherung (gesetzlich/privat)</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.healthInsurer]</code></td>
+<td>Krankenkasse / Versicherungsunternehmen</td>
+<td>onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[employee.priorEmploymentYear]</code></td>
+<td>Kalenderjahr der Vorbesch?ftigungen</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.priorDaysOtherEmployers]</code></td>
+<td>Arbeitstage bei anderen Arbeitgebern im Kalenderjahr</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[employee.priorMonthsOtherEmployers]</code></td>
+<td>Monate bei anderen Arbeitgebern im Kalenderjahr</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.number]</code></td>
+<td>Vertragsnummer</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.type]</code></td>
+<td>Vertragsart (befristet / Rahmenvereinbarung)</td>
+<td>payslip_short_term, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.startDate]</code></td>
+<td>Besch?ftigungsbeginn</td>
+<td>payslip_short_term, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.endDate]</code></td>
+<td>Besch?ftigungsende (Befristung)</td>
+<td>payslip_short_term, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.hourlyWage]</code></td>
+<td>Vereinbarter Stundenlohn</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.jobDescription]</code></td>
+<td>T?tigkeit</td>
+<td>payslip_short_term, onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[contract.daysPerWeek]</code></td>
+<td>Arbeitstage je Woche</td>
+<td>onboarding_questionnaire</td>
+</tr>
+<tr>
+<td><code>[payroll.periodStart]</code></td>
+<td>Abrechnungszeitraum von</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.periodEnd]</code></td>
+<td>Abrechnungszeitraum bis</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.periodLabel]</code></td>
+<td>Abrechnungsmonat (MM/JJJJ)</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.daysWorked]</code></td>
+<td>Arbeitstage im Abrechnungszeitraum</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.totalHours]</code></td>
+<td>Geleistete Stunden</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.hourlyRate]</code></td>
+<td>Stundensatz</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.grossAmount]</code></td>
+<td>Bruttoentgelt (steuer- und SV-Brutto)</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[payroll.taxMode]</code></td>
+<td>Besteuerungsart (Pauschalsteuer / ELStAM)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.lohnsteuer]</code></td>
+<td>Lohnsteuer</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.soli]</code></td>
+<td>Solidarit?tszuschlag</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.kirchensteuer]</code></td>
+<td>Kirchensteuer</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.totalTax]</code></td>
+<td>Steuern gesamt</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.taxBorneBy]</code></td>
+<td>Steuern getragen von (Arbeitgeber/Arbeitnehmer)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.employeeDeductions]</code></td>
+<td>Abz?ge Arbeitnehmer gesamt</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.kvAmount]</code></td>
+<td>Krankenversicherung (AN-Anteil)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.rvAmount]</code></td>
+<td>Rentenversicherung (AN-Anteil)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.avAmount]</code></td>
+<td>Arbeitslosenversicherung (AN-Anteil)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.pvAmount]</code></td>
+<td>Pflegeversicherung (AN-Anteil)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.personGroupKey]</code></td>
+<td>Personengruppenschl?ssel</td>
+<td>payslip_short_term, payroll_account</td>
+</tr>
+<tr>
+<td><code>[payroll.contributionGroupKey]</code></td>
+<td>Beitragsgruppenschl?ssel</td>
+<td>payslip_short_term, payroll_account</td>
+</tr>
+<tr>
+<td><code>[payroll.leviesNote]</code></td>
+<td>Hinweis Umlagen (vom Arbeitgeber getragen)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.u1Amount]</code></td>
+<td>Umlage U1 (Arbeitgeber)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.u2Amount]</code></td>
+<td>Umlage U2 (Arbeitgeber)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.u3Amount]</code></td>
+<td>Insolvenzgeldumlage U3 (Arbeitgeber)</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.netPayout]</code></td>
+<td>Auszahlungsbetrag</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.paymentIban]</code></td>
+<td>?berweisung auf IBAN</td>
+<td>payslip_short_term</td>
+</tr>
+<tr>
+<td><code>[payroll.issueDate]</code></td>
+<td>Abrechnungsdatum</td>
+<td>payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account</td>
+</tr>
+<tr>
+<td><code>[payroll.documentId]</code></td>
+<td>Abrechnungs-/Dokumentkennung (GoBD)</td>
+<td>payslip_short_term, timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[timesheet.totalHours]</code></td>
+<td>Summe Nettoarbeitszeit</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[timesheet.totalGross]</code></td>
+<td>Summe Entgelt</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[timesheet.minWage]</code></td>
+<td>Gesetzlicher Mindestlohn im Zeitraum</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.date]</code></td>
+<td>Datum</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.weekday]</code></td>
+<td>Wochentag</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.start]</code></td>
+<td>Beginn</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.end]</code></td>
+<td>Ende</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.breakMinutes]</code></td>
+<td>Pause (Minuten)</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.netHours]</code></td>
+<td>Nettoarbeitszeit (Stunden)</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.rate]</code></td>
+<td>Stundensatz</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[workLogs.gross]</code></td>
+<td>Tagesentgelt</td>
+<td>timesheet_milog</td>
+</tr>
+<tr>
+<td><code>[account.year]</code></td>
+<td>Kalenderjahr des Lohnkontos</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.workingDaysInYear]</code></td>
+<td>Arbeitstage im Kalenderjahr (inkl. Vorbesch?ftigungen)</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalDays]</code></td>
+<td>Summe Arbeitstage</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalHours]</code></td>
+<td>Summe Stunden</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalGross]</code></td>
+<td>Summe Bruttoarbeitslohn</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalLohnsteuer]</code></td>
+<td>Summe Lohnsteuer</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalSoli]</code></td>
+<td>Summe Solidarit?tszuschlag</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalKirchensteuer]</code></td>
+<td>Summe Kirchensteuer</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalLevies]</code></td>
+<td>Summe Umlagen U1/U2/U3</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.totalNetPayout]</code></td>
+<td>Summe Auszahlungen</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[account.documentId]</code></td>
+<td>Dokumentkennung Lohnkonto</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.month]</code></td>
+<td>Abrechnungsmonat</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.contract]</code></td>
+<td>Vertrag</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.days]</code></td>
+<td>Arbeitstage</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.hours]</code></td>
+<td>Stunden</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.gross]</code></td>
+<td>Bruttoarbeitslohn</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.taxMode]</code></td>
+<td>Besteuerungsart</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.lohnsteuer]</code></td>
+<td>Lohnsteuer</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.soli]</code></td>
+<td>Solidarit?tszuschlag</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.kirchensteuer]</code></td>
+<td>Kirchensteuer</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.taxBorneBy]</code></td>
+<td>Steuer getragen von</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.levies]</code></td>
+<td>Umlagen U1/U2/U3</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[accountRows.netPayout]</code></td>
+<td>Auszahlungsbetrag</td>
+<td>payroll_account</td>
+</tr>
+<tr>
+<td><code>[questionnaire.year]</code></td>
+<td>Kalenderjahr der Erkl?rung</td>
+<td>onboarding_questionnaire</td>
+</tr>
+</tbody>
+</table>
+<h2 id="was-das-plugin-nicht-kann--und-warum">Was das Plugin nicht kann – und warum<a class="headerlink" href="#was-das-plugin-nicht-kann--und-warum" title="Permanent link">&para;</a></h2>
+<p>Einige Aufgaben lassen sich mit freier Software nicht oder nur mit Aufwand außerhalb des Projekts umsetzen:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Aufgabe</th>
+<th style="text-align: left;">Stand</th>
+<th style="text-align: left;">Grund</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">DEÜV-Meldungen, Beitragsnachweis und UV-Jahresmeldung <strong>direkt elektronisch</strong> übermitteln</td>
+<td style="text-align: left;">nicht möglich – manuelle Erfassung im SV-Meldeportal</td>
+<td style="text-align: left;">Entgeltabrechnungsprogramme brauchen eine kostenpflichtige <strong>Systemuntersuchung</strong> (ITSG/GKV), einen verantwortlichen Hersteller und regelmäßige Nachprüfung. Jede veränderte Fassung wäre nicht mehr geprüft – das passt nicht zu frei veränderbarer Software ohne Firma dahinter.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lohnsteuer-Anmeldung und Lohnsteuerbescheinigung <strong>direkt an ELSTER</strong></td>
+<td style="text-align: left;">nicht möglich – Erfassung in Mein ELSTER</td>
+<td style="text-align: left;">Die Schnittstelle ERiC ist eine <strong>nicht quelloffene</strong> Bibliothek mit Herstellerregistrierung und eigenen Nutzungsbedingungen; sie kann nicht mit YaBS verteilt werden.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>ELStAM</strong> (Steuerklasse, Freibeträge) abrufen</td>
+<td style="text-align: left;">nicht möglich</td>
+<td style="text-align: left;">Abruf nur über ELSTER mit ERiC und Zertifikat (siehe oben).</td>
+</tr>
+<tr>
+<td style="text-align: left;">Individuelle Lohnsteuer nach dem <strong>Programmablaufplan</strong> berechnen</td>
+<td style="text-align: left;">nicht umgesetzt</td>
+<td style="text-align: left;">Technisch möglich (der PAP ist öffentlich), aber jährlich anzupassen und fehleranfällig; bis dahin den Betrag aus einem geprüften Lohnsteuerrechner übernehmen.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Import der Übergabedatei ins SV-Meldeportal</td>
+<td style="text-align: left;">nicht möglich</td>
+<td style="text-align: left;">Das Portal bietet keinen Dateiimport für diese Daten; die Werte werden abgetippt. Die Feldbezeichnungen der CSV sind nicht amtlich, bitte mit den aktuellen Formularen abgleichen.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Erstattungsanträge U1/U2</td>
+<td style="text-align: left;">nicht umgesetzt</td>
+<td style="text-align: left;">Kommen bei kurzfristig Beschäftigten selten vor; Antrag im SV-Meldeportal.</td>
+</tr>
+<tr>
+<td style="text-align: left;">Überweisung direkt ausführen</td>
+<td style="text-align: left;">nicht umgesetzt</td>
+<td style="text-align: left;">Das Plugin schreibt die SEPA-Datei; Freigabe und TAN bleiben im Online-Banking.</td>
+</tr>
+</tbody>
+</table>
+<p>Was das Plugin übernimmt: Prüfungen, Abrechnung, Entgeltunterlagen mit Prüfsummen, Lohnkonto, alle Werte für die Formulare mit Fristen, DATEV-Buchungen und die SEPA-Datei. Die Abgabe bei den Behörden bleibt ein Handgriff im jeweiligen Portal.</p>
+<h2 id="datenbank">Datenbank<a class="headerlink" href="#datenbank" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Tabelle</th>
+<th style="text-align: left;">Inhalt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>payroll_statutory_rates</code></td>
+<td style="text-align: left;">Rechengrößen mit Gültigkeit</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_employee</code></td>
+<td style="text-align: left;">Stammdaten, Status, Vorbeschäftigungen, Krankenversicherung</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_contract</code></td>
+<td style="text-align: left;">Befristung oder Rahmenvertrag, Stundenlohn, Besteuerung, Sofortbedarf, BG</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_work_log</code></td>
+<td style="text-align: left;">Arbeitszeiten (DRAFT / APPROVED / LOCKED)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_payroll_run</code></td>
+<td style="text-align: left;">Abrechnungen mit Beträgen, verwendeten Rechengrößen, Prüfergebnis und Prüfsumme</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_entgeltunterlage</code></td>
+<td style="text-align: left;">archivierte Unterlagen mit SHA-256 und Zeitstempel</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>short_term_audit_log</code></td>
+<td style="text-align: left;">GoBD-Änderungsprotokoll (Hash-Kette)</td>
+</tr>
+</tbody>
+</table>
+<p>DDL: <a href="https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.h2.sql">H2/Derby</a>, <a href="https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.postgresql.sql">PostgreSQL</a>, <a href="https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V2__seed_statutory_rates.sql">Rechengrößen</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://anti43.github.io/openyabs/" target="_blank" rel="noopener" title="OpenYaBS Website" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M351.9 280H161c2.9 64.5 17.2 123.9 37.5 167.4 11.4 24.5 23.7 41.8 35.1 52.4 11.2 10.5 18.9 12.2 22.9 12.2s11.7-1.7 22.9-12.2c11.4-10.6 23.7-28 35.1-52.4 20.3-43.5 34.6-102.9 37.5-167.4zm-191-48h190.9c-2.8-64.5-17.1-123.9-37.4-167.4-11.4-24.4-23.7-41.8-35.1-52.4C268.1 1.7 260.4 0 256.4 0s-11.7 1.7-22.9 12.2c-11.4 10.6-23.7 28-35.1 52.4-20.3 43.5-34.6 102.9-37.5 167.4m-48 0c3.5-85.6 25.6-165.1 57.9-217.3C78.7 47.3 10.9 131.2 1.5 232zM1.5 280c9.4 100.8 77.2 184.7 169.3 217.3-32.3-52.2-54.4-131.7-57.9-217.3zm398.4 0c-3.5 85.6-25.6 165.1-57.9 217.3 92.1-32.7 159.9-116.5 169.3-217.3zm111.4-48C501.9 131.2 434.1 47.3 342 14.7c32.3 52.2 54.4 131.7 57.9 217.3z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/anti43/openyabs" target="_blank" rel="noopener" title="GitHub Repository" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/anti43/openyabs/wiki" target="_blank" rel="noopener" title="GitHub Wiki (source)" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M384 512H96c-53 0-96-43-96-96V96C0 43 43 0 96 0h304c26.5 0 48 21.5 48 48v288c0 20.9-13.4 38.7-32 45.3V448c17.7 0 32 14.3 32 32s-14.3 32-32 32zM96 384c-17.7 0-32 14.3-32 32s14.3 32 32 32h256v-64zm32-232c0 13.3 10.7 24 24 24h176c13.3 0 24-10.7 24-24s-10.7-24-24-24H152c-13.3 0-24 10.7-24 24m24 72c-13.3 0-24 10.7-24 24s10.7 24 24 24h176c13.3 0 24-10.7 24-24s-10.7-24-24-24z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noopener" title="Download Releases" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32v210.7l-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7zM64 320c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64v-32c0-35.3-28.7-64-64-64h-46.9l-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
