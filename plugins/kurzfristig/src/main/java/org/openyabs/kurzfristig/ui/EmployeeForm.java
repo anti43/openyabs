@@ -22,6 +22,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
+import mpv5.ui.modern.ModernTheme;
 import org.openyabs.kurzfristig.model.Employee;
 import org.openyabs.kurzfristig.model.HealthInsuranceType;
 import org.openyabs.kurzfristig.model.StatusGroup;
@@ -63,7 +64,8 @@ final class EmployeeForm {
     final JLabel statusHint = new JLabel();
 
     EmployeeForm() {
-        status.addActionListener(e -> statusHint.setText("<html><i>" + hint((StatusGroup) status.getSelectedItem()) + "</i></html>"));
+        statusHint.setForeground(ModernTheme.muted());
+        status.addActionListener(e -> statusHint.setText("<html>" + hint((StatusGroup) status.getSelectedItem()) + "</html>"));
         status.setSelectedItem(StatusGroup.STUDENT);
     }
 
@@ -85,14 +87,15 @@ final class EmployeeForm {
     Ui.Form masterData() {
         Ui.Form f = new Ui.Form();
         f.section("Person");
-        f.row("Personalnummer", personnelNumber).row("Vorname *", firstName).row("Familienname *", lastName)
-                .row("Geburtsname", birthName).row("Geburtsdatum * (TT.MM.JJJJ)", birthDate).row("Geburtsort", birthPlace)
-                .row("Staatsangehörigkeit", nationality).row("Geschlecht", gender);
+        f.row("Vorname *", firstName, "Familienname *", lastName)
+                .row("Geburtsname", birthName, "Personalnummer", personnelNumber)
+                .row("Geburtsdatum *", Ui.placeholder(birthDate, "TT.MM.JJJJ"), "Geburtsort", birthPlace)
+                .row("Staatsangehörigkeit", nationality, "Geschlecht", gender);
         f.section("Anschrift");
-        f.row("Straße, Hausnummer *", street).row("PLZ *", zip).row("Ort *", city);
+        f.row("Straße, Hausnummer *", street).row("PLZ *", zip, 1, "Ort *", city, 3);
         f.section("Steuer, Sozialversicherung, Bank");
-        f.row("Steuer-ID (11 Ziffern)", taxId).row("Versicherungsnummer", svNumber).row("IBAN", iban).row("BIC", bic)
-                .row("Kontoinhaber/in", accountHolder);
+        f.row("Steuer-ID", Ui.placeholder(taxId, "11 Ziffern"), "Versicherungsnummer", Ui.placeholder(svNumber, "z. B. 65 180475 M 007"))
+                .row("IBAN", iban, 2, "BIC", bic, 1).row("Kontoinhaber/in", Ui.placeholder(accountHolder, "leer: wie der Name"));
         return f.end();
     }
 
@@ -101,11 +104,12 @@ final class EmployeeForm {
         f.section("Status während der Beschäftigung");
         f.row("Status", status).full(statusHint).full(berufsmaessig).full(under18);
         f.section("Krankenversicherung (Pflichtangabe in der Anmeldung)");
-        f.row("Art", healthType).row("Krankenkasse / Versicherer", healthInsurer);
+        f.row("Art", healthType, 1, "Krankenkasse / Versicherer", healthInsurer, 2);
         f.section("Kirchensteuer");
-        f.full(churchLiable).row("Konfession", denomination).row("Kirchensteuersatz (ELStAM)", churchRate);
+        f.full(churchLiable).row("Konfession", denomination, "Kirchensteuersatz (ELStAM)", churchRate);
         f.section("Vorbeschäftigungen bei anderen Arbeitgebern (Personalfragebogen)");
-        f.row("Kalenderjahr", priorYear).row("Arbeitstage", priorDays).row("Monate (z. B. 1,5)", priorMonths);
+        f.row("Kalenderjahr", priorYear, "Arbeitstage", priorDays, "Monate", Ui.placeholder(priorMonths, "z. B. 1,5"))
+                .note("Zählen mit zur Grenze von 70 Arbeitstagen bzw. drei Monaten im Kalenderjahr.");
         return f.end();
     }
 
