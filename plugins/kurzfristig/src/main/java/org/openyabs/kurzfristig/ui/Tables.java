@@ -25,7 +25,9 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.Locale;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -114,7 +116,7 @@ final class Tables {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object v, boolean sel, boolean focus, int row, int col) {
                 super.getTableCellRendererComponent(table, v, sel, focus, row, col);
-                String s = v == null ? "" : v.toString().toLowerCase(java.util.Locale.GERMAN);
+                String s = v == null ? "" : v.toString().toLowerCase(Locale.GERMAN);
                 Color c = s.startsWith("festgeschrieben") || s.startsWith("aktiv") || s.startsWith("vollständig") || s.startsWith("freigegeben")
                         ? GREEN : s.startsWith("entwurf") || s.startsWith("offen") || s.startsWith("fehlt") ? AMBER
                         : s.startsWith("inaktiv") || s.startsWith("beendet") ? ModernTheme.muted() : null;
@@ -232,7 +234,7 @@ final class Tables {
         p.setLayout(new BoxLayout(p, BoxLayout.LINE_AXIS));
         for (int i = 0; i < items.length; i++) {
             if (i > 0) {
-                p.add(javax.swing.Box.createHorizontalStrut(ModernTheme.px(items[i] instanceof JLabel ? 14 : 6)));
+                p.add(Box.createHorizontalStrut(ModernTheme.px(items[i] instanceof JLabel ? 14 : 6)));
             }
             JComponent c = items[i];
             if (c instanceof JLabel) {
@@ -243,7 +245,7 @@ final class Tables {
             }
             p.add(c);
             if (c instanceof JLabel) {
-                p.add(javax.swing.Box.createHorizontalStrut(ModernTheme.px(6)));
+                p.add(Box.createHorizontalStrut(ModernTheme.px(6)));
             }
         }
         return p;

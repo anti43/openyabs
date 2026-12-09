@@ -43,7 +43,6 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableModel;
 import mpv5.plugin.api.ExtensionContext;
-import mpv5.ui.modern.Applets;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.PrimaryButton;
@@ -77,13 +76,6 @@ public final class Workbench {
     private Workbench() {
     }
 
-    /**
-     * read-only table model
-     */
-    static DefaultTableModel model(String... columns) {
-        return Tables.model(columns);
-    }
-
     static JSpinner yearSpinner(int y) {
         JSpinner s = new JSpinner(new SpinnerNumberModel(y, 2020, 2100, 1));
         s.setEditor(new JSpinner.NumberEditor(s, "#"));
@@ -96,15 +88,14 @@ public final class Workbench {
 
     public static JComponent create(ExtensionContext ctx, ShortTermService svc) {
         JTabbedPane tabs = new JTabbedPane();
-        Runnable[] refresh = new Runnable[6];
+        Runnable[] refresh = new Runnable[5];
         Runnable[] hire = new Runnable[1];
-        tabs.addTab("Beschäftigte", employees(ctx, svc, refresh, hire));
+        Overview overview = new Overview(svc);
+        tabs.addTab("Beschäftigte", employees(ctx, svc, refresh, hire, overview::refresh));
         tabs.addTab("Arbeitszeiten", workLogs(svc, refresh));
-        tabs.addTab("Abrechnungen", runs(ctx, svc, refresh));
+        tabs.addTab("Abrechnungen", runs(ctx, svc, refresh, overview::refresh));
         tabs.addTab("Entgeltunterlagen", documents(ctx, svc, refresh));
         tabs.addTab("Rechengrößen", rates(svc, refresh));
-        Overview overview = new Overview(svc);
-        refresh[5] = overview::refresh;
         Runnable again = () -> {
             Runnable r = refresh[tabs.getSelectedIndex()];
             if (r != null) {
@@ -336,8 +327,8 @@ public final class Workbench {
     }
 
     // ---------------------------------------------------------------- employees
-    private static JComponent employees(ExtensionContext ctx, ShortTermService svc, Runnable[] refresh, Runnable[] hire) {
-        DefaultTableModel m = model("Name", "Pers.-Nr.", "Geburtsdatum", "Status", "Versicherungsnummer", "Krankenkasse", "Zustand");
+    private static JComponent employees(ExtensionContext ctx, ShortTermService svc, Runnable[] refresh, Runnable[] hire, Runnable onChanged) {
+        DefaultTableModel m = Tables.model("Name", "Pers.-Nr.", "Geburtsdatum", "Status", "Versicherungsnummer", "Krankenkasse", "Zustand");
         JTable t = Tables.table(m);
         Tables.widths(t, 200, 80, 100, 140, 150, 200, 90);
         Tables.state(t, 6);
@@ -381,6 +372,7 @@ public final class Workbench {
             Employee emp = selected(t, list);
             if (emp != null && editEmployee(t, svc, emp)) {
                 refresh[EMPLOYEES].run();
+                onChanged.run();
             }
         };
         edit.addActionListener(e -> editSelected.run());
@@ -389,12 +381,15 @@ public final class Workbench {
             Employee emp = selected(t, list);
             if (emp != null) {
                 contracts(t, svc, emp);
+                onChanged.run();
             }
         });
         newContract.addActionListener(e -> {
             Employee emp = selected(t, list);
             if (emp != null) {
                 OnboardingWizard.open(t, ctx, svc, emp);
+                refresh[EMPLOYEES].run();
+                onChanged.run();
             }
         });
         questionnaire.addActionListener(e -> {
@@ -452,7 +447,7 @@ public final class Workbench {
     }
 
     static void contracts(Component parent, ShortTermService svc, Employee emp) {
-        DefaultTableModel m = model("Nr.", "Art", "Beginn", "Ende", "Stundenlohn", "Besteuerung", "Zustand");
+        DefaultTableModel m = Tables.model("Nr.", "Art", "Beginn", "Ende", "Stundenlohn", "Besteuerung", "Zustand");
         JTable t = Tables.table(m);
         Tables.right(t, 4);
         Tables.state(t, 6);
@@ -568,10 +563,10 @@ public final class Workbench {
     }
 
     // ---------------------------------------------------------------- runs
-    private static JComponent runs(ExtensionContext ctx, ShortTermService svc, Runnable[] refresh) {
+    private static JComponent runs(ExtensionContext ctx, ShortTermService svc, Runnable[] refresh, Runnable onChanged) {
         JSpinner year = yearSpinner(PayrollWizard.defaultYear());
         JSpinner month = monthSpinner(PayrollWizard.defaultMonth());
-        DefaultTableModel m = model("Beschäftigte(r)", "Zeitraum", "Tage", "Brutto", "Besteuerung", "Steuern", "Umlagen", "Auszahlung", "AG-Kosten", "Zustand");
+        DefaultTableModel m = Tables.model("Beschäftigte(r)", "Zeitraum", "Tage", "Brutto", "Besteuerung", "Steuern", "Umlagen", "Auszahlung", "AG-Kosten", "Zustand");
         JTable t = Tables.table(m);
         Tables.right(t, 2, 3, 5, 6, 7, 8);
         Tables.state(t, 9);
@@ -615,6 +610,7 @@ public final class Workbench {
             int r = t.getSelectedRow();
             PayrollWizard.open(t, ctx, svc, r < 0 ? null : list.get(t.convertRowIndexToModel(r)).contractId, (int) year.getValue(), (int) month.getValue());
             refresh[RUNS].run();
+            onChanged.run();
         });
         Runnable openSlip = () -> {
             PayrollRun r = selected(t, list);
@@ -674,7 +670,7 @@ public final class Workbench {
         });
         Ui.styled(emp);
         emp.setPreferredSize(new java.awt.Dimension(ModernTheme.px(240), emp.getPreferredSize().height));
-        DefaultTableModel m = model("Art", "Titel", "Datei", "Archiviert", "Aufbewahren bis", "SHA-256");
+        DefaultTableModel m = Tables.model("Art", "Titel", "Datei", "Archiviert", "Aufbewahren bis", "SHA-256");
         JTable t = Tables.table(m);
         Tables.widths(t, 150, 220, 220, 90, 110, 150);
         JLabel missing = new JLabel(" ");
@@ -773,7 +769,7 @@ public final class Workbench {
 
     // ---------------------------------------------------------------- rates
     private static JComponent rates(ShortTermService svc, Runnable[] refresh) {
-        DefaultTableModel m = model("Rechengröße", "Gültig ab", "Wert", "Einheit", "Beschreibung");
+        DefaultTableModel m = Tables.model("Rechengröße", "Gültig ab", "Wert", "Einheit", "Beschreibung");
         JTable t = Tables.table(m);
         Tables.right(t, 2);
         Tables.widths(t, 220, 90, 90, 70, 420);
@@ -810,7 +806,6 @@ public final class Workbench {
             refresh[RATES].run();
         });
         JComponent card = Tables.card(t, "Keine Rechengrößen", "Die Werte für 2026 und 2027 werden beim Start angelegt.", null);
-        return Tables.page(new JComponent[]{hint("Werte gelten ab ihrem Stichtag; Änderungen sind neue Zeilen.")}, new JComponent[]{add}, card,
-                Applets.plainHint(" "));
+        return Tables.page(new JComponent[]{hint("Werte gelten ab ihrem Stichtag; Änderungen sind neue Zeilen.")}, new JComponent[]{add}, card, null);
     }
 }

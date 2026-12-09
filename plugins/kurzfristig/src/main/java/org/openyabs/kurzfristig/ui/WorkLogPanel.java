@@ -22,6 +22,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -31,6 +34,8 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
+import mpv5.ui.modern.Applets;
+import mpv5.ui.modern.ModernTheme;
 import org.openyabs.kurzfristig.calc.CheckResult;
 import org.openyabs.kurzfristig.calc.Money;
 import org.openyabs.kurzfristig.model.Contract;
@@ -47,15 +52,8 @@ final class WorkLogPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private final ShortTermService svc;
-    private final DefaultTableModel model = new DefaultTableModel(
-            new Object[]{"Datum", "Beginn", "Ende", "Pause", "Netto (Std.)", "Satz", "Entgelt", "Status", "Notiz"}, 0) {
-        private static final long serialVersionUID = 1L;
-
-        @Override
-        public boolean isCellEditable(int r, int c) {
-            return false;
-        }
-    };
+    private final DefaultTableModel model = Tables.model(
+            "Datum", "Beginn", "Ende", "Pause", "Netto (Std.)", "Satz", "Entgelt", "Status", "Notiz");
     private final JTable table = Tables.table(model);
     private final JPanel filters = new JPanel();
     private final JLabel totals = new JLabel(" ");
@@ -74,37 +72,38 @@ final class WorkLogPanel extends JPanel {
         Tables.widths(table, 130, 70, 70, 70, 90, 80, 90, 120, 200);
         JButton add = new JButton("+ Tag erfassen");
         JButton edit = new JButton("Ändern …");
-        JButton del = mpv5.ui.modern.Applets.danger(new JButton("Löschen"));
+        JButton del = Applets.danger(new JButton("Löschen"));
         JButton approve = new JButton("Alle Entwürfe freigeben");
         add.addActionListener(e -> edit(null));
         edit.addActionListener(e -> {
             int r = table.getSelectedRow();
             if (r >= 0) {
-                edit(logs.get(r));
+                edit(logs.get(table.convertRowIndexToModel(r)));
             }
         });
         Tables.onDoubleClick(table, () -> {
-            if (table.getSelectedRow() >= 0) {
-                edit(logs.get(table.getSelectedRow()));
+            int r = table.getSelectedRow();
+            if (r >= 0) {
+                edit(logs.get(table.convertRowIndexToModel(r)));
             }
         });
         Tables.needsSelection(table, edit, del);
         del.addActionListener(e -> delete());
         approve.addActionListener(e -> approveAll());
         filters.setOpaque(false);
-        filters.setLayout(new javax.swing.BoxLayout(filters, javax.swing.BoxLayout.LINE_AXIS));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, mpv5.ui.modern.ModernTheme.px(6), 0));
+        filters.setLayout(new BoxLayout(filters, BoxLayout.LINE_AXIS));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         buttons.setOpaque(false);
         buttons.add(approve);
         buttons.add(edit);
         buttons.add(del);
         buttons.add(add);
-        JPanel bar = new JPanel(new BorderLayout(mpv5.ui.modern.ModernTheme.px(12), 0));
+        JPanel bar = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
         bar.setOpaque(false);
-        bar.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, mpv5.ui.modern.ModernTheme.px(8), 0));
+        bar.setBorder(BorderFactory.createEmptyBorder(0, 0, ModernTheme.px(8), 0));
         bar.add(filters, BorderLayout.WEST);
         bar.add(buttons, BorderLayout.EAST);
-        totals.setBorder(javax.swing.BorderFactory.createEmptyBorder(mpv5.ui.modern.ModernTheme.px(8), mpv5.ui.modern.ModernTheme.px(2), 0, 0));
+        totals.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(8), ModernTheme.px(2), 0, 0));
         add(bar, BorderLayout.NORTH);
         add(Tables.card(table, "Keine Arbeitszeiten in diesem Monat",
                 "Mit „+ Tag erfassen“ Datum, Beginn, Ende und Pause je Arbeitstag eintragen. Freigegebene Zeiten werden beim Festschreiben der Abrechnung übernommen.", null),
@@ -119,10 +118,10 @@ final class WorkLogPanel extends JPanel {
         for (int i = 0; i < items.length; i++) {
             JComponent c = items[i];
             if (i > 0) {
-                filters.add(javax.swing.Box.createHorizontalStrut(mpv5.ui.modern.ModernTheme.px(c instanceof JLabel ? 14 : 6)));
+                filters.add(Box.createHorizontalStrut(ModernTheme.px(c instanceof JLabel ? 14 : 6)));
             }
             if (c instanceof JLabel) {
-                c.setForeground(mpv5.ui.modern.ModernTheme.muted());
+                c.setForeground(ModernTheme.muted());
             } else {
                 Ui.styled(c);
                 c.setMaximumSize(c.getPreferredSize());
@@ -229,7 +228,7 @@ final class WorkLogPanel extends JPanel {
         }
         for (int r : rows) {
             try {
-                svc.repo().deleteWorkLog(logs.get(r).id);
+                svc.repo().deleteWorkLog(logs.get(table.convertRowIndexToModel(r)).id);
             } catch (Exception ex) {
                 Ui.error(this, ex);
                 break;

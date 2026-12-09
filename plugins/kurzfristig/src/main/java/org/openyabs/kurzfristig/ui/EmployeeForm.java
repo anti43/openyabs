@@ -22,6 +22,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
+import mpv5.ui.modern.ModernTheme;
 import org.openyabs.kurzfristig.model.Employee;
 import org.openyabs.kurzfristig.model.HealthInsuranceType;
 import org.openyabs.kurzfristig.model.StatusGroup;
@@ -63,7 +64,7 @@ final class EmployeeForm {
     final JLabel statusHint = new JLabel();
 
     EmployeeForm() {
-        statusHint.setForeground(mpv5.ui.modern.ModernTheme.muted());
+        statusHint.setForeground(ModernTheme.muted());
         status.addActionListener(e -> statusHint.setText("<html>" + hint((StatusGroup) status.getSelectedItem()) + "</html>"));
         status.setSelectedItem(StatusGroup.STUDENT);
     }
