@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install MySQL client
-        run: sudo apt-get update && sudo apt-get install -y mysql-client
+        run: command -v mysql >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y --no-install-recommends mysql-client)
       - name: Run MySQL 8.0 Mode 1 & Mode 2 security integration tests
         env:
           MYSQL_HOST: 127.0.0.1
