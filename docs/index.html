@@ -592,7 +592,7 @@
             <div class="install-card">
               <h4>Windows</h4>
               <code>.msi installer</code>
-              <p style="font-size: 0.8rem; margin-top: 0.4rem; color: var(--text-muted);">Double-click setup wizard</p>
+              <p style="font-size: 0.8rem; margin-top: 0.4rem; color: var(--text-muted);">Double-click setup wizard (SmartScreen: <em>More info › Run anyway</em>, or PowerShell below)</p>
             </div>
             <div class="install-card">
               <h4>Debian / Ubuntu / Mint</h4>
@@ -614,6 +614,18 @@
             </div>
           </div>
           <div style="margin-top: 1.25rem;">
+            <p><strong>Windows – Install without SmartScreen warning (PowerShell):</strong></p>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.25rem;">Because the <code>.msi</code> package is not code-signed, Windows SmartScreen may block double-clicking (click <em>More info › Run anyway</em>). To download and start the installer directly without SmartScreen warnings, run in PowerShell:</p>
+            <pre><code># Download &amp; launch latest .msi installer directly
+$a = (Invoke-RestMethod https://api.github.com/repos/anti43/openyabs/releases/latest).assets | Where-Object name -like 'YaBS-*.msi' | Select-Object -First 1
+curl.exe -fLo "$env:TEMP\$($a.name)" $a.browser_download_url
+msiexec /i "$env:TEMP\$($a.name)"
+
+# Or unblock an already downloaded YaBS-*.msi in Downloads
+$msi = Get-ChildItem "$HOME\Downloads\YaBS-*.msi" | Sort-Object LastWriteTime | Select-Object -Last 1
+Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
+          </div>
+          <div style="margin-top: 1.25rem;">
             <p><strong>Portable ZIP (All platforms with Java 21+):</strong></p>
             <pre><code># Unpack and start
 ./yabs.sh       # Linux / macOS
@@ -626,7 +638,7 @@ yabs.bat        # Windows</code></pre>
             <div class="install-card">
               <h4>Windows</h4>
               <code>.msi Installationspaket</code>
-              <p style="font-size: 0.8rem; margin-top: 0.4rem; color: var(--text-muted);">Per Doppelklick installieren</p>
+              <p style="font-size: 0.8rem; margin-top: 0.4rem; color: var(--text-muted);">Per Doppelklick installieren (SmartScreen: <em>Weitere Informationen › Trotzdem ausführen</em> oder PowerShell unten)</p>
             </div>
             <div class="install-card">
               <h4>Debian / Ubuntu / Mint</h4>
@@ -643,6 +655,18 @@ yabs.bat        # Windows</code></pre>
               <code>.dmg Image</code>
               <p style="font-size: 0.8rem; margin-top: 0.4rem; color: var(--text-muted);">In Programme-Ordner ziehen</p>
             </div>
+          </div>
+          <div style="margin-top: 1.25rem;">
+            <p><strong>Windows – Installation ohne SmartScreen-Warnung (PowerShell):</strong></p>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.25rem;">Da das <code>.msi</code>-Paket nicht signiert ist, zeigt Windows SmartScreen beim Doppelklick ggf. eine Warnung (klicken Sie auf <em>Weitere Informationen › Trotzdem ausführen</em>). Um das Paket direkt ohne SmartScreen-Warnung herunterzuladen und zu starten, führen Sie in PowerShell aus:</p>
+            <pre><code># Aktuelles .msi direkt herunterladen und starten
+$a = (Invoke-RestMethod https://api.github.com/repos/anti43/openyabs/releases/latest).assets | Where-Object name -like 'YaBS-*.msi' | Select-Object -First 1
+curl.exe -fLo "$env:TEMP\$($a.name)" $a.browser_download_url
+msiexec /i "$env:TEMP\$($a.name)"
+
+# Oder ein bereits heruntergeladenes YaBS-*.msi im Ordner Downloads entsperren
+$msi = Get-ChildItem "$HOME\Downloads\YaBS-*.msi" | Sort-Object LastWriteTime | Select-Object -Last 1
+Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
           </div>
           <div style="margin-top: 1.25rem;">
             <p><strong>Portables ZIP (alle Betriebssysteme mit Java 21+):</strong></p>
