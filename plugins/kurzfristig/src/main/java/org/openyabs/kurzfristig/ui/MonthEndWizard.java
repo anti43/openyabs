@@ -18,7 +18,6 @@ package org.openyabs.kurzfristig.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.io.File;
 import java.util.List;
 import javax.swing.JButton;
@@ -71,7 +70,7 @@ final class MonthEndWizard {
         monthSp.addChangeListener(e -> load.run());
         load.run();
         JPanel p1 = new JPanel(new BorderLayout(0, 6));
-        JPanel period = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel period = Ui.bar();
         period.add(new JLabel("Monat"));
         period.add(monthSp);
         period.add(new JLabel("Jahr"));
@@ -104,7 +103,7 @@ final class MonthEndWizard {
         JCheckBox sepa = new JCheckBox("SEPA-Überweisungsdatei für die Auszahlungen (zum Hochladen im Online-Banking)", true);
         JTextField execution = Ui.field(Ui.date(java.time.LocalDate.now().plusDays(1)), 10);
         JLabel sepaInfo = new JLabel(" ");
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel row = Ui.bar();
         row.add(folder);
         row.add(choose);
         Ui.Form p4 = new Ui.Form().section("Exportdateien")
@@ -115,6 +114,7 @@ final class MonthEndWizard {
                 .section("Auszahlung").full(sepa).row("Ausführungsdatum", execution).full(sepaInfo).end();
 
         WizardDialog w = new WizardDialog(parent, "Monatsabschluss kurzfristig Beschäftigte");
+        w.finishText("Dateien speichern");
         w.step(new WizardDialog.Step("Monat & Status", "Stand der Abrechnungen im Monat.", p1) {
             @Override
             String leave() {
@@ -191,7 +191,7 @@ final class MonthEndWizard {
     }
 
     private static String head() {
-        return "<html><body style='font-family:sans-serif;font-size:11pt'>";
+        return "<html><body>";
     }
 
     static String statusHtml(PortalHandoverReport r) {

@@ -18,7 +18,6 @@ package org.openyabs.kurzfristig.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -31,7 +30,6 @@ import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
@@ -70,9 +68,35 @@ final class PayrollWizard {
         JSpinner monthSp = new JSpinner(new SpinnerNumberModel(month, 1, 12, 1));
         DefaultListModel<Choice> choices = new DefaultListModel<>();
         JList<Choice> list = new JList<>(choices);
+        java.util.Map<Long, Boolean> locked = new java.util.HashMap<>();
+        list.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean sel, boolean f) {
+                super.getListCellRendererComponent(l, "", i, sel, false);
+                if (v instanceof Choice ch) {
+                    Contract c = ch.contract();
+                    String muted = sel ? "" : " style='color:#6b7280'";
+                    Boolean l0 = locked.get(c.id);
+                    String state = l0 == null ? "<span style='color:#b45309'>\u25CF offen</span>"
+                            : l0 ? "<span style='color:#15803d'>\u25CF festgeschrieben</span>" : "<span style='color:#b45309'>\u25CF Entwurf</span>";
+                    setText("<html><b>" + Ui.escape(ch.employee().fullName()) + "</b> &nbsp; " + (sel ? state.replaceAll("style='[^']*'", "") : state)
+                            + "<br><span" + muted + ">" + Ui.escape(c.contractNumber) + "  ·  "
+                            + Ui.date(c.startDate) + " – " + (c.endDate == null ? "offen" : Ui.date(c.endDate)) + "  ·  " + Ui.escape(c.contractType.label())
+                            + "  ·  " + org.openyabs.kurzfristig.calc.Money.de(c.agreedHourlyWage) + " €/Std.</span></html>");
+                }
+                setBorder(mpv5.ui.modern.ModernTheme.padding(6, 10));
+                return this;
+            }
+        });
         Runnable loadChoices = () -> {
             choices.clear();
+            locked.clear();
             try {
+                for (PayrollRun r : svc.repo().listRuns((int) yearSp.getValue(), (int) monthSp.getValue())) {
+                    locked.put(r.contractId, r.isLocked());
+                }
                 for (Contract c : svc.repo().listContractsInMonth((int) yearSp.getValue(), (int) monthSp.getValue())) {
                     choices.addElement(new Choice(c, svc.repo().findEmployee(c.employeeId)));
                 }
@@ -81,6 +105,11 @@ final class PayrollWizard {
             }
             for (int i = 0; i < choices.size(); i++) {
                 if (preselectContract != null && choices.get(i).contract().id == preselectContract) {
+                    list.setSelectedIndex(i);
+                }
+            }
+            for (int i = 0; i < choices.size() && list.getSelectedIndex() < 0; i++) {
+                if (!Boolean.TRUE.equals(locked.get(choices.get(i).contract().id))) {
                     list.setSelectedIndex(i);
                 }
             }
@@ -93,14 +122,14 @@ final class PayrollWizard {
         loadChoices.run();
 
         JPanel p1 = new JPanel(new BorderLayout(0, 8));
-        JPanel period = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel period = Ui.bar();
         period.add(new JLabel("Monat"));
         period.add(monthSp);
         period.add(new JLabel("Jahr"));
         period.add(yearSp);
         p1.add(period, BorderLayout.NORTH);
-        p1.add(new JScrollPane(list), BorderLayout.CENTER);
-        p1.add(new JLabel("<html><i>Angezeigt werden alle Verträge, die im Monat laufen.</i></html>"), BorderLayout.SOUTH);
+        p1.add(Ui.scroll(list, 600, 400), BorderLayout.CENTER);
+        p1.add(mpv5.ui.modern.Applets.plainHint("Angezeigt werden alle Verträge, die im Monat laufen. Vorgewählt ist der erste noch nicht festgeschriebene."), BorderLayout.SOUTH);
 
         WorkLogPanel logs = new WorkLogPanel(svc);
 
@@ -109,11 +138,11 @@ final class PayrollWizard {
         JEditorPane result = Ui.htmlPane();
         final PayrollResult[] current = {null};
         JPanel p3 = new JPanel(new BorderLayout(0, 6));
-        JPanel elstam = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel elstam = Ui.bar();
         JButton recalc = new JButton("Neu berechnen");
-        elstam.add(new JLabel("Nur bei ELStAM – Lohnsteuer lt. Lohnsteuerberechnung (EUR):"));
+        elstam.add(new JLabel("Individuelle Besteuerung (ELStAM) – Lohnsteuer laut Lohnsteuerberechnung (EUR)"));
         elstam.add(lst);
-        elstam.add(new JLabel("SolZ:"));
+        elstam.add(new JLabel("Solidaritätszuschlag"));
         elstam.add(soli);
         elstam.add(recalc);
         p3.add(elstam, BorderLayout.NORTH);
@@ -142,6 +171,7 @@ final class PayrollWizard {
         recalc.addActionListener(e -> calculate.run());
 
         WizardDialog w = new WizardDialog(parent, "Monatsabrechnung kurzfristig Beschäftigte");
+        w.finishText("Festschreiben");
         w.step(new WizardDialog.Step("Zeitraum & Vertrag", "Abrechnungsmonat und Vertrag wählen.", p1) {
             @Override
             String leave() {
@@ -185,11 +215,10 @@ final class PayrollWizard {
             @Override
             void enter() {
                 boolean individual = list.getSelectedValue().contract().taxMode == TaxMode.INDIVIDUAL_ELSTAM;
-                lst.setEnabled(true);
-                if (!individual && lst.getText().isBlank()) {
-                    lst.setToolTipText("Wird nur benötigt, wenn die Pauschalierung nicht zulässig ist.");
-                }
                 calculate.run();
+                //only for individual taxation (contract, or flat tax not permitted this month)
+                elstam.setVisible(individual || (current[0] != null && current[0].run.taxModeUsed == TaxMode.INDIVIDUAL_ELSTAM));
+                p3.revalidate();
             }
 
             @Override
@@ -242,7 +271,7 @@ final class PayrollWizard {
 
     static String resultHtml(PayrollResult r) {
         PayrollRun x = r.run;
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif;font-size:11pt'>");
+        StringBuilder sb = new StringBuilder("<html><body>");
         sb.append("<table cellpadding='3' style='border-collapse:collapse'>");
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{"Arbeitstage / Stunden", x.totalDaysWorked + " / " + Money.de(x.totalHours)});
@@ -271,11 +300,11 @@ final class PayrollWizard {
         if (r == null) {
             return "<html><body>Keine Berechnung.</body></html>";
         }
-        return "<html><body style='font-family:sans-serif;font-size:11pt'><p><b>" + Ui.escape(ch.employee().fullName()) + "</b>, Vertrag "
+        return "<html><body><p><b>" + Ui.escape(ch.employee().fullName()) + "</b>, Vertrag "
                 + Ui.escape(ch.contract().contractNumber) + ", Abrechnungsmonat " + r.run.periodLabel() + "</p>"
                 + "<p>Bruttoentgelt <b>" + Money.de(r.run.grossWage) + " EUR</b>, Auszahlung <b>" + Money.de(r.run.netPayout)
                 + " EUR</b>, Arbeitgeberkosten <b>" + Money.de(r.run.totalEmployerCost) + " EUR</b>.</p>"
-                + "<p>Beim Fertigstellen werden</p><ul><li>die Abrechnung mit einer SHA-256-Prüfsumme festgeschrieben,</li>"
+                + "<p>Mit „Festschreiben“ werden</p><ul><li>die Abrechnung mit einer SHA-256-Prüfsumme festgeschrieben,</li>"
                 + "<li>alle " + r.run.totalDaysWorked + " Arbeitstage des Monats auf <i>Festgeschrieben</i> gesetzt,</li>"
                 + "<li>Entgeltabrechnung und Arbeitszeitnachweis erzeugt und als Entgeltunterlagen archiviert,</li>"
                 + "<li>alle Schritte im GoBD-Änderungsprotokoll vermerkt.</li></ul>"

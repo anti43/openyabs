@@ -23,30 +23,37 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.Window;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
+import mpv5.ui.modern.ModernTheme;
+import mpv5.ui.modern.PrimaryButton;
 
 /**
- * A simple step-by-step assistant: a list of steps on the left, the current
- * step on the right, Back / Next / Finish. Each step may check its input
- * before the next one is shown ({@link Step#leave}) and refresh itself when
- * it is shown ({@link Step#enter}).
+ * A step-by-step assistant in the style of the YaBS document wizard: the
+ * steps as a bar on top, the current step below, Cancel on the left and
+ * Back / Next on the right (Next becomes the finish button on the last step).
+ * Each step may check its input before the next one is shown
+ * ({@link Step#leave}) and refresh itself when it is shown
+ * ({@link Step#enter}).
  */
 class WizardDialog extends JDialog {
 
     private static final long serialVersionUID = 1L;
+    private static final Color ERROR = new Color(185, 28, 28);
 
     /**
      * One step.
@@ -85,11 +92,11 @@ class WizardDialog extends JDialog {
     private final JLabel title = new JLabel();
     private final JLabel hint = new JLabel();
     private final JLabel message = new JLabel(" ");
-    private final JButton back = new JButton("< Zurück");
-    private final JButton next = new JButton("Weiter >");
-    private final JButton finish = new JButton("Fertigstellen");
+    private final JButton back = new JButton("\u2190 Zurück");
+    private final PrimaryButton next = new PrimaryButton("Weiter \u2192", null);
     private final JButton cancel = new JButton("Abbrechen");
-    private final JPanel stepList = new JPanel();
+    private final JPanel stepBar = new JPanel(new GridLayout(1, 0, ModernTheme.px(6), 0));
+    private String finishText = "Fertigstellen";
     private Supplier<String> onFinish = () -> null;
     private int index;
     private boolean finished;
@@ -97,50 +104,83 @@ class WizardDialog extends JDialog {
     WizardDialog(Component parent, String caption) {
         super(parent == null ? null : SwingUtilities.getWindowAncestor(parent), caption, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-        stepList.setLayout(new BoxLayout(stepList, BoxLayout.Y_AXIS));
-        stepList.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        stepList.setBackground(new Color(243, 244, 246));
-        stepList.setPreferredSize(new Dimension(210, 10));
+        stepBar.setOpaque(false);
 
-        title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() + 4f));
-        JPanel head = new JPanel(new BorderLayout(0, 4));
-        head.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
+        title.setFont(ModernTheme.font(5, Font.BOLD));
+        hint.setForeground(ModernTheme.muted());
+        JPanel head = new JPanel(new BorderLayout(0, ModernTheme.px(3)));
+        head.setOpaque(false);
+        head.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(12), ModernTheme.px(2), ModernTheme.px(8), 0));
         head.add(title, BorderLayout.NORTH);
         head.add(hint, BorderLayout.CENTER);
 
-        message.setForeground(new Color(185, 28, 28));
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(cancel);
-        buttons.add(back);
-        buttons.add(next);
-        buttons.add(finish);
-        JPanel south = new JPanel(new BorderLayout());
-        south.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 6));
-        south.add(message, BorderLayout.CENTER);
-        south.add(buttons, BorderLayout.EAST);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, ModernTheme.border()),
+                BorderFactory.createEmptyBorder(0, 0, ModernTheme.px(4), 0)));
+        top.add(stepBar, BorderLayout.NORTH);
+        top.add(head, BorderLayout.CENTER);
 
-        JPanel right = new JPanel(new BorderLayout());
-        right.add(head, BorderLayout.NORTH);
-        right.add(cards, BorderLayout.CENTER);
-        right.add(south, BorderLayout.SOUTH);
+        cards.setOpaque(false);
+        cards.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(10), 0, ModernTheme.px(10), 0));
 
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(stepList, BorderLayout.WEST);
-        getContentPane().add(right, BorderLayout.CENTER);
+        message.setForeground(ERROR);
+        message.setFont(ModernTheme.font(0, Font.BOLD));
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        left.setOpaque(false);
+        left.add(cancel);
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
+        right.setOpaque(false);
+        right.add(back);
+        right.add(next);
+        JPanel footer = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, ModernTheme.border()),
+                BorderFactory.createEmptyBorder(ModernTheme.px(10), 0, 0, 0)));
+        footer.add(left, BorderLayout.WEST);
+        footer.add(message, BorderLayout.CENTER);
+        footer.add(right, BorderLayout.EAST);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(ModernTheme.background());
+        root.setBorder(ModernTheme.padding(12, 16));
+        root.add(top, BorderLayout.NORTH);
+        root.add(cards, BorderLayout.CENTER);
+        root.add(footer, BorderLayout.SOUTH);
+        setContentPane(root);
 
         back.addActionListener(e -> show(index - 1, false));
-        next.addActionListener(e -> show(index + 1, true));
+        next.addActionListener(e -> {
+            if (index == steps.size() - 1) {
+                doFinish();
+            } else {
+                show(index + 1, true);
+            }
+        });
         cancel.addActionListener(e -> dispose());
-        finish.addActionListener(e -> doFinish());
+        getRootPane().registerKeyboardAction(e -> dispose(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     WizardDialog step(Step s) {
         steps.add(s);
+        s.content.setOpaque(false);
         cards.add(s.content, String.valueOf(steps.size() - 1));
-        JLabel l = new JLabel((steps.size()) + ". " + s.title);
-        l.setBorder(BorderFactory.createEmptyBorder(6, 0, 6, 0));
+        JLabel l = new JLabel(s.title, SwingConstants.CENTER);
+        l.setOpaque(true);
         stepLabels.add(l);
-        stepList.add(l);
+        stepBar.add(l);
+        return this;
+    }
+
+    /**
+     * @param text caption of the button on the last step (default
+     * "Fertigstellen")
+     */
+    WizardDialog finishText(String text) {
+        this.finishText = text;
         return this;
     }
 
@@ -159,8 +199,8 @@ class WizardDialog extends JDialog {
      * @return true if finished
      */
     boolean open(int width, int height) {
-        stepList.add(Box.createVerticalGlue());
-        setSize(width, height);
+        setMinimumSize(new Dimension(ModernTheme.px(760), ModernTheme.px(520)));
+        setSize(Math.max(ModernTheme.px(width), ModernTheme.px(860)), ModernTheme.px(height));
         setLocationRelativeTo(getOwner());
         show(0, false);
         setVisible(true);
@@ -195,15 +235,35 @@ class WizardDialog extends JDialog {
         hint.setText("<html>" + Ui.escape(s.hint) + "</html>");
         ((CardLayout) cards.getLayout()).show(cards, String.valueOf(i));
         for (int k = 0; k < stepLabels.size(); k++) {
-            JLabel l = stepLabels.get(k);
-            l.setFont(l.getFont().deriveFont(k == i ? Font.BOLD : Font.PLAIN));
-            l.setForeground(k < i ? new Color(21, 128, 61) : k == i ? Color.BLACK : Color.GRAY);
-            l.setText((k < i ? "\u2713 " : (k + 1) + ". ") + steps.get(k).title);
+            paintStep(stepLabels.get(k), k, i);
         }
         back.setEnabled(i > 0);
-        next.setEnabled(i < steps.size() - 1);
-        finish.setEnabled(i == steps.size() - 1);
-        getRootPane().setDefaultButton(i == steps.size() - 1 ? finish : next);
+        boolean last = i == steps.size() - 1;
+        next.setText(last ? finishText : "Weiter \u2192");
+        getRootPane().setDefaultButton(next);
+    }
+
+    private void paintStep(JLabel l, int k, int current) {
+        String t = steps.get(k).title;
+        if (k == current) {
+            l.setBackground(ModernTheme.accent());
+            l.setForeground(Color.WHITE);
+            l.setFont(ModernTheme.font(0, Font.BOLD));
+            l.setText((k + 1) + "  " + t);
+            l.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ModernTheme.accent(), 1), ModernTheme.padding(6, 8)));
+        } else if (k < current) {
+            l.setBackground(ModernTheme.accentSoft());
+            l.setForeground(ModernTheme.foreground());
+            l.setFont(ModernTheme.font(0, Font.BOLD));
+            l.setText("\u2713  " + t);
+            l.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ModernTheme.border(), 1), ModernTheme.padding(6, 8)));
+        } else {
+            l.setBackground(ModernTheme.cardBackground());
+            l.setForeground(ModernTheme.muted());
+            l.setFont(ModernTheme.font(0, Font.PLAIN));
+            l.setText((k + 1) + "  " + t);
+            l.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(ModernTheme.border(), 1), ModernTheme.padding(6, 8)));
+        }
     }
 
     private void doFinish() {

@@ -184,7 +184,6 @@ class ShortTermPersistenceTest {
             ShortTermService svc = new ShortTermService(repo, tmp.toFile(), ShortTermPersistenceTest::employer);
             assertFalse(svc.archive().missingTypes(ids[0], false).contains(DocumentType.PAYROLL_ACCOUNT),
                     "annual payroll account is not missing before any payroll run exists");
-            assertTrue(svc.archive().missingTypes(ids[0], true).contains(DocumentType.PAYROLL_ACCOUNT));
 
             //drafts can not be locked
             List<WorkLog> logs = repo.listWorkLogsOfPeriod(ids[1], 2026, 6);
@@ -206,12 +205,18 @@ class ShortTermPersistenceTest {
             assertEquals(64, run.contentHash.length());
             assertTrue(repo.verifyRun(run.id));
 
+            assertFalse(svc.archive().missingTypes(ids[0], true, LocalDate.of(2026, 12, 31)).contains(DocumentType.PAYROLL_ACCOUNT),
+                    "the payroll account of a year is not missing before the year is over");
+            assertTrue(svc.archive().missingTypes(ids[0], true, LocalDate.of(2027, 1, 2)).contains(DocumentType.PAYROLL_ACCOUNT),
+                    "after the year end the payroll account is missing until it is archived");
+
             //year end: payroll account archived once (document type added by migration 3), annual values, payouts
             List<ArchivedDocument> accounts = svc.archivePayrollAccounts(2026, false);
             assertEquals(1, accounts.size());
             assertEquals(DocumentType.PAYROLL_ACCOUNT, accounts.get(0).documentType);
             assertTrue(svc.archive().verify(accounts.get(0)));
             assertTrue(svc.archivePayrollAccounts(2026, false).isEmpty(), "archived only once");
+            assertFalse(svc.archive().missingTypes(ids[0], true, LocalDate.of(2027, 1, 2)).contains(DocumentType.PAYROLL_ACCOUNT));
             org.openyabs.kurzfristig.export.YearEndReport year = svc.yearEnd(2026);
             assertEquals(1, year.uv.size());
             assertEquals(0, new BigDecimal("900.00").compareTo(year.uv.get(0).pay()));
