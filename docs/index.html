@@ -408,7 +408,7 @@
       flex-wrap: wrap;
     }
 
-    /* 60-Second Demo Video Section */
+    /* Demo Video Section */
     .video-shell {
       background: var(--code-bg);
       border: 1px solid var(--border-strong);
@@ -425,7 +425,7 @@
     }
     .chapter-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
       gap: 0.5rem;
       margin-top: 0.9rem;
     }
@@ -754,7 +754,7 @@
         <div class="sidebar-title">On This Page</div>
         <nav aria-label="Section navigation">
           <ul class="sidebar-nav">
-            <li><a href="#demo">60s Demo Video</a></li>
+            <li><a href="#demo">Demo Video</a></li>
             <li><a href="#screenshots">UI Screenshots</a></li>
             <li><a href="#overview">Overview &amp; Privacy</a></li>
             <li><a href="#installation">Download &amp; Install</a></li>
@@ -789,7 +789,7 @@
             ⬇ Download Latest Release
           </a>
           <a href="#demo" class="btn-secondary" data-play-demo="true">
-            ▶ Watch 60-Second Demo
+            ▶ Watch the 2-Minute Demo
           </a>
           <a href="https://github.com/anti43/openyabs" target="_blank" rel="noreferrer" class="btn-icon">
             ⭐ Star on GitHub
@@ -801,7 +801,7 @@
             <div class="showcase-tabs" role="tablist" aria-label="Application screens">
               <button type="button" class="showcase-tab active" role="tab" aria-selected="true"
                 data-img="images/invoice.png"
-                data-title="YaBS — Invoice RE-2026-0001 (XRechnung / ZUGFeRD / PDF)"
+                data-title="YaBS — Invoice INV-2026-00012 (XRechnung / ZUGFeRD / PDF)"
                 data-caption="Invoice editor: customer card, service dates, line items with automatic VAT breakdown, and 1-click PDF / XRechnung / ZUGFeRD export.">
                 Invoice &amp; E-Invoice
               </button>
@@ -835,23 +835,23 @@
           <div class="window-frame">
             <div class="window-chrome">
               <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="window-title" id="heroWindowTitle">YaBS — Invoice RE-2026-0001 (XRechnung / ZUGFeRD / PDF)</div>
+              <div class="window-title" id="heroWindowTitle">YaBS — Invoice INV-2026-00012 (XRechnung / ZUGFeRD / PDF)</div>
               <button type="button" class="window-zoom-btn" id="heroZoomBtn">🔍 Full size</button>
             </div>
             <div class="window-viewport" id="heroViewport" title="Click to view full-resolution screenshot">
-              <img id="heroPreviewImg" src="images/invoice.png" alt="YaBS Invoice Editor showing customer card, document dates, positions, VAT calculation, and E-Invoice toolbar" width="1440" height="900">
+              <img id="heroPreviewImg" src="images/invoice.png" alt="YaBS Invoice Editor showing customer card, document dates, positions, VAT calculation, and E-Invoice toolbar" width="1920" height="1080">
             </div>
           </div>
           <div class="showcase-caption">
             <span id="heroPreviewCaption">Invoice editor: customer card, service dates, line items with automatic VAT breakdown, and 1-click PDF / XRechnung / ZUGFeRD export.</span>
-            <span>Click screenshot to enlarge (1440×900)</span>
+            <span>Click screenshot to enlarge (1920×1080)</span>
           </div>
         </div>
       </div>
 
       <section id="demo" class="doc-section">
-        <h2>60-Second Product Walkthrough</h2>
-        <p>See the complete workflow in 60 seconds — from selecting a customer and issuing an EN 16931 e-invoice to customizing LibreOffice templates, tracking margins, and reviewing your VAT journal:</p>
+        <h2>2-Minute Product Walkthrough</h2>
+        <p>See the complete workflow in about two minutes — from the customer record and the invoice to sending a ZUGFeRD e-invoice (EN 16931) by email, product images and margins, LibreOffice templates, the VAT journal and the GoBD audit view:</p>
         <div class="video-shell">
           <video id="demoVideo" controls playsinline preload="metadata" poster="images/invoice.png">
             <source src="images/yabs-demo.mp4" type="video/mp4">
@@ -860,27 +860,31 @@
         <div class="chapter-strip" aria-label="Video chapters">
           <button type="button" class="chapter-btn active" data-seek="0">
             <span class="chapter-time">0:00</span>
-            <span class="chapter-label">1. Contacts &amp; CRM</span>
+            <span class="chapter-label">1. Contacts &amp; E-Invoice Setting</span>
           </button>
-          <button type="button" class="chapter-btn" data-seek="11">
-            <span class="chapter-time">0:11</span>
-            <span class="chapter-label">2. Invoice &amp; XRechnung</span>
-          </button>
-          <button type="button" class="chapter-btn" data-seek="25">
-            <span class="chapter-time">0:25</span>
-            <span class="chapter-label">3. LibreOffice Templates</span>
+          <button type="button" class="chapter-btn" data-seek="19">
+            <span class="chapter-time">0:19</span>
+            <span class="chapter-label">2. Invoice &amp; PDF Preview</span>
           </button>
           <button type="button" class="chapter-btn" data-seek="36">
             <span class="chapter-time">0:36</span>
-            <span class="chapter-label">4. Products &amp; Margins</span>
+            <span class="chapter-label">3. Email with ZUGFeRD E-Invoice</span>
           </button>
-          <button type="button" class="chapter-btn" data-seek="46">
-            <span class="chapter-time">0:46</span>
-            <span class="chapter-label">5. Journal &amp; Live VAT</span>
+          <button type="button" class="chapter-btn" data-seek="51">
+            <span class="chapter-time">0:51</span>
+            <span class="chapter-label">4. Products, Images &amp; Margins</span>
           </button>
-          <button type="button" class="chapter-btn" data-seek="54">
-            <span class="chapter-time">0:54</span>
-            <span class="chapter-label">6. GoBD Audit Trail</span>
+          <button type="button" class="chapter-btn" data-seek="64">
+            <span class="chapter-time">1:04</span>
+            <span class="chapter-label">5. LibreOffice Templates</span>
+          </button>
+          <button type="button" class="chapter-btn" data-seek="76">
+            <span class="chapter-time">1:16</span>
+            <span class="chapter-label">6. Journal, VAT &amp; Analysis</span>
+          </button>
+          <button type="button" class="chapter-btn" data-seek="89">
+            <span class="chapter-time">1:29</span>
+            <span class="chapter-label">7. GoBD Audit View</span>
           </button>
         </div>
       </section>
@@ -889,29 +893,29 @@
         <h2>Interface Tour</h2>
         <p>Clean, fast desktop views designed for daily invoicing and accounting without browser lag or cloud lock-in (click any screen to enlarge):</p>
         <div class="shot-grid">
-          <div class="shot-card" data-lightbox="images/invoice.png" data-caption="Invoice RE-2026-0001 — Customer, dates, line items, automatic tax totals, and PDF / XRechnung / ZUGFeRD export.">
-            <img src="images/invoice.png" alt="YaBS Invoice view" loading="lazy" width="1440" height="900">
+          <div class="shot-card" data-lightbox="images/invoice.png" data-caption="Invoice INV-2026-00012 — Customer, dates, line items, automatic tax totals, and PDF / XRechnung / ZUGFeRD export.">
+            <img src="images/invoice.png" alt="YaBS Invoice view" loading="lazy" width="1920" height="1080">
             <div class="shot-card-body">
               <strong>Quotes, Orders &amp; Invoices</strong>
               <span>Cards for customer &amp; dates, positions with discounts and VAT, 1-click PDF &amp; e-invoice.</span>
             </div>
           </div>
           <div class="shot-card" data-lightbox="images/contact.png" data-caption="Contacts CRM — Manage customers, suppliers, multiple addresses, and create offers or invoices in one click.">
-            <img src="images/contact.png" alt="YaBS Contact view" loading="lazy" width="1440" height="900">
+            <img src="images/contact.png" alt="YaBS Contact view" loading="lazy" width="1920" height="1080">
             <div class="shot-card-body">
               <strong>Customer &amp; Supplier CRM</strong>
               <span>Multiple addresses, bank details, and instant history of all offers, orders, and invoices.</span>
             </div>
           </div>
           <div class="shot-card" data-lightbox="images/journal.png" data-caption="Accounting Journal — Cash-basis or accrual overview with live output VAT, input VAT, and net surplus.">
-            <img src="images/journal.png" alt="YaBS Journal view" loading="lazy" width="1440" height="900">
+            <img src="images/journal.png" alt="YaBS Journal view" loading="lazy" width="1920" height="1080">
             <div class="shot-card-body">
               <strong>Journal &amp; VAT Summary</strong>
               <span>Filter income and expenses by month, quarter, or year with instant VAT balance calculation.</span>
             </div>
           </div>
           <div class="shot-card" data-lightbox="images/templates.png" data-caption="Template Manager — 16 included LibreOffice ODT templates with direct auto-reload on save.">
-            <img src="images/templates.png" alt="YaBS Templates view" loading="lazy" width="1440" height="900">
+            <img src="images/templates.png" alt="YaBS Templates view" loading="lazy" width="1920" height="1080">
             <div class="shot-card-body">
               <strong>Your Own Corporate Design</strong>
               <span>Edit ODT templates directly in LibreOffice with GiroCode QR codes and custom placeholders.</span>
@@ -1060,7 +1064,7 @@ yabs.bat        # Windows</code></pre>
           <li><strong>Auditor access (Z1 &amp; Z3):</strong> Read-only Z1 auditor tab directly inside YaBS plus Z3 IDEA/GDPdU export packages.</li>
         </ul>
         <figure class="section-screenshot" data-lightbox="images/plugin-gobd.png" data-caption="GoBD Z1 Auditor View inside YaBS — Read-only verification of finalized documents, ZUGFeRD receipts, expenses, and SHA-256 audit log.">
-          <img src="images/plugin-gobd.png" alt="YaBS GoBD Z1 Auditor Journal view" loading="lazy" width="1440" height="900">
+          <img src="images/plugin-gobd.png" alt="YaBS GoBD Z1 Auditor Journal view" loading="lazy" width="1920" height="1080">
           <figcaption>GoBD Z1 Auditor Journal inside YaBS (click to enlarge) — <a href="https://anti43.github.io/openyabs/wiki/GoBD-plugin-(EN)">Read full GoBD plugin documentation</a></figcaption>
         </figure>
       </section>
@@ -1131,7 +1135,7 @@ plugin.onInvoiceCreated { invoice -&gt;
     <div class="sidebar-title">Auf dieser Seite</div>
     <nav aria-label="Abschnittsnavigation">
       <ul class="sidebar-nav">
-        <li><a href="#demo">60-Sek.-Demovideo</a></li>
+        <li><a href="#demo">Demovideo</a></li>
         <li><a href="#screenshots">Screenshots</a></li>
         <li><a href="#overview">Überblick &amp; Datenschutz</a></li>
         <li><a href="#installation">Download &amp; Installation</a></li>
@@ -1165,7 +1169,7 @@ plugin.onInvoiceCreated { invoice -&gt;
           ⬇ Neueste Version herunterladen
         </a>
         <a href="#demo" class="btn-secondary" data-play-demo="true">
-          ▶ 60-Sekunden-Demo ansehen
+          ▶ 2-Minuten-Demo ansehen
         </a>
         <a href="https://github.com/anti43/openyabs" target="_blank" rel="noreferrer" class="btn-icon">
           ⭐ Auf GitHub markieren
@@ -1176,31 +1180,31 @@ plugin.onInvoiceCreated { invoice -&gt;
         <div class="showcase-bar">
           <div class="showcase-tabs" role="tablist" aria-label="Programmansichten">
             <button type="button" class="showcase-tab active" role="tab" aria-selected="true"
-              data-img="images/invoice.png"
-              data-title="YaBS — Rechnung RE-2026-0001 (XRechnung / ZUGFeRD / PDF)"
+              data-img="images/de/invoice.png"
+              data-title="YaBS — Rechnung RE-2026-00012 (XRechnung / ZUGFeRD / PDF)"
               data-caption="Rechnungsansicht: Kundenkarte, Leistungszeitraum, Positionen mit automatischer MwSt.-Berechnung sowie 1-Klick-Export als PDF, XRechnung oder ZUGFeRD.">
               Rechnung &amp; E-Rechnung
             </button>
             <button type="button" class="showcase-tab" role="tab" aria-selected="false"
-              data-img="images/contact.png"
+              data-img="images/de/contact.png"
               data-title="YaBS — Kontaktverwaltung (Muster GmbH)"
               data-caption="Kunden- &amp; Lieferanten-CRM: Rollen, mehrere Lieferadressen, Kommunikationsdaten und alle Angebote, Aufträge und Rechnungen auf einen Blick.">
               Kontakte (CRM)
             </button>
             <button type="button" class="showcase-tab" role="tab" aria-selected="false"
-              data-img="images/journal.png"
+              data-img="images/de/journal.png"
               data-title="YaBS — Buchungsjournal &amp; Umsatzsteuer-Saldo"
               data-caption="Buchungsjournal: Einnahmen und Ausgaben nach Zeitraum filtern (EÜR / Ist- oder Sollversteuerung) mit sofortiger Berechnung von Umsatzsteuer, Vorsteuer und Überschuss.">
               Journal &amp; USt.
             </button>
             <button type="button" class="showcase-tab" role="tab" aria-selected="false"
-              data-img="images/product.png"
+              data-img="images/de/product.png"
               data-title="YaBS — Artikel &amp; Preiskalkulation"
               data-caption="Artikelstamm: Einkaufspreis, automatische Marge %, Netto-/Bruttorundung, Staffelpreise, EAN-Code und verknüpfte Rechnungen.">
               Artikel &amp; Preise
             </button>
             <button type="button" class="showcase-tab" role="tab" aria-selected="false"
-              data-img="images/templates.png"
+              data-img="images/de/templates.png"
               data-title="YaBS — LibreOffice-Vorlagenverwaltung (ODT)"
               data-caption="16 mitgelieferte LibreOffice-/OpenOffice-Vorlagen: Per Klick in LibreOffice öffnen, mit Strg+S speichern – YaBS übernimmt Änderungen sofort.">
               ODT-Vorlagen
@@ -1211,52 +1215,56 @@ plugin.onInvoiceCreated { invoice -&gt;
         <div class="window-frame">
           <div class="window-chrome">
             <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="window-title" id="heroWindowTitle">YaBS — Rechnung RE-2026-0001 (XRechnung / ZUGFeRD / PDF)</div>
+            <div class="window-title" id="heroWindowTitle">YaBS — Rechnung RE-2026-00012 (XRechnung / ZUGFeRD / PDF)</div>
             <button type="button" class="window-zoom-btn" id="heroZoomBtn">🔍 Vergrößern</button>
           </div>
           <div class="window-viewport" id="heroViewport" title="Klicken für volle Auflösung">
-            <img id="heroPreviewImg" src="images/invoice.png" alt="YaBS Rechnungsansicht mit Kundenkarte, Belegdaten, Positionen, MwSt.-Berechnung und E-Rechnungs-Werkzeugleiste" width="1440" height="900">
+            <img id="heroPreviewImg" src="images/de/invoice.png" alt="YaBS Rechnungsansicht mit Kundenkarte, Belegdaten, Positionen, MwSt.-Berechnung und E-Rechnungs-Werkzeugleiste" width="1920" height="1080">
           </div>
         </div>
         <div class="showcase-caption">
           <span id="heroPreviewCaption">Rechnungsansicht: Kundenkarte, Leistungszeitraum, Positionen mit automatischer MwSt.-Berechnung sowie 1-Klick-Export als PDF, XRechnung oder ZUGFeRD.</span>
-          <span>Klick auf das Bild öffnet volle Auflösung (1440×900)</span>
+          <span>Klick auf das Bild öffnet volle Auflösung (1920×1080)</span>
         </div>
       </div>
     </div>
 
     <section id="demo" class="doc-section">
-      <h2>YaBS in 60 Sekunden erleben</h2>
-      <p>Der komplette Ablauf in einer Minute – vom Kundenstamm über die geprüfte E-Rechnung (XRechnung / ZUGFeRD) und eigene LibreOffice-Vorlagen bis hin zu Preiskalkulation, Umsatzsteuer-Journal und GoBD-Prüferansicht:</p>
+      <h2>YaBS in zwei Minuten erleben</h2>
+      <p>Der komplette Ablauf in rund zwei Minuten – vom Kundenstamm über die Rechnung und den E-Mail-Versand als ZUGFeRD-E-Rechnung (EN 16931) bis zu Artikeln mit Bild und Marge, eigenen LibreOffice-Vorlagen, Umsatzsteuer-Journal und GoBD-Prüferansicht:</p>
       <div class="video-shell">
-        <video id="demoVideo" controls playsinline preload="metadata" poster="images/invoice.png">
-          <source src="images/yabs-demo.mp4" type="video/mp4">
+        <video id="demoVideo" controls playsinline preload="metadata" poster="images/de/invoice.png">
+          <source src="images/yabs-demo-de.mp4" type="video/mp4">
         </video>
       </div>
       <div class="chapter-strip" aria-label="Videokapitel">
         <button type="button" class="chapter-btn active" data-seek="0">
           <span class="chapter-time">0:00</span>
-          <span class="chapter-label">1. Kunden &amp; CRM</span>
+          <span class="chapter-label">1. Kunden &amp; E-Rechnungs-Versand</span>
         </button>
-        <button type="button" class="chapter-btn" data-seek="11">
-          <span class="chapter-time">0:11</span>
-          <span class="chapter-label">2. Rechnung &amp; XRechnung</span>
+        <button type="button" class="chapter-btn" data-seek="19">
+          <span class="chapter-time">0:19</span>
+          <span class="chapter-label">2. Rechnung &amp; Vorschau</span>
         </button>
-        <button type="button" class="chapter-btn" data-seek="25">
-          <span class="chapter-time">0:25</span>
-          <span class="chapter-label">3. LibreOffice-Vorlagen</span>
+        <button type="button" class="chapter-btn" data-seek="35">
+          <span class="chapter-time">0:35</span>
+          <span class="chapter-label">3. E-Mail mit ZUGFeRD-E-Rechnung</span>
         </button>
-        <button type="button" class="chapter-btn" data-seek="36">
-          <span class="chapter-time">0:36</span>
-          <span class="chapter-label">4. Artikel &amp; Marge</span>
+        <button type="button" class="chapter-btn" data-seek="50">
+          <span class="chapter-time">0:50</span>
+          <span class="chapter-label">4. Artikel, Bilder &amp; Marge</span>
         </button>
-        <button type="button" class="chapter-btn" data-seek="46">
-          <span class="chapter-time">0:46</span>
-          <span class="chapter-label">5. Journal &amp; USt.-Saldo</span>
+        <button type="button" class="chapter-btn" data-seek="62">
+          <span class="chapter-time">1:02</span>
+          <span class="chapter-label">5. LibreOffice-Vorlagen</span>
         </button>
-        <button type="button" class="chapter-btn" data-seek="54">
-          <span class="chapter-time">0:54</span>
-          <span class="chapter-label">6. GoBD-Prüferansicht</span>
+        <button type="button" class="chapter-btn" data-seek="74">
+          <span class="chapter-time">1:14</span>
+          <span class="chapter-label">6. Journal, USt. &amp; Auswertung</span>
+        </button>
+        <button type="button" class="chapter-btn" data-seek="87">
+          <span class="chapter-time">1:27</span>
+          <span class="chapter-label">7. GoBD-Prüferansicht</span>
         </button>
       </div>
     </section>
@@ -1265,29 +1273,29 @@ plugin.onInvoiceCreated { invoice -&gt;
       <h2>Einblicke in die Oberfläche</h2>
       <p>Übersichtliche Desktop-Ansichten für den täglichen Einsatz ohne Browser-Verzögerung und ohne Cloud-Zwang (zum Vergrößern anklicken):</p>
       <div class="shot-grid">
-        <div class="shot-card" data-lightbox="images/invoice.png" data-caption="Rechnung RE-2026-0001 — Kunde, Leistungsdatum, Positionen, exakte Steuerberechnung sowie PDF-, XRechnung- und ZUGFeRD-Ausgabe.">
-          <img src="images/invoice.png" alt="YaBS Rechnungsansicht" loading="lazy" width="1440" height="900">
+        <div class="shot-card" data-lightbox="images/de/invoice.png" data-caption="Rechnung RE-2026-00012 — Kunde, Leistungsdatum, Positionen, exakte Steuerberechnung sowie PDF-, XRechnung- und ZUGFeRD-Ausgabe.">
+          <img src="images/de/invoice.png" alt="YaBS Rechnungsansicht" loading="lazy" width="1920" height="1080">
           <div class="shot-card-body">
             <strong>Angebote, Aufträge &amp; Rechnungen</strong>
             <span>Karten für Kunde &amp; Termine, Positionstabelle mit Rabatt und USt., 1-Klick-PDF &amp; E-Rechnung.</span>
           </div>
         </div>
-        <div class="shot-card" data-lightbox="images/contact.png" data-caption="Kontaktverwaltung — Kunden, Lieferanten, mehrere Anschriften und direkte Belegerstellung mit einem Klick.">
-          <img src="images/contact.png" alt="YaBS Kontaktansicht" loading="lazy" width="1440" height="900">
+        <div class="shot-card" data-lightbox="images/de/contact.png" data-caption="Kontaktverwaltung — Kunden, Lieferanten, mehrere Anschriften und direkte Belegerstellung mit einem Klick.">
+          <img src="images/de/contact.png" alt="YaBS Kontaktansicht" loading="lazy" width="1920" height="1080">
           <div class="shot-card-body">
             <strong>Kunden- &amp; Lieferantenstamm</strong>
             <span>Mehrere Adressen, Bankdaten und komplette Belegübersicht je Kontakt.</span>
           </div>
         </div>
-        <div class="shot-card" data-lightbox="images/journal.png" data-caption="Buchungsjournal — EÜR-Auswertung nach Zahlungs- oder Belegdatum mit Umsatzsteuer, Vorsteuer und Überschuss.">
-          <img src="images/journal.png" alt="YaBS Buchungsjournal" loading="lazy" width="1440" height="900">
+        <div class="shot-card" data-lightbox="images/de/journal.png" data-caption="Buchungsjournal — EÜR-Auswertung nach Zahlungs- oder Belegdatum mit Umsatzsteuer, Vorsteuer und Überschuss.">
+          <img src="images/de/journal.png" alt="YaBS Buchungsjournal" loading="lazy" width="1920" height="1080">
           <div class="shot-card-body">
             <strong>Journal &amp; Umsatzsteuer</strong>
             <span>Monats-, Quartals- und Jahresfilter mit direkter Gegenüberstellung von Umsatz- und Vorsteuer.</span>
           </div>
         </div>
-        <div class="shot-card" data-lightbox="images/templates.png" data-caption="Vorlagenverwaltung — 16 fertige LibreOffice-ODT-Vorlagen mit automatischer Übernahme beim Speichern.">
-          <img src="images/templates.png" alt="YaBS Vorlagenansicht" loading="lazy" width="1440" height="900">
+        <div class="shot-card" data-lightbox="images/de/templates.png" data-caption="Vorlagenverwaltung — 16 fertige LibreOffice-ODT-Vorlagen mit automatischer Übernahme beim Speichern.">
+          <img src="images/de/templates.png" alt="YaBS Vorlagenansicht" loading="lazy" width="1920" height="1080">
           <div class="shot-card-body">
             <strong>Eigenes Briefpapier (ODT)</strong>
             <span>Vorlagen direkt in LibreOffice bearbeiten – inklusive GiroCode-QR-Code und allen Platzhaltern.</span>
@@ -1435,8 +1443,8 @@ yabs.bat        # Windows</code></pre>
         <li><strong>Archivierte Originale &amp; SHA-256-Hash-Ketten:</strong> Öffnet archivierte Originalbelege und sichert Festschreibungen, E-Rechnungs-Eingänge, Ausgabenbelege und Audit-Log über manipulationssichere SHA-256-Hash-Ketten.</li>
         <li><strong>Prüferzugriff (Z1 &amp; Z3):</strong> Schreibgeschützte Z1-Prüferansicht direkt in YaBS sowie Z3-Exportpakete für IDEA (GDPdU).</li>
       </ul>
-      <figure class="section-screenshot" data-lightbox="images/plugin-gobd.png" data-caption="GoBD Z1-Prüferansicht in YaBS — Schreibgeschützte Prüfung festgeschriebener Ausgangsbelege, ZUGFeRD-Einnahmen, Ausgaben und SHA-256-Audit-Log.">
-        <img src="images/plugin-gobd.png" alt="YaBS GoBD Z1-Prüferjournal" loading="lazy" width="1440" height="900">
+      <figure class="section-screenshot" data-lightbox="images/de/plugin-gobd.png" data-caption="GoBD Z1-Prüferansicht in YaBS — Schreibgeschützte Prüfung festgeschriebener Ausgangsbelege, ZUGFeRD-Einnahmen, Ausgaben und SHA-256-Audit-Log.">
+        <img src="images/de/plugin-gobd.png" alt="YaBS GoBD Z1-Prüferjournal" loading="lazy" width="1920" height="1080">
         <figcaption>GoBD Z1-Prüferjournal direkt in YaBS (zum Vergrößern anklicken) — <a href="https://anti43.github.io/openyabs/wiki/GoBD-Plugin">Zur GoBD-Plugin-Dokumentation</a> · <a href="https://anti43.github.io/openyabs/wiki/Ist-Yabs-GoBD-konforme-Software">GoBD-Hintergrund</a></figcaption>
       </figure>
     </section>
@@ -1531,44 +1539,50 @@ plugin.onInvoiceCreated { invoice -&gt;
         en: [
           'WEBVTT',
           '',
-          '00:00.000 --> 00:10.950',
-          '1/6 Contacts CRM: Manage customers, suppliers, multiple addresses, and create a new invoice in one click.',
+          '00:00.000 --> 00:19.850',
+          '1/7 Contacts CRM: customers, suppliers and addresses; per customer you choose how invoices are sent, e.g. as ZUGFeRD e-invoice.',
           '',
-          '00:11.000 --> 00:24.950',
-          '2/6 Invoicing & E-Invoice: Automatic VAT totals, EPC GiroCode QR, and validated XRechnung, ZUGFeRD & PDF export.',
+          '00:19.900 --> 00:36.250',
+          '2/7 Invoicing: line items with automatic VAT totals and an instant PDF preview of the LibreOffice template.',
           '',
-          '00:25.000 --> 00:35.950',
-          '3/6 ODT Templates: Customize any of the 16 included templates in LibreOffice — press Ctrl+S to auto-reload.',
+          '00:36.300 --> 00:51.750',
+          '3/7 Email from YaBS: check recipient, text and the attached ZUGFeRD PDF (EN 16931) before sending.',
           '',
-          '00:36.000 --> 00:45.950',
-          '4/6 Products & Pricing: Track cost, markup %, gross rounding, tiered prices, EAN codes, and linked invoices.',
+          '00:51.800 --> 01:04.150',
+          '4/7 Products & pricing: product images, cost, markup %, gross price, EAN and the invoices using the product.',
           '',
-          '00:46.000 --> 00:53.950',
-          '5/6 Accounting Journal: Filter by month, quarter, or year with live output VAT, input VAT, and net surplus.',
+          '01:04.200 --> 01:15.950',
+          '5/7 ODT templates: 16 included templates, edit them in LibreOffice and YaBS reloads them on save.',
           '',
-          '00:54.000 --> 01:00.000',
-          '6/6 GoBD Audit & Privacy: Tamper-evident SHA-256 hash chains and Z1 auditor view — 100% offline on your PC.'
+          '01:16.000 --> 01:29.750',
+          '6/7 Accounting journal: output VAT, input VAT and surplus by period, plus a chart of the year.',
+          '',
+          '01:29.800 --> 01:48.333',
+          '7/7 GoBD audit & privacy: tamper-evident SHA-256 hash chain and Z1 auditor view, 100% offline on your PC.'
         ].join('\n'),
         de: [
           'WEBVTT',
           '',
-          '00:00.000 --> 00:10.950',
-          '1/6 Kontakte (CRM): Kunden, Lieferanten und Lieferadressen verwalten – neue Rechnung mit einem Klick.',
+          '00:00.000 --> 00:19.750',
+          '1/7 Kontakte (CRM): Kunden, Lieferanten und Anschriften; je Kunde festlegen, wie Rechnungen verschickt werden, z. B. als ZUGFeRD.',
           '',
-          '00:11.000 --> 00:24.950',
-          '2/6 Rechnung & E-Rechnung: Automatische MwSt., GiroCode-QR sowie geprüfter XRechnung-, ZUGFeRD- & PDF-Export.',
+          '00:19.800 --> 00:35.550',
+          '2/7 Rechnung: Positionen mit automatischer MwSt.-Berechnung und sofortiger PDF-Vorschau der LibreOffice-Vorlage.',
           '',
-          '00:25.000 --> 00:35.950',
-          '3/6 ODT-Vorlagen: 16 Vorlagen direkt in LibreOffice anpassen – Strg+S speichert sofort zurück in YaBS.',
+          '00:35.600 --> 00:50.350',
+          '3/7 E-Mail aus YaBS: Empfänger, Text und angehängte ZUGFeRD-PDF (EN 16931) vor dem Versand prüfen.',
           '',
-          '00:36.000 --> 00:45.950',
-          '4/6 Artikel & Preise: Einkaufspreis, Marge %, Bruttorundung, Staffelpreise, EAN und Belegübersicht.',
+          '00:50.400 --> 01:02.650',
+          '4/7 Artikel & Preise: Produktbilder, Einkaufspreis, Aufschlag %, Bruttopreis, EAN und Belege mit diesem Artikel.',
           '',
-          '00:46.000 --> 00:53.950',
-          '5/6 Buchungsjournal: Monats-, Quartals- und Jahresfilter mit Umsatzsteuer, Vorsteuer und Überschuss.',
+          '01:02.700 --> 01:14.250',
+          '5/7 ODT-Vorlagen: 16 Vorlagen in LibreOffice anpassen – YaBS übernimmt sie beim Speichern.',
           '',
-          '00:54.000 --> 01:00.000',
-          '6/6 GoBD & Datenschutz: Manipulationssichere SHA-256-Hash-Ketten und Z1-Prüferansicht – 100 % lokal.'
+          '01:14.300 --> 01:27.750',
+          '6/7 Buchungsjournal: Umsatzsteuer, Vorsteuer und Überschuss je Zeitraum, dazu der Jahresverlauf als Diagramm.',
+          '',
+          '01:27.800 --> 01:46.100',
+          '7/7 GoBD & Datenschutz: Manipulationssichere SHA-256-Hash-Kette und Z1-Prüferansicht – 100 % lokal.'
         ].join('\n')
       };
 
