@@ -50,6 +50,7 @@ final class ContractForm {
     final JLabel durationHint = new JLabel(" ");
 
     ContractForm() {
+        durationHint.setForeground(mpv5.ui.modern.ModernTheme.muted());
         DocumentListener l = new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -78,7 +79,7 @@ final class ContractForm {
             if (c.startDate != null && c.endDate != null && !c.endDate.isBefore(c.startDate)) {
                 long days = java.time.temporal.ChronoUnit.DAYS.between(c.startDate, c.endDate) + 1;
                 exceeds4Weeks.setSelected(c.spansMoreThan4Weeks());
-                durationHint.setText("<html><i>Dauer: " + days + " Kalendertage" + (c.spansMoreThan4Weeks() ? " – länger als 4 Wochen: U1 und Entgeltfortzahlung" : " – höchstens 4 Wochen: keine U1") + "</i></html>");
+                durationHint.setText("<html>Dauer: " + days + " Kalendertage" + (c.spansMoreThan4Weeks() ? " – länger als 4 Wochen: U1 und Entgeltfortzahlung" : " – höchstens 4 Wochen: keine U1") + "</html>");
             } else {
                 durationHint.setText(" ");
             }
@@ -90,14 +91,14 @@ final class ContractForm {
     Ui.Form form() {
         Ui.Form f = new Ui.Form();
         f.section("Vertrag");
-        f.row("Vertragsart", type).row("Vertragsnummer (leer: automatisch)", number).row("Beginn * (TT.MM.JJJJ)", start)
-                .row("Ende * (Befristung)", end).full(durationHint).row("Arbeitstage je Woche", daysPerWeek)
-                .row("Tätigkeit", job);
+        f.row("Vertragsart", type, 2, "Vertragsnummer", Ui.placeholder(number, "automatisch"), 1)
+                .row("Beginn *", Ui.placeholder(start, "TT.MM.JJJJ"), "Ende * (Befristung)", Ui.placeholder(end, "TT.MM.JJJJ"), "Arbeitstage je Woche", daysPerWeek)
+                .full(durationHint).row("Tätigkeit", job);
         f.section("Entgelt und Steuer");
-        f.row("Stundenlohn (EUR) *", wage).row("Erwartetes Monatsentgelt (EUR, optional)", expectedMonthly)
+        f.row("Stundenlohn (EUR) *", wage, "Erwartetes Monatsentgelt (EUR)", Ui.placeholder(expectedMonthly, "optional"))
                 .row("Besteuerung", taxMode).full(employerBearsTax).full(emergency);
         f.section("Meldungen, Umlagen, Unfallversicherung");
-        f.full(sofortmeldung).full(exceeds4Weeks).row("BG-Gefahrtarifstelle", bgClass).row("Gefahrklasse", bgFactor);
+        f.full(sofortmeldung).full(exceeds4Weeks).row("BG-Gefahrtarifstelle", bgClass, "Gefahrklasse", bgFactor);
         return f.end();
     }
 

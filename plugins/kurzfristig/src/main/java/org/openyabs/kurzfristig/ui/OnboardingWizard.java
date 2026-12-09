@@ -18,7 +18,6 @@ package org.openyabs.kurzfristig.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.io.File;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -33,7 +32,6 @@ import javax.swing.JEditorPane;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import mpv5.plugin.api.ExtensionContext;
 import org.openyabs.kurzfristig.calc.CheckResult;
 import org.openyabs.kurzfristig.calc.Finding;
@@ -87,7 +85,7 @@ final class OnboardingWizard {
         JPanel docs = new JPanel();
         docs.setLayout(new javax.swing.BoxLayout(docs, javax.swing.BoxLayout.Y_AXIS));
         for (DocumentType t : List.of(DocumentType.PERSONALFRAGEBOGEN, DocumentType.STATUS_PROOF, DocumentType.CONTRACT, DocumentType.DEUEV_RECEIPT)) {
-            JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            JPanel row = Ui.bar();
             JLabel name = new JLabel("– keine Datei –");
             JButton pick = new JButton(t.label() + " …");
             pick.addActionListener(a -> {
@@ -104,9 +102,10 @@ final class OnboardingWizard {
         }
 
         WizardDialog w = new WizardDialog(parent, existing == null ? "Aushilfe einstellen" : "Neuer Vertrag für " + existing.fullName());
+        w.finishText("Einstellen");
         if (existing == null) {
             w.step(new WizardDialog.Step("Person", "Stammdaten. Steuer-ID, Versicherungsnummer und IBAN werden auf gültige Prüfziffern geprüft.",
-                    new JScrollPane(ef.masterData())) {
+                    Ui.scroll(ef.masterData())) {
                 @Override
                 String leave() {
                     ef.save(emp);
@@ -117,7 +116,7 @@ final class OnboardingWizard {
             });
         }
         w.step(new WizardDialog.Step("Status", "Status, Krankenversicherung, Kirchensteuer und Vorbeschäftigungen im Kalenderjahr (Angaben aus dem Personalfragebogen).",
-                new JScrollPane(ef.statusData())) {
+                Ui.scroll(ef.statusData())) {
             @Override
             String leave() {
                 ef.save(emp);
@@ -125,7 +124,7 @@ final class OnboardingWizard {
             }
         });
         w.step(new WizardDialog.Step("Vertrag", "Die kurzfristige Beschäftigung muss im Voraus auf drei Monate bzw. 70 Arbeitstage im Kalenderjahr begrenzt sein.",
-                new JScrollPane(cf.form())) {
+                Ui.scroll(cf.form())) {
             @Override
             String leave() {
                 cf.save(con);
@@ -229,7 +228,7 @@ final class OnboardingWizard {
     }
 
     static String deuevHtml(Contract c) {
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif;font-size:11pt'><p><b>Meldungen an die Minijob-Zentrale (Betriebsnummer 98000006), Personengruppe 110, Beitragsgruppe 0000:</b></p><ul>");
+        StringBuilder sb = new StringBuilder("<html><body><p><b>Meldungen an die Minijob-Zentrale (Betriebsnummer 98000006), Personengruppe 110, Beitragsgruppe 0000:</b></p><ul>");
         if (c.sofortmeldungRequired) {
             sb.append("<li><b>Abgabegrund 20 – Sofortmeldung</b> spätestens bei Beschäftigungsaufnahme am ").append(D.format(c.startDate)).append("</li>");
         }

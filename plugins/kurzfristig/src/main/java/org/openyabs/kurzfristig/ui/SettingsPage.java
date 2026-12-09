@@ -16,8 +16,6 @@
  */
 package org.openyabs.kurzfristig.ui;
 
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
 import java.io.File;
 import java.math.BigDecimal;
 import java.util.function.Supplier;
@@ -26,10 +24,12 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import mpv5.plugin.api.ExtensionContext;
+import mpv5.ui.modern.Applets;
+import mpv5.ui.modern.Card;
+import mpv5.ui.modern.PrimaryButton;
+import mpv5.ui.modern.SetupPage;
 import org.openyabs.kurzfristig.model.EmployerSettings;
 import org.openyabs.kurzfristig.service.SettingsStore;
 import org.openyabs.kurzfristig.service.ShortTermService;
@@ -81,24 +81,39 @@ public final class SettingsPage {
             aTaxP.setText(d.accountTaxPayable);
             aSocP.setText(d.accountSocialPayable);
         });
-        JButton save = new JButton("Speichern");
-        JButton templates = new JButton("Vorlagen zum Anpassen exportieren …");
-        JLabel state = new JLabel(" ");
-        Ui.Form f = new Ui.Form().section("Arbeitgeber")
-                .row("Name", name).row("Straße", street).row("PLZ", zip).row("Ort", city)
-                .row("Betriebsnummer (8 Stellen)", bnr).row("Steuernummer", taxNo).row("Finanzamt", taxOffice)
-                .row("Beschäftigte (für U1, ohne Auszubildende)", count).full(household)
-                .section("Pauschale Kirchensteuer").row("Verfahren", church).row("Pauschaler Kirchensteuersatz (%)", churchRate)
-                .section("Berufsgenossenschaft (Unfallversicherung)").row("Betriebsnummer der Berufsgenossenschaft", uvBnr)
-                .row("Mitglieds-/Unternehmernummer", uvMember).row("Beitragsfuß (für die Schätzung)", bg)
-                .section("Auszahlungskonto (SEPA-Überweisungsdatei)").row("Kontoinhaber", payHolder).row("IBAN", payIban).row("BIC (optional)", payBic)
-                .section("Konten für den DATEV-Export").row("Kontenrahmen", chart).row("Aushilfslöhne", aWages).row("Pauschale Steuern", aTax)
-                .row("Umlagen U1/U2/U3", aLevies).row("Verbindlichkeiten Lohn", aWagesP).row("Verbindlichkeiten Lohnsteuer", aTaxP)
-                .row("Verbindlichkeiten soziale Sicherheit", aSocP)
-                .section("Vorlagen")
-                .full(new JLabel("<html>Exportierte Vorlagen (FODT) liegen im Plugin-Ordner <i>vorlagen</i> und werden statt der eingebauten verwendet. "
-                        + "Platzhalter haben die Form <code>[employee.firstName]</code>.</html>"))
-                .full(templates).end();
+        PrimaryButton save = SetupPage.saveButton("Speichern");
+        JButton templates = new JButton("Vorlagen exportieren …");
+        for (JComponent c : new JComponent[]{name, street, zip, city, bnr, taxNo, taxOffice, count, household, church, churchRate, bg, uvBnr,
+            uvMember, payHolder, payIban, payBic, chart, aWages, aTax, aLevies, aWagesP, aTaxP, aSocP}) {
+            Ui.Form.input(c);
+        }
+        SetupPage page = new SetupPage("Kurzfristige Beschäftigung",
+                "Arbeitgeberdaten, Kirchensteuer, Unfallversicherung, Auszahlung und Konten. Die Angaben stehen in Abrechnungen, Meldehilfen und Exporten.");
+        page.action("Vorlagen", templates, "Vorlagen anpassen",
+                "Kopiert Entgeltabrechnung, Arbeitszeitnachweis, Personalfragebogen und Lohnkonto (FODT) in den Plugin-Ordner „vorlagen“."
+                + " Dort geänderte Dateien ersetzen die eingebauten; Platzhalter haben die Form [employee.firstName].");
+        page.card(new Card("Arbeitgeber")
+                .row(Card.field("Name", name))
+                .row(Card.field("Straße", street, 3), Card.field("PLZ", zip, 1), Card.field("Ort", city, 2))
+                .row(Card.field("Betriebsnummer", Ui.placeholder(bnr, "8 Ziffern")), Card.field("Steuernummer", taxNo), Card.field("Finanzamt", taxOffice))
+                .row(Card.field("Beschäftigte (für U1)", Ui.placeholder(count, "ohne Auszubildende")), Card.field(null, new JLabel()), Card.field(null, new JLabel()))
+                .addFull(household));
+        page.card(new Card("Pauschale Kirchensteuer")
+                .row(Card.field("Verfahren", church, 2), Card.field("Pauschaler Kirchensteuersatz (%)", churchRate, 1)));
+        page.card(new Card("Berufsgenossenschaft (Unfallversicherung)")
+                .row(Card.field("Betriebsnummer der BG", Ui.placeholder(uvBnr, "8 Ziffern")), Card.field("Mitglieds-/Unternehmernummer", uvMember),
+                        Card.field("Beitragsfuß (für die Schätzung)", bg))
+                .addFull(Applets.plainHint("Für die UV-Jahresmeldung und den digitalen Lohnnachweis im Jahresabschluss.")));
+        page.card(new Card("Auszahlungskonto (SEPA-Überweisungsdatei)")
+                .row(Card.field("Kontoinhaber", payHolder))
+                .row(Card.field("IBAN", payIban, 2), Card.field("BIC (optional)", payBic, 1))
+                .addFull(Applets.plainHint("Vorbelegt mit dem ersten Bankkonto aus den Firmendaten von YaBS.")));
+        page.card(new Card("Konten für den DATEV-Export")
+                .row(Card.field("Kontenrahmen", chart), Card.field(null, new JLabel()), Card.field(null, new JLabel()))
+                .row(Card.field("Aushilfslöhne", aWages), Card.field("Pauschale Steuern", aTax), Card.field("Umlagen U1/U2/U3", aLevies))
+                .row(Card.field("Verb. Lohn", aWagesP), Card.field("Verb. Lohnsteuer", aTaxP),
+                        Card.field("Verb. soziale Sicherheit", aSocP)));
+        JComponent f = page.build(save);
         save.addActionListener(e -> {
             try {
                 s.employerName = name.getText().trim();
@@ -139,7 +154,6 @@ public final class SettingsPage {
                 s.accountTaxPayable = aTaxP.getText().trim();
                 s.accountSocialPayable = aSocP.getText().trim();
                 SettingsStore.save(s);
-                state.setText("Gespeichert.");
                 ctx.notify("Kurzfristige Beschäftigung: Einstellungen gespeichert.");
             } catch (Exception ex) {
                 Ui.error(f, ex);
@@ -153,12 +167,6 @@ public final class SettingsPage {
                 Ui.error(f, ex);
             }
         });
-        JPanel root = new JPanel(new BorderLayout());
-        root.add(new JScrollPane(f), BorderLayout.CENTER);
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        south.add(save);
-        south.add(state);
-        root.add(south, BorderLayout.SOUTH);
-        return root;
+        return f;
     }
 }

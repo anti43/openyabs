@@ -18,7 +18,6 @@ package org.openyabs.kurzfristig.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,7 +70,7 @@ final class YearEndWizard {
         yearSp.addChangeListener(e -> load.run());
         load.run();
         JPanel p1 = new JPanel(new BorderLayout(0, 6));
-        JPanel period = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel period = Ui.bar();
         period.add(new JLabel("Jahr"));
         period.add(yearSp);
         p1.add(period, BorderLayout.NORTH);
@@ -102,7 +101,7 @@ final class YearEndWizard {
             }
         });
         JCheckBox openFolder = new JCheckBox("Ordner danach öffnen", true);
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel row = Ui.bar();
         row.add(folder);
         row.add(choose);
         Ui.Form p4 = new Ui.Form().section("Lohnkonten").full(accounts).full(again)
@@ -111,6 +110,7 @@ final class YearEndWizard {
                 .section("Export").full(csv).row("Zielordner", row).full(openFolder).end();
 
         WizardDialog w = new WizardDialog(parent, "Jahresabschluss kurzfristig Beschäftigte");
+        w.finishText("Jahresabschluss ausführen");
         w.step(new WizardDialog.Step("Jahr & Status", "Festgeschriebene Abrechnungen, Arbeitstage und offene Punkte des Jahres.", p1) {
             @Override
             String leave() {
@@ -178,7 +178,7 @@ final class YearEndWizard {
     }
 
     private static String head() {
-        return "<html><body style='font-family:sans-serif;font-size:11pt'>";
+        return "<html><body>";
     }
 
     private static String d(java.time.LocalDate x) {
