@@ -42,10 +42,23 @@ YaBS runs on **Windows, Linux and macOS**.
 
 | System | Package | Install |
 |---|---|---|
-| Windows | `.msi` | double-click |
+| Windows | `.msi` | double-click (if SmartScreen warns: *More info* › *Run anyway*, or install via PowerShell below – the package is not signed) |
 | Debian, Ubuntu, Linux Mint | `.deb` | `sudo apt install ./yabs_*.deb` (start via menu or `openyabs`) |
 | Fedora, openSUSE, RHEL | `.rpm` | `sudo dnf install ./yabs-*.rpm` (start via menu or `openyabs`) |
 | macOS (Apple silicon: `arm64`, Intel: `x86_64`) | `.dmg` | open, drag YaBS into *Applications*; the first time right-click › *Open* (the package is not signed) |
+
+**Windows PowerShell** (install `.msi` without SmartScreen warning):
+
+```powershell
+# Download & launch latest .msi directly
+$a = (Invoke-RestMethod https://api.github.com/repos/anti43/openyabs/releases/latest).assets | Where-Object name -like 'YaBS-*.msi' | Select-Object -First 1
+curl.exe -fLo "$env:TEMP\$($a.name)" $a.browser_download_url
+msiexec /i "$env:TEMP\$($a.name)"
+
+# Or unblock an already downloaded YaBS-*.msi in Downloads
+$msi = Get-ChildItem "$HOME\Downloads\YaBS-*.msi" | Sort-Object LastWriteTime | Select-Object -Last 1
+Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName
+```
 
 **ZIP for all systems** (needs **Java 21** or newer, e.g. from [adoptium.net](https://adoptium.net)): unpack and start `yabs.bat` (Windows) or `yabs.sh` (Linux, macOS) – or `java -jar openyabs.jar`.
 
