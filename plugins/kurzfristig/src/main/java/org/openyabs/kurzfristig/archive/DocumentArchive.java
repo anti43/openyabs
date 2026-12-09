@@ -148,11 +148,25 @@ public final class DocumentArchive {
      * @return the document types missing for an employee (checklist)
      */
     public List<DocumentType> missingTypes(long employeeId, boolean hasRuns) throws SQLException {
+        return missingTypes(employeeId, hasRuns, java.time.LocalDate.now());
+    }
+
+    /**
+     * @param hasRuns whether the employee has payroll runs (payslips and time
+     * sheets are needed then)
+     * @param today the payroll account of a year is needed once the year is
+     * over and it has locked payroll runs
+     * @return the document types that are not archived yet
+     */
+    public List<DocumentType> missingTypes(long employeeId, boolean hasRuns, java.time.LocalDate today) throws SQLException {
         List<DocumentType> present = repo.listDocuments(employeeId).stream().map(x -> x.documentType).toList();
+        boolean closedYear = hasRuns && repo.listRunsOfEmployee(employeeId).stream()
+                .anyMatch(r -> r.isLocked() && r.periodYear < today.getYear());
         List<DocumentType> out = new ArrayList<>();
         for (DocumentType t : DocumentType.values()) {
             boolean needed = switch (t) {
-                case TIME_SHEET, PAYSLIP, PAYROLL_ACCOUNT -> hasRuns;
+                case TIME_SHEET, PAYSLIP -> hasRuns;
+                case PAYROLL_ACCOUNT -> closedYear;
                 default -> true;
             };
             if (needed && !present.contains(t)) {

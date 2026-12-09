@@ -22,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -29,13 +30,21 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.Scrollable;
 import javax.swing.JTextField;
+import mpv5.ui.modern.Applets;
+import mpv5.ui.modern.Card;
+import mpv5.ui.modern.ModernTheme;
+import mpv5.ui.modern.SetupPage;
 import org.openyabs.kurzfristig.calc.CheckResult;
 import org.openyabs.kurzfristig.calc.Finding;
 import org.openyabs.kurzfristig.calc.Money;
@@ -52,52 +61,92 @@ final class Ui {
     }
 
     /**
-     * A two-column form (label, field) with optional full-width rows.
+     * A form in the style of the YaBS setup pages: each section is a card,
+     * labels stand above the fields, related fields share a row. Without a
+     * section the form is a plain (flat) card, e.g. in a small dialog.
      */
-    static final class Form extends JPanel {
+    static final class Form extends JPanel implements Scrollable {
 
         private static final long serialVersionUID = 1L;
-        private int row;
+        private int cards;
+        private Card card;
 
         Form() {
             super(new GridBagLayout());
-            setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+            setOpaque(false);
         }
 
+        private Card card() {
+            if (card == null) {
+                card = new Card(null);
+                if (cards == 0) {
+                    card.flat();
+                }
+                add(card);
+            }
+            return card;
+        }
+
+        private void add(Card c) {
+            GridBagConstraints g = new GridBagConstraints();
+            g.gridx = 0;
+            g.gridy = cards++;
+            g.weightx = 1;
+            g.fill = GridBagConstraints.HORIZONTAL;
+            g.anchor = GridBagConstraints.NORTH;
+            g.insets = new Insets(0, 0, ModernTheme.px(12), 0);
+            super.add(c, g);
+        }
+
+        /**
+         * One field over the full width
+         */
         Form row(String label, Component field) {
-            GridBagConstraints l = new GridBagConstraints();
-            l.gridx = 0;
-            l.gridy = row;
-            l.anchor = GridBagConstraints.WEST;
-            l.insets = new Insets(3, 3, 3, 10);
-            super.add(new JLabel(label), l);
-            GridBagConstraints f = new GridBagConstraints();
-            f.gridx = 1;
-            f.gridy = row++;
-            f.weightx = 1;
-            f.fill = GridBagConstraints.HORIZONTAL;
-            f.insets = new Insets(3, 3, 3, 3);
-            super.add(field, f);
+            card().row(Card.field(label, input(field)));
+            return this;
+        }
+
+        /**
+         * Two fields side by side; the weights give their share of the width
+         */
+        Form row(String l1, Component f1, double w1, String l2, Component f2, double w2) {
+            card().row(Card.field(l1, input(f1), w1), Card.field(l2, input(f2), w2));
+            return this;
+        }
+
+        Form row(String l1, Component f1, String l2, Component f2) {
+            return row(l1, f1, 1, l2, f2, 1);
+        }
+
+        /**
+         * Three fields side by side
+         */
+        Form row(String l1, Component f1, String l2, Component f2, String l3, Component f3) {
+            card().row(Card.field(l1, input(f1)), Card.field(l2, input(f2)), Card.field(l3, input(f3)));
             return this;
         }
 
         Form full(Component c) {
-            GridBagConstraints f = new GridBagConstraints();
-            f.gridx = 0;
-            f.gridy = row++;
-            f.gridwidth = 2;
-            f.weightx = 1;
-            f.fill = GridBagConstraints.HORIZONTAL;
-            f.insets = new Insets(6, 3, 3, 3);
-            super.add(c, f);
+            JComponent j = c instanceof JComponent ? (JComponent) c : wrap(c);
+            card().addFull((JComponent) styled(j));
             return this;
         }
 
+        /**
+         * A hint in the YaBS style (muted text)
+         */
+        Form note(String html) {
+            card().addFull(Applets.plainHint(html));
+            return this;
+        }
+
+        /**
+         * Starts a new card
+         */
         Form section(String title) {
-            JLabel l = new JLabel(title);
-            l.setFont(l.getFont().deriveFont(java.awt.Font.BOLD, l.getFont().getSize2D() + 1f));
-            l.setBorder(BorderFactory.createEmptyBorder(8, 0, 2, 0));
-            return full(l);
+            card = new Card(title);
+            add(card);
+            return this;
         }
 
         /**
@@ -106,15 +155,121 @@ final class Ui {
         Form end() {
             GridBagConstraints f = new GridBagConstraints();
             f.gridx = 0;
-            f.gridy = row++;
+            f.gridy = cards++;
             f.weighty = 1;
-            super.add(new JLabel(), f);
+            JPanel filler = new JPanel();
+            filler.setOpaque(false);
+            super.add(filler, f);
             return this;
         }
+
+        /**
+         * Styled, with one base width: the row weights decide the widths,
+         * so the columns of the rows line up
+         */
+        static Component input(Component c) {
+            styled(c);
+            if (c instanceof JTextField || c instanceof JComboBox || c instanceof JSpinner) {
+                c.setPreferredSize(new Dimension(ModernTheme.px(230), c.getPreferredSize().height));
+                c.setMinimumSize(new Dimension(ModernTheme.px(40), c.getPreferredSize().height));
+            }
+            return c;
+        }
+
+        private static JPanel wrap(Component c) {
+            JPanel p = new JPanel(new java.awt.BorderLayout());
+            p.setOpaque(false);
+            p.add(c);
+            return p;
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle r, int o, int d) {
+            return ModernTheme.px(16);
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle r, int o, int d) {
+            return Math.max(r.height - ModernTheme.px(32), ModernTheme.px(16));
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof javax.swing.JViewport && getParent().getHeight() > getPreferredSize().height;
+        }
+    }
+
+    /**
+     * Gives inputs the size and padding of the YaBS forms
+     */
+    static Component styled(Component c) {
+        if (c instanceof JTextField) {
+            ModernTheme.roomy((JTextField) c);
+        } else if (c instanceof JComboBox) {
+            ModernTheme.roomyCombo((JComboBox<?>) c);
+        } else if (c instanceof JCheckBox) {
+            SetupPage.plain((JCheckBox) c);
+        } else if (c instanceof JSpinner) {
+            Dimension d = c.getPreferredSize();
+            ((JSpinner) c).setPreferredSize(new Dimension(Math.max(d.width, ModernTheme.px(80)), ModernTheme.px(30)));
+        }
+        return c;
+    }
+
+    /**
+     * A row of filters or inputs (e.g. month and year): labels muted, inputs
+     * in the size of the YaBS forms
+     */
+    static JPanel bar() {
+        JPanel p = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, ModernTheme.px(8), 0));
+        p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(0, 0, ModernTheme.px(6), 0));
+        p.addContainerListener(new java.awt.event.ContainerAdapter() {
+            @Override
+            public void componentAdded(java.awt.event.ContainerEvent e) {
+                Component c = e.getChild();
+                if (c instanceof JLabel && !(c instanceof javax.swing.JToolTip)) {
+                    c.setForeground(ModernTheme.muted());
+                } else {
+                    styled(c);
+                }
+            }
+        });
+        return p;
+    }
+
+    /**
+     * A scroll pane without border and background, for forms and pages
+     */
+    static JScrollPane scroll(JComponent c) {
+        JScrollPane s = new JScrollPane(c);
+        s.setBorder(BorderFactory.createEmptyBorder());
+        s.setOpaque(false);
+        s.getViewport().setOpaque(false);
+        s.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
+        return s;
     }
 
     static JTextField field(String text, int cols) {
         JTextField f = new JTextField(text == null ? "" : text, cols);
+        return f;
+    }
+
+    /**
+     * Shows a gray hint in the empty field (e.g. the date format)
+     */
+    static <T extends JTextField> T placeholder(T f, String text) {
+        f.putClientProperty("JTextField.placeholderText", text);
         return f;
     }
 
@@ -177,9 +332,9 @@ final class Ui {
      * @return findings as HTML list (errors red, warnings orange)
      */
     static String html(List<Finding> findings) {
-        StringBuilder sb = new StringBuilder("<html><body style='font-family:sans-serif;font-size:11pt'>");
+        StringBuilder sb = new StringBuilder("<html><body>");
         if (findings.isEmpty()) {
-            sb.append("<p style='color:#15803d'><b>Keine Beanstandungen.</b></p>");
+            sb.append("<p style='color:#15803d'><b>\u2713 Keine Beanstandungen.</b></p>");
         }
         for (Finding f : findings) {
             String color = switch (f.severity()) {
@@ -198,16 +353,56 @@ final class Ui {
     }
 
     static JEditorPane htmlPane() {
-        JEditorPane p = new JEditorPane("text/html", "");
+        JEditorPane p = new JEditorPane();
+        p.setEditorKit(new Kit());
         p.setEditable(false);
-        p.setBackground(Color.WHITE);
+        p.setOpaque(false);
+        p.setBorder(ModernTheme.padding(4, 6));
         return p;
     }
 
-    static JScrollPane scroll(JComponent c, int w, int h) {
-        JScrollPane s = new JScrollPane(c);
-        s.setPreferredSize(new Dimension(w, h));
-        return s;
+    /**
+     * HTML in the font and colors of YaBS: tables with a header line, small
+     * headings
+     */
+    private static final class Kit extends javax.swing.text.html.HTMLEditorKit {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public javax.swing.text.Document createDefaultDocument() {
+            javax.swing.text.html.StyleSheet ss = new javax.swing.text.html.StyleSheet();
+            ss.addStyleSheet(getStyleSheet());
+            java.awt.Font f = ModernTheme.font(0, java.awt.Font.PLAIN);
+            String fg = hex(ModernTheme.foreground());
+            String muted = hex(ModernTheme.muted());
+            ss.addRule("body { font-family: '" + f.getFamily() + "'; font-size: " + f.getSize() + "pt; color: " + fg + "; margin: 0 }");
+            ss.addRule("h3 { font-size: " + (f.getSize() + 2) + "pt; margin-top: 12px; margin-bottom: 4px }");
+            ss.addRule("p { margin-top: 4px; margin-bottom: 4px }");
+            ss.addRule("table { margin-top: 4px; margin-bottom: 6px }");
+            ss.addRule("th { color: " + muted + "; font-weight: bold; padding: 4px 10px 4px 0; border-bottom: 1px solid " + hex(ModernTheme.border()) + " }");
+            ss.addRule("td { padding: 3px 10px 3px 0 }");
+            ss.addRule("li { margin-bottom: 2px }");
+            javax.swing.text.html.HTMLDocument d = new javax.swing.text.html.HTMLDocument(ss);
+            d.setParser(getParser());
+            d.setAsynchronousLoadPriority(-1);
+            return d;
+        }
+    }
+
+    private static String hex(Color c) {
+        return String.format("#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
+    }
+
+    /**
+     * An HTML page in a card that scrolls
+     */
+    static JComponent scroll(JComponent c, int w, int h) {
+        JScrollPane s = scroll(c);
+        Card card = new Card(null);
+        card.addFull(s, 1);
+        card.setPreferredSize(new Dimension(ModernTheme.px(w), ModernTheme.px(h)));
+        return card;
     }
 
     static void error(Component parent, Throwable t) {
