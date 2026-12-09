@@ -1,0 +1,170 @@
+From 86f3f2aa6818f1c5f6f2f5be73ccee4db8081ad7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 19:39:37 +0000
+Subject: [PATCH] Add Demodaten (demo data) plugin pages
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjwgggXfPjvh8b2j5bm
+---
+ Demo-data-plugin-(EN).md       | 34 ++++++++++++++++++++++++++++++++++
+ Demodaten-Plugin.md            | 34 ++++++++++++++++++++++++++++++++++
+ Openyabs-Dokumentation-(DE).md |  1 +
+ Openyabs-documentation-(EN).md |  1 +
+ Plugins-(EN).md                |  1 +
+ Plugins.md                     |  1 +
+ _Sidebar.md                    |  2 ++
+ 7 files changed, 74 insertions(+)
+ create mode 100644 Demo-data-plugin-(EN).md
+ create mode 100644 Demodaten-Plugin.md
+
+diff --git a/Demo-data-plugin-(EN).md b/Demo-data-plugin-(EN).md
+new file mode 100644
+index 0000000..8a4503c
+--- /dev/null
++++ b/Demo-data-plugin-(EN).md
+@@ -0,0 +1,34 @@
++# Demo data plugin
++
++Deutsch: [Demodaten-Plugin (DE)](Demodaten-Plugin)
++
++The **Demo data** plugin (`demodaten.jar`) fills an empty YaBS database with realistic sample data. You can try YaBS without first entering your own customers and products. It is also handy for training, screenshots and videos; the demo video on the [website](https://anti43.github.io/openyabs/#demo) was made with it.
++
++> **Use it only in a test or demo database.** The data is written into the database that is currently open and cannot be removed automatically. Create a separate demo database with the database wizard (see [Database](Database-(EN))).
++
++## Usage
++
++1. Install the plugin: **Settings › Plugins › Import Java plugin…**, then pick `demodaten.jar` (included in the release asset `openyabs-plugins-<version>.zip`).
++2. In the **Plugins** menu run **Create demo data** and confirm the question.
++3. After a few seconds the sample invoice to Muster GmbH opens.
++
++If the demo data already exists in the database (detected by the product `ART-1001`), the plugin asks before creating it again.
++
++The language of the data (texts, product names, mail template) follows the YaBS language setting, German or English.
++
++## What is created
++
++| Area | Content |
++| --- | --- |
++| Company info | Nordlicht Messtechnik GmbH, Hamburg, with tax number, IBAN and BIC. Set **only** if no company info has been entered yet. |
++| Customers | Muster GmbH (Berlin), Helvetia Precision AG (Zurich), Alpen Metallbau GmbH (Munich), Stadtwerke Lüneburg and Brauhaus Elbtal GmbH (Dresden). Muster GmbH receives invoices by email as a **ZUGFeRD e-invoice**. |
++| Supplier | Elektro Großhandel Nord, Hamburg |
++| Products | Industrial Sensor Pro X2, black printer cartridge XL and the service Consulting & commissioning, each with a **product image**, cost and sales price, EAN and supplier |
++| Invoices | One paid invoice per month for the last eleven months plus three current invoices, so the journal shows a full year right away |
++| Offer | One open offer to Muster GmbH |
++| Expenses | Monthly warehouse rent plus office supplies, calibration and technical literature |
++| Mail template | "Your invoice [item.cnumber]" mentioning the ZUGFeRD e-invoice |
++
++All dates are relative to today, so the data always looks current.
++
++See also: [Plugins (Overview)](Plugins-(EN))
+diff --git a/Demodaten-Plugin.md b/Demodaten-Plugin.md
+new file mode 100644
+index 0000000..d6c0662
+--- /dev/null
++++ b/Demodaten-Plugin.md
+@@ -0,0 +1,34 @@
++# Demodaten-Plugin
++
++English: [Demo data plugin (EN)](Demo-data-plugin-(EN))
++
++Das Plugin **Demodaten** (`demodaten.jar`) füllt eine leere YaBS-Datenbank mit realistischen Beispieldaten. Damit lässt sich YaBS ausprobieren, ohne erst eigene Kunden und Artikel anzulegen. Es eignet sich auch für Schulungen, Screenshots und Videos; das Demovideo auf der [Webseite](https://anti43.github.io/openyabs/#demo) wurde damit erstellt.
++
++> **Nur in einer Test- oder Demodatenbank verwenden.** Die Daten werden in die aktuell geöffnete Datenbank geschrieben und lassen sich nicht automatisch wieder entfernen. Eine eigene Demodatenbank legt man über den Datenbank-Assistenten an (siehe [Datenbank](Datenbank)).
++
++## Bedienung
++
++1. Plugin installieren: **Einstellungen › Plugins › Java-Plugin importieren…** und `demodaten.jar` wählen (enthalten im Release-Asset `openyabs-plugins-<version>.zip`).
++2. Im Menü **Plugins** den Befehl **Demodaten anlegen** aufrufen und die Rückfrage bestätigen.
++3. Nach wenigen Sekunden öffnet sich die Beispielrechnung an die Muster GmbH.
++
++Sind die Demodaten in der Datenbank schon vorhanden (erkannt am Artikel `ART-1001`), fragt das Plugin vor dem erneuten Anlegen nach.
++
++Die Sprache der Daten (Texte, Artikelbezeichnungen, Mailvorlage) richtet sich nach der eingestellten YaBS-Sprache, also Deutsch oder Englisch.
++
++## Was angelegt wird
++
++| Bereich | Inhalt |
++| --- | --- |
++| Firmendaten | Nordlicht Messtechnik GmbH, Hamburg, mit Steuernummer, IBAN und BIC. Wird **nur** gesetzt, wenn noch keine Firmendaten eingetragen sind. |
++| Kunden | Muster GmbH (Berlin), Helvetia Precision AG (Zürich), Alpen Metallbau GmbH (München), Stadtwerke Lüneburg und Brauhaus Elbtal GmbH (Dresden). Die Muster GmbH erhält Rechnungen per E-Mail als **ZUGFeRD-E-Rechnung** (siehe [E-Rechnung](E-Rechnung)). |
++| Lieferant | Elektro Großhandel Nord, Hamburg |
++| Artikel | Industrie-Sensor Pro X2, Druckerpatrone schwarz XL und die Dienstleistung Beratung & Inbetriebnahme, jeweils mit **Produktbild**, Einkaufs- und Verkaufspreis, EAN und Lieferant |
++| Rechnungen | Je eine bezahlte Rechnung pro Monat über die letzten elf Monate sowie drei aktuelle Rechnungen; das Journal zeigt damit gleich einen Jahresverlauf |
++| Angebot | Ein offenes Angebot an die Muster GmbH |
++| Ausgaben | Monatliche Lagermiete sowie Büromaterial, Kalibrierung und Fachliteratur |
++| Mailvorlage | „Ihre Rechnung [item.cnumber]“ mit Hinweis auf die ZUGFeRD-E-Rechnung |
++
++Alle Datumsangaben werden relativ zum heutigen Tag erzeugt, sodass die Daten immer aktuell wirken.
++
++Siehe auch: [Plugins (Übersicht)](Plugins)
+diff --git a/Openyabs-Dokumentation-(DE).md b/Openyabs-Dokumentation-(DE).md
+index 2deb76d..17dbcdb 100644
+--- a/Openyabs-Dokumentation-(DE).md
++++ b/Openyabs-Dokumentation-(DE).md
+@@ -47,6 +47,7 @@ Skripte und Plugins
+ 
+ - [Plugins (Übersicht)](Plugins)
+   - [DATEV-Export (Buchungsstapel, EXTF)](DATEV-Export)
++  - [Demodaten-Plugin (Beispieldaten mit Produktbildern und E-Rechnung)](Demodaten-Plugin)
+   - [GoBD-Plugin](GoBD-Plugin)
+   - [Handwerker-Plugin (Baustellen, § 35a/§ 13b/§ 48b, VOB/B, GAEB, DATANORM)](Handwerker-Plugin)
+   - [Heilpraktiker-Plugin (GebüH 85/2002, ICD-10, § 4 Nr. 14 UStG)](Heilpraktiker-Plugin)
+diff --git a/Openyabs-documentation-(EN).md b/Openyabs-documentation-(EN).md
+index 7713b9f..83aba93 100644
+--- a/Openyabs-documentation-(EN).md
++++ b/Openyabs-documentation-(EN).md
+@@ -34,6 +34,7 @@ Scripts and plugins
+   - [Association plugin (e.V., SEPA dues, BMF donation receipts, 4 spheres)](Association-plugin-(EN))
+   - [Car repair shop plugin (vehicles, labor units, tire storage)](Car-repair-shop-plugin-(EN))
+   - [DATEV export (Buchungsstapel, EXTF)](DATEV-export-(EN))
++  - [Demo data plugin (sample data with product images and e-invoice)](Demo-data-plugin-(EN))
+   - [GoBD plugin](GoBD-plugin-(EN))
+   - [Heilpraktiker plugin (GebüH 85/2002, ICD-10, § 4 Nr. 14 UStG)](Heilpraktiker-plugin-(EN))
+   - [Short-term employment plugin (temporary staff, flat tax, SV-Meldeportal, ELSTER, DATEV)](Short-term-employment-plugin-(EN))
+diff --git a/Plugins-(EN).md b/Plugins-(EN).md
+index 35e934e..6c64d28 100644
+--- a/Plugins-(EN).md
++++ b/Plugins-(EN).md
+@@ -11,6 +11,7 @@ OpenYaBS keeps country-specific and industry-specific requirements strictly outs
+ | [Association plugin (e.V.)](Association-plugin-(EN)) | `verein.jar` | German non-profit association (e.V.): member tiers, SEPA dues batch run, BMF donation receipts (§ 10b EStG), and 4-sphere tax summary (2026 law) |
+ | [Car repair shop plugin](Car-repair-shop-plugin-(EN)) | `workshop.jar` | Vehicle management, repair orders, labor units (AW), tire storage, inspection reminders, and DE/EN `.fodt` templates |
+ | [DATEV export](DATEV-export-(EN)) | `datev.jar` | German DATEV booking batch (EXTF 700, v13), debtor/creditor master data (Cat. 16, v5), and document package (XML-Schnittstelle online 6.0) for SKR03/SKR04 plus tax-adviser ZIP integration |
++| [Demo data plugin](Demo-data-plugin-(EN)) | `demodaten.jar` | Sample customers, products with product images, invoices (one customer gets ZUGFeRD e-invoices by email), an offer, expenses and a mail template for trying YaBS, training and screenshots |
+ | [GoBD plugin](GoBD-plugin-(EN)) | `gobd-compliance.jar` | German GoBD immutability, audit trail, and compliance checks |
+ | [Heilpraktiker plugin](Heilpraktiker-plugin-(EN)) | `heilpraktiker.jar` | German GebüH 85/2002 catalog (144 codes), ICD-10-GM, PKV/Beihilfe validation, § 4 Nr. 14 UStG, and `.fodt` template |
+ | [Short-term employment plugin](Short-term-employment-plugin-(EN)) | `openyabs-kurzfristige-beschaeftigung.jar` | German short-term employment: 70-day limit, minimum wage, flat tax, U1/U2/U3, payslip, time sheet, GoBD archive, hand-over to SV-Meldeportal, ELSTER and DATEV |
+diff --git a/Plugins.md b/Plugins.md
+index 3bef00f..181a8cd 100644
+--- a/Plugins.md
++++ b/Plugins.md
+@@ -9,6 +9,7 @@ OpenYaBS hält länderspezifische und branchenspezifische Anforderungen bewusst
+ | Plugin | JAR | Beschreibung |
+ | --- | --- | --- |
+ | [DATEV-Export](DATEV-Export) | `datev.jar` | DATEV-Buchungsstapel (EXTF 700, v13), Stammdaten Debitoren/Kreditoren (Kat. 16, v5) und Belegpaket (XML-Schnittstelle online 6.0) für SKR03/SKR04 inkl. Steuerberater-ZIP |
++| [Demodaten-Plugin](Demodaten-Plugin) | `demodaten.jar` | Beispielkunden, Artikel mit Produktbildern, Rechnungen (eine davon als ZUGFeRD-E-Rechnung per Mail), Angebot, Ausgaben und Mailvorlage zum Ausprobieren, für Schulungen und Screenshots |
+ | [GoBD-Plugin](GoBD-Plugin) | `gobd-compliance.jar` | GoBD-Festschreibung, Prüfprotokoll und Nachvollziehbarkeit (siehe auch [Ist YaBS GoBD-konform?](Ist-Yabs-GoBD-konforme-Software)) |
+ | [Handwerker-Plugin](Handwerker-Plugin) | `handwerk.jar` | Baustellen, § 35a/§ 14b/§ 13b/§ 48b-Compliance, VOB/B & BGB, GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufmaß und Regieberichte |
+ | [Heilpraktiker-Plugin](Heilpraktiker-Plugin) | `heilpraktiker.jar` | Offizieller GebüH-85/2002-Katalog (144 Ziffern), ICD-10-GM, PKV/Beihilfe-Prüfung, § 4 Nr. 14 UStG und Rechnungsvorlage |
+diff --git a/_Sidebar.md b/_Sidebar.md
+index dcca0c9..735e6cf 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -27,6 +27,7 @@
+ **Plugins (DE)**
+ - [Plugins (Übersicht)](Plugins)
+ - [DATEV-Export](DATEV-Export)
++- [Demodaten-Plugin](Demodaten-Plugin)
+ - [GoBD-Plugin](GoBD-Plugin)
+ - [Handwerker-Plugin](Handwerker-Plugin)
+ - [Heilpraktiker-Plugin](Heilpraktiker-Plugin)
+@@ -60,6 +61,7 @@
+ - [Association plugin (e.V.)](Association-plugin-(EN))
+ - [Car repair shop plugin](Car-repair-shop-plugin-(EN))
+ - [DATEV export](DATEV-export-(EN))
++- [Demo data plugin](Demo-data-plugin-(EN))
+ - [GoBD plugin](GoBD-plugin-(EN))
+ - [Heilpraktiker plugin](Heilpraktiker-plugin-(EN))
+ - [Short-term employment plugin](Short-term-employment-plugin-(EN))
+-- 
+2.43.0
+
