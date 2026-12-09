@@ -171,6 +171,10 @@
           <table:table-column/>
           <table:table-column/>
           <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Angaben gelten für das Kalenderjahr</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.priorEmploymentYear]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
             <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitstage bei anderen Arbeitgebern</text:p></table:table-cell>
             <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.priorDaysOtherEmployers]</text:p></table:table-cell>
           </table:table-row>
