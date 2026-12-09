@@ -44,7 +44,7 @@ import mpv5.logging.Log;
 public final class HeilpraktikerStore {
 
     public static final String DEFAULT_TITLE = "Heilpraktiker/in";
-    public static final String DEFAULT_LICENSE = "Erlaubnis zur Aus\u00fcbung der Heilkunde nach \u00a7 1 HeilprG";
+    public static final String DEFAULT_LICENSE = "Erlaubnis zur Aus\u00fcbung der Heilkunde";
     public static final String DEFAULT_USTG_NOTICE =
             "Heilbehandlungen im Bereich der Humanmedizin sind gem\u00e4\u00df \u00a7 4 Nr. 14 Buchst. a UStG von der Umsatzsteuer befreit.";
 

@@ -303,7 +303,7 @@ class HandwerkWorkflowIntegrationTest {
         im.cashPayment = true;
         HandwerkStore.saveItemMeta(HandwerkStore.connection(), im);
         List<String> cashWarnings = HandwerkPlugin.validateItem(inv, plugin.context());
-        assertTrue(cashWarnings.stream().anyMatch(w -> w.contains("35a")));
+        assertTrue(cashWarnings.stream().anyMatch(w -> w.contains("Cash") || w.contains("Barzahlung")));
         assertNotNull(sLabor);
         assertNotNull(sMat);
     }

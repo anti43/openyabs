@@ -343,28 +343,28 @@ public final class HandwerkValidator {
             }
         }
 
-        // 1. § 35a EStG checks
+        // 1. Labor/material split checks
         if (im.laborTaxCreditEnabled) {
             if (im.cashPayment) {
                 warnings.add(tr(yabs, "val.35a.cash",
-                        "§ 35a EStG: Cash payment is NOT tax-deductible. Bank transfer is required."));
+                        "Labor share: Cash payment selected — bank transfer is typically required for tax recognition."));
             }
             LaborSplitSummary split = computeLaborSplit(safeLines, overrides, BigDecimal.ZERO);
             if (!safeLines.isEmpty() && split.laborGross.signum() <= 0) {
                 warnings.add(tr(yabs, "val.35a.noLabor",
-                        "§ 35a EStG: Labor/travel/machine share is 0.00. Classify labor lines or check positions."));
+                        "Labor share: Labor/travel/machine share is 0.00. Classify labor lines or check positions."));
             }
         }
 
-        // 2. § 14b Abs. 1 S. 5 UStG 2-year retention notice for private property work
+        // 2. 2-year retention notice for private property work
         if (isBillingDoc
                 && HandwerkStore.CUSTOMER_PRIVATE.equalsIgnoreCase(cm.customerKind)
                 && !im.privateRetentionNotice) {
             warnings.add(tr(yabs, "val.14b.missing",
-                    "§ 14b Abs. 1 S. 5 UStG: Enable the 2-year invoice retention notice for private customers."));
+                    "Private customer: Consider enabling the 2-year invoice retention notice."));
         }
 
-        // 3. § 13b UStG Reverse Charge checks
+        // 3. Reverse Charge checks
         boolean hasValidUst1Tg = !safe(cm.reverseChargeCertNo).isEmpty()
                 && !safe(cm.reverseChargeCertUntil).isEmpty()
                 && !isCertificateExpired(cm.reverseChargeCertUntil, ref);
@@ -372,52 +372,52 @@ public final class HandwerkValidator {
         if (im.reverseChargeEnabled) {
             if (safe(cm.reverseChargeCertNo).isEmpty() || safe(cm.reverseChargeCertUntil).isEmpty()) {
                 warnings.add(tr(yabs, "val.13b.missingCert",
-                        "§ 13b UStG: Customer USt 1 TG certificate is missing."));
+                        "Reverse Charge: Customer USt 1 TG certificate is missing."));
             } else if (isCertificateExpired(cm.reverseChargeCertUntil, ref)) {
                 warnings.add(tr(yabs, "val.13b.expiredCert",
-                        "§ 13b UStG: Customer USt 1 TG certificate expired on {0}.",
+                        "Reverse Charge: Customer USt 1 TG certificate expired on {0}.",
                         cm.reverseChargeCertUntil));
             }
             if (hasPositiveVat) {
                 warnings.add(tr(yabs, "val.13b.nonzeroVat",
-                        "§ 13b UStG: Reverse Charge is enabled, but at least one line still carries VAT > 0%."));
+                        "Reverse Charge: Reverse Charge is enabled, but at least one line still carries VAT > 0%."));
             }
         } else if (isBillingDoc
                 && HandwerkStore.CUSTOMER_CONSTRUCTION_13B.equalsIgnoreCase(cm.customerKind)
                 && hasValidUst1Tg
                 && hasPositiveVat) {
             warnings.add(tr(yabs, "val.13b.expected",
-                    "§ 13b UStG: Customer is marked as construction business (USt 1 TG valid until {0}), but VAT > 0% is billed.",
+                    "Reverse Charge: Customer is marked as construction business (USt 1 TG valid until {0}), but VAT > 0% is billed.",
                     cm.reverseChargeCertUntil));
         }
 
-        // 4. § 48b EStG Bauabzugssteuer (15 % withholding tax) check
+        // 4. Bauabzugssteuer exemption certificate check
         boolean isCommercialCustomer = !HandwerkStore.CUSTOMER_PRIVATE.equalsIgnoreCase(cm.customerKind);
         BigDecimal gross = documentGross == null ? BigDecimal.ZERO : documentGross;
         BigDecimal volume = annualCustomerVolume == null ? gross : annualCustomerVolume.max(gross);
         if (isBillingDoc && isCommercialCustomer && volume.compareTo(FREISTELLUNG_THRESHOLD) > 0) {
             if (safe(cfg.ownFreistellungTaxNo).isEmpty() || safe(cfg.ownFreistellungValidUntil).isEmpty()) {
                 warnings.add(tr(yabs, "val.48b.missingOwn",
-                        "§ 48b EStG: Commercial invoice/annual volume exceeds EUR 5,000, but your own Freistellungsbescheinigung is not configured in plugin settings."));
+                        "Tax exemption certificate: Commercial invoice/annual volume exceeds EUR 5,000, but your own Freistellungsbescheinigung is not configured in plugin settings."));
             } else if (isCertificateExpired(cfg.ownFreistellungValidUntil, ref)) {
                 warnings.add(tr(yabs, "val.48b.expiredOwn",
-                        "§ 48b EStG: Your own Freistellungsbescheinigung expired on {0}. Customer may withhold 15 % Bauabzugssteuer.",
+                        "Tax exemption certificate: Your own Freistellungsbescheinigung expired on {0}.",
                         cfg.ownFreistellungValidUntil));
             }
         }
 
-        // 5. VOB/B & BGB § 650m retention cap checks
+        // 5. Retention cap checks
         if (im.retentionPercent != null && im.retentionPercent.signum() > 0) {
             if (HandwerkStore.CUSTOMER_PRIVATE.equalsIgnoreCase(cm.customerKind)
                     && im.retentionPercent.compareTo(new BigDecimal("5.00")) > 0) {
                 warnings.add(tr(yabs, "val.retention.consumerCap",
-                        "BGB § 650m: Retention exceeds the 5 % statutory cap for consumer construction contracts ({0} %).",
+                        "Retention exceeds 5 % for a private customer ({0} %).",
                         im.retentionPercent.toPlainString()));
             }
             if (itemType == Item.TYPE_PART_PAYMENT
                     && im.retentionPercent.compareTo(new BigDecimal("10.00")) > 0) {
                 warnings.add(tr(yabs, "val.retention.vobCap",
-                        "VOB/B § 17 Abs. 6: Single partial-payment retention exceeds 10 % ({0} %).",
+                        "Single partial-payment retention exceeds 10 % ({0} %).",
                         im.retentionPercent.toPlainString()));
             }
         }
@@ -473,7 +473,7 @@ public final class HandwerkValidator {
         m.put("hw.siteAddress", siteAddress);
         m.put("hw.contractType", HandwerkStore.CONTRACT_VOB_B.equalsIgnoreCase(contractType) ? "VOB/B" : "BGB");
 
-        // § 35a EStG split
+        // Labor/material split
         m.put("hw.laborNet", fmt(sp.laborNet));
         m.put("hw.laborVat", fmt(sp.laborVat));
         m.put("hw.laborGross", fmt(sp.laborGross));
@@ -483,17 +483,17 @@ public final class HandwerkValidator {
         m.put("hw.taxCredit35a", fmt(sp.estimatedCredit35a));
         m.put("hw.notice35a", im.laborTaxCreditEnabled
                 ? tr(yabs, "tpl.notice35a",
-                        "Contained labor, travel and machine costs according to § 35a EStG: {0} EUR net + {1} EUR VAT = {2} EUR gross (material: {3} EUR gross). Bank transfer required.",
+                        "Contained labor, travel and machine costs: {0} EUR net + {1} EUR VAT = {2} EUR gross (material: {3} EUR gross).",
                         fmt(sp.laborNet), fmt(sp.laborVat), fmt(sp.laborGross), fmt(sp.materialGross))
                 : "");
 
-        // § 14b UStG 2-year notice
+        // Required 2-year retention notice for private property work
         m.put("hw.notice14b", im.privateRetentionNotice
                 ? tr(yabs, "tpl.notice14b",
                         "Note pursuant to § 14b Abs. 1 S. 5 UStG: As a private recipient of services related to real estate, you are obliged to retain this invoice for two years.")
                 : "");
 
-        // § 13b UStG Reverse Charge
+        // Required Reverse Charge invoice notice
         m.put("hw.notice13b", im.reverseChargeEnabled
                 ? tr(yabs, "tpl.notice13b",
                         "Reverse Charge pursuant to § 13b Abs. 2 Nr. 4 UStG (Steuerschuldnerschaft des Leistungsempfängers).")
@@ -501,7 +501,7 @@ public final class HandwerkValidator {
         m.put("hw.ust1tgNo", safe(cm.reverseChargeCertNo));
         m.put("hw.ust1tgValidUntil", safe(cm.reverseChargeCertUntil));
 
-        // § 48b EStG Freistellungsbescheinigung
+        // Freistellungsbescheinigung
         m.put("hw.freistellungTaxNo", safe(cfg.ownFreistellungTaxNo));
         m.put("hw.freistellungSecNo", safe(cfg.ownFreistellungSecNo));
         m.put("hw.freistellungValidUntil", safe(cfg.ownFreistellungValidUntil));
@@ -509,7 +509,7 @@ public final class HandwerkValidator {
                 && !safe(cfg.ownFreistellungValidUntil).isEmpty();
         m.put("hw.freistellungNotice", hasOwnFreistellung
                 ? tr(yabs, "tpl.freistellung",
-                        "Tax exemption certificate (§ 48b EStG): Tax No. {0}, Security No. {1}, valid until {2}.",
+                        "Tax exemption certificate: Tax No. {0}, Security No. {1}, valid until {2}.",
                         safe(cfg.ownFreistellungTaxNo), safe(cfg.ownFreistellungSecNo), safe(cfg.ownFreistellungValidUntil))
                 : "");
 

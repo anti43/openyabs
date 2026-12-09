@@ -6,7 +6,7 @@
   <office:body>
     <office:text>
       <text:p>[companyinfo.name] – [companyinfo.street], [companyinfo.zip] [companyinfo.city]</text:p>
-      <text:h text:outline-level="1">Reifen-Einlagerungsschein (§ 688 BGB)</text:h>
+      <text:h text:outline-level="1">Reifen-Einlagerungsschein</text:h>
       <text:p>Kunde: [contact.cname], [contact.street], [contact.zip] [contact.city]</text:p>
       <text:p>Fahrzeug: [ws.makeModel] | Kennzeichen: [ws.plate] | FIN: [ws.vin]</text:p>
       <text:p>Eingelagerter Radsatz: [ws.tireInfo]</text:p>

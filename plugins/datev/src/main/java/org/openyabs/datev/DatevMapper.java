@@ -753,7 +753,7 @@ public final class DatevMapper {
                         if (booking.goodsAssumed && warnedGoodsAssumed.add(labelOf(e))) {
                             result.issues.add(new Issue(Issue.Severity.WARNING,
                                     "Beleg " + labelOf(e) + ": 0 %-Umsatz an ein Unternehmen in der EU ohne USt-Kategorie, als"
-                                    + " innergemeinschaftliche Lieferung (Konto " + gegenkonto + ") gebucht. Leistungen (§ 3a Abs. 2 UStG)"
+                                    + " innergemeinschaftliche Lieferung (Konto " + gegenkonto + ") gebucht. Sonstige EU-Leistungen"
                                     + " gehören auf das Konto für EU-Leistungen: dem Kunden einen Steuersatz mit Kategorie AE"
                                     + " (Reverse Charge) zuordnen, Lieferungen Kategorie K."));
                         }
@@ -1009,10 +1009,10 @@ public final class DatevMapper {
      */
     static String zeroDomesticNote(List<String> numbers, Set<String> accounts, DatevConfig config) {
         boolean skr04 = "04".equals(config.kontenrahmen);
-        return numbers.size() + " Beleg(e) mit 0 %-Umsatz ohne Steuerkategorie als steuerfreie Inlandsumsätze (§ 4 Nr. 8 ff. UStG) auf "
+        return numbers.size() + " Beleg(e) mit 0 %-Umsatz ohne Steuerkategorie als steuerfreie Inlandsumsätze auf "
                 + String.join(", ", accounts) + " gebucht: " + String.join(", ", numbers) + ". Für Ausfuhren ("
                 + (skr04 ? "4120" : "8120") + "), innergemeinschaftliche Lieferungen (" + (skr04 ? "4125" : "8125")
-                + "), Reverse Charge (" + (skr04 ? "4336/4337" : "8336/8337") + ") oder § 19 UStG (" + (skr04 ? "4185" : "8195")
+                + "), Reverse Charge (" + (skr04 ? "4336/4337" : "8336/8337") + ") oder Kleinunternehmerregelung (" + (skr04 ? "4185" : "8195")
                 + ") dem Steuersatz unter Einstellungen › Steuersätze die passende Kategorie geben (G, K, AE) bzw. die Kleinunternehmerregelung einschalten.";
     }
 
