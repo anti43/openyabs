@@ -58,7 +58,7 @@ public final class GmbhPlugin implements YabsExtension {
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Mandatory company details of a GmbH on all documents, demo invoice template, advance VAT return check.";
+                : "Pflichtangaben einer GmbH auf allen Belegen, Demo-Rechnungsvorlage und Kontrolle der Umsatzsteuer-Voranmeldung im Journal.";
     }
 
     @Override
