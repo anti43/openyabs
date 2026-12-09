@@ -22,7 +22,10 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -34,6 +37,8 @@ import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import mpv5.plugin.api.ExtensionContext;
+import mpv5.ui.modern.Applets;
+import mpv5.ui.modern.ModernTheme;
 import org.openyabs.kurzfristig.calc.Money;
 import org.openyabs.kurzfristig.calc.PayrollResult;
 import org.openyabs.kurzfristig.model.ArchivedDocument;
@@ -68,8 +73,8 @@ final class PayrollWizard {
         JSpinner monthSp = new JSpinner(new SpinnerNumberModel(month, 1, 12, 1));
         DefaultListModel<Choice> choices = new DefaultListModel<>();
         JList<Choice> list = new JList<>(choices);
-        java.util.Map<Long, Boolean> locked = new java.util.HashMap<>();
-        list.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
+        Map<Long, Boolean> locked = new HashMap<>();
+        list.setCellRenderer(new DefaultListCellRenderer() {
             private static final long serialVersionUID = 1L;
 
             @Override
@@ -84,9 +89,9 @@ final class PayrollWizard {
                     setText("<html><b>" + Ui.escape(ch.employee().fullName()) + "</b> &nbsp; " + (sel ? state.replaceAll("style='[^']*'", "") : state)
                             + "<br><span" + muted + ">" + Ui.escape(c.contractNumber) + "  ·  "
                             + Ui.date(c.startDate) + " – " + (c.endDate == null ? "offen" : Ui.date(c.endDate)) + "  ·  " + Ui.escape(c.contractType.label())
-                            + "  ·  " + org.openyabs.kurzfristig.calc.Money.de(c.agreedHourlyWage) + " €/Std.</span></html>");
+                            + "  ·  " + Money.de(c.agreedHourlyWage) + " €/Std.</span></html>");
                 }
-                setBorder(mpv5.ui.modern.ModernTheme.padding(6, 10));
+                setBorder(ModernTheme.padding(6, 10));
                 return this;
             }
         });
@@ -129,7 +134,7 @@ final class PayrollWizard {
         period.add(yearSp);
         p1.add(period, BorderLayout.NORTH);
         p1.add(Ui.scroll(list, 600, 400), BorderLayout.CENTER);
-        p1.add(mpv5.ui.modern.Applets.plainHint("Angezeigt werden alle Verträge, die im Monat laufen. Vorgewählt ist der erste noch nicht festgeschriebene."), BorderLayout.SOUTH);
+        p1.add(Applets.plainHint("Angezeigt werden alle Verträge, die im Monat laufen. Vorgewählt ist der erste noch nicht festgeschriebene."), BorderLayout.SOUTH);
 
         WorkLogPanel logs = new WorkLogPanel(svc);
 

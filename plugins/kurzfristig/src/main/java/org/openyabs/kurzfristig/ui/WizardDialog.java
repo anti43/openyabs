@@ -102,7 +102,7 @@ class WizardDialog extends JDialog {
     private boolean finished;
 
     WizardDialog(Component parent, String caption) {
-        super(parent == null ? null : SwingUtilities.getWindowAncestor(parent), caption, ModalityType.APPLICATION_MODAL);
+        super(window(parent), caption, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         stepBar.setOpaque(false);
 
