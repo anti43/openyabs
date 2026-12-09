@@ -50,7 +50,7 @@ public final class PayrollInput {
      */
     public Set<LocalDate> workDatesInYear = new TreeSet<>();
     /**
-     * all days worked on this contract (consecutive days for § 40a EStG); if
+     * all days worked on this contract (consecutive days for the flat tax); if
      * empty, those of the period
      */
     public Set<LocalDate> contractWorkDates = new TreeSet<>();

@@ -59,7 +59,7 @@
     <office:text>
       <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city]</text:p>
       <text:p text:style-name="Title">Entgeltabrechnung für [payroll.periodLabel]</text:p>
-      <text:p text:style-name="Small">Abrechnung nach § 108 GewO – kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV)</text:p>
+      <text:p text:style-name="Small">Entgeltabrechnung – kurzfristige Beschäftigung</text:p>
       <text:p text:style-name="Heading">Arbeitgeber und Arbeitnehmer/in</text:p>
         <table:table table:name="Stammdaten" table:style-name="Tbl">
           <table:table-column/>

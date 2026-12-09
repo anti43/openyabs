@@ -27,7 +27,7 @@ import java.time.LocalDate;
  * @param validFrom first day of validity
  * @param value the value
  * @param unit EUR, RATE, DAYS, MONTHS, COUNT
- * @param legalBasis e.g. "§ 1 Abs. 2 MiLoG"
+ * @param legalBasis optional source note (not shown, empty by default)
  * @param description German description
  */
 public record RateEntry(long id, String key, LocalDate validFrom, BigDecimal value, String unit,

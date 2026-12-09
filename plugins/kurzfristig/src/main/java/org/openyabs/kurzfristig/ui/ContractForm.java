@@ -43,7 +43,7 @@ final class ContractForm {
     final JComboBox<TaxMode> taxMode = new JComboBox<>(TaxMode.values());
     final JCheckBox employerBearsTax = new JCheckBox("Arbeitgeber trägt die Pauschalsteuer (Regelfall)", true);
     final JCheckBox emergency = new JCheckBox("Unvorhersehbarer Sofortbedarf (Tageslohngrenze 150 EUR entfällt)");
-    final JCheckBox sofortmeldung = new JCheckBox("Sofortmeldung erforderlich (§ 28a Abs. 4 SGB IV: Gastronomie, Bau, Gebäudereinigung, Messebau ...)");
+    final JCheckBox sofortmeldung = new JCheckBox("Sofortmeldung erforderlich (Gastronomie, Bau, Gebäudereinigung, Messebau ...)");
     final JCheckBox exceeds4Weeks = new JCheckBox("Beschäftigung länger als 4 Wochen geplant (U1, Entgeltfortzahlung)");
     final JTextField bgClass = Ui.field("", 10);
     final JTextField bgFactor = Ui.field("0", 6);

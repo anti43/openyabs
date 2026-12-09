@@ -201,7 +201,35 @@ class ShortTermExportTest {
         assertTrue(csv.contains("98000006"));
         assertTrue(csv.contains(";110;0000;"));
         assertTrue(csv.contains("Insolvenzgeldumlage U3;3,00"));
+        assertTrue(csv.contains("kein Steuerberater"), "the hand-over report carries the disclaimer");
         assertTrue(new String(r.toCsvBytes(), StandardCharsets.UTF_8).startsWith("﻿"));
+    }
+
+    /**
+     * YaBS gives no legal advice: no law citations in templates, statutory
+     * values or the descriptions shown to the user.
+     */
+    @Test
+    void noLawCitations() throws Exception {
+        for (String t : TemplateFields.TEMPLATES) {
+            assertFalse(ShortTermService.builtInTemplate(t).contains("\u00a7"), t);
+        }
+        for (String r : List.of("/org/openyabs/kurzfristig/db/V1__short_term_schema.h2.sql", "/org/openyabs/kurzfristig/db/V1__short_term_schema.postgresql.sql",
+                "/org/openyabs/kurzfristig/db/V2__seed_statutory_rates.sql")) {
+            assertFalse(org.openyabs.kurzfristig.db.SchemaMigrator.load(r).contains("\u00a7"), r);
+        }
+        for (org.openyabs.kurzfristig.rates.RateEntry e : org.openyabs.kurzfristig.rates.InMemoryStatutoryRates.defaultEntries()) {
+            assertFalse((e.legalBasis() + e.description()).contains("\u00a7"), e.key());
+        }
+        for (org.openyabs.kurzfristig.model.DocumentType d : org.openyabs.kurzfristig.model.DocumentType.values()) {
+            assertFalse(d.label().contains("\u00a7"), d.name());
+        }
+        for (TaxMode m : TaxMode.values()) {
+            assertFalse(m.label().contains("\u00a7"), m.name());
+        }
+        YabsExtension ext = new org.openyabs.kurzfristig.KurzfristigPlugin();
+        assertFalse(ext.description().contains("\u00a7"));
+        assertTrue(ext.description().contains("keine Rechts- oder Steuerberatung"));
     }
 
     @Test

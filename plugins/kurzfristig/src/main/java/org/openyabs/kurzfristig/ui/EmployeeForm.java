@@ -51,7 +51,7 @@ final class EmployeeForm {
 
     final JComboBox<StatusGroup> status = new JComboBox<>(StatusGroup.values());
     final JCheckBox berufsmaessig = new JCheckBox("Die Beschäftigung wird berufsmäßig ausgeübt");
-    final JCheckBox under18 = new JCheckBox("Unter 18 Jahre ohne abgeschlossene Berufsausbildung (§ 22 Abs. 2 MiLoG)");
+    final JCheckBox under18 = new JCheckBox("Unter 18 Jahre ohne abgeschlossene Berufsausbildung");
     final JCheckBox churchLiable = new JCheckBox("Kirchensteuerpflichtig");
     final JComboBox<String> denomination = new JComboBox<>(new String[]{"", "ev", "rk", "ak", "lt", "rf", "fr", "is", "jd"});
     final JComboBox<String> churchRate = new JComboBox<>(new String[]{"9 %", "8 %"});

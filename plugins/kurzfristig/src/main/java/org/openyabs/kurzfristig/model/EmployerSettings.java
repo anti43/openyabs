@@ -41,11 +41,11 @@ public final class EmployerSettings {
     public String taxNumber = "";
     public String taxOffice = "";
     /**
-     * employees for the U1 procedure (§ 3 AAG, at most 30)
+     * employees for the U1 procedure (at most 30)
      */
     public int employeeCount = 1;
     /**
-     * private household: no Insolvenzgeldumlage (§ 358 Abs. 1 SGB III)
+     * private household: no Insolvenzgeldumlage
      */
     public boolean privateHousehold;
     /**

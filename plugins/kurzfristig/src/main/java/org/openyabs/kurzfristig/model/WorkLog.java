@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
- * One daily time record according to § 17 MiLoG (table
+ * One daily time record (table
  * {@code short_term_work_log}).
  */
 public final class WorkLog {

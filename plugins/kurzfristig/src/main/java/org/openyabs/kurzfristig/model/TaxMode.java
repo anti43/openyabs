@@ -21,9 +21,9 @@ package org.openyabs.kurzfristig.model;
  */
 public enum TaxMode {
     /**
-     * 25 % flat wage tax according to § 40a Abs. 1 EStG
+     * 25 % flat wage tax
      */
-    FLAT_25_PERCENT("Pauschalsteuer 25 % (§ 40a Abs. 1 EStG)"),
+    FLAT_25_PERCENT("Pauschalsteuer 25 %"),
     /**
      * individual taxation according to the ELStAM of the employee
      */

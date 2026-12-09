@@ -83,7 +83,7 @@ public final class SettingsPage {
                 .row("Name", name).row("Straße", street).row("PLZ", zip).row("Ort", city)
                 .row("Betriebsnummer (8 Stellen)", bnr).row("Steuernummer", taxNo).row("Finanzamt", taxOffice)
                 .row("Beschäftigte (für U1, ohne Auszubildende)", count).full(household)
-                .section("Pauschale Kirchensteuer (§ 40a EStG)").row("Verfahren", church).row("Pauschaler Kirchensteuersatz (%)", churchRate)
+                .section("Pauschale Kirchensteuer").row("Verfahren", church).row("Pauschaler Kirchensteuersatz (%)", churchRate)
                 .section("Berufsgenossenschaft").row("Beitragsfuß (für die Schätzung)", bg)
                 .section("Konten für den DATEV-Export").row("Kontenrahmen", chart).row("Aushilfslöhne", aWages).row("Pauschale Steuern", aTax)
                 .row("Umlagen U1/U2/U3", aLevies).row("Verbindlichkeiten Lohn", aWagesP).row("Verbindlichkeiten Lohnsteuer", aTaxP)
@@ -133,6 +133,7 @@ public final class SettingsPage {
             }
         });
         JPanel root = new JPanel(new BorderLayout());
+        root.add(Ui.disclaimer(), BorderLayout.NORTH);
         root.add(new JScrollPane(f), BorderLayout.CENTER);
         JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT));
         south.add(save);

@@ -17,14 +17,14 @@
 package org.openyabs.kurzfristig.model;
 
 /**
- * Kinds of electronic payroll records (Entgeltunterlagen, § 8 BVV).
+ * Kinds of electronic payroll records (Entgeltunterlagen).
  */
 public enum DocumentType {
     PERSONALFRAGEBOGEN("Personalfragebogen", 6),
     STATUS_PROOF("Statusnachweis (Schul-/Studienbescheinigung, Rentenbescheid ...)", 6),
     CONTRACT("Arbeitsvertrag / Rahmenvereinbarung", 6),
-    TIME_SHEET("Arbeitszeitnachweis (§ 17 MiLoG)", 6),
-    PAYSLIP("Entgeltabrechnung (§ 108 GewO)", 8),
+    TIME_SHEET("Arbeitszeitnachweis", 6),
+    PAYSLIP("Entgeltabrechnung", 8),
     DEUEV_RECEIPT("DEÜV-Meldebestätigung / Sofortmeldung", 6);
 
     private final String label;
@@ -41,8 +41,8 @@ public enum DocumentType {
 
     /**
      * @return years after the end of the calendar year of the document for
-     * which it is kept (§ 41 Abs. 1 EStG: 6 years for the Lohnkonto, § 147 AO:
-     * 8 years for accounting vouchers); § 28f SGB IV and § 17 MiLoG require
+     * which it is kept (6 years for the Lohnkonto,
+     * 8 years for accounting vouchers); social insurance and minimum wage rules require
      * less, the longest period wins
      */
     public int retentionYears() {

@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Result of the check of the 25 % flat wage tax (§ 40a Abs. 1 EStG).
+ * Result of the check of the 25 % flat wage tax.
  *
  * @param allowed all conditions are met
  * @param maxConsecutiveDays longest run of connected working days

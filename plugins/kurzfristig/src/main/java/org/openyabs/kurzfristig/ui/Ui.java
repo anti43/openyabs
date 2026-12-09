@@ -48,7 +48,23 @@ final class Ui {
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
+    /**
+     * shown in every view and assistant of the plugin
+     */
+    static final String DISCLAIMER = "Hinweis: YaBS ist kein Rechtsanwalt und kein Steuerberater. Prüfungen und Berechnungen sind Arbeitshilfen ohne Gewähr und ersetzen keine Rechts- oder Steuerberatung. Bitte Ergebnisse eigenverantwortlich prüfen und im Zweifel mit Steuerberatung oder Minijob-Zentrale klären.";
+
     private Ui() {
+    }
+
+    /**
+     * @return a small grey label with {@link #DISCLAIMER}
+     */
+    static javax.swing.JLabel disclaimer() {
+        javax.swing.JLabel l = new javax.swing.JLabel("<html><i>" + DISCLAIMER + "</i></html>");
+        l.setForeground(new java.awt.Color(107, 114, 128));
+        l.setFont(l.getFont().deriveFont(l.getFont().getSize2D() - 1f));
+        l.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        return l;
     }
 
     /**

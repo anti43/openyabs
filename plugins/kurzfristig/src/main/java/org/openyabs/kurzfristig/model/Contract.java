@@ -39,12 +39,12 @@ public final class Contract {
      */
     public boolean taxBorneByEmployer = true;
     /**
-     * hired at an unforeseeable moment because it was immediately necessary
-     * (§ 40a Abs. 1 Satz 2 Nr. 2 EStG): the daily wage limit does not apply
+     * hired at an unforeseeable moment because it was immediately necessary:
+     * the daily wage limit does not apply
      */
     public boolean emergencyHire;
     /**
-     * Sofortmeldung (§ 28a Abs. 4 SGB IV) required in the employer's sector
+     * Sofortmeldung required in the employer's sector
      */
     public boolean sofortmeldungRequired;
     /**
@@ -57,7 +57,7 @@ public final class Contract {
     public BigDecimal bgHazardFactor = BigDecimal.ZERO;
     /**
      * the employment is planned for more than four weeks (U1, continued pay
-     * in case of illness § 3 Abs. 3 EFZG)
+     * in case of illness)
      */
     public boolean exceeds4Weeks;
     /**

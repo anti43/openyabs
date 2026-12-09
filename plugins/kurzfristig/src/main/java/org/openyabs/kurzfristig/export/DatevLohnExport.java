@@ -134,7 +134,7 @@ public final class DatevLohnExport {
             add(out, r.grossWage, s.accountWagesTemporary, s.accountWagesPayable, date, beleg, "Aushilfslohn " + per + " " + name);
             BigDecimal tax = r.totalTax();
             if (r.taxModeUsed == TaxMode.FLAT_25_PERCENT && r.taxBorneByEmployer) {
-                add(out, tax, s.accountFlatTax, s.accountTaxPayable, date, beleg, "Pauschale LSt/SolZ/KiSt § 40a " + per + " " + name);
+                add(out, tax, s.accountFlatTax, s.accountTaxPayable, date, beleg, "Pauschale LSt/SolZ/KiSt " + per + " " + name);
             } else {
                 add(out, tax, s.accountWagesPayable, s.accountTaxPayable, date, beleg,
                         (r.taxModeUsed == TaxMode.FLAT_25_PERCENT ? "Abgewälzte Pauschalsteuer " : "LSt/SolZ/KiSt ELStAM ") + per + " " + name);

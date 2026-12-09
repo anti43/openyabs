@@ -17,7 +17,7 @@
 package org.openyabs.kurzfristig.model;
 
 /**
- * Status of a daily time record (§ 17 MiLoG). {@link #LOCKED} records belong to
+ * Status of a daily time record. {@link #LOCKED} records belong to
  * a locked payroll run and can not be changed any more (GoBD).
  */
 public enum WorkLogStatus {

@@ -36,7 +36,7 @@ import org.openyabs.kurzfristig.model.TaxMode;
  * Hand-over report for the manual entry in the SV-Meldeportal (DEÜV
  * registrations and contribution statement for the Minijob-Zentrale) and in
  * Mein ELSTER (Lohnsteuer-Anmeldung). YaBS transmits nothing itself, so it
- * needs no system examination according to § 95b SGB IV: the report lists the
+ * needs no system examination: the report lists the
  * exact values to be entered.
  */
 public final class PortalHandoverReport {
@@ -188,7 +188,7 @@ public final class PortalHandoverReport {
             boolean starts = !c.startDate.isBefore(ps) && !c.startDate.isAfter(pe);
             boolean ends = c.endDate != null && !c.endDate.isBefore(ps) && !c.endDate.isAfter(pe);
             if (starts && c.sofortmeldungRequired) {
-                rep.registrations.add(new Registration(it.employee(), c, "20", "Sofortmeldung (§ 28a Abs. 4 SGB IV)", c.startDate, null,
+                rep.registrations.add(new Registration(it.employee(), c, "20", "Sofortmeldung", c.startDate, null,
                         "spätestens bei Beschäftigungsaufnahme am " + D.format(c.startDate)));
             }
             if (starts && ends) {
@@ -220,6 +220,7 @@ public final class PortalHandoverReport {
         String per = String.format("%02d/%d", month, year);
         line(sb, "Übergabebericht kurzfristig Beschäftigte", per);
         line(sb, "Arbeitgeber", employer.employerName, "Betriebsnummer", employer.betriebsnummer, "Steuernummer", employer.taxNumber);
+        line(sb, "Hinweis", "YaBS ist kein Rechtsanwalt und kein Steuerberater. Werte ohne Gewähr – vor der Übermittlung prüfen.");
         sb.append("\r\n");
         line(sb, "Abschnitt", "SV-Meldeportal: DEÜV-Meldungen an die Minijob-Zentrale (Betriebsnummer " + MINIJOB_ZENTRALE + ")");
         line(sb, "Abgabegrund", "Bezeichnung", "Personalnummer", "Familienname", "Vorname", "Geburtsdatum", "Versicherungsnummer", "Steuer-ID",
@@ -248,7 +249,7 @@ public final class PortalHandoverReport {
         line(sb, "Kennzahl", "Bezeichnung", "Betrag EUR");
         line(sb, "86", "Zahl der Arbeitnehmer", String.valueOf(wageTax.kz86Employees()));
         line(sb, "42", "Summe der einzubehaltenden Lohnsteuer (ELStAM)", Money.csv(wageTax.kz42WithheldTax()));
-        line(sb, "41", "Summe der pauschalen Lohnsteuer – ohne § 37b EStG (hier § 40a Abs. 1 EStG)", Money.csv(wageTax.kz41FlatTax()));
+        line(sb, "41", "Summe der pauschalen Lohnsteuer (Aushilfen)", Money.csv(wageTax.kz41FlatTax()));
         line(sb, "49", "Solidaritätszuschlag", Money.csv(wageTax.kz49Soli()));
         line(sb, "47", "Pauschale Kirchensteuer im vereinfachten Verfahren", Money.csv(wageTax.kz47FlatChurchTax()));
         line(sb, "61", "Evangelische Kirchensteuer", Money.csv(wageTax.kz61Protestant()));

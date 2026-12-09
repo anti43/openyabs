@@ -172,7 +172,7 @@ class ShortTermPayrollCalculatorTest {
         assertFalse(r.run.taxBorneByEmployer);
     }
 
-    // ------------------------------------------------------------------ § 40a EStG
+    // ------------------------------------------------------------------ flat tax
 
     @Test
     void hourlyWageLimitOf19Euro() {

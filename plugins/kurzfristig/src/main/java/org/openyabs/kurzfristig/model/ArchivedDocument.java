@@ -20,7 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * An electronic payroll record (§ 8 Abs. 2 BVV) linked to an employee (table
+ * An electronic payroll record linked to an employee (table
  * {@code short_term_entgeltunterlage}).
  */
 public final class ArchivedDocument {

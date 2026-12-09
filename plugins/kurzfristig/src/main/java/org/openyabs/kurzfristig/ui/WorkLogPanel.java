@@ -39,7 +39,7 @@ import org.openyabs.kurzfristig.model.WorkLogStatus;
 import org.openyabs.kurzfristig.service.ShortTermService;
 
 /**
- * Time records of a contract in a month (§ 17 MiLoG): add, change, delete
+ * Time records of a contract in a month: add, change, delete
  * drafts, approve. Locked records are shown read-only.
  */
 final class WorkLogPanel extends JPanel {

@@ -125,7 +125,7 @@ public final class TemplateFields {
     }
 
     /**
-     * Fields of the payslip (Entgeltabrechnung nach § 108 GewO).
+     * Fields of the payslip (Entgeltabrechnung).
      */
     public static Map<String, Object> payslip(EmployerSettings s, Employee e, Contract c, PayrollRun r, LocalDate issued) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -156,7 +156,7 @@ public final class TemplateFields {
         m.put("payroll.u1Amount", Money.de(r.u1Amount));
         m.put("payroll.u2Amount", Money.de(r.u2Amount));
         m.put("payroll.u3Amount", Money.de(r.u3Amount));
-        m.put("payroll.leviesNote", "Kurzfristige Beschäftigung nach § 8 Abs. 1 Nr. 2 SGB IV: kranken-, pflege-, renten- und arbeitslosenversicherungsfrei. "
+        m.put("payroll.leviesNote", "Kurzfristige Beschäftigung: kranken-, pflege-, renten- und arbeitslosenversicherungsfrei. "
                 + "Die Umlagen U1/U2 und die Insolvenzgeldumlage trägt allein der Arbeitgeber (" + Money.de(r.totalUmlagen()) + " EUR); sie mindern den Auszahlungsbetrag nicht.");
         m.put("payroll.netPayout", Money.de(r.netPayout));
         m.put("payroll.paymentIban", formatIban(e.iban));
@@ -167,7 +167,7 @@ public final class TemplateFields {
     }
 
     /**
-     * Fields of the time sheet (§ 17 MiLoG).
+     * Fields of the time sheet.
      */
     public static Map<String, Object> timesheet(EmployerSettings s, Employee e, Contract c, PayrollRun r,
             List<WorkLog> logs, BigDecimal minWage, LocalDate issued) {

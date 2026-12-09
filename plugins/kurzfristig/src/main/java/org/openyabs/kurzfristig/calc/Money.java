@@ -44,7 +44,7 @@ public final class Money {
     }
 
     /**
-     * cents, fractions of a cent dropped (§ 4 Satz 3 SolZG, church tax laws)
+     * cents, fractions of a cent dropped (church tax laws)
      */
     public static BigDecimal centsDown(BigDecimal v) {
         return nz(v).setScale(2, RoundingMode.DOWN);

@@ -47,12 +47,12 @@ import org.openyabs.kurzfristig.ui.SettingsPage;
 import org.openyabs.kurzfristig.ui.Workbench;
 
 /**
- * Kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV): employees, contracts,
- * time records, payroll with § 40a EStG flat tax, GoBD-compliant payroll
+ * Kurzfristige Beschäftigung: employees, contracts,
+ * time records, payroll with the flat tax, GoBD-compliant payroll
  * records and hand-over to SV-Meldeportal, Mein ELSTER and DATEV.
  * <p>
  * The plugin transmits nothing itself (no DEÜV/ELSTER interface), so OpenYABS
- * needs no system examination under § 95b SGB IV: all values are entered
+ * needs no system examination: all values are entered
  * manually in the official portals.
  */
 public final class KurzfristigPlugin implements YabsExtension {
@@ -61,6 +61,7 @@ public final class KurzfristigPlugin implements YabsExtension {
     private ExtensionContext ctx;
     private ShortTermService service;
     private Connection serviceConnection;
+    private boolean disclaimerShown;
 
     @Override
     public String id() {
@@ -74,8 +75,9 @@ public final class KurzfristigPlugin implements YabsExtension {
 
     @Override
     public String description() {
-        return "Aushilfen nach § 8 Abs. 1 Nr. 2 SGB IV: Zeitgrenzen 70 Tage / 3 Monate, Mindestlohn, Pauschalsteuer § 40a EStG,"
-                + " Umlagen U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis (§ 17 MiLoG), GoBD-Archiv und Übergabe an SV-Meldeportal, ELSTER und DATEV";
+        return "Aushilfen: Zeitgrenzen 70 Tage / 3 Monate, Mindestlohn, Pauschalsteuer 25 %,"
+                + " Umlagen U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv und Übergabe an SV-Meldeportal, ELSTER und DATEV."
+                + " Arbeitshilfe ohne Gewähr – keine Rechts- oder Steuerberatung.";
     }
 
     @Override
@@ -149,6 +151,10 @@ public final class KurzfristigPlugin implements YabsExtension {
 
     private void open(Runnable r) {
         try {
+            if (!disclaimerShown) {
+                disclaimerShown = true;
+                ctx.popup("Kurzfristige Beschäftigung: YaBS ist kein Rechtsanwalt und kein Steuerberater – alle Prüfungen und Berechnungen ohne Gewähr.");
+            }
             if (!SettingsStore.isConfigured()) {
                 ctx.popup("Kurzfristige Beschäftigung: Bitte zuerst die Arbeitgeberdaten einrichten (Einstellungen › Plugins).");
             }

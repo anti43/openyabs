@@ -40,7 +40,7 @@ import org.openyabs.kurzfristig.service.ShortTermService;
  * Assistant "Monatsabschluss": status of the runs, DEÜV registrations and
  * contribution statement (SV-Meldeportal), Lohnsteuer-Anmeldung (Mein ELSTER),
  * DATEV export. OpenYABS transmits nothing itself: the values are handed over
- * for manual entry, so no system examination under § 95b SGB IV is needed.
+ * for manual entry, so no system examination is needed.
  */
 final class MonthEndWizard {
 
@@ -224,7 +224,7 @@ final class MonthEndWizard {
         sb.append("<table cellpadding='3'>");
         row(sb, "86", "Zahl der Arbeitnehmer", String.valueOf(t.kz86Employees()));
         row(sb, "42", "Summe der einzubehaltenden Lohnsteuer", Money.de(t.kz42WithheldTax()));
-        row(sb, "41", "Summe der pauschalen Lohnsteuer (§ 40a EStG)", Money.de(t.kz41FlatTax()));
+        row(sb, "41", "Summe der pauschalen Lohnsteuer", Money.de(t.kz41FlatTax()));
         row(sb, "49", "Solidaritätszuschlag", Money.de(t.kz49Soli()));
         row(sb, "47", "Pauschale Kirchensteuer im vereinfachten Verfahren", Money.de(t.kz47FlatChurchTax()));
         row(sb, "61", "Evangelische Kirchensteuer", Money.de(t.kz61Protestant()));

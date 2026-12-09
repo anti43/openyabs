@@ -114,6 +114,7 @@ public final class Workbench {
         JPanel root = new JPanel(new BorderLayout());
         root.add(bar, BorderLayout.NORTH);
         root.add(tabs, BorderLayout.CENTER);
+        root.add(Ui.disclaimer(), BorderLayout.SOUTH);
         if (refresh[0] != null) {
             refresh[0].run();
         }
@@ -468,13 +469,13 @@ public final class Workbench {
 
     // ---------------------------------------------------------------- rates
     private static JComponent rates(ShortTermService svc, Runnable[] refresh) {
-        DefaultTableModel m = model("Rechengröße", "Gültig ab", "Wert", "Einheit", "Rechtsgrundlage", "Beschreibung");
+        DefaultTableModel m = model("Rechengröße", "Gültig ab", "Wert", "Einheit", "Beschreibung");
         JTable t = new JTable(m);
         refresh[4] = () -> {
             m.setRowCount(0);
             try {
                 for (RateEntry r : svc.repo().listRates()) {
-                    m.addRow(new Object[]{r.key(), Ui.date(r.validFrom()), r.value().toPlainString(), r.unit(), r.legalBasis(), r.description()});
+                    m.addRow(new Object[]{r.key(), Ui.date(r.validFrom()), r.value().toPlainString(), r.unit(), r.description()});
                 }
             } catch (Exception e) {
                 Ui.error(t, e);
@@ -486,15 +487,14 @@ public final class Workbench {
             JTextField from = Ui.field("01.01." + (LocalDate.now().getYear() + 1), 10);
             JTextField value = Ui.field("", 10);
             JComboBox<String> unit = new JComboBox<>(new String[]{"EUR", "RATE", "DAYS", "MONTHS", "COUNT"});
-            JTextField basis = Ui.field("", 25);
             JTextField desc = Ui.field("", 30);
             Ui.Form f = new Ui.Form().row("Rechengröße", key).row("Gültig ab", from).row("Wert (Sätze als Dezimalzahl, z. B. 0,0080)", value)
-                    .row("Einheit", unit).row("Rechtsgrundlage", basis).row("Beschreibung", desc)
+                    .row("Einheit", unit).row("Beschreibung", desc)
                     .full(new JLabel("<html><i>Bestehende Werte bleiben unverändert (Versionierung). Festgeschriebene Abrechnungen behalten ihre Werte.</i></html>"));
             while (JOptionPane.showConfirmDialog(t, f, "Rechengröße hinzufügen", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
                 try {
                     svc.repo().addRate(new RateEntry(0, (String) key.getSelectedItem(), Ui.parseDate(from.getText(), "Gültig ab"),
-                            Ui.parseMoney(value.getText(), "Wert"), (String) unit.getSelectedItem(), basis.getText().trim(), desc.getText().trim()));
+                            Ui.parseMoney(value.getText(), "Wert"), (String) unit.getSelectedItem(), "", desc.getText().trim()));
                     break;
                 } catch (Exception ex) {
                     Ui.error(t, ex);

@@ -37,7 +37,7 @@ import org.openyabs.kurzfristig.model.ArchivedDocument;
 import org.openyabs.kurzfristig.model.DocumentType;
 
 /**
- * Electronic payroll records (§ 8 Abs. 2 BVV): files are copied into the
+ * Electronic payroll records: files are copied into the
  * archive folder of the plugin, made read-only and registered with their
  * SHA-256 checksum, the time of archiving and the end of the retention period.
  * {@link #verify(ArchivedDocument)} detects changed or missing files.
@@ -145,7 +145,7 @@ public final class DocumentArchive {
     }
 
     /**
-     * @return the document types missing for an employee (§ 8 BVV checklist)
+     * @return the document types missing for an employee (checklist)
      */
     public List<DocumentType> missingTypes(long employeeId, boolean hasRuns) throws SQLException {
         List<DocumentType> present = repo.listDocuments(employeeId).stream().map(x -> x.documentType).toList();

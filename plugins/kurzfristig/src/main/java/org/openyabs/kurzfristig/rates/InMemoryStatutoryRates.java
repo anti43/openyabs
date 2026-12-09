@@ -70,24 +70,24 @@ public final class InMemoryStatutoryRates implements StatutoryRates {
         for (int year : new int[]{2026, 2027}) {
             LocalDate from = LocalDate.of(year, 1, 1);
             boolean y26 = year == 2026;
-            l.add(e(RateKeys.MIN_WAGE_HOURLY, from, y26 ? "13.90" : "14.60", "EUR", "§ 1 Abs. 2 MiLoG, MiLoV5",
+            l.add(e(RateKeys.MIN_WAGE_HOURLY, from, y26 ? "13.90" : "14.60", "EUR", "",
                     "Gesetzlicher Mindestlohn je Zeitstunde"));
-            l.add(e(RateKeys.GERINGFUEGIGKEITSGRENZE_MONTHLY, from, y26 ? "603.00" : "633.00", "EUR", "§ 8 Abs. 1a SGB IV",
+            l.add(e(RateKeys.GERINGFUEGIGKEITSGRENZE_MONTHLY, from, y26 ? "603.00" : "633.00", "EUR", "",
                     "Geringfügigkeitsgrenze (Mindestlohn x 130 / 3)"));
-            l.add(e(RateKeys.FLAT_TAX_RATE, from, "0.25", "RATE", "§ 40a Abs. 1 EStG", "Pauschale Lohnsteuer kurzfristig Beschäftigte"));
-            l.add(e(RateKeys.SOLI_RATE, from, "0.055", "RATE", "§ 4 SolZG", "Solidaritätszuschlag auf die (pauschale) Lohnsteuer"));
-            l.add(e(RateKeys.FLAT_TAX_MAX_CONSECUTIVE_DAYS, from, "18", "DAYS", "§ 40a Abs. 1 Satz 2 Nr. 1 EStG",
+            l.add(e(RateKeys.FLAT_TAX_RATE, from, "0.25", "RATE", "", "Pauschale Lohnsteuer kurzfristig Beschäftigte"));
+            l.add(e(RateKeys.SOLI_RATE, from, "0.055", "RATE", "", "Solidaritätszuschlag auf die (pauschale) Lohnsteuer"));
+            l.add(e(RateKeys.FLAT_TAX_MAX_CONSECUTIVE_DAYS, from, "18", "DAYS", "",
                     "Höchstens zusammenhängende Arbeitstage für die Pauschalierung"));
-            l.add(e(RateKeys.FLAT_TAX_MAX_DAILY_WAGE, from, "150.00", "EUR", "§ 40a Abs. 1 Satz 2 Nr. 1 EStG",
+            l.add(e(RateKeys.FLAT_TAX_MAX_DAILY_WAGE, from, "150.00", "EUR", "",
                     "Höchster durchschnittlicher Arbeitslohn je Arbeitstag"));
-            l.add(e(RateKeys.FLAT_TAX_MAX_HOURLY_WAGE, from, "19.00", "EUR", "§ 40a Abs. 4 Nr. 1 EStG",
+            l.add(e(RateKeys.FLAT_TAX_MAX_HOURLY_WAGE, from, "19.00", "EUR", "",
                     "Höchster durchschnittlicher Stundenlohn für die Pauschalierung"));
-            l.add(e(RateKeys.UMLAGE_U1_RATE, from, "0.0080", "RATE", "§ 7 AAG", "Umlage U1 (Minijob-Zentrale)"));
-            l.add(e(RateKeys.UMLAGE_U2_RATE, from, "0.0022", "RATE", "§ 7 AAG", "Umlage U2 (Minijob-Zentrale)"));
-            l.add(e(RateKeys.INSOLVENZGELDUMLAGE_RATE, from, "0.0015", "RATE", "§ 360 SGB III", "Insolvenzgeldumlage U3"));
-            l.add(e(RateKeys.SHORT_TERM_MAX_WORKING_DAYS, from, "70", "DAYS", "§ 8 Abs. 1 Nr. 2 SGB IV",
+            l.add(e(RateKeys.UMLAGE_U1_RATE, from, "0.0080", "RATE", "", "Umlage U1 (Minijob-Zentrale)"));
+            l.add(e(RateKeys.UMLAGE_U2_RATE, from, "0.0022", "RATE", "", "Umlage U2 (Minijob-Zentrale)"));
+            l.add(e(RateKeys.INSOLVENZGELDUMLAGE_RATE, from, "0.0015", "RATE", "", "Insolvenzgeldumlage U3"));
+            l.add(e(RateKeys.SHORT_TERM_MAX_WORKING_DAYS, from, "70", "DAYS", "",
                     "Zeitgrenze kurzfristige Beschäftigung (weniger als 5 Tage je Woche)"));
-            l.add(e(RateKeys.SHORT_TERM_MAX_CALENDAR_DAYS, from, "90", "DAYS", "§ 8 Abs. 1 Nr. 2 SGB IV",
+            l.add(e(RateKeys.SHORT_TERM_MAX_CALENDAR_DAYS, from, "90", "DAYS", "",
                     "Zeitgrenze 3 Monate (90 Kalendertage) bei mind. 5 Tagen je Woche"));
             l.add(e(RateKeys.SHORT_TERM_WARN_WORKING_DAYS, from, "60", "DAYS", "Plugin",
                     "Frühwarnung Arbeitstage"));
@@ -95,7 +95,7 @@ public final class InMemoryStatutoryRates implements StatutoryRates {
                     "Frühwarnung Kalendertage (2,5 Monate)"));
             l.add(e(RateKeys.FRAMEWORK_MIN_GAP_MONTHS, from, "2", "MONTHS", "Geringfügigkeits-Richtlinien",
                     "Mindestpause zwischen zwei Rahmenvereinbarungen"));
-            l.add(e(RateKeys.U1_MAX_EMPLOYEES, from, "30", "COUNT", "§ 1 Abs. 1 AAG",
+            l.add(e(RateKeys.U1_MAX_EMPLOYEES, from, "30", "COUNT", "",
                     "Höchstzahl Beschäftigte für das U1-Verfahren"));
         }
         return l;

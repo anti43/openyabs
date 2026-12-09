@@ -59,7 +59,7 @@
     <office:text>
       <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city]</text:p>
       <text:p text:style-name="Title">Arbeitszeitnachweis [payroll.periodLabel]</text:p>
-      <text:p text:style-name="Small">Aufzeichnung von Beginn, Ende und Dauer der täglichen Arbeitszeit nach § 17 Abs. 1 MiLoG (Aufbewahrung mindestens zwei Jahre)</text:p>
+      <text:p text:style-name="Small">Aufzeichnung von Beginn, Ende und Dauer der täglichen Arbeitszeit (Aufbewahrung mindestens zwei Jahre)</text:p>
         <table:table table:name="Kopf" table:style-name="Tbl">
           <table:table-column/>
           <table:table-column/>

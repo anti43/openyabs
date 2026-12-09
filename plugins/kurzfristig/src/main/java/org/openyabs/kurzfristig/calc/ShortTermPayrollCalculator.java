@@ -47,13 +47,13 @@ import org.openyabs.kurzfristig.rates.StatutoryRates;
 
 /**
  * Deterministic checks and payroll calculation for short-term employees
- * (kurzfristige Beschäftigung, § 8 Abs. 1 Nr. 2 SGB IV):
+ * (kurzfristige Beschäftigung):
  * <ul>
  * <li>time limits of 70 working days / three months in the calendar year,
  * the two-month gap between framework agreements</li>
  * <li>Berufsmäßigkeit above the Geringfügigkeitsgrenze</li>
- * <li>minimum wage (§ 1 MiLoG, exception § 22 Abs. 2 MiLoG)</li>
- * <li>the 25 % flat wage tax (§ 40a Abs. 1 EStG): 18 connected working days,
+ * <li>minimum wage (exception for minors without vocational training)</li>
+ * <li>the 25 % flat wage tax: 18 connected working days,
  * 150 EUR per day (not for emergency hires), 19 EUR per hour</li>
  * <li>no KV/PV/RV/AV contributions, levies U1 (≤ 30 employees and more than
  * four weeks), U2, U3, the estimate of the Berufsgenossenschaft, the payout
@@ -93,7 +93,7 @@ public final class ShortTermPayrollCalculator {
         CheckResult r = new CheckResult();
         String day = log.workDate == null ? "?" : DE.format(log.workDate);
         if (log.workDate == null || log.startTime == null || log.endTime == null) {
-            r.add(Finding.error("WT_INCOMPLETE", "Arbeitszeit am " + day + ": Datum, Beginn und Ende sind Pflichtangaben (§ 17 Abs. 1 MiLoG)."));
+            r.add(Finding.error("WT_INCOMPLETE", "Arbeitszeit am " + day + ": Datum, Beginn und Ende sind Pflichtangaben."));
             log.netHours = BigDecimal.ZERO;
             log.grossDayWage = BigDecimal.ZERO;
             return r;
@@ -114,21 +114,21 @@ public final class ShortTermPayrollCalculator {
         boolean minor = employee != null && employee.ageOn(log.workDate) >= 0 && employee.ageOn(log.workDate) < 18;
         if (minor) {
             if (net > 8 * 60) {
-                r.add(Finding.warning("WT_MINOR_MAX", "Arbeitszeit am " + day + ": Jugendliche dürfen höchstens 8 Stunden täglich arbeiten (§ 8 JArbSchG)."));
+                r.add(Finding.warning("WT_MINOR_MAX", "Arbeitszeit am " + day + ": Jugendliche dürfen höchstens 8 Stunden täglich arbeiten."));
             }
             if (net > 6 * 60 && pause < 60) {
-                r.add(Finding.warning("WT_MINOR_BREAK", "Arbeitszeit am " + day + ": bei mehr als 6 Stunden stehen Jugendlichen 60 Minuten Pause zu (§ 11 JArbSchG)."));
+                r.add(Finding.warning("WT_MINOR_BREAK", "Arbeitszeit am " + day + ": bei mehr als 6 Stunden stehen Jugendlichen 60 Minuten Pause zu."));
             } else if (net > 270 && pause < 30) {
-                r.add(Finding.warning("WT_MINOR_BREAK", "Arbeitszeit am " + day + ": bei mehr als 4,5 Stunden stehen Jugendlichen 30 Minuten Pause zu (§ 11 JArbSchG)."));
+                r.add(Finding.warning("WT_MINOR_BREAK", "Arbeitszeit am " + day + ": bei mehr als 4,5 Stunden stehen Jugendlichen 30 Minuten Pause zu."));
             }
         } else {
             if (net > 10 * 60) {
-                r.add(Finding.warning("WT_MAX", "Arbeitszeit am " + day + ": mehr als 10 Stunden (§ 3 ArbZG)."));
+                r.add(Finding.warning("WT_MAX", "Arbeitszeit am " + day + ": mehr als 10 Stunden."));
             }
             if (net > 9 * 60 && pause < 45) {
-                r.add(Finding.warning("WT_BREAK", "Arbeitszeit am " + day + ": bei mehr als 9 Stunden sind 45 Minuten Pause vorgeschrieben (§ 4 ArbZG)."));
+                r.add(Finding.warning("WT_BREAK", "Arbeitszeit am " + day + ": bei mehr als 9 Stunden sind 45 Minuten Pause vorgeschrieben."));
             } else if (net > 6 * 60 && pause < 30) {
-                r.add(Finding.warning("WT_BREAK", "Arbeitszeit am " + day + ": bei mehr als 6 Stunden sind 30 Minuten Pause vorgeschrieben (§ 4 ArbZG)."));
+                r.add(Finding.warning("WT_BREAK", "Arbeitszeit am " + day + ": bei mehr als 6 Stunden sind 30 Minuten Pause vorgeschrieben."));
             }
         }
         return r;
@@ -381,7 +381,7 @@ public final class ShortTermPayrollCalculator {
     /**
      * Minimum wage: the agreed hourly wage must not be lower than the minimum
      * wage on that day, unless the employee is under 18 without a completed
-     * vocational training (§ 22 Abs. 2 MiLoG).
+     * vocational training.
      *
      * @param employee the employee
      * @param hourlyWage the hourly wage
@@ -397,19 +397,18 @@ public final class ShortTermPayrollCalculator {
         int age = employee.ageOn(on);
         if (employee.under18NoTraining && (age < 0 || age < 18)) {
             r.add(Finding.info("MINWAGE_EXEMPT", "Stundenlohn " + Money.de(hourlyWage) + " EUR unter dem Mindestlohn von "
-                    + Money.de(min) + " EUR: zulässig, da unter 18 Jahren ohne abgeschlossene Berufsausbildung (§ 22 Abs. 2 MiLoG)."));
+                    + Money.de(min) + " EUR: zulässig, da unter 18 Jahren ohne abgeschlossene Berufsausbildung."));
         } else {
             r.add(Finding.error("MINWAGE", "Der Stundenlohn von " + Money.de(hourlyWage) + " EUR unterschreitet den gesetzlichen Mindestlohn von "
-                    + Money.de(min) + " EUR (gültig am " + DE.format(on) + ", § 1 Abs. 2 MiLoG)."));
+                    + Money.de(min) + " EUR (gültig am " + DE.format(on) + ")."));
         }
         return r;
     }
 
-    // ------------------------------------------------------------------ § 40a EStG
+    // ------------------------------------------------------------------ flat tax
 
     /**
-     * Checks the 25 % flat wage tax for short-term employees (§ 40a Abs. 1 and
-     * 4 EStG): at most 18 connected working days, an average daily wage up to
+     * Checks the 25 % flat wage tax for short-term employees: at most 18 connected working days, an average daily wage up to
      * 150 EUR (does not apply to an emergency hire), an average hourly wage up
      * to 19 EUR (always). Days off on a weekend do not interrupt the connected
      * working days.
@@ -439,28 +438,28 @@ public final class ShortTermPayrollCalculator {
         if (consecutive > maxDays) {
             ok = false;
             f.add(Finding.warning("FLAT_DAYS", "Pauschalierung nicht zulässig: " + consecutive + " zusammenhängende Arbeitstage (höchstens "
-                    + maxDays + ", § 40a Abs. 1 Satz 2 Nr. 1 EStG)."));
+                    + maxDays + ")."));
         }
         if (avgHourly.compareTo(maxHourly) > 0) {
             ok = false;
             f.add(Finding.warning("FLAT_HOURLY", "Pauschalierung nicht zulässig: durchschnittlicher Stundenlohn " + Money.de(avgHourly)
-                    + " EUR über " + Money.de(maxHourly) + " EUR (§ 40a Abs. 4 Nr. 1 EStG) – gilt auch bei unvorhersehbarem Sofortbedarf."));
+                    + " EUR über " + Money.de(maxHourly) + " EUR – gilt auch bei unvorhersehbarem Sofortbedarf."));
         }
         if (avgDaily.compareTo(maxDaily) > 0) {
             if (contract != null && contract.emergencyHire) {
                 f.add(Finding.info("FLAT_DAILY_EMERGENCY", "Durchschnittlicher Tageslohn " + Money.de(avgDaily) + " EUR über " + Money.de(maxDaily)
-                        + " EUR: zulässig, da die Beschäftigung zu einem unvorhersehbaren Zeitpunkt sofort erforderlich wurde (§ 40a Abs. 1 Satz 2 Nr. 2 EStG)."));
+                        + " EUR: zulässig, da die Beschäftigung zu einem unvorhersehbaren Zeitpunkt sofort erforderlich wurde."));
             } else {
                 ok = false;
                 f.add(Finding.warning("FLAT_DAILY", "Pauschalierung nicht zulässig: durchschnittlicher Tageslohn " + Money.de(avgDaily)
-                        + " EUR über " + Money.de(maxDaily) + " EUR (§ 40a Abs. 1 Satz 2 Nr. 1 EStG)."));
+                        + " EUR über " + Money.de(maxDaily) + " EUR."));
             }
         }
         if (contract != null && contract.contractType == ContractType.FRAMEWORK_AGREEMENT) {
-            f.add(Finding.info("FLAT_OCCASIONAL", "Pauschalierung nur für gelegentliche, nicht regelmäßig wiederkehrende Einsätze (§ 40a Abs. 1 Satz 2 EStG) – bei festen Abrufrhythmen prüfen."));
+            f.add(Finding.info("FLAT_OCCASIONAL", "Pauschalierung nur für gelegentliche, nicht regelmäßig wiederkehrende Einsätze – bei festen Abrufrhythmen prüfen."));
         }
         if (!ok) {
-            f.add(Finding.warning("FLAT_SWITCH", "Die Voraussetzungen der Pauschalsteuer nach § 40a Abs. 1 EStG liegen nicht vor: Abrechnung mit individueller Besteuerung nach ELStAM (INDIVIDUAL_ELSTAM)."));
+            f.add(Finding.warning("FLAT_SWITCH", "Die Voraussetzungen der Pauschalsteuer liegen nicht vor: Abrechnung mit individueller Besteuerung nach ELStAM (INDIVIDUAL_ELSTAM)."));
         }
         return new FlatTaxAssessment(ok, consecutive, avgHourly, avgDaily, f);
     }
@@ -585,7 +584,7 @@ public final class ShortTermPayrollCalculator {
             }
             employerBears = c.taxBorneByEmployer;
             if (!employerBears) {
-                checks.add(Finding.info("FLAT_SHIFTED", "Die Pauschalsteuer wird arbeitsrechtlich auf den Arbeitnehmer abgewälzt und mindert den Auszahlungsbetrag (Bemessungsgrundlage bleibt unverändert, § 40 Abs. 3 EStG)."));
+                checks.add(Finding.info("FLAT_SHIFTED", "Die Pauschalsteuer wird arbeitsrechtlich auf den Arbeitnehmer abgewälzt und mindert den Auszahlungsbetrag (Bemessungsgrundlage bleibt unverändert)."));
             }
         } else {
             employerBears = false;
@@ -613,8 +612,8 @@ public final class ShortTermPayrollCalculator {
         BigDecimal u3Amount = er.privateHousehold ? BigDecimal.ZERO : Money.cents(gross.multiply(used.get(RateKeys.INSOLVENZGELDUMLAGE_RATE)));
         if (!u1) {
             checks.add(Finding.info("U1_NONE", er.employeeCount > u1Max
-                    ? "Keine Umlage U1: mehr als " + u1Max + " Beschäftigte (§ 1 AAG)."
-                    : "Keine Umlage U1: Beschäftigung nicht länger als vier Wochen (kein Entgeltfortzahlungsanspruch, § 3 Abs. 3 EFZG)."));
+                    ? "Keine Umlage U1: mehr als " + u1Max + " Beschäftigte."
+                    : "Keine Umlage U1: Beschäftigung nicht länger als vier Wochen (kein Entgeltfortzahlungsanspruch)."));
         }
         BigDecimal bg = Money.cents(gross.multiply(Money.nz(c.bgHazardFactor)).multiply(Money.nz(er.bgBeitragsfuss))
                 .divide(THOUSAND, 10, RoundingMode.HALF_UP));

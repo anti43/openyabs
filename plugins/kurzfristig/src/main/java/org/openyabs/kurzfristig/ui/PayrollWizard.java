@@ -160,7 +160,7 @@ final class PayrollWizard {
                 return null;
             }
         });
-        w.step(new WizardDialog.Step("Arbeitszeiten", "Tägliche Arbeitszeiten nach § 17 MiLoG erfassen und freigeben. Nur freigegebene Zeiten können festgeschrieben werden.", logs) {
+        w.step(new WizardDialog.Step("Arbeitszeiten", "Tägliche Arbeitszeiten erfassen und freigeben. Nur freigegebene Zeiten können festgeschrieben werden.", logs) {
             @Override
             void enter() {
                 logs.show(list.getSelectedValue().contract(), (int) yearSp.getValue(), (int) monthSp.getValue());
@@ -201,7 +201,7 @@ final class PayrollWizard {
                 return current[0].canLock() ? null : "Die Abrechnung enthält Fehler (" + Ui.summary(current[0].checks) + ") und kann nicht festgeschrieben werden. Der Entwurf ist gespeichert.";
             }
         });
-        w.step(new WizardDialog.Step("Festschreiben", "Abschluss nach GoBD: Entgeltabrechnung (§ 108 GewO) und Arbeitszeitnachweis werden erzeugt und als Entgeltunterlagen archiviert.", p4) {
+        w.step(new WizardDialog.Step("Festschreiben", "Abschluss nach GoBD: Entgeltabrechnung und Arbeitszeitnachweis werden erzeugt und als Entgeltunterlagen archiviert.", p4) {
             @Override
             void enter() {
                 summary.setText(summaryHtml(list.getSelectedValue(), current[0]));
@@ -277,7 +277,7 @@ final class PayrollWizard {
                 + " EUR</b>, Arbeitgeberkosten <b>" + Money.de(r.run.totalEmployerCost) + " EUR</b>.</p>"
                 + "<p>Beim Fertigstellen werden</p><ul><li>die Abrechnung mit einer SHA-256-Prüfsumme festgeschrieben,</li>"
                 + "<li>alle " + r.run.totalDaysWorked + " Arbeitstage des Monats auf <i>Festgeschrieben</i> gesetzt,</li>"
-                + "<li>Entgeltabrechnung und Arbeitszeitnachweis erzeugt und als Entgeltunterlagen (§ 8 Abs. 2 BVV) archiviert,</li>"
+                + "<li>Entgeltabrechnung und Arbeitszeitnachweis erzeugt und als Entgeltunterlagen archiviert,</li>"
                 + "<li>alle Schritte im GoBD-Änderungsprotokoll vermerkt.</li></ul>"
                 + "<p>Danach: Auszahlung " + Money.de(r.run.netPayout) + " EUR an " + Ui.escape(ch.employee().iban) + "; Meldungen und Exporte im Assistenten <b>Monatsabschluss</b>.</p></body></html>";
     }

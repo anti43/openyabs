@@ -105,7 +105,7 @@ final class OnboardingWizard {
 
         WizardDialog w = new WizardDialog(parent, existing == null ? "Aushilfe einstellen" : "Neuer Vertrag für " + existing.fullName());
         if (existing == null) {
-            w.step(new WizardDialog.Step("Person", "Stammdaten nach § 8 Abs. 1 BVV. Steuer-ID, Versicherungsnummer und IBAN werden auf gültige Prüfziffern geprüft.",
+            w.step(new WizardDialog.Step("Person", "Stammdaten. Steuer-ID, Versicherungsnummer und IBAN werden auf gültige Prüfziffern geprüft.",
                     new JScrollPane(ef.masterData())) {
                 @Override
                 String leave() {
@@ -152,7 +152,7 @@ final class OnboardingWizard {
         last.add(Ui.scroll(deuevPane, 500, 170), BorderLayout.NORTH);
         JPanel south = new JPanel(new BorderLayout());
         south.add(makeQuestionnaire, BorderLayout.NORTH);
-        south.add(new JLabel("<html><b>Entgeltunterlagen archivieren (§ 8 Abs. 2 BVV, optional – später im Register 'Entgeltunterlagen'):</b></html>"), BorderLayout.CENTER);
+        south.add(new JLabel("<html><b>Entgeltunterlagen archivieren (optional – später im Register 'Entgeltunterlagen'):</b></html>"), BorderLayout.CENTER);
         south.add(docs, BorderLayout.SOUTH);
         last.add(south, BorderLayout.CENTER);
         w.step(new WizardDialog.Step("Meldungen & Unterlagen", "Was jetzt zu tun ist. Die Meldungen werden im SV-Meldeportal an die Minijob-Zentrale erstattet.", last) {
@@ -204,7 +204,7 @@ final class OnboardingWizard {
             if (c.taxMode == TaxMode.FLAT_25_PERCENT) {
                 java.math.BigDecimal maxHourly = calc.rates().value(RateKeys.FLAT_TAX_MAX_HOURLY_WAGE, c.startDate);
                 if (c.agreedHourlyWage.compareTo(maxHourly) > 0) {
-                    r.add(Finding.warning("PLAN_FLAT_HOURLY", "Stundenlohn über " + Ui.num(maxHourly) + " EUR: die Pauschalsteuer nach § 40a Abs. 1 EStG ist nicht möglich – bitte 'Individuelle Besteuerung (ELStAM)' wählen."));
+                    r.add(Finding.warning("PLAN_FLAT_HOURLY", "Stundenlohn über " + Ui.num(maxHourly) + " EUR: die Pauschalsteuer ist nicht möglich – bitte 'Individuelle Besteuerung (ELStAM)' wählen."));
                 }
                 int maxDays = calc.rates().intValue(RateKeys.FLAT_TAX_MAX_CONSECUTIVE_DAYS, c.startDate);
                 if (c.contractType == ContractType.FIXED_TERM && c.endDate != null) {

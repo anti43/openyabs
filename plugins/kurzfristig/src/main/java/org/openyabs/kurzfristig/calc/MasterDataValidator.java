@@ -113,13 +113,13 @@ public final class MasterDataValidator {
     public static CheckResult check(Employee e, LocalDate on) {
         CheckResult r = new CheckResult();
         if (e.firstName == null || e.firstName.isBlank() || e.lastName == null || e.lastName.isBlank()) {
-            r.add(Finding.error("MD_NAME", "Vor- und Nachname sind Pflichtangaben (§ 8 Abs. 1 Nr. 1 BVV)."));
+            r.add(Finding.error("MD_NAME", "Vor- und Nachname sind Pflichtangaben."));
         }
         if (e.birthDate == null) {
-            r.add(Finding.error("MD_BIRTHDATE", "Das Geburtsdatum ist eine Pflichtangabe (§ 8 Abs. 1 Nr. 1 BVV, DEÜV-Meldung)."));
+            r.add(Finding.error("MD_BIRTHDATE", "Das Geburtsdatum ist eine Pflichtangabe (DEÜV-Meldung)."));
         }
         if (e.street == null || e.street.isBlank() || e.zip == null || e.zip.isBlank() || e.city == null || e.city.isBlank()) {
-            r.add(Finding.error("MD_ADDRESS", "Die Anschrift ist eine Pflichtangabe (§ 8 Abs. 1 Nr. 2 BVV)."));
+            r.add(Finding.error("MD_ADDRESS", "Die Anschrift ist eine Pflichtangabe."));
         }
         if (e.taxId == null || e.taxId.isBlank()) {
             r.add(Finding.warning("MD_TAXID_MISSING", "Steuer-ID fehlt: für ELStAM zwingend, bei Pauschalierung für das Lohnkonto empfohlen."));
@@ -147,13 +147,13 @@ public final class MasterDataValidator {
         int age = e.ageOn(on);
         if (e.under18NoTraining && age >= 18) {
             r.add(Finding.error("MD_UNDER18_FLAG", "'Unter 18 ohne Berufsabschluss' ist gesetzt, die Person ist aber " + age
-                    + " Jahre alt: die Ausnahme vom Mindestlohn (§ 22 Abs. 2 MiLoG) gilt nicht."));
+                    + " Jahre alt: die Ausnahme vom Mindestlohn gilt nicht."));
         }
         if (e.churchTaxLiable && (e.churchTaxRate == null || e.churchTaxRate.signum() <= 0)) {
             r.add(Finding.warning("MD_CHURCH_RATE", "Kirchensteuerpflicht ist gesetzt, aber kein Kirchensteuersatz (8 % / 9 %) hinterlegt."));
         }
         if (e.healthInsuranceType == null || e.healthInsurer == null || e.healthInsurer.isBlank()) {
-            r.add(Finding.warning("MD_HEALTH_INSURANCE", "Angaben zur Krankenversicherung fehlen: seit 2022 Pflichtangabe in der Anmeldung kurzfristig Beschäftigter (§ 28a Abs. 9a SGB IV)."));
+            r.add(Finding.warning("MD_HEALTH_INSURANCE", "Angaben zur Krankenversicherung fehlen: seit 2022 Pflichtangabe in der Anmeldung kurzfristig Beschäftigter."));
         }
         return r;
     }

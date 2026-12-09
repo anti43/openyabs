@@ -59,7 +59,7 @@
     <office:text>
       <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city] · Betriebsnummer [employer.betriebsnummer]</text:p>
       <text:p text:style-name="Title">Personalfragebogen für kurzfristig Beschäftigte</text:p>
-      <text:p text:style-name="Small">Grundlage für die versicherungsrechtliche Beurteilung nach § 8 Abs. 1 Nr. 2 SGB IV und die Entgeltunterlagen nach § 8 BVV. Bitte vollständig ausfüllen und unterschreiben.</text:p>
+      <text:p text:style-name="Small">Grundlage für die versicherungsrechtliche Beurteilung und die Entgeltunterlagen. Bitte vollständig ausfüllen und unterschreiben.</text:p>
       <text:p text:style-name="Heading">1. Persönliche Angaben</text:p>
         <table:table table:name="Person" table:style-name="Tbl">
           <table:table-column/>
@@ -153,7 +153,7 @@
             <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.berufsmaessig]</text:p></table:table-cell>
           </table:table-row>
           <table:table-row>
-            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Unter 18 Jahre ohne abgeschlossene Berufsausbildung (§ 22 Abs. 2 MiLoG)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Unter 18 Jahre ohne abgeschlossene Berufsausbildung</text:p></table:table-cell>
             <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.under18NoTraining]</text:p></table:table-cell>
           </table:table-row>
           <table:table-row>
