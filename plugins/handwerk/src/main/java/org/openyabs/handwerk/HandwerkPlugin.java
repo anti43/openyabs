@@ -116,13 +116,13 @@ public final class HandwerkPlugin implements YabsExtension {
 
     @Override
     public String name() {
-        return ctx != null ? ctx.tr("plugin.name") : "Skilled Trades & Construction / Handwerksbetriebe";
+        return ctx != null ? ctx.tr("plugin.name") : "Handwerksbetriebe & Bau";
     }
 
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Construction sites, labor/material split, Reverse Charge, retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets.";
+                : "Baustellenverwaltung, Lohn-/Materialaufteilung, Reverse Charge, Sicherheitseinbehalt/Gew\u00e4hrleistung, GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufma\u00df und Regieberichte.";
     }
 
     @Override
