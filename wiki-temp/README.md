@@ -7,7 +7,7 @@ Apply and push:
 ```bash
 git clone https://github.com/anti43/openyabs.wiki.git
 cd openyabs.wiki
-git am ../openyabs/docs/wiki-patches/wiki-kurzfristige-beschaeftigung.patch
+git am ../openyabs/wiki-temp/wiki-kurzfristige-beschaeftigung.patch
 git push
 ```
 
