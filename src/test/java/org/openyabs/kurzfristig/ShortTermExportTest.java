@@ -360,6 +360,7 @@ class ShortTermExportTest {
         EmployerSettings s = new EmployerSettings();
         Employee e = employee(1, "rk");
         Contract c = new Contract();
+        c.id = 10;
         c.contractNumber = "KB-2026-0001";
         c.startDate = LocalDate.of(2026, 11, 2);
         c.endDate = LocalDate.of(2026, 11, 20);
