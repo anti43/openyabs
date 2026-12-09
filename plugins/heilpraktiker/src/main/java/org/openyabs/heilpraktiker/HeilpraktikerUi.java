@@ -96,10 +96,10 @@ final class HeilpraktikerUi {
                 "Heilpraktiker-Rechnungen beim Speichern auf Geb\u00fcH- / PKV-Plausibilit\u00e4t pr\u00fcfen",
                 s.warnOnSave);
         final JCheckBox skipEInvoice = new JCheckBox(
-                "E-Rechnung (ZUGFeRD/XRechnung) bei steuerfreien Heilbehandlungen (\u00a7 4 Nr. 14 / \u00a7 14 Abs. 2 UStG) \u00fcberspringen",
+                "E-Rechnung (ZUGFeRD/XRechnung) bei steuerfreien Heilbehandlungen \u00fcberspringen",
                 s.skipEInvoiceForTaxExempt);
         final JCheckBox restrictSoap = new JCheckBox(
-                "Zugriff auf SOAP-Notizen einschr\u00e4nken (\u00a7 203 StGB / Art. 9 DSGVO \u2013 nur Admins & freigegebene Benutzer)",
+                "Zugriff auf SOAP-Notizen einschr\u00e4nken (nur Admins & freigegebene Benutzer)",
                 s.restrictSoapAccess);
         final JTextField soapUsers = new JTextField(s.soapAllowedUsers, 32);
         final JCheckBox encryptSoap = new JCheckBox(
@@ -156,14 +156,14 @@ final class HeilpraktikerUi {
                 .row(Card.field("Berechtigte Benutzer f\u00fcr SOAP-Notizen (kommagetrennt)", ModernTheme.roomy(soapUsers)))
                 .addFull(SetupPage.plain(encryptSoap)));
         JLabel info = new JLabel("<html><div style='width:560px'>"
-                + "<b>Hinweise (Datenschutz &amp; Abrechnung, Stand 2026):</b><br>"
-                + "&bull; <b>Art. 9 DSGVO / &sect; 203 StGB:</b> Diagnosen und SOAP-Notizen sind besondere Kategorien "
-                + "personenbezogener Daten. F\u00fcr Selbstzahler wird die Diagnose standardm\u00e4\u00dfig nicht auf der Rechnung gedruckt; "
+                + "<b>Hinweise (Datenschutz &amp; Abrechnung):</b><br>"
+                + "&bull; <b>Gesundheitsdaten:</b> Diagnosen und SOAP-Notizen sind besonders sch\u00fctzenswerte Daten. "
+                + "F\u00fcr Selbstzahler wird die Diagnose standardm\u00e4\u00dfig nicht auf der Rechnung gedruckt; "
                 + "vor dem unverschl\u00fcsselten E-Mail-Versand einer Rechnung mit Diagnose erfolgt eine Warnung.<br>"
                 + "&bull; <b>Verschl\u00fcsselung:</b> Der AES-256-Schl\u00fcssel (<code>soap.key</code>) liegt au\u00dferhalb der Datenbank "
                 + "im lokalen Plugin-Datenordner. Sichern Sie diese Datei getrennt vom Datenbank-Backup!<br>"
-                + "&bull; <b>Aufbewahrungsfristen:</b> Patientenakten / Behandlungsdokumentation 10 Jahre nach Abschluss der "
-                + "Behandlung (&sect; 630f Abs. 3 BGB), Rechnungen 8 Jahre (&sect; 14b UStG / &sect; 147 AO).<br>"
+                + "&bull; <b>Aufbewahrungsfristen (Voreinstellung):</b> Patientenakten / Behandlungsdokumentation 10 Jahre nach Abschluss der "
+                + "Behandlung, Rechnungen 8 Jahre.<br>"
                 + "&bull; <b>Vorlagen-Platzhalter:</b> <code>[hp.patientDob]</code>, <code>[hp.insuranceType]</code>, "
                 + "<code>[hp.printDiagnosis]</code>, <code>[hp.icd10]</code>, <code>[hp.diagnosis]</code>, "
                 + "<code>[hp.treatmentDates]</code>, <code>[hp.ustgNotice]</code>, <code>[hp.practitionerTitle]</code>, "
@@ -204,7 +204,7 @@ final class HeilpraktikerUi {
         sb.append(p.birthDate.isEmpty() ? "\u2013" : p.birthDate);
         sb.append(" \u00b7 ").append(p.insuranceType);
         if (p.honorarvereinbarung) {
-            sb.append(" \u00b7 Honorarvereinbarung (\u00a7 630a BGB)");
+            sb.append(" \u00b7 Honorarvereinbarung");
         }
         if (!p.retentionUntil.isEmpty()) {
             sb.append(" \u00b7 Aufbewahren bis ").append(p.retentionUntil);
@@ -226,7 +226,7 @@ final class HeilpraktikerUi {
         InvoiceData d = HeilpraktikerStore.loadInvoiceSafe(item.__getIDS());
         boolean printDiag = HeilpraktikerValidator.shouldPrintDiagnosis(p, d);
         StringBuilder sb = new StringBuilder("Heilpraktiker-Rechnung: ");
-        sb.append(d.heilbehandlung ? "\u00a7 4 Nr. 14 UStG (0 %)" : "Pr\u00e4vention/Wellness");
+        sb.append(d.heilbehandlung ? "Heilbehandlung (0 %)" : "Pr\u00e4vention/Wellness");
         sb.append(" \u00b7 Diagnose: ").append(d.diagnosisText.isEmpty() ? "\u2013" : d.diagnosisText);
         if (!d.icd10Code.isEmpty()) {
             sb.append(" [").append(d.icd10Code).append("]");
@@ -289,14 +289,14 @@ final class HeilpraktikerUi {
                 printDiag.setSelected(HeilpraktikerValidator.isReimbursementInsurance(String.valueOf(sel)));
             }
         });
-        JCheckBox honorar = new JCheckBox("Schriftliche Honorarvereinbarung (\u00a7 630a BGB) liegt vor", p.honorarvereinbarung);
+        JCheckBox honorar = new JCheckBox("Schriftliche Honorarvereinbarung liegt vor", p.honorarvereinbarung);
         JTextField lastTreatment = new JTextField(p.lastTreatmentDate, 14);
         JTextField retentionUntil = new JTextField(p.retentionUntil, 14);
-        retentionUntil.setToolTipText("Wird automatisch auf 10 Jahre nach letzter Behandlung (\u00a7 630f Abs. 3 BGB) berechnet, falls leer.");
+        retentionUntil.setToolTipText("Wird automatisch auf 10 Jahre nach letzter Behandlung berechnet, falls leer.");
 
         JTextArea soap = new JTextArea(
                 canSoap ? p.soapNotes
-                        : "Zugriff auf Behandlungsdokumentation (\u00a7 630f BGB / \u00a7 203 StGB) eingeschr\u00e4nkt.\n"
+                        : "Zugriff auf Behandlungsdokumentation eingeschr\u00e4nkt.\n"
                         + "Nur f\u00fcr Administratoren und freigegebene Behandler sichtbar.",
                 8, 42);
         soap.setLineWrap(true);
@@ -320,11 +320,11 @@ final class HeilpraktikerUi {
         g.gridy = row++;
         form.add(honorar, g);
         addRow(form, g, row++, "Letztes Behandlungsdatum (JJJJ-MM-TT):", lastTreatment);
-        addRow(form, g, row++, "Aufbewahren bis (\u00a7 630f BGB, 10 J.):", retentionUntil);
+        addRow(form, g, row++, "Aufbewahren bis (10 J.):", retentionUntil);
         g.gridx = 0;
         g.gridy = row++;
         g.gridwidth = 2;
-        form.add(new JLabel("Behandlungsdokumentation / SOAP-Notizen (\u00a7 630f BGB, Art. 9 DSGVO, \u00a7 203 StGB):"), g);
+        form.add(new JLabel("Behandlungsdokumentation / SOAP-Notizen:"), g);
         g.gridy = row++;
         g.weightx = 1.0;
         g.weighty = 1.0;
@@ -383,11 +383,11 @@ final class HeilpraktikerUi {
         JTextField diag = new JTextField(d.diagnosisText, 36);
         JTextField dates = new JTextField(d.treatmentDates, 36);
         JTextField retention = new JTextField(d.retentionUntil, 14);
-        retention.setToolTipText("Leer lassen f\u00fcr automatische Berechnung (10 Jahre nach Behandlungsdatum, \u00a7 630f Abs. 3 BGB).");
+        retention.setToolTipText("Leer lassen f\u00fcr automatische Berechnung (10 Jahre nach Behandlungsdatum).");
         JCheckBox printDiag = new JCheckBox(
-                "Diagnose auf Rechnung drucken (Art. 9 DSGVO / \u00a7 203 StGB)",
+                "Diagnose auf Rechnung drucken",
                 HeilpraktikerValidator.shouldPrintDiagnosis(p, d));
-        JCheckBox heil = new JCheckBox("Medizinisch indizierte Heilbehandlung (\u00a7 4 Nr. 14 Buchst. a UStG, 0 % USt)", d.heilbehandlung);
+        JCheckBox heil = new JCheckBox("Medizinisch indizierte Heilbehandlung (0 % USt)", d.heilbehandlung);
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -399,7 +399,7 @@ final class HeilpraktikerUi {
         addRow(form, g, row++, "ICD-10-GM Code(s) (z. B. M54.5):", icd);
         addRow(form, g, row++, "Diagnose (Klartext):", diag);
         addRow(form, g, row++, "Behandlungsdatum / -termine:", dates);
-        addRow(form, g, row++, "Aufbewahren bis (\u00a7 630f BGB, 10 J.):", retention);
+        addRow(form, g, row++, "Aufbewahren bis (10 J.):", retention);
         g.gridx = 0;
         g.gridy = row++;
         g.gridwidth = 2;
@@ -408,7 +408,7 @@ final class HeilpraktikerUi {
         form.add(heil, g);
 
         JLabel privacyHint = new JLabel("<html><div style='width:460px; color:#555555'>"
-                + "Hinweis (Art. 9 DSGVO): Diagnosen sind Gesundheitsdaten. F\u00fcr PKV/Beihilfe ist der Druck "
+                + "Hinweis: Diagnosen sind sensible Gesundheitsdaten. F\u00fcr PKV/Beihilfe ist der Druck "
                 + "standardm\u00e4\u00dfig aktiv, f\u00fcr Selbstzahler deaktiviert. Rechnungen mit gedruckter Diagnose "
                 + "sollten nicht unverschl\u00fcsselt per E-Mail versendet werden."
                 + "</div></html>");
@@ -464,7 +464,7 @@ final class HeilpraktikerUi {
 
     static void showPurgeExpiredDialog(Component parent, ExtensionContext yabs) {
         if (!HeilpraktikerStore.hasDatabase()) {
-            JOptionPane.showMessageDialog(parent, "Keine Datenbankverbindung.", "Heilpraktiker DSGVO", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(parent, "Keine Datenbankverbindung.", "Heilpraktiker Datenschutz", JOptionPane.ERROR_MESSAGE);
             return;
         }
         try {
@@ -475,12 +475,12 @@ final class HeilpraktikerUi {
             if (patients.isEmpty() && invoices.isEmpty()) {
                 JOptionPane.showMessageDialog(parent,
                         "Keine abgelaufenen Gesundheitsdaten gefunden.\n"
-                        + "(Aufbewahrungsfrist: 10 Jahre nach Behandlung gem\u00e4\u00df \u00a7 630f Abs. 3 BGB.)",
-                        "Heilpraktiker \u2013 Aufbewahrungsfristen (DSGVO)",
+                        + "(Voreingestellte Aufbewahrungsfrist: 10 Jahre nach Behandlung.)",
+                        "Heilpraktiker \u2013 Aufbewahrungsfristen",
                         JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
-            StringBuilder sb = new StringBuilder("Folgende Gesundheitsdaten haben ihre 10-Jahres-Aufbewahrungsfrist (\u00a7 630f Abs. 3 BGB) \u00fcberschritten:\n\n");
+            StringBuilder sb = new StringBuilder("Folgende Gesundheitsdaten haben ihre 10-Jahres-Aufbewahrungsfrist \u00fcberschritten:\n\n");
             sb.append("\u2022 Patientendatens\u00e4tze (SOAP / Geburtsdatum): ").append(patients.size()).append("\n");
             for (int i = 0; i < Math.min(patients.size(), 10); i++) {
                 PatientData p = patients.get(i);
