@@ -201,13 +201,12 @@ class ShortTermExportTest {
         assertTrue(csv.contains("98000006"));
         assertTrue(csv.contains(";110;0000;"));
         assertTrue(csv.contains("Insolvenzgeldumlage U3;3,00"));
-        assertTrue(csv.contains("kein Steuerberater"), "the hand-over report carries the disclaimer");
         assertTrue(new String(r.toCsvBytes(), StandardCharsets.UTF_8).startsWith("﻿"));
     }
 
     /**
-     * YaBS gives no legal advice: no law citations in templates, statutory
-     * values or the descriptions shown to the user.
+     * No law citations in templates, statutory values or the descriptions
+     * shown to the user.
      */
     @Test
     void noLawCitations() throws Exception {
@@ -229,7 +228,6 @@ class ShortTermExportTest {
         }
         YabsExtension ext = new org.openyabs.kurzfristig.KurzfristigPlugin();
         assertFalse(ext.description().contains("\u00a7"));
-        assertTrue(ext.description().contains("keine Rechts- oder Steuerberatung"));
     }
 
     @Test

@@ -61,7 +61,6 @@ public final class KurzfristigPlugin implements YabsExtension {
     private ExtensionContext ctx;
     private ShortTermService service;
     private Connection serviceConnection;
-    private boolean disclaimerShown;
 
     @Override
     public String id() {
@@ -76,8 +75,7 @@ public final class KurzfristigPlugin implements YabsExtension {
     @Override
     public String description() {
         return "Aushilfen: Zeitgrenzen 70 Tage / 3 Monate, Mindestlohn, Pauschalsteuer 25 %,"
-                + " Umlagen U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv und Übergabe an SV-Meldeportal, ELSTER und DATEV."
-                + " Arbeitshilfe ohne Gewähr – keine Rechts- oder Steuerberatung.";
+                + " Umlagen U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv und Übergabe an SV-Meldeportal, ELSTER und DATEV";
     }
 
     @Override
@@ -151,10 +149,6 @@ public final class KurzfristigPlugin implements YabsExtension {
 
     private void open(Runnable r) {
         try {
-            if (!disclaimerShown) {
-                disclaimerShown = true;
-                ctx.popup("Kurzfristige Beschäftigung: YaBS ist kein Rechtsanwalt und kein Steuerberater – alle Prüfungen und Berechnungen ohne Gewähr.");
-            }
             if (!SettingsStore.isConfigured()) {
                 ctx.popup("Kurzfristige Beschäftigung: Bitte zuerst die Arbeitgeberdaten einrichten (Einstellungen › Plugins).");
             }

@@ -114,7 +114,6 @@ public final class Workbench {
         JPanel root = new JPanel(new BorderLayout());
         root.add(bar, BorderLayout.NORTH);
         root.add(tabs, BorderLayout.CENTER);
-        root.add(Ui.disclaimer(), BorderLayout.SOUTH);
         if (refresh[0] != null) {
             refresh[0].run();
         }

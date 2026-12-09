@@ -220,7 +220,6 @@ public final class PortalHandoverReport {
         String per = String.format("%02d/%d", month, year);
         line(sb, "Übergabebericht kurzfristig Beschäftigte", per);
         line(sb, "Arbeitgeber", employer.employerName, "Betriebsnummer", employer.betriebsnummer, "Steuernummer", employer.taxNumber);
-        line(sb, "Hinweis", "YaBS ist kein Rechtsanwalt und kein Steuerberater. Werte ohne Gewähr – vor der Übermittlung prüfen.");
         sb.append("\r\n");
         line(sb, "Abschnitt", "SV-Meldeportal: DEÜV-Meldungen an die Minijob-Zentrale (Betriebsnummer " + MINIJOB_ZENTRALE + ")");
         line(sb, "Abgabegrund", "Bezeichnung", "Personalnummer", "Familienname", "Vorname", "Geburtsdatum", "Versicherungsnummer", "Steuer-ID",

@@ -133,7 +133,6 @@ public final class SettingsPage {
             }
         });
         JPanel root = new JPanel(new BorderLayout());
-        root.add(Ui.disclaimer(), BorderLayout.NORTH);
         root.add(new JScrollPane(f), BorderLayout.CENTER);
         JPanel south = new JPanel(new FlowLayout(FlowLayout.LEFT));
         south.add(save);

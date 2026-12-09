@@ -105,8 +105,8 @@ final class MonthEndWizard {
         row.add(folder);
         row.add(choose);
         Ui.Form p4 = new Ui.Form().section("Exportdateien")
-                .full(new JLabel("<html>Es werden geschrieben:<ul><li><b>EXTF_Lohn_….csv</b> – DATEV-Buchungsstapel (Aushilfslöhne, pauschale Steuern, Umlagen) für den Steuerberater,</li>"
-                        + "<li><b>Uebergabe_….csv</b> – Übergabeprotokoll mit Meldungen, Beitragsnachweis und Lohnsteuer-Anmeldung.</li></ul>"
+                .full(new JLabel("<html>Es werden geschrieben:<ul><li><b>EXTF_Buchungsstapel_Lohn_….csv</b> – DATEV-Buchungsstapel (Aushilfslöhne, pauschale Steuern, Umlagen) für den Steuerberater,</li>"
+                        + "<li><b>Uebergabe_SV-Meldeportal_ELSTER_….csv</b> – Übergabeprotokoll mit Meldungen, Beitragsnachweis und Lohnsteuer-Anmeldung.</li></ul>"
                         + "Nur festgeschriebene Abrechnungen werden gebucht.</html>"))
                 .row("Zielordner", row).full(openFolder).end();
 

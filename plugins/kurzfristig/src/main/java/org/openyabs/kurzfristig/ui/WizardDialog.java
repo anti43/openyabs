@@ -118,7 +118,6 @@ class WizardDialog extends JDialog {
         south.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 6));
         south.add(message, BorderLayout.CENTER);
         south.add(buttons, BorderLayout.EAST);
-        south.add(Ui.disclaimer(), BorderLayout.SOUTH);
 
         JPanel right = new JPanel(new BorderLayout());
         right.add(head, BorderLayout.NORTH);
