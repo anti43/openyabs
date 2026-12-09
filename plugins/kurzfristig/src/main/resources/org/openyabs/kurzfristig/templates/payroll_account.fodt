@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                 xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                 xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                 xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                 xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                 xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                 office:version="1.2"
+                 office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;" style:font-family-generic="swiss"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0cm" fo:margin-bottom="0.08cm"/>
+      <style:text-properties style:font-name="Liberation Sans" fo:font-size="9.5pt"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph"/>
+    <style:style style:name="Title" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.3cm" fo:margin-bottom="0.2cm"/>
+      <style:text-properties fo:font-size="15pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Heading" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.35cm" fo:margin-bottom="0.1cm"/>
+      <style:text-properties fo:font-size="11pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Small" style:family="paragraph">
+      <style:text-properties fo:font-size="7.5pt" fo:color="#444444"/>
+    </style:style>
+    <style:style style:name="Right" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+    </style:style>
+    <style:style style:name="Strong" style:family="paragraph">
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="StrongRight" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+  </office:styles>
+  <office:automatic-styles>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties fo:page-width="29.7cm" fo:page-height="21cm" style:print-orientation="landscape" fo:margin-top="1.2cm" fo:margin-bottom="1.2cm" fo:margin-left="1.5cm" fo:margin-right="1.5cm"/>
+    </style:page-layout>
+    <style:style style:name="Tbl" style:family="table">
+      <style:table-properties style:width="26.7cm" table:align="left"/>
+    </style:style>
+    <style:style style:name="Cell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999"/>
+    </style:style>
+    <style:style style:name="HeadCell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999" fo:background-color="#e8e8e8"/>
+    </style:style>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="pm1"/>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city] · Betriebsnummer [employer.betriebsnummer] · Steuernummer [employer.taxNumber]</text:p>
+      <text:p text:style-name="Title">Lohnkonto [account.year] – kurzfristige Beschäftigung</text:p>
+      <text:p text:style-name="Small">Jahresübersicht der festgeschriebenen Abrechnungen. Personengruppe [payroll.personGroupKey], Beitragsgruppe [payroll.contributionGroupKey]; keine Beiträge zur Kranken-, Pflege-, Renten- und Arbeitslosenversicherung.</text:p>
+        <table:table table:name="Kopf" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitnehmer/in</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.fullName]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Personalnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.personnelNumber]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Geburtsdatum</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.birthDate]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Anschrift</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.street], [employee.zip] [employee.city]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Steuer-ID</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.taxId]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Versicherungsnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.svNumber]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Konfession</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.churchDenomination]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Krankenkasse</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.healthInsurer]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitstage im Jahr (inkl. Vorbeschäftigungen)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[account.workingDaysInYear]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Standard"> </text:p>
+        <table:table table:name="Monate" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Monat</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Vertrag</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Tage</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Stunden</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Brutto</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Besteuerung</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Lohnsteuer</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">SolZ</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">KiSt</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Steuer trägt</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Umlagen U1–U3</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Auszahlung</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[accountRows.month]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[accountRows.contract]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.days]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.hours]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.gross]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[accountRows.taxMode]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.lohnsteuer]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.soli]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.kirchensteuer]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[accountRows.taxBorneBy]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.levies]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[accountRows.netPayout]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Strong">Summe</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p></text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalDays]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalHours]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalGross]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p></text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalLohnsteuer]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalSoli]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalKirchensteuer]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p></text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalLevies]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[account.totalNetPayout]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Small">Erstellt am [payroll.issueDate] · Dokument: [account.documentId]</text:p>
+    </office:text>
+  </office:body>
+</office:document>

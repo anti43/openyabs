@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                 xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                 xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                 xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                 xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                 xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                 office:version="1.2"
+                 office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;" style:font-family-generic="swiss"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0cm" fo:margin-bottom="0.08cm"/>
+      <style:text-properties style:font-name="Liberation Sans" fo:font-size="9.5pt"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph"/>
+    <style:style style:name="Title" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.3cm" fo:margin-bottom="0.2cm"/>
+      <style:text-properties fo:font-size="15pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Heading" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.35cm" fo:margin-bottom="0.1cm"/>
+      <style:text-properties fo:font-size="11pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Small" style:family="paragraph">
+      <style:text-properties fo:font-size="7.5pt" fo:color="#444444"/>
+    </style:style>
+    <style:style style:name="Right" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+    </style:style>
+    <style:style style:name="Strong" style:family="paragraph">
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="StrongRight" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+  </office:styles>
+  <office:automatic-styles>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-top="1.5cm" fo:margin-bottom="1.5cm" fo:margin-left="2cm" fo:margin-right="1.5cm"/>
+    </style:page-layout>
+    <style:style style:name="Tbl" style:family="table">
+      <style:table-properties style:width="17.5cm" table:align="left"/>
+    </style:style>
+    <style:style style:name="Cell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999"/>
+    </style:style>
+    <style:style style:name="HeadCell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999" fo:background-color="#e8e8e8"/>
+    </style:style>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="pm1"/>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city] · Betriebsnummer [employer.betriebsnummer]</text:p>
+      <text:p text:style-name="Title">Personalfragebogen für kurzfristig Beschäftigte</text:p>
+      <text:p text:style-name="Small">Grundlage für die versicherungsrechtliche Beurteilung und die Entgeltunterlagen. Bitte vollständig ausfüllen und unterschreiben.</text:p>
+      <text:p text:style-name="Heading">1. Persönliche Angaben</text:p>
+        <table:table table:name="Person" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Familienname</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.lastName]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Vorname</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.firstName]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Geburtsname</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.birthName]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Geschlecht</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.gender]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Geburtsdatum</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.birthDate]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Geburtsort</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.birthPlace]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Straße, Hausnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.street]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>PLZ, Ort</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.zip] [employee.city]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Staatsangehörigkeit</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.nationality]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Personalnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.personnelNumber]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Steuer-ID</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.taxId]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Versicherungsnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.svNumber]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>IBAN</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.iban]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>BIC</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.bic]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Kontoinhaber/in</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.accountHolder]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Konfession / Kirchensteuerpflicht</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.churchDenomination] / [employee.churchTaxLiable]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Heading">2. Beschäftigung</text:p>
+        <table:table table:name="Beschaeftigung" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Vertrag</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.number]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Vertragsart</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.type]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Beginn</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.startDate]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Befristet bis</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.endDate]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Tätigkeit</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.jobDescription]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Stundenlohn / Tage je Woche</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.hourlyWage] / [contract.daysPerWeek]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Heading">3. Status und Krankenversicherung</text:p>
+        <table:table table:name="Status" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Status während der Beschäftigung</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.statusGroup]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Die Beschäftigung wird berufsmäßig ausgeübt (z. B. arbeitslos/arbeitsuchend gemeldet, Elternzeit, zwischen Schule und Ausbildung)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.berufsmaessig]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Unter 18 Jahre ohne abgeschlossene Berufsausbildung</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.under18NoTraining]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Art der Krankenversicherung (Pflichtangabe in der Anmeldung)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.healthInsuranceType]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Krankenkasse / Versicherungsunternehmen</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.healthInsurer]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Heading">4. Vorbeschäftigungen im Kalenderjahr [questionnaire.year]</text:p>
+      <text:p text:style-name="Small">Kurzfristige Beschäftigungen sind auf drei Monate oder 70 Arbeitstage im Kalenderjahr begrenzt. Bitte alle kurzfristigen Beschäftigungen bei anderen Arbeitgebern in diesem Kalenderjahr angeben (Nachweise beifügen).</text:p>
+        <table:table table:name="Vorbeschaeftigung" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Angaben gelten für das Kalenderjahr</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.priorEmploymentYear]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitstage bei anderen Arbeitgebern</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.priorDaysOtherEmployers]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Monate bei anderen Arbeitgebern</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.priorMonthsOtherEmployers]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+        <table:table table:name="VorArbeitgeber" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Arbeitgeber</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">von</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">bis</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Arbeitstage</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Heading">5. Erklärung</text:p>
+      <text:p text:style-name="Standard">Ich versichere, dass die Angaben vollständig und richtig sind. Änderungen – insbesondere weitere Beschäftigungen, Statusänderungen oder die Meldung als arbeitsuchend – teile ich dem Arbeitgeber unverzüglich mit. Mir ist bekannt, dass falsche Angaben zur Nachzahlung von Sozialversicherungsbeiträgen führen können.</text:p>
+        <table:table table:name="Unterschrift" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Small">Ort, Datum, Unterschrift Arbeitnehmer/in</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Small">Ort, Datum, Unterschrift Arbeitgeber</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Small">Erstellt am [payroll.issueDate]</text:p>
+    </office:text>
+  </office:body>
+</office:document>

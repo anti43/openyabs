@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                 xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                 xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                 xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                 xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                 xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+                 office:version="1.2"
+                 office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;" style:font-family-generic="swiss"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0cm" fo:margin-bottom="0.08cm"/>
+      <style:text-properties style:font-name="Liberation Sans" fo:font-size="9.5pt"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph"/>
+    <style:style style:name="Title" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.3cm" fo:margin-bottom="0.2cm"/>
+      <style:text-properties fo:font-size="15pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Heading" style:family="paragraph">
+      <style:paragraph-properties fo:margin-top="0.35cm" fo:margin-bottom="0.1cm"/>
+      <style:text-properties fo:font-size="11pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Small" style:family="paragraph">
+      <style:text-properties fo:font-size="7.5pt" fo:color="#444444"/>
+    </style:style>
+    <style:style style:name="Right" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+    </style:style>
+    <style:style style:name="Strong" style:family="paragraph">
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="StrongRight" style:family="paragraph">
+      <style:paragraph-properties fo:text-align="end"/>
+      <style:text-properties fo:font-weight="bold"/>
+    </style:style>
+  </office:styles>
+  <office:automatic-styles>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin-top="1.5cm" fo:margin-bottom="1.5cm" fo:margin-left="2cm" fo:margin-right="1.5cm"/>
+    </style:page-layout>
+    <style:style style:name="Tbl" style:family="table">
+      <style:table-properties style:width="17.5cm" table:align="left"/>
+    </style:style>
+    <style:style style:name="Cell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999"/>
+    </style:style>
+    <style:style style:name="HeadCell" style:family="table-cell">
+      <style:table-cell-properties fo:padding="0.06cm" fo:border="0.5pt solid #999999" fo:background-color="#e8e8e8"/>
+    </style:style>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="pm1"/>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:p text:style-name="Small">[employer.name] · [employer.street] · [employer.zip] [employer.city]</text:p>
+      <text:p text:style-name="Title">Arbeitszeitnachweis [payroll.periodLabel]</text:p>
+      <text:p text:style-name="Small">Aufzeichnung von Beginn, Ende und Dauer der täglichen Arbeitszeit (Aufbewahrung mindestens zwei Jahre)</text:p>
+        <table:table table:name="Kopf" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitnehmer/in</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.fullName]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Personalnummer</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[employee.personnelNumber]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Vertrag</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.number]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Stundenlohn</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[contract.hourlyWage]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Zeitraum</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[payroll.periodStart] – [payroll.periodEnd]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Mindestlohn</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[timesheet.minWage]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Standard"> </text:p>
+        <table:table table:name="Zeiten" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Datum</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Tag</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Beginn</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Ende</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Pause (Min.)</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Netto (Std.)</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Satz (EUR)</text:p></table:table-cell>
+            <table:table-cell table:style-name="HeadCell" office:value-type="string"><text:p text:style-name="Strong">Entgelt (EUR)</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[workLogs.date]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[workLogs.weekday]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[workLogs.start]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>[workLogs.end]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[workLogs.breakMinutes]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[workLogs.netHours]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[workLogs.rate]</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[workLogs.gross]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+        <table:table table:name="Summen" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>Arbeitstage</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">[payroll.daysWorked]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Strong">Summe Nettoarbeitszeit (Std.)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[timesheet.totalHours]</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Strong">Summe Entgelt (EUR)</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="StrongRight">[timesheet.totalGross]</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Heading">Die Richtigkeit der Angaben wird bestätigt.</text:p>
+        <table:table table:name="Unterschriften" table:style-name="Tbl">
+          <table:table-column/>
+          <table:table-column/>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p>&#160;</text:p></table:table-cell>
+          </table:table-row>
+          <table:table-row>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Small">Datum, Unterschrift Arbeitnehmer/in</text:p></table:table-cell>
+            <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Small">Datum, Unterschrift Arbeitgeber</text:p></table:table-cell>
+          </table:table-row>
+        </table:table>
+      <text:p text:style-name="Small">Erstellt am [payroll.issueDate] · Dokument: [payroll.documentId]</text:p>
+    </office:text>
+  </office:body>
+</office:document>

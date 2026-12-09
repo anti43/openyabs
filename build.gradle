@@ -70,7 +70,7 @@ dependencies {
 // (Control Panel > Plugins), and all together in openyabs-plugins-<version>.zip,
 // a release asset for those who use an installer.
 // jar names that differ from the directory name (kept for existing installations and docs)
-def pluginJarNames = [gobd: 'gobd-compliance']
+def pluginJarNames = [gobd: 'gobd-compliance', kurzfristig: 'openyabs-kurzfristige-beschaeftigung']
 def pluginNames = (file('plugins').listFiles() ?: [] as File[])
         .findAll { it.isDirectory() && new File(it, 'src/main/java').isDirectory() }
         .collect { it.name }
