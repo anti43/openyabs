@@ -287,13 +287,20 @@ class ShortTermExportTest {
         assertTrue(ts.contains("02.11.2026") && ts.contains("10:00") && ts.contains("16:30"));
 
         TemplateRenderer q = new TemplateRenderer();
-        q.render(ShortTermService.builtInTemplate(TemplateFields.TEMPLATE_QUESTIONNAIRE),
+        String quest = q.render(ShortTermService.builtInTemplate(TemplateFields.TEMPLATE_QUESTIONNAIRE),
                 TemplateFields.questionnaire(s, e, c, LocalDate.of(2026, 12, 1)), Map.of());
         assertTrue(q.missing().isEmpty(), "questionnaire: " + q.missing());
 
         byte[] odt = TemplateRenderer.toOdt(payslip);
         assertEquals('P', odt[0]);
         assertEquals('K', odt[1]);
+
+        //the payroll records are archived as PDF: all three must convert
+        for (String doc : List.of(payslip, ts, quest)) {
+            java.io.ByteArrayOutputStream pdf = new java.io.ByteArrayOutputStream();
+            TemplateRenderer.toPdf(doc, pdf);
+            assertTrue(new String(pdf.toByteArray(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF-"));
+        }
     }
 
     @Test

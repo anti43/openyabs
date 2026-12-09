@@ -126,6 +126,9 @@ public final class TemplateRenderer {
      * @throws IOException
      */
     public static byte[] toOdt(String fodt) throws IOException {
+        //indentation between elements (whitespace with a line break) is layout of the file, not text; the PDF converter
+        //fails on such text nodes outside of paragraphs (e.g. in the master styles)
+        fodt = fodt.replaceAll(">[ \\t]*\\r?\\n\\s*<", "><");
         Matcher root = Pattern.compile("<office:document\\b([^>]*)>", Pattern.DOTALL).matcher(fodt);
         if (!root.find()) {
             throw new IOException("Keine flache ODF-Datei (office:document fehlt)");
@@ -138,7 +141,9 @@ public final class TemplateRenderer {
         String body = section(fodt, "office:body");
         String head = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
         String content = head + "<office:document-content" + attrs + ">" + fonts + auto + body + "</office:document-content>";
-        String stylesXml = head + "<office:document-styles" + attrs + ">" + fonts + styles + master + "</office:document-styles>";
+        //styles.xml needs the automatic styles too: the page layout of the master page is one (and the PDF converter expects the section)
+        String stylesXml = head + "<office:document-styles" + attrs + ">" + fonts + styles
+                + (auto.isEmpty() ? "<office:automatic-styles/>" : auto) + master + "</office:document-styles>";
         String manifest = head + "<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">"
                 + "<manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.text\"/>"
                 + "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>"
