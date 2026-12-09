@@ -241,7 +241,8 @@ public class HeilpraktikerPluginTest {
             assertTrue(xml.contains("[hp.diagnosis]"));
             assertTrue(xml.contains("[hp.ustgNotice]"));
             assertTrue(xml.contains("[hp.licenseAuthority]"));
-            assertTrue(xml.contains("630a BGB"));
+            assertTrue(xml.contains("Honorarvereinbarung"));
+            assertFalse(xml.contains("630a BGB"));
         }
     }
 
@@ -345,8 +346,9 @@ public class HeilpraktikerPluginTest {
 
         String warn = HeilpraktikerValidator.mailWarning(pkv, inv);
         assertNotNull(warn);
-        assertTrue(warn.contains("Art. 9 DSGVO"));
-        assertTrue(warn.contains("203 StGB"));
+        assertTrue(warn.contains("Gesundheitsdaten"));
+        assertTrue(warn.contains("E-Mail"));
+        assertFalse(warn.contains("\u00a7"));
 
         // Turning off diagnosis printing suppresses the unencrypted e-mail warning
         inv.printDiagnosis = Boolean.FALSE;

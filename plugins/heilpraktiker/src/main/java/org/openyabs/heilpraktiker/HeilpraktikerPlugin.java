@@ -97,7 +97,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
 
     @Override
     public String description() {
-        return "Offizieller Geb\u00fcH-85/2002-Katalog (144 Ziffern, 1\u201339.13), ICD-10-Diagnosen, PKV/Beihilfe-Pr\u00fcfung, \u00a7 4 Nr. 14 UStG, Art.-9-DSGVO-Schutz und Rechnungsvorlage.";
+        return "Offizieller Geb\u00fcH-85/2002-Katalog (144 Ziffern, 1\u201339.13), ICD-10-Diagnosen, PKV/Beihilfe-Pr\u00fcfung, Datenschutz-Funktionen und Rechnungsvorlage.";
     }
 
     @Override
@@ -128,7 +128,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
         yabs.addSetup(
                 "Heilpraktiker: Setup",
                 "Heilpraktiker & Geb\u00fcH",
-                "Berufsbezeichnung, Gesundheitsamt (\u00a7 1 HeilprG), \u00a7 4 Nr. 14 UStG, Art.-9-DSGVO-Datenschutz, Geb\u00fcH-Katalog & Rechnungsvorlage",
+                "Berufsbezeichnung, Gesundheitsamt, USt-Befreiungshinweis, Datenschutz, Geb\u00fcH-Katalog & Rechnungsvorlage",
                 () -> HeilpraktikerUi.settingsPage(yabs, this));
 
         yabs.addTemplateFields(this::provideTemplateFields);
@@ -146,12 +146,12 @@ public final class HeilpraktikerPlugin implements YabsExtension {
 
         yabs.addCommand(
                 "Heilpraktiker: Aktuelle Rechnung pr\u00fcfen",
-                "Pr\u00fcft die ge\u00f6ffnete Rechnung auf Geb\u00fcH-Grenzen, Kombinationsregeln, Diagnose und \u00a7 4 Nr. 14 UStG",
+                "Pr\u00fcft die ge\u00f6ffnete Rechnung auf Geb\u00fcH-Grenzen, Kombinationsregeln, Diagnose und Steuerbefreiung",
                 () -> checkCurrentInvoice(yabs));
 
         yabs.addCommand(
-                "Heilpraktiker: Abgelaufene Gesundheitsdaten l\u00f6schen / anonymisieren (DSGVO)",
-                "Pr\u00fcft 10-Jahres-Aufbewahrungsfristen (\u00a7 630f Abs. 3 BGB) und anonymisiert oder l\u00f6scht abgelaufene SOAP-/Diagnosedaten",
+                "Heilpraktiker: Abgelaufene Gesundheitsdaten l\u00f6schen / anonymisieren",
+                "Pr\u00fcft 10-Jahres-Aufbewahrungsfristen und anonymisiert oder l\u00f6scht abgelaufene SOAP-/Diagnosedaten",
                 () -> HeilpraktikerUi.showPurgeExpiredDialog(null, yabs));
     }
 
@@ -236,7 +236,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
                     m.put("last_treatment_date", p.lastTreatmentDate);
                     m.put("retention_until", p.retentionUntil);
                     boolean canSoap = HeilpraktikerSecurity.canAccessSoapNotes(Settings.load());
-                    m.put("soap_notes", canSoap ? p.soapNotes : "[Zugriff eingeschr\u00e4nkt \u2013 \u00a7 203 StGB]");
+                    m.put("soap_notes", canSoap ? p.soapNotes : "[Zugriff eingeschr\u00e4nkt]");
                     Map<String, String> out = new LinkedHashMap<String, String>();
                     out.put("heilpraktiker_patient.json", JSON.writeValueAsString(m));
                     return out;
@@ -323,8 +323,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
                     // Art. 9 GDPR: for self-payers without an explicit decision, ask whether to print diagnosis
                     if (hasHpData && HeilpraktikerValidator.needsPrintDiagnosisPrompt(p, d)) {
                         int printChoice = JOptionPane.showConfirmDialog(null,
-                                "F\u00fcr Selbstzahler ist eine Diagnose auf der Rechnung i. d. R. nicht erforderlich "
-                                + "(Art. 9 DSGVO / \u00a7 203 StGB).\n\nDiagnose trotzdem auf der Rechnung drucken?",
+                                "F\u00fcr Selbstzahler ist eine Diagnose auf der Rechnung i. d. R. nicht erforderlich.\n\nDiagnose trotzdem auf der Rechnung drucken?",
                                 "Heilpraktiker \u2013 Diagnose auf Rechnung",
                                 JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
                         d.printDiagnosis = (printChoice == JOptionPane.YES_OPTION);
@@ -435,7 +434,7 @@ public final class HeilpraktikerPlugin implements YabsExtension {
         }
         try {
             Tax zero = new Tax();
-            zero.setCname("0 % (\u00a7 4 Nr. 14 UStG)");
+            zero.setCname("0 % (Heilbehandlung)");
             zero.setTaxvalue(BigDecimal.ZERO);
             zero.setCountry("DE");
             if (zero.save(true)) {

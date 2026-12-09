@@ -122,7 +122,7 @@ public final class HandwerkPlugin implements YabsExtension {
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Construction sites, § 35a/§ 14b/§ 13b/§ 48b compliance, VOB/B & BGB retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets.";
+                : "Construction sites, labor/material split, Reverse Charge, retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets.";
     }
 
     @Override

@@ -155,7 +155,7 @@ public final class PruefungPrivacyContributor implements PrivacyContributor {
             }
             return Map.of("pruef_system_auftraege.json", MAPPER.writeValueAsString(list));
         } catch (Exception e) {
-            throw new IllegalStateException("Art. 15/20 Export für Prüf-System fehlgeschlagen: " + e.getMessage(), e);
+            throw new IllegalStateException("Datenexport für Prüf-System fehlgeschlagen: " + e.getMessage(), e);
         }
     }
 

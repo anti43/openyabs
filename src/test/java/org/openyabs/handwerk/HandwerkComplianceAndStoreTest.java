@@ -242,16 +242,16 @@ class HandwerkComplianceAndStoreTest {
                 Collections.singletonList(labor19), Collections.emptyMap(),
                 null, new BigDecimal("1190.00"), new BigDecimal("1190.00"), cfg, today, null);
         assertEquals(1, expectedRcWarnings.size());
-        assertTrue(expectedRcWarnings.get(0).contains("13b"));
+        assertTrue(expectedRcWarnings.get(0).contains("Reverse Charge"));
 
-        // 4. Offers do NOT trigger § 14b or § 48b billing warnings even if missing notices/certificates
+        // 4. Offers do NOT trigger retention-notice or exemption-certificate billing warnings even if missing
         Settings emptyCfg = new Settings();
         assertTrue(HandwerkValidator.validate(
                 Item.TYPE_OFFER, priv, null, new ItemMeta(),
                 Collections.singletonList(labor19), Collections.emptyMap(),
                 null, new BigDecimal("9000.00"), new BigDecimal("9000.00"), emptyCfg, today, null).isEmpty());
 
-        // 5. Commercial invoice at exact EUR 5,000.00 threshold -> NO § 48b warning; EUR 5,000.01 -> warning!
+        // 5. Commercial invoice at exact EUR 5,000.00 threshold -> NO warning; EUR 5,000.01 -> warning!
         ContactMeta comm = new ContactMeta();
         comm.customerKind = HandwerkStore.CUSTOMER_COMMERCIAL;
         assertTrue(HandwerkValidator.validate(
@@ -262,7 +262,7 @@ class HandwerkComplianceAndStoreTest {
                 Item.TYPE_INVOICE, comm, null, new ItemMeta(),
                 Collections.singletonList(labor19), Collections.emptyMap(),
                 null, new BigDecimal("5000.01"), new BigDecimal("5000.01"), emptyCfg, today, null);
-        assertTrue(overThreshold.stream().anyMatch(w -> w.contains("48b")));
+        assertTrue(overThreshold.stream().anyMatch(w -> w.contains("Freistellungsbescheinigung")));
     }
 
     // ----------------------------------- cross-DB persistence: H2 & Derby
