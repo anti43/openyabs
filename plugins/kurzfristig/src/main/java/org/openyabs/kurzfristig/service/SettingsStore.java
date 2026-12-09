@@ -47,6 +47,12 @@ public final class SettingsStore {
             s.churchTaxProcedure = get("churchTaxProcedure", EmployerSettings.CHURCH_SIMPLIFIED);
             s.flatChurchTaxRate = new BigDecimal(get("flatChurchTaxRate", "0.05"));
             s.bgBeitragsfuss = new BigDecimal(get("bgBeitragsfuss", "0"));
+            s.uvCarrierBetriebsnummer = get("uvCarrierBetriebsnummer", "");
+            s.uvMembershipNumber = get("uvMembershipNumber", "");
+            s.payoutAccountHolder = get("payoutAccountHolder", s.employerName);
+            String[] acc = companyAccount();
+            s.payoutIban = get("payoutIban", acc[0]);
+            s.payoutBic = get("payoutBic", acc[1]);
             s.applyChartDefaults(get("chartOfAccounts", guessChart()));
             s.accountWagesTemporary = get("accountWagesTemporary", s.accountWagesTemporary);
             s.accountFlatTax = get("accountFlatTax", s.accountFlatTax);
@@ -73,6 +79,11 @@ public final class SettingsStore {
         set("churchTaxProcedure", s.churchTaxProcedure);
         set("flatChurchTaxRate", s.flatChurchTaxRate.toPlainString());
         set("bgBeitragsfuss", s.bgBeitragsfuss.toPlainString());
+        set("uvCarrierBetriebsnummer", s.uvCarrierBetriebsnummer);
+        set("uvMembershipNumber", s.uvMembershipNumber);
+        set("payoutAccountHolder", s.payoutAccountHolder);
+        set("payoutIban", s.payoutIban);
+        set("payoutBic", s.payoutBic);
         set("chartOfAccounts", s.chartOfAccounts);
         set("accountWagesTemporary", s.accountWagesTemporary);
         set("accountFlatTax", s.accountFlatTax);
@@ -115,6 +126,26 @@ public final class SettingsStore {
         } catch (Throwable ignored) {
         }
         return "";
+    }
+
+    /**
+     * @return IBAN and BIC of the first bank account in the company data, or
+     * empty strings
+     */
+    private static String[] companyAccount() {
+        try {
+            java.util.List<mpv5.utils.export.BankAccount> l = mpv5.utils.export.BankAccount.companyAccounts(SettingsStore::company);
+            if (!l.isEmpty()) {
+                return new String[]{nz(l.get(0).getIban()), nz(l.get(0).getBic())};
+            }
+        } catch (Throwable ignored) {
+            //no company data
+        }
+        return new String[]{"", ""};
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
     }
 
     private static String guessChart() {

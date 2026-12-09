@@ -44,7 +44,8 @@ public final class TemplateFields {
     public static final String TEMPLATE_PAYSLIP = "payslip_short_term";
     public static final String TEMPLATE_TIMESHEET = "timesheet_milog";
     public static final String TEMPLATE_QUESTIONNAIRE = "onboarding_questionnaire";
-    public static final List<String> TEMPLATES = List.of(TEMPLATE_PAYSLIP, TEMPLATE_TIMESHEET, TEMPLATE_QUESTIONNAIRE);
+    public static final String TEMPLATE_PAYROLL_ACCOUNT = "payroll_account";
+    public static final List<String> TEMPLATES = List.of(TEMPLATE_PAYSLIP, TEMPLATE_TIMESHEET, TEMPLATE_QUESTIONNAIRE, TEMPLATE_PAYROLL_ACCOUNT);
 
     /**
      * Personengruppenschlüssel of short-term employees
@@ -219,6 +220,97 @@ public final class TemplateFields {
         m.put("payroll.issueDate", date(issued));
         m.put("questionnaire.year", String.valueOf(e.priorEmploymentYear));
         return m;
+    }
+
+    /**
+     * Fields of the annual payroll account (Lohnkonto) of an employee: the
+     * locked runs of the year, one row per run.
+     *
+     * @param runs the locked runs of the year, in order
+     * @param contracts the contracts of the employee (for the numbers)
+     * @param workingDaysInYear days worked in the year incl. prior employment
+     */
+    public static Map<String, Object> payrollAccount(EmployerSettings s, Employee e, int year, List<PayrollRun> runs,
+            int workingDaysInYear, LocalDate issued) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.putAll(employer(s));
+        m.putAll(employee(e));
+        m.put("payroll.personGroupKey", PERSON_GROUP_SHORT_TERM);
+        m.put("payroll.contributionGroupKey", CONTRIBUTION_GROUP_FREE);
+        m.put("payroll.issueDate", date(issued));
+        int days = 0;
+        BigDecimal hours = BigDecimal.ZERO;
+        BigDecimal gross = BigDecimal.ZERO;
+        BigDecimal lst = BigDecimal.ZERO;
+        BigDecimal soli = BigDecimal.ZERO;
+        BigDecimal kist = BigDecimal.ZERO;
+        BigDecimal levies = BigDecimal.ZERO;
+        BigDecimal net = BigDecimal.ZERO;
+        StringBuilder hashes = new StringBuilder();
+        for (PayrollRun r : runs) {
+            days += r.totalDaysWorked;
+            hours = hours.add(Money.nz(r.totalHours));
+            gross = gross.add(r.grossWage);
+            lst = lst.add(r.lohnsteuerAmount);
+            soli = soli.add(r.soliAmount);
+            kist = kist.add(r.kirchensteuerAmount);
+            levies = levies.add(r.totalUmlagen());
+            net = net.add(r.netPayout);
+            hashes.append(r.contentHash == null ? "" : r.contentHash);
+        }
+        m.put("account.year", String.valueOf(year));
+        m.put("account.workingDaysInYear", String.valueOf(workingDaysInYear));
+        m.put("account.totalDays", String.valueOf(days));
+        m.put("account.totalHours", Money.de(hours));
+        m.put("account.totalGross", Money.de(gross));
+        m.put("account.totalLohnsteuer", Money.de(lst));
+        m.put("account.totalSoli", Money.de(soli));
+        m.put("account.totalKirchensteuer", Money.de(kist));
+        m.put("account.totalLevies", Money.de(levies));
+        m.put("account.totalNetPayout", Money.de(net));
+        m.put("account.documentId", "LK-" + year + "-" + e.id + " / " + sha256(hashes.toString()).substring(0, 12));
+        return m;
+    }
+
+    public static List<Map<String, ?>> accountRows(List<PayrollRun> runs, List<Contract> contracts) {
+        List<Map<String, ?>> rows = new ArrayList<>();
+        for (PayrollRun r : runs) {
+            String number = "";
+            for (Contract c : contracts) {
+                if (c.id == r.contractId) {
+                    number = c.contractNumber;
+                }
+            }
+            boolean employer = r.taxModeUsed == TaxMode.FLAT_25_PERCENT && r.taxBorneByEmployer;
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("month", r.periodLabel());
+            x.put("contract", number);
+            x.put("days", String.valueOf(r.totalDaysWorked));
+            x.put("hours", Money.de(r.totalHours));
+            x.put("gross", Money.de(r.grossWage));
+            x.put("taxMode", r.taxModeUsed == TaxMode.FLAT_25_PERCENT ? "pauschal" : "ELStAM");
+            x.put("lohnsteuer", Money.de(r.lohnsteuerAmount));
+            x.put("soli", Money.de(r.soliAmount));
+            x.put("kirchensteuer", Money.de(r.kirchensteuerAmount));
+            x.put("taxBorneBy", employer ? "Arbeitgeber" : "Arbeitnehmer");
+            x.put("levies", Money.de(r.totalUmlagen()));
+            x.put("netPayout", Money.de(r.netPayout));
+            rows.add(x);
+        }
+        return rows;
+    }
+
+    private static String sha256(String s) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     static String formatIban(String iban) {

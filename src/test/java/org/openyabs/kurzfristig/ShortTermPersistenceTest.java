@@ -128,8 +128,8 @@ class ShortTermPersistenceTest {
     @Test
     void migrationsAreIdempotentAndSeedTheStatutoryValues() throws Exception {
         try (Connection c = h2()) {
-            assertEquals(2, SchemaMigrator.migrate(c), "second run applies nothing");
-            assertEquals(2, SchemaMigrator.currentVersion(c));
+            assertEquals(3, SchemaMigrator.migrate(c), "second run applies nothing");
+            assertEquals(3, SchemaMigrator.currentVersion(c));
             ShortTermRepository repo = new ShortTermRepository(c, "test");
             List<RateEntry> db = repo.listRates();
             List<RateEntry> defaults = InMemoryStatutoryRates.defaultEntries();
@@ -202,6 +202,29 @@ class ShortTermPersistenceTest {
             assertTrue(run.isLocked());
             assertEquals(64, run.contentHash.length());
             assertTrue(repo.verifyRun(run.id));
+
+            //year end: payroll account archived once (document type added by migration 3), annual values, payouts
+            List<ArchivedDocument> accounts = svc.archivePayrollAccounts(2026, false);
+            assertEquals(1, accounts.size());
+            assertEquals(DocumentType.PAYROLL_ACCOUNT, accounts.get(0).documentType);
+            assertTrue(svc.archive().verify(accounts.get(0)));
+            assertTrue(svc.archivePayrollAccounts(2026, false).isEmpty(), "archived only once");
+            org.openyabs.kurzfristig.export.YearEndReport year = svc.yearEnd(2026);
+            assertEquals(1, year.uv.size());
+            assertEquals(0, new BigDecimal("900.00").compareTo(year.uv.get(0).pay()));
+            assertEquals(0, new BigDecimal("900.00").compareTo(year.months.get(5).gross()));
+            assertTrue(year.taxCertificates.isEmpty(), "flat-taxed wages are not certified");
+            assertTrue(svc.exportYear(2026, tmp.resolve("jahr").toFile()).isFile());
+            List<org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment> pay = svc.payouts(2026, 6);
+            assertEquals(1, pay.size());
+            assertEquals(0, run.netPayout.compareTo(pay.get(0).amount()));
+            assertThrows(IllegalStateException.class, () -> svc.exportSepa(2026, 6, LocalDate.of(2026, 7, 1), tmp.toFile()),
+                    "no payout account configured");
+            EmployerSettings withAccount = employer();
+            withAccount.payoutIban = "DE02120300000000202051";
+            ShortTermService svc2 = new ShortTermService(repo, tmp.toFile(), () -> withAccount);
+            String xml = Files.readString(svc2.exportSepa(2026, 6, LocalDate.of(2026, 7, 1), tmp.resolve("sepa").toFile()).toPath());
+            assertTrue(xml.contains("<CtrlSum>" + run.netPayout.setScale(2).toPlainString() + "</CtrlSum>"), xml);
 
             //all time records of the run are locked and can not be changed or deleted
             for (WorkLog w : repo.listWorkLogsOfPeriod(ids[1], 2026, 6)) {

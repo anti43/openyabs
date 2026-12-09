@@ -94,6 +94,8 @@ public final class Workbench {
         JButton hire = new JButton("Aushilfe einstellen …");
         JButton pay = new JButton("Monat abrechnen …");
         JButton close = new JButton("Monatsabschluss …");
+        JButton yearEnd = new JButton("Jahresabschluss …");
+        yearEnd.addActionListener(e -> YearEndWizard.open(tabs, ctx, svc, YearEndWizard.defaultYear()));
         hire.addActionListener(e -> {
             if (OnboardingWizard.open(tabs, ctx, svc, null) && refresh[0] != null) {
                 refresh[0].run();
@@ -111,6 +113,7 @@ public final class Workbench {
         bar.add(hire);
         bar.add(pay);
         bar.add(close);
+        bar.add(yearEnd);
         JPanel root = new JPanel(new BorderLayout());
         root.add(bar, BorderLayout.NORTH);
         root.add(tabs, BorderLayout.CENTER);
@@ -153,6 +156,22 @@ public final class Workbench {
         JButton contracts = new JButton("Verträge …");
         JButton newContract = new JButton("Neuer Vertrag …");
         JButton questionnaire = new JButton("Personalfragebogen");
+        JButton account = new JButton("Lohnkonto …");
+        account.addActionListener(e -> {
+            Employee emp = selected(t, list);
+            if (emp == null) {
+                return;
+            }
+            String y = JOptionPane.showInputDialog(t, "Lohnkonto für das Jahr:", String.valueOf(YearEndWizard.defaultYear()));
+            if (y == null) {
+                return;
+            }
+            try {
+                ctx.openFile(svc.payrollAccount(emp.id, Integer.parseInt(y.trim()), true));
+            } catch (Exception ex) {
+                Ui.error(t, ex);
+            }
+        });
         edit.addActionListener(e -> {
             Employee emp = selected(t, list);
             if (emp != null && editEmployee(t, svc, emp)) {
@@ -181,7 +200,7 @@ public final class Workbench {
                 }
             }
         });
-        return withButtons(new JScrollPane(t), edit, contracts, newContract, questionnaire);
+        return withButtons(new JScrollPane(t), edit, contracts, newContract, questionnaire, account);
     }
 
     private static <T> T selected(JTable t, List<T> list) {

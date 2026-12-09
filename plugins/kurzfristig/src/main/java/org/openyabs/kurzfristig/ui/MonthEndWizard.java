@@ -101,6 +101,9 @@ final class MonthEndWizard {
             }
         });
         JCheckBox openFolder = new JCheckBox("Ordner nach dem Export öffnen", true);
+        JCheckBox sepa = new JCheckBox("SEPA-Überweisungsdatei für die Auszahlungen (zum Hochladen im Online-Banking)", true);
+        JTextField execution = Ui.field(Ui.date(java.time.LocalDate.now().plusDays(1)), 10);
+        JLabel sepaInfo = new JLabel(" ");
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
         row.add(folder);
         row.add(choose);
@@ -108,7 +111,8 @@ final class MonthEndWizard {
                 .full(new JLabel("<html>Es werden geschrieben:<ul><li><b>EXTF_Buchungsstapel_Lohn_….csv</b> – DATEV-Buchungsstapel (Aushilfslöhne, pauschale Steuern, Umlagen) für den Steuerberater,</li>"
                         + "<li><b>Uebergabe_SV-Meldeportal_ELSTER_….csv</b> – Übergabeprotokoll mit Meldungen, Beitragsnachweis und Lohnsteuer-Anmeldung.</li></ul>"
                         + "Nur festgeschriebene Abrechnungen werden gebucht.</html>"))
-                .row("Zielordner", row).full(openFolder).end();
+                .row("Zielordner", row).full(openFolder)
+                .section("Auszahlung").full(sepa).row("Ausführungsdatum", execution).full(sepaInfo).end();
 
         WizardDialog w = new WizardDialog(parent, "Monatsabschluss kurzfristig Beschäftigte");
         w.step(new WizardDialog.Step("Monat & Status", "Stand der Abrechnungen im Monat.", p1) {
@@ -150,11 +154,30 @@ final class MonthEndWizard {
                 return taxDone.isSelected() || Ui.confirm(p3, "Die Lohnsteuer-Anmeldung ist noch nicht als übermittelt bestätigt. Trotzdem weiter?") ? null : "";
             }
         });
-        w.step(new WizardDialog.Step("Export", "DATEV-Buchungsstapel und Übergabeprotokoll speichern.", p4));
+        w.step(new WizardDialog.Step("Export", "DATEV-Buchungsstapel, Übergabeprotokoll und Überweisungsdatei speichern.", p4) {
+            @Override
+            void enter() {
+                try {
+                    List<org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment> pay = svc.payouts((int) yearSp.getValue(), (int) monthSp.getValue());
+                    List<String> problems = org.openyabs.kurzfristig.export.SepaCreditTransfer.check(svc.payoutAccount(), pay);
+                    java.math.BigDecimal sum = pay.stream().map(org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment::amount)
+                            .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                    sepa.setSelected(problems.isEmpty());
+                    sepaInfo.setText("<html>" + pay.size() + " Auszahlungen, " + Money.de(sum) + " EUR"
+                            + (problems.isEmpty() ? "" : "<br><span style='color:#b45309'>" + Ui.escape(String.join(" ", problems)) + "</span>") + "</html>");
+                } catch (Exception e) {
+                    sepa.setSelected(false);
+                    sepaInfo.setText(e.getMessage());
+                }
+            }
+        });
         w.onFinish(() -> {
             try {
                 File dir = new File(folder.getText().trim());
-                List<File> files = svc.exportMonth((int) yearSp.getValue(), (int) monthSp.getValue(), dir);
+                List<File> files = new java.util.ArrayList<>(svc.exportMonth((int) yearSp.getValue(), (int) monthSp.getValue(), dir));
+                if (sepa.isSelected()) {
+                    files.add(svc.exportSepa((int) yearSp.getValue(), (int) monthSp.getValue(), Ui.parseDate(execution.getText(), "Ausführungsdatum"), dir));
+                }
                 ctx.notify("Monatsabschluss exportiert: " + files.size() + " Dateien in " + dir.getAbsolutePath());
                 if (openFolder.isSelected()) {
                     ctx.openFile(dir);

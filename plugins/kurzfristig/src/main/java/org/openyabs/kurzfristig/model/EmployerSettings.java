@@ -63,6 +63,22 @@ public final class EmployerSettings {
      */
     public BigDecimal bgBeitragsfuss = BigDecimal.ZERO;
     /**
+     * Betriebsnummer of the accident insurer (Berufsgenossenschaft), for the
+     * annual UV report
+     */
+    public String uvCarrierBetriebsnummer = "";
+    /**
+     * membership number (Unternehmernummer / Mitgliedsnummer) at the accident
+     * insurer
+     */
+    public String uvMembershipNumber = "";
+    /**
+     * account the net payouts are transferred from (SEPA credit transfer)
+     */
+    public String payoutAccountHolder = "";
+    public String payoutIban = "";
+    public String payoutBic = "";
+    /**
      * SKR03 or SKR04
      */
     public String chartOfAccounts = "SKR03";

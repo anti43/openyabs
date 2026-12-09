@@ -116,6 +116,9 @@ public final class KurzfristigPlugin implements YabsExtension {
         yabs.addCommand("Kurzfristig: Monatsabschluss", "Assistent: DEÜV-Meldungen, Beitragsnachweis, Lohnsteuer-Anmeldung und DATEV-Export",
                 () -> open(() -> Assistants.monthEnd(yabs, service())));
 
+        yabs.addCommand("Kurzfristig: Jahresabschluss", "Assistent: UV-Jahresmeldungen, Lohnnachweis an die BG, Abgleich Lohnsteuer, Lohnkonten",
+                () -> open(() -> Assistants.yearEnd(yabs, service())));
+
         yabs.addTemplateFields(this::templateFields);
         yabs.addSearchProvider(this::search);
         yabs.addJournalExport(new JournalExport() {

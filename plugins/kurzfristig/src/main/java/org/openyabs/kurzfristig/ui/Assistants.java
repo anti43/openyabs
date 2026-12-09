@@ -46,6 +46,10 @@ public final class Assistants {
         MonthEndWizard.open(parent(), ctx, svc, PayrollWizard.defaultYear(), PayrollWizard.defaultMonth());
     }
 
+    public static void yearEnd(ExtensionContext ctx, ShortTermService svc) {
+        YearEndWizard.open(parent(), ctx, svc, YearEndWizard.defaultYear());
+    }
+
     public static void employee(ExtensionContext ctx, ShortTermService svc, Employee e) {
         Workbench.editEmployee(parent(), svc, e);
     }

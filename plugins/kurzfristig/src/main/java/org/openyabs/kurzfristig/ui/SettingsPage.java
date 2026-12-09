@@ -58,6 +58,11 @@ public final class SettingsPage {
         church.setSelectedIndex(s.simplifiedChurchTax() ? 0 : 1);
         JTextField churchRate = Ui.field(Ui.num(s.flatChurchTaxRate.movePointRight(2)), 5);
         JTextField bg = Ui.field(Ui.num(s.bgBeitragsfuss), 8);
+        JTextField uvBnr = Ui.field(s.uvCarrierBetriebsnummer, 8);
+        JTextField uvMember = Ui.field(s.uvMembershipNumber, 15);
+        JTextField payHolder = Ui.field(s.payoutAccountHolder, 30);
+        JTextField payIban = Ui.field(s.payoutIban, 26);
+        JTextField payBic = Ui.field(s.payoutBic, 11);
         JComboBox<String> chart = new JComboBox<>(new String[]{"SKR03", "SKR04"});
         chart.setSelectedItem(s.chartOfAccounts);
         JTextField aWages = Ui.field(s.accountWagesTemporary, 6);
@@ -84,7 +89,9 @@ public final class SettingsPage {
                 .row("Betriebsnummer (8 Stellen)", bnr).row("Steuernummer", taxNo).row("Finanzamt", taxOffice)
                 .row("Beschäftigte (für U1, ohne Auszubildende)", count).full(household)
                 .section("Pauschale Kirchensteuer").row("Verfahren", church).row("Pauschaler Kirchensteuersatz (%)", churchRate)
-                .section("Berufsgenossenschaft").row("Beitragsfuß (für die Schätzung)", bg)
+                .section("Berufsgenossenschaft (Unfallversicherung)").row("Betriebsnummer der Berufsgenossenschaft", uvBnr)
+                .row("Mitglieds-/Unternehmernummer", uvMember).row("Beitragsfuß (für die Schätzung)", bg)
+                .section("Auszahlungskonto (SEPA-Überweisungsdatei)").row("Kontoinhaber", payHolder).row("IBAN", payIban).row("BIC (optional)", payBic)
                 .section("Konten für den DATEV-Export").row("Kontenrahmen", chart).row("Aushilfslöhne", aWages).row("Pauschale Steuern", aTax)
                 .row("Umlagen U1/U2/U3", aLevies).row("Verbindlichkeiten Lohn", aWagesP).row("Verbindlichkeiten Lohnsteuer", aTaxP)
                 .row("Verbindlichkeiten soziale Sicherheit", aSocP)
@@ -110,6 +117,17 @@ public final class SettingsPage {
                 s.flatChurchTaxRate = Ui.parseMoney(churchRate.getText(), "Kirchensteuersatz").movePointLeft(2);
                 BigDecimal b = Ui.parseMoney(bg.getText(), "Beitragsfuß");
                 s.bgBeitragsfuss = b == null ? BigDecimal.ZERO : b;
+                s.uvCarrierBetriebsnummer = uvBnr.getText().trim();
+                if (!s.uvCarrierBetriebsnummer.isEmpty() && !s.uvCarrierBetriebsnummer.matches("\\d{8}")) {
+                    throw new IllegalArgumentException("Die Betriebsnummer der Berufsgenossenschaft hat 8 Ziffern.");
+                }
+                s.uvMembershipNumber = uvMember.getText().trim();
+                s.payoutAccountHolder = payHolder.getText().trim();
+                s.payoutIban = payIban.getText().replaceAll("\\s", "").toUpperCase(java.util.Locale.ROOT);
+                if (!s.payoutIban.isEmpty() && !org.openyabs.kurzfristig.calc.MasterDataValidator.isValidIban(s.payoutIban)) {
+                    throw new IllegalArgumentException("Die IBAN des Auszahlungskontos ist ungültig.");
+                }
+                s.payoutBic = payBic.getText().trim().toUpperCase(java.util.Locale.ROOT);
                 s.chartOfAccounts = (String) chart.getSelectedItem();
                 s.accountWagesTemporary = aWages.getText().trim();
                 s.accountFlatTax = aTax.getText().trim();

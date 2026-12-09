@@ -231,6 +231,102 @@ class ShortTermExportTest {
     }
 
     @Test
+    void yearEndReport() {
+        EmployerSettings s = new EmployerSettings();
+        s.betriebsnummer = "12345678";
+        Employee anna = employee(1, "rk");
+        Employee ben = employee(2, "ev");
+        ben.firstName = "Ben";
+        ben.priorDaysOtherEmployers = 40;
+        ben.priorEmploymentYear = 2026;
+        Contract ca = new Contract();
+        ca.id = 10;
+        ca.startDate = LocalDate.of(2026, 6, 15);
+        ca.endDate = LocalDate.of(2026, 7, 10);
+        ca.bgHazardClass = "07";
+        Contract cb = new Contract();
+        cb.id = 20;
+        cb.startDate = LocalDate.of(2026, 11, 2);
+        cb.endDate = LocalDate.of(2026, 12, 18);
+        cb.bgHazardClass = "07";
+        PayrollRun a6 = run(1, 10, TaxMode.FLAT_25_PERCENT, true, "600.00", "150.00", "8.25", "7.50", "0", "1.32", "0.90");
+        a6.periodMonth = 6;
+        a6.periodStart = LocalDate.of(2026, 6, 1);
+        a6.periodEnd = a6.periodStart.withDayOfMonth(a6.periodStart.lengthOfMonth());
+        a6.totalHours = new BigDecimal("40");
+        PayrollRun a7 = run(1, 10, TaxMode.FLAT_25_PERCENT, true, "300.00", "75.00", "4.12", "3.75", "0", "0.66", "0.45");
+        a7.periodMonth = 7;
+        a7.periodStart = LocalDate.of(2026, 7, 1);
+        a7.periodEnd = a7.periodStart.withDayOfMonth(a7.periodStart.lengthOfMonth());
+        a7.totalHours = new BigDecimal("20");
+        PayrollRun b11 = run(2, 20, TaxMode.INDIVIDUAL_ELSTAM, false, "1500.00", "120.00", "0", "10.80", "12.00", "3.30", "2.25");
+        b11.totalHours = new BigDecimal("100");
+        PayrollRun b12 = run(2, 20, TaxMode.INDIVIDUAL_ELSTAM, false, "900.00", "40.00", "0", "3.60", "7.20", "1.98", "1.35");
+        b12.periodMonth = 12;
+        b12.periodStart = LocalDate.of(2026, 12, 1);
+        b12.periodEnd = b12.periodStart.withDayOfMonth(b12.periodStart.lengthOfMonth());
+        b12.status = "DRAFT";
+        b12.lockedAt = null;
+        org.openyabs.kurzfristig.export.YearEndReport r = org.openyabs.kurzfristig.export.YearEndReport.build(2026, List.of(
+                new org.openyabs.kurzfristig.export.YearEndReport.EmployeeYear(anna, List.of(ca), List.of(a6, a7), 12),
+                new org.openyabs.kurzfristig.export.YearEndReport.EmployeeYear(ben, List.of(cb), List.of(b11, b12), 35)), s, 70);
+
+        assertEquals(LocalDate.of(2027, 2, 16), r.uvDeadline());
+        assertEquals(LocalDate.of(2027, 2, 28), r.certificateDeadline());
+        //one UV report per employee, from the contract dates within the runs
+        assertEquals(2, r.uv.size());
+        assertEquals(LocalDate.of(2026, 6, 15), r.uv.get(0).from());
+        assertEquals(LocalDate.of(2026, 7, 10), r.uv.get(0).to());
+        assertEquals(0, new BigDecimal("900.00").compareTo(r.uv.get(0).pay()));
+        assertEquals(0, new BigDecimal("60").compareTo(r.uv.get(0).hours()));
+        //wage statement: only locked runs, persons per hazard class
+        assertEquals(1, r.wageStatement.size());
+        assertEquals(0, new BigDecimal("2400.00").compareTo(r.wageStatement.get(0).pay()));
+        assertEquals(2, r.wageStatement.get(0).persons());
+        //tax certificate only for the individually taxed employee, without the open December run
+        assertEquals(1, r.taxCertificates.size());
+        assertEquals(0, new BigDecimal("1500.00").compareTo(r.taxCertificates.get(0).gross()));
+        assertEquals(0, new BigDecimal("120.00").compareTo(r.taxCertificates.get(0).lohnsteuer()));
+        //months
+        assertEquals(0, new BigDecimal("150.00").compareTo(r.months.get(5).kz41()));
+        assertEquals(0, new BigDecimal("120.00").compareTo(r.months.get(10).kz42()));
+        assertEquals(1, r.months.get(11).openRuns());
+        assertTrue(r.notes.stream().anyMatch(n -> n.contains("12/2026") && n.contains("nicht festgeschrieben")));
+        //days: 35 + 40 prior is above 70
+        assertEquals(75, r.days.get(1).total());
+        assertTrue(r.notes.stream().anyMatch(n -> n.contains("75 Arbeitstage")));
+        assertTrue(r.notes.stream().anyMatch(n -> n.contains("Berufsgenossenschaft")), "UV numbers missing");
+        String csv = r.toCsv();
+        assertTrue(csv.contains("Abgabegrund 92"));
+        assertTrue(csv.contains("07;2400,00;160,00;2"), csv);
+    }
+
+    @Test
+    void sepaCreditTransferIsValidPain001() throws Exception {
+        org.openyabs.kurzfristig.export.SepaCreditTransfer.Debtor d = new org.openyabs.kurzfristig.export.SepaCreditTransfer.Debtor(
+                "Café & Bistro GmbH", "DE89 3704 0044 0532 0130 00", "COBADEFFXXX");
+        List<org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment> p = List.of(
+                new org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment("KB-202611-1-10", "Anna Schäfer", "DE02120300000000202051", "",
+                        new BigDecimal("1350"), "Lohn 11/2026 Anna Schäfer"),
+                new org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment("KB-202611-2-20", "Jörg Weiß", "DE02 1203 0000 0000 2020 51", "BYLADEM1001",
+                        new BigDecimal("868.5"), "Lohn 11/2026"));
+        String xml = org.openyabs.kurzfristig.export.SepaCreditTransfer.toXml(d, p, LocalDate.of(2026, 12, 1), LocalDateTime.of(2026, 11, 30, 10, 0));
+        javax.xml.validation.SchemaFactory sf = javax.xml.validation.SchemaFactory.newInstance(javax.xml.XMLConstants.W3C_XML_SCHEMA_NS_URI);
+        try (java.io.InputStream xsd = getClass().getResourceAsStream("/org/openyabs/kurzfristig/pain.001.001.09.xsd")) {
+            sf.newSchema(new javax.xml.transform.stream.StreamSource(xsd)).newValidator()
+                    .validate(new javax.xml.transform.stream.StreamSource(new java.io.StringReader(xml)));
+        }
+        assertTrue(xml.contains("<CtrlSum>2218.50</CtrlSum>"));
+        assertTrue(xml.contains("<Cd>SALA</Cd>"));
+        assertTrue(xml.contains("<Nm>Joerg Weiss</Nm>"), "SEPA character set");
+        assertTrue(xml.contains("<IBAN>DE89370400440532013000</IBAN>"));
+        //invalid account or no payouts: no file
+        assertFalse(org.openyabs.kurzfristig.export.SepaCreditTransfer.check(d, List.of(
+                new org.openyabs.kurzfristig.export.SepaCreditTransfer.Payment("x", "X", "DE00123", "", BigDecimal.TEN, "x"))).isEmpty());
+        assertFalse(org.openyabs.kurzfristig.export.SepaCreditTransfer.check(d, List.of()).isEmpty());
+    }
+
+    @Test
     void bankDays() {
         assertEquals(LocalDate.of(2026, 4, 5), BankDays.easterSunday(2026));
         assertEquals(LocalDate.of(2027, 3, 28), BankDays.easterSunday(2027));
@@ -295,8 +391,15 @@ class ShortTermExportTest {
         assertEquals('P', odt[0]);
         assertEquals('K', odt[1]);
 
-        //the payroll records are archived as PDF: all three must convert
-        for (String doc : List.of(payslip, ts, quest)) {
+        TemplateRenderer l = new TemplateRenderer();
+        String account = l.render(ShortTermService.builtInTemplate(TemplateFields.TEMPLATE_PAYROLL_ACCOUNT),
+                TemplateFields.payrollAccount(s, e, 2026, List.of(r), 10, LocalDate.of(2027, 1, 15)),
+                Map.of("accountRows", TemplateFields.accountRows(List.of(r), List.of(c))));
+        assertTrue(l.missing().isEmpty(), "payroll account: " + l.missing());
+        assertTrue(account.contains("Lohnkonto 2026") && account.contains("KB-2026-0001"));
+
+        //the payroll records are archived as PDF: all templates must convert
+        for (String doc : List.of(payslip, ts, quest, account)) {
             java.io.ByteArrayOutputStream pdf = new java.io.ByteArrayOutputStream();
             TemplateRenderer.toPdf(doc, pdf);
             assertTrue(new String(pdf.toByteArray(), 0, 5, StandardCharsets.US_ASCII).startsWith("%PDF-"));

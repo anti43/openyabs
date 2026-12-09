@@ -25,7 +25,8 @@ public enum DocumentType {
     CONTRACT("Arbeitsvertrag / Rahmenvereinbarung", 6),
     TIME_SHEET("Arbeitszeitnachweis", 6),
     PAYSLIP("Entgeltabrechnung", 8),
-    DEUEV_RECEIPT("DEÜV-Meldebestätigung / Sofortmeldung", 6);
+    DEUEV_RECEIPT("DEÜV-Meldebestätigung / Sofortmeldung", 6),
+    PAYROLL_ACCOUNT("Lohnkonto (Jahr)", 6);
 
     private final String label;
     private final int retentionYears;

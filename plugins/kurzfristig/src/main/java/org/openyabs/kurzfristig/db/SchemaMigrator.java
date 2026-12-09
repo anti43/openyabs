@@ -59,7 +59,8 @@ public final class SchemaMigrator {
 
     public static final List<Migration> MIGRATIONS = List.of(
             new Migration(1, "short_term_schema", true),
-            new Migration(2, "seed_statutory_rates", false));
+            new Migration(2, "seed_statutory_rates", false),
+            new Migration(3, "payroll_account_document", false));
 
     private SchemaMigrator() {
     }

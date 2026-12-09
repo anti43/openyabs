@@ -40,6 +40,8 @@ import org.openyabs.kurzfristig.docs.TemplateFields;
 import org.openyabs.kurzfristig.docs.TemplateRenderer;
 import org.openyabs.kurzfristig.export.DatevLohnExport;
 import org.openyabs.kurzfristig.export.PortalHandoverReport;
+import org.openyabs.kurzfristig.export.SepaCreditTransfer;
+import org.openyabs.kurzfristig.export.YearEndReport;
 import org.openyabs.kurzfristig.model.ArchivedDocument;
 import org.openyabs.kurzfristig.model.Contract;
 import org.openyabs.kurzfristig.model.DocumentType;
@@ -317,5 +319,123 @@ public final class ShortTermService {
         File csv = new File(folder, rep.fileName());
         Files.write(csv.toPath(), rep.toCsvBytes());
         return List.of(datev, csv);
+    }
+
+    // ------------------------------------------------------------------ payouts
+
+    /**
+     * @return the net payouts of the locked runs of a month (amount above zero)
+     */
+    public List<SepaCreditTransfer.Payment> payouts(int year, int month) throws SQLException {
+        List<SepaCreditTransfer.Payment> out = new ArrayList<>();
+        for (PayrollRun r : repo.listRuns(year, month)) {
+            if (!r.isLocked() || r.netPayout.signum() <= 0) {
+                continue;
+            }
+            Employee e = repo.findEmployee(r.employeeId);
+            String holder = e.accountHolder == null || e.accountHolder.isBlank() ? e.firstName + " " + e.lastName : e.accountHolder;
+            out.add(new SepaCreditTransfer.Payment("KB-" + year + String.format("%02d", month) + "-" + r.employeeId + "-" + r.contractId,
+                    holder, e.iban, e.bic, r.netPayout, "Lohn " + r.periodLabel() + " " + e.firstName + " " + e.lastName + " Pers.-Nr. " + e.personnelNumber));
+        }
+        return out;
+    }
+
+    public SepaCreditTransfer.Debtor payoutAccount() {
+        EmployerSettings s = settings.get();
+        String name = s.payoutAccountHolder == null || s.payoutAccountHolder.isBlank() ? s.employerName : s.payoutAccountHolder;
+        return new SepaCreditTransfer.Debtor(name, s.payoutIban, s.payoutBic);
+    }
+
+    /**
+     * Writes the SEPA credit transfer file of the payouts of a month.
+     */
+    public File exportSepa(int year, int month, LocalDate execution, File folder) throws Exception {
+        String xml = SepaCreditTransfer.toXml(payoutAccount(), payouts(year, month), execution, LocalDateTime.now());
+        Files.createDirectories(folder.toPath());
+        File f = new File(folder, SepaCreditTransfer.fileName(year, month));
+        Files.write(f.toPath(), xml.getBytes(StandardCharsets.UTF_8));
+        return f;
+    }
+
+    // ------------------------------------------------------------------ year end
+
+    /**
+     * @return the locked runs of an employee in a year, by month
+     */
+    public List<PayrollRun> lockedRuns(long employeeId, int year) throws SQLException {
+        List<PayrollRun> out = new ArrayList<>();
+        for (PayrollRun r : repo.listRunsOfEmployee(employeeId)) {
+            if (r.periodYear == year && r.isLocked()) {
+                out.add(r);
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt((PayrollRun r) -> r.periodMonth).thenComparingLong(r -> r.contractId));
+        return out;
+    }
+
+    public YearEndReport yearEnd(int year) throws SQLException {
+        List<YearEndReport.EmployeeYear> list = new ArrayList<>();
+        for (Employee e : repo.listEmployees(false)) {
+            List<PayrollRun> runs = new ArrayList<>();
+            for (PayrollRun r : repo.listRunsOfEmployee(e.id)) {
+                if (r.periodYear == year) {
+                    runs.add(r);
+                }
+            }
+            int days = repo.workDatesInYear(e.id, year).size();
+            if (!runs.isEmpty() || days > 0) {
+                list.add(new YearEndReport.EmployeeYear(e, repo.listContracts(e.id), runs, days));
+            }
+        }
+        int max = repo.loadRates().intValue(RateKeys.SHORT_TERM_MAX_WORKING_DAYS, LocalDate.of(year, 12, 31));
+        return YearEndReport.build(year, list, settings.get(), max);
+    }
+
+    /**
+     * @return the payroll account (Lohnkonto) of an employee for a year
+     */
+    public File payrollAccount(long employeeId, int year, boolean pdf) throws Exception {
+        Employee e = repo.findEmployee(employeeId);
+        List<PayrollRun> runs = lockedRuns(employeeId, year);
+        int days = repo.workDatesInYear(employeeId, year).size() + e.priorDaysFor(year);
+        Map<String, Object> f = TemplateFields.payrollAccount(settings.get(), e, year, runs, days, LocalDate.now());
+        return write(TemplateFields.TEMPLATE_PAYROLL_ACCOUNT, f, Map.of("accountRows", TemplateFields.accountRows(runs, repo.listContracts(employeeId))),
+                "Lohnkonto_" + year + "_" + fileSafe(e.lastName) + "_" + e.id, pdf);
+    }
+
+    /**
+     * Archives the payroll account of every employee with locked runs in the
+     * year. An account archived before is kept; a new version is added only
+     * with {@code again}.
+     *
+     * @return the archived documents
+     */
+    public List<ArchivedDocument> archivePayrollAccounts(int year, boolean again) throws Exception {
+        List<ArchivedDocument> out = new ArrayList<>();
+        String title = "Lohnkonto " + year;
+        for (Employee e : repo.listEmployees(false)) {
+            if (lockedRuns(e.id, year).isEmpty()) {
+                continue;
+            }
+            boolean exists = repo.listDocuments(e.id).stream()
+                    .anyMatch(d -> d.documentType == DocumentType.PAYROLL_ACCOUNT && d.title.startsWith(title));
+            if (exists && !again) {
+                continue;
+            }
+            out.add(archive.archive(e.id, null, null, DocumentType.PAYROLL_ACCOUNT, exists ? title + " (neue Fassung)" : title,
+                    payrollAccount(e.id, year, true)));
+        }
+        return out;
+    }
+
+    /**
+     * Writes the year-end report (CSV) into a folder.
+     */
+    public File exportYear(int year, File folder) throws Exception {
+        Files.createDirectories(folder.toPath());
+        YearEndReport rep = yearEnd(year);
+        File f = new File(folder, rep.fileName());
+        Files.write(f.toPath(), rep.toCsvBytes());
+        return f;
     }
 }

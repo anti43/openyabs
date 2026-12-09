@@ -38,7 +38,7 @@ public final class PlaceholderCatalog {
      * @param key English key, e.g. employee.firstName
      * @param germanField German field in the form / payslip
      * @param templates the templates using it (P = payslip_short_term, T =
-     * timesheet_milog, Q = onboarding_questionnaire)
+     * timesheet_milog, Q = onboarding_questionnaire, L = payroll_account)
      */
     public record Placeholder(String key, String germanField, String templates) {
 
@@ -54,37 +54,37 @@ public final class PlaceholderCatalog {
 
     static {
         // employer
-        p("employer.name", "Arbeitgeber (Name/Firma)", "PTQ");
-        p("employer.street", "Arbeitgeber – Straße, Hausnummer", "PTQ");
-        p("employer.zip", "Arbeitgeber – PLZ", "PTQ");
-        p("employer.city", "Arbeitgeber – Ort", "PTQ");
-        p("employer.betriebsnummer", "Betriebsnummer des Arbeitgebers", "PQ");
-        p("employer.taxNumber", "Steuernummer der lohnsteuerlichen Betriebsstätte", "P");
+        p("employer.name", "Arbeitgeber (Name/Firma)", "PTQL");
+        p("employer.street", "Arbeitgeber – Straße, Hausnummer", "PTQL");
+        p("employer.zip", "Arbeitgeber – PLZ", "PTQL");
+        p("employer.city", "Arbeitgeber – Ort", "PTQL");
+        p("employer.betriebsnummer", "Betriebsnummer des Arbeitgebers", "PQL");
+        p("employer.taxNumber", "Steuernummer der lohnsteuerlichen Betriebsstätte", "PL");
         // employee
-        p("employee.personnelNumber", "Personalnummer", "PTQ");
+        p("employee.personnelNumber", "Personalnummer", "PTQL");
         p("employee.firstName", "Vorname", "PTQ");
         p("employee.lastName", "Familienname", "PTQ");
-        p("employee.fullName", "Name, Vorname (Anzeige)", "PT");
+        p("employee.fullName", "Name, Vorname (Anzeige)", "PTL");
         p("employee.birthName", "Geburtsname", "Q");
-        p("employee.birthDate", "Geburtsdatum", "PQ");
+        p("employee.birthDate", "Geburtsdatum", "PQL");
         p("employee.birthPlace", "Geburtsort", "Q");
         p("employee.nationality", "Staatsangehörigkeit", "Q");
         p("employee.gender", "Geschlecht", "Q");
-        p("employee.street", "Straße, Hausnummer", "PQ");
-        p("employee.zip", "PLZ", "PQ");
-        p("employee.city", "Ort", "PQ");
-        p("employee.taxId", "Steuerliche Identifikationsnummer", "PQ");
-        p("employee.svNumber", "Versicherungsnummer (Rentenversicherung)", "PQ");
+        p("employee.street", "Straße, Hausnummer", "PQL");
+        p("employee.zip", "PLZ", "PQL");
+        p("employee.city", "Ort", "PQL");
+        p("employee.taxId", "Steuerliche Identifikationsnummer", "PQL");
+        p("employee.svNumber", "Versicherungsnummer (Rentenversicherung)", "PQL");
         p("employee.iban", "IBAN", "PQ");
         p("employee.bic", "BIC", "Q");
         p("employee.accountHolder", "Kontoinhaber/in", "Q");
         p("employee.statusGroup", "Status (Schüler/in, Student/in, Rentner/in ...)", "Q");
         p("employee.berufsmaessig", "Berufsmäßige Beschäftigung (Ja/Nein)", "Q");
         p("employee.churchTaxLiable", "Kirchensteuerpflicht (Ja/Nein)", "Q");
-        p("employee.churchDenomination", "Konfession", "Q");
+        p("employee.churchDenomination", "Konfession", "QL");
         p("employee.under18NoTraining", "Unter 18 ohne abgeschlossene Berufsausbildung (Ja/Nein)", "Q");
         p("employee.healthInsuranceType", "Art der Krankenversicherung (gesetzlich/privat)", "Q");
-        p("employee.healthInsurer", "Krankenkasse / Versicherungsunternehmen", "Q");
+        p("employee.healthInsurer", "Krankenkasse / Versicherungsunternehmen", "QL");
         p("employee.priorEmploymentYear", "Kalenderjahr der Vorbeschäftigungen", "Q");
         p("employee.priorDaysOtherEmployers", "Arbeitstage bei anderen Arbeitgebern im Kalenderjahr", "Q");
         p("employee.priorMonthsOtherEmployers", "Monate bei anderen Arbeitgebern im Kalenderjahr", "Q");
@@ -115,15 +115,15 @@ public final class PlaceholderCatalog {
         p("payroll.rvAmount", "Rentenversicherung (AN-Anteil)", "P");
         p("payroll.avAmount", "Arbeitslosenversicherung (AN-Anteil)", "P");
         p("payroll.pvAmount", "Pflegeversicherung (AN-Anteil)", "P");
-        p("payroll.personGroupKey", "Personengruppenschlüssel", "P");
-        p("payroll.contributionGroupKey", "Beitragsgruppenschlüssel", "P");
+        p("payroll.personGroupKey", "Personengruppenschlüssel", "PL");
+        p("payroll.contributionGroupKey", "Beitragsgruppenschlüssel", "PL");
         p("payroll.leviesNote", "Hinweis Umlagen (vom Arbeitgeber getragen)", "P");
         p("payroll.u1Amount", "Umlage U1 (Arbeitgeber)", "P");
         p("payroll.u2Amount", "Umlage U2 (Arbeitgeber)", "P");
         p("payroll.u3Amount", "Insolvenzgeldumlage U3 (Arbeitgeber)", "P");
         p("payroll.netPayout", "Auszahlungsbetrag", "P");
         p("payroll.paymentIban", "Überweisung auf IBAN", "P");
-        p("payroll.issueDate", "Abrechnungsdatum", "PTQ");
+        p("payroll.issueDate", "Abrechnungsdatum", "PTQL");
         p("payroll.documentId", "Abrechnungs-/Dokumentkennung (GoBD)", "PT");
         // time sheet
         p("timesheet.totalHours", "Summe Nettoarbeitszeit", "T");
@@ -137,6 +137,30 @@ public final class PlaceholderCatalog {
         p("workLogs.netHours", "Nettoarbeitszeit (Stunden)", "T");
         p("workLogs.rate", "Stundensatz", "T");
         p("workLogs.gross", "Tagesentgelt", "T");
+        // payroll account (Lohnkonto)
+        p("account.year", "Kalenderjahr des Lohnkontos", "L");
+        p("account.workingDaysInYear", "Arbeitstage im Kalenderjahr (inkl. Vorbeschäftigungen)", "L");
+        p("account.totalDays", "Summe Arbeitstage", "L");
+        p("account.totalHours", "Summe Stunden", "L");
+        p("account.totalGross", "Summe Bruttoarbeitslohn", "L");
+        p("account.totalLohnsteuer", "Summe Lohnsteuer", "L");
+        p("account.totalSoli", "Summe Solidaritätszuschlag", "L");
+        p("account.totalKirchensteuer", "Summe Kirchensteuer", "L");
+        p("account.totalLevies", "Summe Umlagen U1/U2/U3", "L");
+        p("account.totalNetPayout", "Summe Auszahlungen", "L");
+        p("account.documentId", "Dokumentkennung Lohnkonto", "L");
+        p("accountRows.month", "Abrechnungsmonat", "L");
+        p("accountRows.contract", "Vertrag", "L");
+        p("accountRows.days", "Arbeitstage", "L");
+        p("accountRows.hours", "Stunden", "L");
+        p("accountRows.gross", "Bruttoarbeitslohn", "L");
+        p("accountRows.taxMode", "Besteuerungsart", "L");
+        p("accountRows.lohnsteuer", "Lohnsteuer", "L");
+        p("accountRows.soli", "Solidaritätszuschlag", "L");
+        p("accountRows.kirchensteuer", "Kirchensteuer", "L");
+        p("accountRows.taxBorneBy", "Steuer getragen von", "L");
+        p("accountRows.levies", "Umlagen U1/U2/U3", "L");
+        p("accountRows.netPayout", "Auszahlungsbetrag", "L");
         // questionnaire
         p("questionnaire.year", "Kalenderjahr der Erklärung", "Q");
     }
@@ -183,6 +207,9 @@ public final class PlaceholderCatalog {
             }
             if (p.templates().contains("Q")) {
                 t.add("onboarding_questionnaire");
+            }
+            if (p.templates().contains("L")) {
+                t.add("payroll_account");
             }
             sb.append("| `[").append(p.key()).append("]` | ").append(p.germanField()).append(" | ").append(String.join(", ", t)).append(" |\n");
         }
