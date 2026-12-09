@@ -81,7 +81,7 @@ public final class VereinPlugin implements YabsExtension {
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "German non-profit association (e.V.): member tiers, SEPA dues batch run, BMF donation receipts, and 4-sphere tax summary.";
+                : "Mitgliederverwaltung, j\u00e4hrlicher SEPA-Beitragslauf, Zuwendungsbest\u00e4tigungen und 4-Sph\u00e4ren-Auswertung.";
     }
 
     @Override

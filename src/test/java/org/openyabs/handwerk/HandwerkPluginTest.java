@@ -100,7 +100,8 @@ class HandwerkPluginTest {
                     "Mismatched MessageFormat argument count for key: " + key);
         }
         assertTrue(de.getProperty("plugin.name").contains("Handwerk"));
-        assertTrue(en.getProperty("plugin.name").contains("Skilled Trades"));
+        assertTrue(en.getProperty("plugin.name").contains("Handwerk"));
+        assertTrue(en.getProperty("settings.title").contains("Skilled Trades"));
     }
 
     @Test
@@ -118,8 +119,10 @@ class HandwerkPluginTest {
         assertEquals(1, mgr.privacyContributors().size(), "Expected 1 privacy contributor");
         assertEquals("Handwerksbetriebe & Bau",
                 mgr.translateForLocale(HandwerkPlugin.ID, "de_DE", "plugin.name", null));
-        assertEquals("Skilled Trades & Construction",
+        assertEquals("Handwerksbetriebe & Bau",
                 mgr.translateForLocale(HandwerkPlugin.ID, "en", "plugin.name", null));
+        assertEquals("Skilled Trades & Construction",
+                mgr.translateForLocale(HandwerkPlugin.ID, "en", "settings.title", null));
 
         mgr.stop(inst);
         assertTrue(mgr.commands().isEmpty(), "Commands must be cleaned up on stop");
