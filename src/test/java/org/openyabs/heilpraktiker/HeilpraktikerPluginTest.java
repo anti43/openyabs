@@ -175,7 +175,7 @@ public class HeilpraktikerPluginTest {
         assertTrue(w.stream().anyMatch(s -> s.contains("Diagnose")));
         assertTrue(w.stream().anyMatch(s -> s.contains("Geburtsdatum")));
         assertTrue(w.stream().anyMatch(s -> s.contains("Behandlungsdatum")));
-        assertTrue(w.stream().anyMatch(s -> s.contains("4 Nr. 14")));
+        assertTrue(w.stream().anyMatch(s -> s.contains("steuerfrei (0 %)")));
         assertTrue(w.stream().anyMatch(s -> s.contains("Honorarvereinbarung")));
 
         // With signed Honorarvereinbarung, exceeding maxFee does not warn
