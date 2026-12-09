@@ -146,7 +146,7 @@ public final class HeilpraktikerValidator {
         if (!shouldPrintDiagnosis(patient, invoice)) {
             return null;
         }
-        return "Achtung \u2013 Gesundheitsdaten (Art. 9 DSGVO / \u00a7 203 StGB):\n\n"
+        return "Achtung \u2013 Gesundheitsdaten:\n\n"
                 + "Diese Rechnung enth\u00e4lt eine Diagnose, die auf der Rechnung (PDF) gedruckt wird.\n"
                 + "Der Versand per unverschl\u00fcsselter E-Mail ist f\u00fcr besondere Kategorien personenbezogener Daten "
                 + "ohne ausdr\u00fcckliche Einwilligung bzw. Inhaltsverschl\u00fcsselung datenschutzrechtlich problematisch.\n\n"
@@ -278,10 +278,10 @@ public final class HeilpraktikerValidator {
             BigDecimal tax = line.taxRate == null ? BigDecimal.ZERO : line.taxRate;
             if (inv.heilbehandlung && tax.signum() > 0) {
                 warnings.add("Position '" + label(line) + "' hat " + tax.stripTrailingZeros().toPlainString()
-                        + " % USt: Medizinisch indizierte Heilbehandlungen sind nach \u00a7 4 Nr. 14 Buchst. a UStG steuerfrei (0 %).");
+                        + " % USt: Medizinisch indizierte Heilbehandlungen sind \u00fcblicherweise steuerfrei (0 %).");
             } else if (!inv.heilbehandlung && tax.signum() == 0) {
                 warnings.add("Position '" + label(line) + "' hat 0 % USt, ist aber nicht als Heilbehandlung markiert "
-                        + "(Pr\u00e4vention/Wellness unterliegt i. d. R. 19 % USt, au\u00dfer bei Kleinunternehmerregelung \u00a7 19 UStG).");
+                        + "(Pr\u00e4vention/Wellness unterliegt i. d. R. 19 % USt, au\u00dfer bei Kleinunternehmerregelung).");
             }
 
             if (catalog == null) {
@@ -306,7 +306,7 @@ public final class HeilpraktikerValidator {
             if (price.compareTo(entry.maxFee) > 0 && !p.honorarvereinbarung) {
                 warnings.add("Geb\u00fcH " + (parsed.analog ? "A " : "") + entry.code + " (" + price.toPlainString()
                         + " EUR) \u00fcberschreitet den Geb\u00fcH-H\u00f6chstsatz (" + entry.maxFee.toPlainString()
-                        + " EUR) ohne hinterlegte Honorarvereinbarung (\u00a7 630a BGB).");
+                        + " EUR) ohne hinterlegte Honorarvereinbarung.");
             }
         }
 

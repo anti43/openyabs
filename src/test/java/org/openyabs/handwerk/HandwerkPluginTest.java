@@ -328,12 +328,12 @@ class HandwerkPluginTest {
                 Item.TYPE_INVOICE, priv, null, privItem,
                 Collections.singletonList(matOnly), Collections.emptyMap(),
                 null, new BigDecimal("119.00"), new BigDecimal("119.00"), cfg, today, null);
-        assertTrue(w1.stream().anyMatch(s -> s.contains("35a") && s.contains("Cash")));
-        assertTrue(w1.stream().anyMatch(s -> s.contains("35a") && s.contains("0.00")));
-        assertTrue(w1.stream().anyMatch(s -> s.contains("14b")));
-        assertTrue(w1.stream().anyMatch(s -> s.contains("650m")));
+        assertTrue(w1.stream().anyMatch(s -> s.contains("Labor share") && s.contains("Cash")));
+        assertTrue(w1.stream().anyMatch(s -> s.contains("Labor share") && s.contains("0.00")));
+        assertTrue(w1.stream().anyMatch(s -> s.contains("2-year")));
+        assertTrue(w1.stream().anyMatch(s -> s.contains("5 %")));
 
-        // Case 2: § 13b Reverse Charge with expired USt 1 TG, non-zero VAT, expired own § 48b over EUR 5,000, unpriced BoQ
+        // Case 2: Reverse Charge with expired USt 1 TG, non-zero VAT, expired own exemption over EUR 5,000, unpriced BoQ
         ContactMeta b2b = new ContactMeta();
         b2b.customerKind = HandwerkStore.CUSTOMER_CONSTRUCTION_13B;
         b2b.reverseChargeCertNo = "UST1TG-OLD";
@@ -352,10 +352,10 @@ class HandwerkPluginTest {
                 Item.TYPE_PART_PAYMENT, b2b, null, rcItem,
                 Collections.singletonList(matOnly), Collections.emptyMap(),
                 boq, new BigDecimal("6000.00"), new BigDecimal("6000.00"), cfg, today, null);
-        assertTrue(w2.stream().anyMatch(s -> s.contains("13b") && s.contains("expired")));
-        assertTrue(w2.stream().anyMatch(s -> s.contains("13b") && s.contains("VAT > 0%")));
-        assertTrue(w2.stream().anyMatch(s -> s.contains("48b") && s.contains("expired")));
-        assertTrue(w2.stream().anyMatch(s -> s.contains("VOB/B")));
+        assertTrue(w2.stream().anyMatch(s -> s.contains("Reverse Charge") && s.contains("expired")));
+        assertTrue(w2.stream().anyMatch(s -> s.contains("Reverse Charge") && s.contains("VAT > 0%")));
+        assertTrue(w2.stream().anyMatch(s -> s.contains("Freistellungsbescheinigung") && s.contains("expired")));
+        assertTrue(w2.stream().anyMatch(s -> s.contains("10 %")));
         assertTrue(w2.stream().anyMatch(s -> s.contains("BoQ")));
 
         // Retention under Reverse Charge forces NET basis

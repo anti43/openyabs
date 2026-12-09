@@ -71,7 +71,8 @@ class WorkshopPluginTest {
         assertEquals(en.stringPropertyNames(), de.stringPropertyNames(),
                 "English and German workshop translation bundles must have identical keys");
         assertTrue(de.getProperty("plugin.description").contains("Arbeitswerte"));
-        assertTrue(de.getProperty("tire.dialog.title").contains("\u00a7 688 BGB"));
+        assertTrue(de.getProperty("tire.dialog.title").contains("Reifeneinlagerung"));
+        assertFalse(de.getProperty("tire.dialog.title").contains("\u00a7"));
     }
 
     @Test

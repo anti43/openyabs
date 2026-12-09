@@ -441,7 +441,7 @@ public final class DatevConfig {
         }
         classifyAccount("EU-Lieferung", euDeliveryAccount, AccountRole.REVENUE, skr03, skr04);
         classifyAccount("EU-Leistung", euServiceAccount, AccountRole.REVENUE, skr03, skr04);
-        classifyAccount("§ 13b Inland", reverseChargeAccount, AccountRole.REVENUE, skr03, skr04);
+        classifyAccount("Reverse Charge Inland", reverseChargeAccount, AccountRole.REVENUE, skr03, skr04);
         classifyAccount("Ausfuhr Drittland", exportAccount, AccountRole.REVENUE, skr03, skr04);
 
         for (Map.Entry<BigDecimal, String> e : revenueAccounts.entrySet()) {

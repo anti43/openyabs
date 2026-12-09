@@ -148,14 +148,14 @@ final class DatevSettingsPage {
         tip(diktat, "Kürzel der bearbeitenden Person: leer, 2 oder 4 Großbuchstaben (z. B. MM). Ein einzelner Buchstabe wird von DATEV nicht akzeptiert.");
         tip(festschreibung, "Festgeschriebene Buchungen kann die Kanzlei nicht mehr ändern. Ausgeschaltet lassen, damit die Kanzlei vor dem Festschreiben prüfen kann.");
         tip(belegdatumMode, "Zahlungsdatum (EÜR/Ist): bezahlte Belege nach Zahlungsdatum. Belegdatum: bezahlte Belege nach Rechnungsdatum. Für offene Posten (Soll-Versteuerung) das Belegpaket nutzen.");
-        tip(leistungsdatumExportieren, "Exportiert bei abweichendem Leistungsdatum die Felder 115 (Leistungsdatum) und 116 (Steuerperiode), wichtig bei Monatswechsel (§ 14 Abs. 4 Nr. 6 UStG).");
+        tip(leistungsdatumExportieren, "Exportiert bei abweichendem Leistungsdatum die Felder 115 (Leistungsdatum) und 116 (Steuerperiode), wichtig bei Monatswechsel.");
         tip(moneyIncome, "Gegenkonto für Zahlungseingänge (Soll). Standard: SKR03 1200 · SKR04 1800 „Bank“.");
         tip(moneyExpense, "Gegenkonto für Ausgaben und Gutschriften (Haben). Standard: SKR03 1200 · SKR04 1800 „Bank“.");
         tip(cashAccount, "Optionales Konto nur für Barverkäufe (POS). Standard: SKR03 1000 · SKR04 1600 „Kasse“. Leer = Geldkonto Einnahmen.");
-        tip(euAccount, "Innergemeinschaftliche Lieferung an Unternehmen mit USt-IdNr. (§ 4 Nr. 1b UStG, Kategorie K). Standard: SKR03 8125 · SKR04 4125 (BU 11, UStVA Kz 41).");
-        tip(euServiceAccount, "Sonstige Leistung an EU-Unternehmen mit USt-IdNr. (Reverse Charge, § 18b UStG, Kategorie AE). Standard: SKR03 8336 · SKR04 4336 (BU 47, UStVA Kz 21).");
-        tip(reverseChargeAccount, "Inländische Leistung mit Steuerschuldumkehr (§ 13b UStG, Kategorie AE ohne EU-USt-IdNr.). Standard: SKR03 8337 · SKR04 4337 (BU 46, UStVA Kz 60).");
-        tip(exportAccount, "Ausfuhrlieferung in Drittland außerhalb der EU (§ 4 Nr. 1a UStG, Kategorie G). Standard: SKR03 8120 · SKR04 4120 (BU 173, UStVA Kz 43). Nicht für Inlandsumsätze.");
+        tip(euAccount, "Innergemeinschaftliche Lieferung an Unternehmen mit USt-IdNr. (Kategorie K). Standard: SKR03 8125 · SKR04 4125 (BU 11, UStVA Kz 41).");
+        tip(euServiceAccount, "Sonstige Leistung an EU-Unternehmen mit USt-IdNr. (Reverse Charge, Kategorie AE). Standard: SKR03 8336 · SKR04 4336 (BU 47, UStVA Kz 21).");
+        tip(reverseChargeAccount, "Inländische Leistung mit Steuerschuldumkehr (Reverse Charge, Kategorie AE ohne EU-USt-IdNr.). Standard: SKR03 8337 · SKR04 4337 (BU 46, UStVA Kz 60).");
+        tip(exportAccount, "Ausfuhrlieferung in Drittland außerhalb der EU (Kategorie G). Standard: SKR03 8120 · SKR04 4120 (BU 173, UStVA Kz 43). Nicht für Inlandsumsätze.");
         tip(invoiceFolder, "Ordnername in DATEV Belege online (DATEV-Standard: „Ausgangsrechnungen“).");
         tip(automaticAccounts, "Automatikkonten (z. B. SKR03 8400/3400, SKR04 4400/5400) berechnen USt/VSt in DATEV selbst – ein zusätzlicher BU-Schlüssel verursacht Importfehler.");
         tip(customAutomatic, "Weitere in Ihrem DATEV-Mandanten als Automatikkonto eingerichtete Konten, mit Komma getrennt (z. B. 8401, 8402).");
@@ -490,7 +490,7 @@ final class DatevSettingsPage {
                         + (DatevConfig.isBlank(detectedChart)
                                 ? "kein SKR03/SKR04-Kontenrahmen importiert"
                                 : "<b>SKR" + detectedChart + "</b>")
-                        + " · <b>Kleinunternehmer (§ 19 UStG):</b> "
+                        + " · <b>Kleinunternehmerregelung:</b> "
                         + (config.smallBusiness ? "eingeschaltet (Firmendaten)" : "ausgeschaltet (Firmendaten)") + ".");
         accountsCard.addFull(chartDecision);
         accountsCard.row(
@@ -506,11 +506,11 @@ final class DatevSettingsPage {
 
         advancedContent.section("Umsätze ohne Umsatzsteuer (Kategorien K, AE, G aus Einstellungen › Steuersätze)");
         advancedContent.row(
-                Card.field("EU-Lieferung (K · § 4 Nr. 1b)", euAccount, 1.0),
-                Card.field("EU-Leistung (AE · § 18b)", euServiceAccount, 1.0));
+                Card.field("EU-Lieferung (K)", euAccount, 1.0),
+                Card.field("EU-Leistung (AE)", euServiceAccount, 1.0));
         advancedContent.row(
-                Card.field("§ 13b UStG Inland (AE)", reverseChargeAccount, 1.0),
-                Card.field("Ausfuhr Drittland (G · § 4 Nr. 1a)", exportAccount, 1.0));
+                Card.field("Reverse Charge Inland (AE)", reverseChargeAccount, 1.0),
+                Card.field("Ausfuhr Drittland (G)", exportAccount, 1.0));
 
         advancedContent.section("Geldkonten (für Buchungsstapel)");
         advancedContent.row(

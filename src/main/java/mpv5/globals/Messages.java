@@ -2510,7 +2510,7 @@ public enum Messages {
     COMPANY_MAILARCHIVE_SMTP_BUTTON("SMTP settings"),
     COMPANY_MAILARCHIVE_HISTORY_SENT("Invoice email archive sent to %1$s (%2$s, %3$s)"),
     COMPANY_MAILARCHIVE_HISTORY_FAILED("Invoice email archive to %1$s failed (%2$s): %3$s"),
-    JOURNAL_EXPORT_ZM("EC Sales List / Zusammenfassende Meldung (§ 18a UStG, CSV)"),
+    JOURNAL_EXPORT_ZM("EC Sales List / Zusammenfassende Meldung (ZM, CSV)"),
     JOURNAL_EXPORT_ZM_TIP("Exports intra-community supplies of goods (category K) and EU reverse-charge services (category AE) grouped by customer EU VAT ID as a CSV for BZSt / ELSTER."),
     JOURNAL_ZM_DONE("EC Sales List (ZM) exported: %d line(s), total net %s"),
     JOURNAL_ZM_TYPE_GOODS("Intra-community supply (L)"),

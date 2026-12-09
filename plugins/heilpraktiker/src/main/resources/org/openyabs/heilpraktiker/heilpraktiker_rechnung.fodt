@@ -58,7 +58,7 @@
       <text:p text:style-name="Bold">Rechnungsbetrag: [item.grosvalue] EUR</text:p>
       <text:p/>
       <text:p text:style-name="Small">[hp.ustgNotice]</text:p>
-      <text:p text:style-name="Small">Hinweis: Die Abrechnung erfolgt nach dem Gebührenverzeichnis für Heilpraktiker (GebüH 85/2002) bzw. auf Grundlage der geschlossenen Honorarvereinbarung (§ 630a BGB).</text:p>
+      <text:p text:style-name="Small">Hinweis: Die Abrechnung erfolgt nach dem Gebührenverzeichnis für Heilpraktiker (GebüH 85/2002) bzw. auf Grundlage der geschlossenen Honorarvereinbarung.</text:p>
       <text:p/>
       <text:p>Bitte überweisen Sie den Rechnungsbetrag unter Angabe der Rechnungsnummer [item.cnumber] auf folgendes Konto:</text:p>
       <text:p>[companyinfo.bankname] · IBAN: [companyinfo.bankaccount] · BIC: [companyinfo.bankid]</text:p>

@@ -250,14 +250,14 @@ final class HandwerkUi {
             sb.append(yabs.tr("banner.item.noSite"));
         }
         if (im.reverseChargeEnabled) {
-            sb.append(" \u00b7 \u00a7 13b RC");
+            sb.append(" \u00b7 Reverse Charge");
         }
         if (im.laborTaxCreditEnabled) {
             LaborSplitSummary sp = HandwerkValidator.computeLaborSplit(
                     HandwerkPlugin.lineInputsOf(item),
                     HandwerkStore.loadLineCostTypesSafe(item.__getIDS()),
                     BigDecimal.ZERO);
-            sb.append(" \u00b7 \u00a7 35a: ").append(sp.laborGross.toPlainString());
+            sb.append(" \u00b7 Lohnanteil: ").append(sp.laborGross.toPlainString());
         }
         if (im.retentionPercent != null && im.retentionPercent.signum() > 0) {
             RetentionResult ret = HandwerkValidator.computeRetention(item.getNetAfterDiscount(), item.getGrossAmount(), im);
@@ -1357,7 +1357,7 @@ final class HandwerkUi {
         if (!cfg.ownFreistellungValidUntil.isEmpty()) {
             model.addRow(new Object[]{
                 yabs.tr("overview.cert.own"),
-                "\u00a7 48b EStG Freistellung",
+                "Freistellungsbescheinigung",
                 cfg.ownFreistellungTaxNo + " / " + cfg.ownFreistellungSecNo,
                 cfg.ownFreistellungValidUntil,
                 certStatus(cfg.ownFreistellungValidUntil, cfg.certLeadDays, today, yabs)
@@ -1366,7 +1366,7 @@ final class HandwerkUi {
         if (!cfg.ownUst1TgValidUntil.isEmpty()) {
             model.addRow(new Object[]{
                 yabs.tr("overview.cert.own"),
-                "USt 1 TG (\u00a7 13b UStG)",
+                "USt 1 TG (Reverse Charge)",
                 "",
                 cfg.ownUst1TgValidUntil,
                 certStatus(cfg.ownUst1TgValidUntil, cfg.certLeadDays, today, yabs)
@@ -1377,7 +1377,7 @@ final class HandwerkUi {
                 if (!cm.reverseChargeCertUntil.isEmpty()) {
                     model.addRow(new Object[]{
                         "Contact #" + cm.contactId,
-                        "USt 1 TG (\u00a7 13b UStG)",
+                        "USt 1 TG (Reverse Charge)",
                         cm.reverseChargeCertNo,
                         cm.reverseChargeCertUntil,
                         certStatus(cm.reverseChargeCertUntil, cfg.certLeadDays, today, yabs)
@@ -1386,7 +1386,7 @@ final class HandwerkUi {
                 if (!cm.withholdingExemptionUntil.isEmpty()) {
                     model.addRow(new Object[]{
                         "Contact #" + cm.contactId,
-                        "\u00a7 48b EStG Freistellung",
+                        "Freistellungsbescheinigung",
                         cm.withholdingExemptionTaxNo + " / " + cm.withholdingExemptionSecNo,
                         cm.withholdingExemptionUntil,
                         certStatus(cm.withholdingExemptionUntil, cfg.certLeadDays, today, yabs)
