@@ -1,0 +1,595 @@
+From ea443f85303b382236043441f422e76840c43170 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 08:56:49 +0000
+Subject: [PATCH] =?UTF-8?q?Plugin=20Kurzfristige=20Besch=C3=A4ftigung=20(D?=
+ =?UTF-8?q?E/EN)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjyYFEL9xAKft73XxC1
+---
+ Kurzfristige-Beschaeftigung-Plugin.md | 244 +++++++++++++++++++++++++
+ Openyabs-Dokumentation-(DE).md        |   1 +
+ Openyabs-documentation-(EN).md        |   1 +
+ Plugins-(EN).md                       |   1 +
+ Plugins.md                            |   1 +
+ Short-term-employment-plugin-(EN).md  | 246 ++++++++++++++++++++++++++
+ _Sidebar.md                           |   2 +
+ 7 files changed, 496 insertions(+)
+ create mode 100644 Kurzfristige-Beschaeftigung-Plugin.md
+ create mode 100644 Short-term-employment-plugin-(EN).md
+
+diff --git a/Kurzfristige-Beschaeftigung-Plugin.md b/Kurzfristige-Beschaeftigung-Plugin.md
+new file mode 100644
+index 0000000..0e42e3e
+--- /dev/null
++++ b/Kurzfristige-Beschaeftigung-Plugin.md
+@@ -0,0 +1,244 @@
++*English: [Short-term employment plugin](Short-term-employment-plugin-(EN))*
++
++# Plugin Kurzfristige Beschäftigung
++
++Das Plugin **openyabs-kurzfristige-beschaeftigung** (ID `org.openyabs.kurzfristig`) verwaltet Aushilfen in **kurzfristiger Beschäftigung** (Sozialversicherung): Stammdaten, Verträge, tägliche Arbeitszeiten, Monatsabrechnung mit Pauschalsteuer von 25 %, Entgeltunterlagen nach GoBD und Beitragsverfahrensverordnung (BVV) sowie die Übergabe an **SV-Meldeportal**, **Mein ELSTER** und **DATEV**. Es liegt YaBS als **`plugins/openyabs-kurzfristige-beschaeftigung.jar`** bei ([Quelltext](https://github.com/anti43/openyabs/tree/master/plugins/kurzfristig)).
++
++> **Hinweis:** YaBS ist kein Rechtsanwalt und kein Steuerberater. Die Prüfungen und Berechnungen des Plugins sind Arbeitshilfen ohne Gewähr und ersetzen keine Rechts- oder Steuerberatung. Prüfen Sie die Ergebnisse eigenverantwortlich und klären Sie Zweifelsfälle mit Ihrer Steuerberatung oder der Minijob-Zentrale.
++>
++> Das Plugin übermittelt selbst nichts an Sozialversicherung oder Finanzamt (keine zertifizierte Meldeschnittstelle). Es berechnet und bereitet auf; Meldungen, Beitragsnachweis und Lohnsteuer-Anmeldung erfassen Sie im SV-Meldeportal bzw. in Mein ELSTER. Die individuelle Lohnsteuer nach ELStAM berechnet das Plugin nicht, sie wird aus einer geprüften Lohnsteuerberechnung übernommen.
++
++## Installation
++
++1. `openyabs-kurzfristige-beschaeftigung.jar` über *Einstellungen › Plugin-Manager › Java-Plugin importieren...* installieren. Benötigt YaBS **2.0.10** oder neuer.
++2. Beim Start legt das Plugin seine Tabellen an (versionierte Migrationen in `short_term_schema_version`) – für H2, Derby, MySQL und PostgreSQL.
++3. *Einstellungen › Plugins › Kurzfristige Beschäftigung* (oder Befehl *Kurzfristige Beschäftigung: Setup*): Arbeitgeber, **Betriebsnummer**, Steuernummer, Zahl der Beschäftigten (für U1), Kirchensteuerverfahren, Berufsgenossenschaft (Betriebsnummer der BG, Mitglieds-/Unternehmernummer, Beitragsfuß), Auszahlungskonto für die SEPA-Datei (Vorbelegung aus den YaBS-Bankkonten) und Konten (SKR03/SKR04).
++
++## Befehle und Assistenten
++
++| Befehl | Inhalt |
++| :--- | :--- |
++| *Kurzfristige Beschäftigung* | Arbeitsoberfläche mit den Reitern Beschäftigte, Arbeitszeiten, Abrechnungen, Entgeltunterlagen und Rechengrößen |
++| *Kurzfristig: Aushilfe einstellen* | Assistent: Person → Status (Schüler, Student, Rentner …, Vorbeschäftigungen) → Vertrag → Prüfung (Zeitgrenzen, Rahmenvertrag, Mindestlohn, Pauschalierung) → Meldungen & Unterlagen (Sofortmeldung, Anmeldung 10/20, Personalfragebogen, Statusnachweis) |
++| *Kurzfristig: Monat abrechnen* | Assistent: Monat und Vertrag → Arbeitszeiten erfassen und freigeben → Berechnung mit allen Prüfungen → Festschreiben (Entgeltabrechnung und Arbeitszeitnachweis werden erzeugt und archiviert) |
++| *Kurzfristig: Monatsabschluss* | Assistent: Status der Abrechnungen → DEÜV-Meldungen und Beitragsnachweis → Lohnsteuer-Anmeldung → Export DATEV + Übergabeprotokoll, auf Wunsch SEPA-Überweisungsdatei für die Nettolöhne |
++| *Kurzfristig: Jahresabschluss* | Assistent: Jahr und Status (offene Monate, Arbeitstage je Person) → Unfallversicherung (UV-Jahresmeldung, Lohnnachweis an die BG) → Lohnsteuer (Abgleich der Monate, Werte für Lohnsteuerbescheinigungen) → Lohnkonten archivieren und Jahresübersicht exportieren |
++
++Im Reiter *Beschäftigte* erzeugt *Lohnkonto …* das Lohnkonto einer Person für ein Jahr als PDF.
++
++Zusätzlich: Suche nach Beschäftigten in der YaBS-Suche, ein Journal-Export *DATEV Aushilfslöhne* (auch im Steuerberater-Paket, Ordner `Lohn/`) und die Felder `[employee.*]` in allen YaBS-Vorlagen eines Kontakts, der als Beschäftigte(r) verknüpft ist.
++
++## Prüfungen bei der Abrechnung
++
++| Prüfung | Regel | Ergebnis |
++| :--- | :--- | :--- |
++| Zeitgrenze | 70 Arbeitstage im Kalenderjahr (alle Arbeitgeber, Vorbeschäftigungen zählen mit); 3 Monate = 90 Kalendertage bei befristeter Beschäftigung an mindestens 5 Tagen/Woche | Warnung ab 60 Tagen bzw. 75 Kalendertagen, Sperre über 70 bzw. 90 |
++| Rahmenvertrag | Höchstens 12 Monate, zwischen zwei Rahmenverträgen mindestens 2 Monate Pause | Sperre |
++| Berufsmäßigkeit | Berufsmäßig ausgeübt und Entgelt über der Geringfügigkeitsgrenze (603 € 2026, 633 € 2027) | Sperre – keine kurzfristige Beschäftigung |
++| Mindestlohn | 13,90 €/h (2026), 14,60 €/h (2027); nicht für Unter-18-Jährige ohne Berufsabschluss | Sperre |
++| Pauschalsteuer 25 % | höchstens 18 zusammenhängende Arbeitstage, Stundenlohn ≤ 19 €, Tageslohn ≤ 150 € (entfällt bei unvorhersehbarem Sofortbedarf) | sonst Wechsel auf individuelle Besteuerung nach ELStAM |
++| Arbeitszeit | ArbZG (über 10 h, Pausen), JArbSchG bei Minderjährigen | Warnung |
++
++Pauschalsteuer: 25 % Lohnsteuer, 5,5 % Solidaritätszuschlag, pauschale Kirchensteuer (vereinfachtes Verfahren mit Landessatz oder Nachweisverfahren). KV, PV, RV und AV sind 0 (Personengruppe 110, Beitragsgruppe 0000). Umlagen an die Minijob-Zentrale: **U1** 0,80 % nur bei höchstens 30 Beschäftigten **und** einer Beschäftigung von mehr als 4 Wochen, **U2** 0,22 %, **Insolvenzgeldumlage (U3)** 0,15 %.
++
++## Rechengrößen
++
++Alle Werte stehen versioniert in `payroll_statutory_rates` (Spalte `valid_from`) und werden mit Gültigkeitsdatum angewendet. Neue Werte trägt man im Reiter *Rechengrößen* ein; bestehende Werte werden nicht überschrieben, festgeschriebene Abrechnungen enthalten eine Kopie der verwendeten Werte.
++
++| Schlüssel | 2026 | 2027 |
++| :--- | ---: | ---: |
++| `min_wage_hourly` | 13,90 | 14,60 |
++| `geringfuegigkeitsgrenze_monthly` | 603 | 633 |
++| `flat_tax_rate` | 0,25 | 0,25 |
++| `soli_rate` | 0,055 | 0,055 |
++| `flat_tax_max_consecutive_days` | 18 | 18 |
++| `flat_tax_max_daily_wage` | 150 | 150 |
++| `flat_tax_max_hourly_wage` | 19 | 19 |
++| `umlage_u1_rate` | 0,0080 | 0,0080 |
++| `umlage_u2_rate` | 0,0022 | 0,0022 |
++| `insolvenzgeldumlage_rate` | 0,0015 | 0,0015 |
++| `short_term_max_working_days` / `short_term_max_calendar_days` | 70 / 90 | 70 / 90 |
++
++## GoBD und Entgeltunterlagen
++
++* Alle Tabellen haben `created_at` und `updated_at`; jede Änderung wird in `short_term_audit_log` mit SHA-256-Hash-Kette protokolliert.
++* Arbeitszeiten haben den Status *Entwurf → Freigegeben → Festgeschrieben*. Beim Festschreiben einer Abrechnung erhält sie eine Prüfsumme über Beträge und Arbeitszeiten; die Arbeitszeiten werden festgeschrieben und sind nicht mehr änderbar. Korrekturen erfolgen im Folgemonat.
++* Entgeltunterlagen (`short_term_entgeltunterlage`): Datei schreibgeschützt im Plugin-Ordner `entgeltunterlagen/`, mit SHA-256, Zeitstempel und Aufbewahrungsfrist (Entgeltabrechnung 8 Jahre, übrige Unterlagen 6 Jahre bis Jahresende). *Alle prüfen* vergleicht die Dateien mit den gespeicherten Prüfsummen.
++
++## Übergabe an SV-Meldeportal, Mein ELSTER und DATEV
++
++Der Monatsabschluss schreibt zwei Dateien:
++
++* **`Uebergabe_SV-Meldeportal_ELSTER_<JJJJ-MM>.csv`** (Semikolon, UTF-8): DEÜV-Meldungen mit Abgabegrund **20** (Sofortmeldung), **10** (Anmeldung), **30** (Abmeldung), **40** (An- und Abmeldung), PGS 110, BGS 0000; Beitragsnachweis an die Minijob-Zentrale (Betriebsnummer **98000006**) mit U1/U2/U3, Übermittlung bis zum fünftletzten und Fälligkeit am drittletzten Bankarbeitstag; Lohnsteuer-Anmeldung mit den Kennzahlen 86, 42, 41, 49, 47, 61, 62, fällig am 10. des Folgemonats.
++* **`EXTF_Buchungsstapel_Lohn_<von>_<bis>.csv`**: DATEV-Buchungsstapel im selben Format wie der [DATEV-Export](DATEV-Export) (Berater-/Mandantennummer aus dessen Einstellungen):
++
++| Buchung | SKR03 | SKR04 |
++| :--- | :--- | :--- |
++| Aushilfslöhne an Verbindlichkeiten Lohn | 4190 → 1740 | 6030 → 3720 |
++| Pauschale Steuern (Arbeitgeber trägt) an Verbindlichkeiten Lohnsteuer | 4199 → 1741 | 6040 → 3730 |
++| Abwälzung auf den Arbeitnehmer | 1740 → 1741 | 3720 → 3730 |
++| Umlagen U1/U2/U3 an Verbindlichkeiten soziale Sicherheit | 4130 → 1742 | 6110 → 3740 |
++
++## SEPA-Überweisung der Nettolöhne
++
++Im letzten Schritt des Monatsabschlusses kann zusätzlich **`SEPA_Ueberweisung_Aushilfen_<JJJJ-MM>.xml`** geschrieben werden: eine Sammelüberweisung im Format **pain.001.001.09** (Kategorie und Zweck `SALA`) über alle festgeschriebenen Abrechnungen des Monats mit Auszahlungsbetrag größer 0. Verwendungszweck: *Lohn MM/JJJJ Name Pers.-Nr.*; Ende-zu-Ende-Referenz je Abrechnung. Die Datei wird im Online-Banking oder in der Banksoftware hochgeladen und dort freigegeben – das Plugin selbst hat keinen Bankzugang. Fehlende oder ungültige IBANs werden vorher gemeldet. Ob die Bank pain.001.001.09 annimmt, bitte bei der Bank erfragen (ältere Zugänge erwarten teils noch pain.001.001.03).
++
++## Jahresabschluss
++
++Der Assistent *Kurzfristig: Jahresabschluss* (Vorbelegung: bis März das Vorjahr) zählt nur festgeschriebene Abrechnungen und weist auf offene Monate hin. Er zeigt:
++
++* **UV-Jahresmeldung** (DEÜV-Abgabegrund **92**) je Beschäftigte(r): Zeitraum, Gefahrtarifstelle, UV-Entgelt, Arbeitsstunden – Erfassung im SV-Meldeportal bis **16. Februar** des Folgejahres.
++* **Digitaler Lohnnachweis** an die Berufsgenossenschaft: Entgelt, Stunden und Personen je Gefahrtarifstelle – ebenfalls bis **16. Februar**. Dafür werden Betriebsnummer der BG und Mitglieds-/Unternehmernummer aus den Einstellungen gebraucht.
++* **Lohnsteuer**: Abgleich der zwölf Monate (Kennzahlen 42, 41, 49, Kirchensteuer, U1–U3) mit den abgegebenen Anmeldungen; Werte für die **Lohnsteuerbescheinigung** nur für individuell nach ELStAM besteuerte Löhne (bei Pauschalsteuer gibt es keine) – Übermittlung bis Ende Februar.
++* **Arbeitstage** je Person einschließlich Vorbeschäftigungen gegen die 70-Tage-Grenze.
++
++Im letzten Schritt werden die **Lohnkonten** (Vorlage `payroll_account`) aller Beschäftigten als Entgeltunterlage archiviert (ein zweiter Lauf erzeugt nur auf Wunsch eine *neue Fassung*) und die Übersicht als **`Jahresabschluss_Aushilfen_<JJJJ>.csv`** exportiert.
++
++## Vorlagen
++
++Eingebaut sind vier ODF-Vorlagen (FODT), die als PDF erzeugt werden:
++
++* `payslip_short_term` – Entgeltabrechnung
++* `timesheet_milog` – Arbeitszeitnachweis zum Mindestlohn (Zeile mit `[workLogs.*]` wird je Arbeitstag wiederholt)
++* `onboarding_questionnaire` – Personalfragebogen für kurzfristig Beschäftigte
++* `payroll_account` – Lohnkonto je Person und Jahr (Querformat; Zeile mit `[accountRows.*]` wird je Abrechnung wiederholt)
++
++Mit *Vorlagen zum Anpassen exportieren* in den Einstellungen werden sie in den Plugin-Ordner `vorlagen/` kopiert; dort angepasste Dateien ersetzen die eingebauten. Platzhalter sind englische Schlüssel in eckigen Klammern, sichtbare Texte deutsch.
++
++### Platzhalter-Referenz
++
++| Platzhalter (Key) | Deutsches Formular-/Abrechnungsfeld | Vorlagen |
++|---|---|---|
++| `[employer.name]` | Arbeitgeber (Name/Firma) | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.street]` | Arbeitgeber ? Stra?e, Hausnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.zip]` | Arbeitgeber ? PLZ | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.city]` | Arbeitgeber ? Ort | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.betriebsnummer]` | Betriebsnummer des Arbeitgebers | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employer.taxNumber]` | Steuernummer der lohnsteuerlichen Betriebsst?tte | payslip_short_term, payroll_account |
++| `[employee.personnelNumber]` | Personalnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employee.firstName]` | Vorname | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[employee.lastName]` | Familienname | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[employee.fullName]` | Name, Vorname (Anzeige) | payslip_short_term, timesheet_milog, payroll_account |
++| `[employee.birthName]` | Geburtsname | onboarding_questionnaire |
++| `[employee.birthDate]` | Geburtsdatum | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.birthPlace]` | Geburtsort | onboarding_questionnaire |
++| `[employee.nationality]` | Staatsangeh?rigkeit | onboarding_questionnaire |
++| `[employee.gender]` | Geschlecht | onboarding_questionnaire |
++| `[employee.street]` | Stra?e, Hausnummer | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.zip]` | PLZ | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.city]` | Ort | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.taxId]` | Steuerliche Identifikationsnummer | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.svNumber]` | Versicherungsnummer (Rentenversicherung) | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.iban]` | IBAN | payslip_short_term, onboarding_questionnaire |
++| `[employee.bic]` | BIC | onboarding_questionnaire |
++| `[employee.accountHolder]` | Kontoinhaber/in | onboarding_questionnaire |
++| `[employee.statusGroup]` | Status (Sch?ler/in, Student/in, Rentner/in ...) | onboarding_questionnaire |
++| `[employee.berufsmaessig]` | Berufsm??ige Besch?ftigung (Ja/Nein) | onboarding_questionnaire |
++| `[employee.churchTaxLiable]` | Kirchensteuerpflicht (Ja/Nein) | onboarding_questionnaire |
++| `[employee.churchDenomination]` | Konfession | onboarding_questionnaire, payroll_account |
++| `[employee.under18NoTraining]` | Unter 18 ohne abgeschlossene Berufsausbildung (Ja/Nein) | onboarding_questionnaire |
++| `[employee.healthInsuranceType]` | Art der Krankenversicherung (gesetzlich/privat) | onboarding_questionnaire |
++| `[employee.healthInsurer]` | Krankenkasse / Versicherungsunternehmen | onboarding_questionnaire, payroll_account |
++| `[employee.priorEmploymentYear]` | Kalenderjahr der Vorbesch?ftigungen | onboarding_questionnaire |
++| `[employee.priorDaysOtherEmployers]` | Arbeitstage bei anderen Arbeitgebern im Kalenderjahr | onboarding_questionnaire |
++| `[employee.priorMonthsOtherEmployers]` | Monate bei anderen Arbeitgebern im Kalenderjahr | onboarding_questionnaire |
++| `[contract.number]` | Vertragsnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[contract.type]` | Vertragsart (befristet / Rahmenvereinbarung) | payslip_short_term, onboarding_questionnaire |
++| `[contract.startDate]` | Besch?ftigungsbeginn | payslip_short_term, onboarding_questionnaire |
++| `[contract.endDate]` | Besch?ftigungsende (Befristung) | payslip_short_term, onboarding_questionnaire |
++| `[contract.hourlyWage]` | Vereinbarter Stundenlohn | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[contract.jobDescription]` | T?tigkeit | payslip_short_term, onboarding_questionnaire |
++| `[contract.daysPerWeek]` | Arbeitstage je Woche | onboarding_questionnaire |
++| `[payroll.periodStart]` | Abrechnungszeitraum von | payslip_short_term, timesheet_milog |
++| `[payroll.periodEnd]` | Abrechnungszeitraum bis | payslip_short_term, timesheet_milog |
++| `[payroll.periodLabel]` | Abrechnungsmonat (MM/JJJJ) | payslip_short_term, timesheet_milog |
++| `[payroll.daysWorked]` | Arbeitstage im Abrechnungszeitraum | payslip_short_term, timesheet_milog |
++| `[payroll.totalHours]` | Geleistete Stunden | payslip_short_term, timesheet_milog |
++| `[payroll.hourlyRate]` | Stundensatz | payslip_short_term |
++| `[payroll.grossAmount]` | Bruttoentgelt (steuer- und SV-Brutto) | payslip_short_term, timesheet_milog |
++| `[payroll.taxMode]` | Besteuerungsart (Pauschalsteuer / ELStAM) | payslip_short_term |
++| `[payroll.lohnsteuer]` | Lohnsteuer | payslip_short_term |
++| `[payroll.soli]` | Solidarit?tszuschlag | payslip_short_term |
++| `[payroll.kirchensteuer]` | Kirchensteuer | payslip_short_term |
++| `[payroll.totalTax]` | Steuern gesamt | payslip_short_term |
++| `[payroll.taxBorneBy]` | Steuern getragen von (Arbeitgeber/Arbeitnehmer) | payslip_short_term |
++| `[payroll.employeeDeductions]` | Abz?ge Arbeitnehmer gesamt | payslip_short_term |
++| `[payroll.kvAmount]` | Krankenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.rvAmount]` | Rentenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.avAmount]` | Arbeitslosenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.pvAmount]` | Pflegeversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.personGroupKey]` | Personengruppenschl?ssel | payslip_short_term, payroll_account |
++| `[payroll.contributionGroupKey]` | Beitragsgruppenschl?ssel | payslip_short_term, payroll_account |
++| `[payroll.leviesNote]` | Hinweis Umlagen (vom Arbeitgeber getragen) | payslip_short_term |
++| `[payroll.u1Amount]` | Umlage U1 (Arbeitgeber) | payslip_short_term |
++| `[payroll.u2Amount]` | Umlage U2 (Arbeitgeber) | payslip_short_term |
++| `[payroll.u3Amount]` | Insolvenzgeldumlage U3 (Arbeitgeber) | payslip_short_term |
++| `[payroll.netPayout]` | Auszahlungsbetrag | payslip_short_term |
++| `[payroll.paymentIban]` | ?berweisung auf IBAN | payslip_short_term |
++| `[payroll.issueDate]` | Abrechnungsdatum | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[payroll.documentId]` | Abrechnungs-/Dokumentkennung (GoBD) | payslip_short_term, timesheet_milog |
++| `[timesheet.totalHours]` | Summe Nettoarbeitszeit | timesheet_milog |
++| `[timesheet.totalGross]` | Summe Entgelt | timesheet_milog |
++| `[timesheet.minWage]` | Gesetzlicher Mindestlohn im Zeitraum | timesheet_milog |
++| `[workLogs.date]` | Datum | timesheet_milog |
++| `[workLogs.weekday]` | Wochentag | timesheet_milog |
++| `[workLogs.start]` | Beginn | timesheet_milog |
++| `[workLogs.end]` | Ende | timesheet_milog |
++| `[workLogs.breakMinutes]` | Pause (Minuten) | timesheet_milog |
++| `[workLogs.netHours]` | Nettoarbeitszeit (Stunden) | timesheet_milog |
++| `[workLogs.rate]` | Stundensatz | timesheet_milog |
++| `[workLogs.gross]` | Tagesentgelt | timesheet_milog |
++| `[account.year]` | Kalenderjahr des Lohnkontos | payroll_account |
++| `[account.workingDaysInYear]` | Arbeitstage im Kalenderjahr (inkl. Vorbesch?ftigungen) | payroll_account |
++| `[account.totalDays]` | Summe Arbeitstage | payroll_account |
++| `[account.totalHours]` | Summe Stunden | payroll_account |
++| `[account.totalGross]` | Summe Bruttoarbeitslohn | payroll_account |
++| `[account.totalLohnsteuer]` | Summe Lohnsteuer | payroll_account |
++| `[account.totalSoli]` | Summe Solidarit?tszuschlag | payroll_account |
++| `[account.totalKirchensteuer]` | Summe Kirchensteuer | payroll_account |
++| `[account.totalLevies]` | Summe Umlagen U1/U2/U3 | payroll_account |
++| `[account.totalNetPayout]` | Summe Auszahlungen | payroll_account |
++| `[account.documentId]` | Dokumentkennung Lohnkonto | payroll_account |
++| `[accountRows.month]` | Abrechnungsmonat | payroll_account |
++| `[accountRows.contract]` | Vertrag | payroll_account |
++| `[accountRows.days]` | Arbeitstage | payroll_account |
++| `[accountRows.hours]` | Stunden | payroll_account |
++| `[accountRows.gross]` | Bruttoarbeitslohn | payroll_account |
++| `[accountRows.taxMode]` | Besteuerungsart | payroll_account |
++| `[accountRows.lohnsteuer]` | Lohnsteuer | payroll_account |
++| `[accountRows.soli]` | Solidarit?tszuschlag | payroll_account |
++| `[accountRows.kirchensteuer]` | Kirchensteuer | payroll_account |
++| `[accountRows.taxBorneBy]` | Steuer getragen von | payroll_account |
++| `[accountRows.levies]` | Umlagen U1/U2/U3 | payroll_account |
++| `[accountRows.netPayout]` | Auszahlungsbetrag | payroll_account |
++| `[questionnaire.year]` | Kalenderjahr der Erkl?rung | onboarding_questionnaire |
++
++## Was das Plugin nicht kann – und warum
++
++Einige Aufgaben lassen sich mit freier Software nicht oder nur mit Aufwand außerhalb des Projekts umsetzen:
++
++| Aufgabe | Stand | Grund |
++| :--- | :--- | :--- |
++| DEÜV-Meldungen, Beitragsnachweis und UV-Jahresmeldung **direkt elektronisch** übermitteln | nicht möglich – manuelle Erfassung im SV-Meldeportal | Entgeltabrechnungsprogramme brauchen eine kostenpflichtige **Systemuntersuchung** (ITSG/GKV), einen verantwortlichen Hersteller und regelmäßige Nachprüfung. Jede veränderte Fassung wäre nicht mehr geprüft – das passt nicht zu frei veränderbarer Software ohne Firma dahinter. |
++| Lohnsteuer-Anmeldung und Lohnsteuerbescheinigung **direkt an ELSTER** | nicht möglich – Erfassung in Mein ELSTER | Die Schnittstelle ERiC ist eine **nicht quelloffene** Bibliothek mit Herstellerregistrierung und eigenen Nutzungsbedingungen; sie kann nicht mit YaBS verteilt werden. |
++| **ELStAM** (Steuerklasse, Freibeträge) abrufen | nicht möglich | Abruf nur über ELSTER mit ERiC und Zertifikat (siehe oben). |
++| Individuelle Lohnsteuer nach dem **Programmablaufplan** berechnen | nicht umgesetzt | Technisch möglich (der PAP ist öffentlich), aber jährlich anzupassen und fehleranfällig; bis dahin den Betrag aus einem geprüften Lohnsteuerrechner übernehmen. |
++| Import der Übergabedatei ins SV-Meldeportal | nicht möglich | Das Portal bietet keinen Dateiimport für diese Daten; die Werte werden abgetippt. Die Feldbezeichnungen der CSV sind nicht amtlich, bitte mit den aktuellen Formularen abgleichen. |
++| Erstattungsanträge U1/U2 | nicht umgesetzt | Kommen bei kurzfristig Beschäftigten selten vor; Antrag im SV-Meldeportal. |
++| Überweisung direkt ausführen | nicht umgesetzt | Das Plugin schreibt die SEPA-Datei; Freigabe und TAN bleiben im Online-Banking. |
++
++Was das Plugin übernimmt: Prüfungen, Abrechnung, Entgeltunterlagen mit Prüfsummen, Lohnkonto, alle Werte für die Formulare mit Fristen, DATEV-Buchungen und die SEPA-Datei. Die Abgabe bei den Behörden bleibt ein Handgriff im jeweiligen Portal.
++
++## Datenbank
++
++| Tabelle | Inhalt |
++| :--- | :--- |
++| `payroll_statutory_rates` | Rechengrößen mit Gültigkeit |
++| `short_term_employee` | Stammdaten, Status, Vorbeschäftigungen, Krankenversicherung |
++| `short_term_contract` | Befristung oder Rahmenvertrag, Stundenlohn, Besteuerung, Sofortbedarf, BG |
++| `short_term_work_log` | Arbeitszeiten (DRAFT / APPROVED / LOCKED) |
++| `short_term_payroll_run` | Abrechnungen mit Beträgen, verwendeten Rechengrößen, Prüfergebnis und Prüfsumme |
++| `short_term_entgeltunterlage` | archivierte Unterlagen mit SHA-256 und Zeitstempel |
++| `short_term_audit_log` | GoBD-Änderungsprotokoll (Hash-Kette) |
++
++DDL: [H2/Derby](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.h2.sql), [PostgreSQL](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.postgresql.sql), [Rechengrößen](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V2__seed_statutory_rates.sql).
+diff --git a/Openyabs-Dokumentation-(DE).md b/Openyabs-Dokumentation-(DE).md
+index a3fe71a..4a2196e 100644
+--- a/Openyabs-Dokumentation-(DE).md
++++ b/Openyabs-Dokumentation-(DE).md
+@@ -51,6 +51,7 @@ Skripte und Plugins
+   - [Handwerker-Plugin (Baustellen, § 35a/§ 13b/§ 48b, VOB/B, GAEB, DATANORM)](Handwerker-Plugin)
+   - [Heilpraktiker-Plugin (GebüH 85/2002, ICD-10, § 4 Nr. 14 UStG)](Heilpraktiker-Plugin)
+   - [Kfz-Werkstatt-Plugin (Fahrzeuge, AW, Reifeneinlagerung)](Kfz-Werkstatt-Plugin)
++  - [Kurzfristige Beschäftigung (Aushilfen, Pauschalsteuer, SV-Meldeportal, ELSTER, DATEV)](Kurzfristige-Beschaeftigung-Plugin)
+   - [Vereinsverwaltung-Plugin (e.V., SEPA, Spenden, 4 Sphären)](Vereinsverwaltung-Plugin)
+   - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben (Groovy und Java)](Plugins-schreiben)
+diff --git a/Openyabs-documentation-(EN).md b/Openyabs-documentation-(EN).md
+index 130d048..121a403 100644
+--- a/Openyabs-documentation-(EN).md
++++ b/Openyabs-documentation-(EN).md
+@@ -36,6 +36,7 @@ Scripts and plugins
+   - [DATEV export (Buchungsstapel, EXTF)](DATEV-export-(EN))
+   - [GoBD plugin](GoBD-plugin-(EN))
+   - [Heilpraktiker plugin (GebüH 85/2002, ICD-10, § 4 Nr. 14 UStG)](Heilpraktiker-plugin-(EN))
++  - [Short-term employment plugin (temporary staff, flat tax, SV-Meldeportal, ELSTER, DATEV)](Short-term-employment-plugin-(EN))
+   - [Skilled trades plugin (sites, § 35a/§ 13b/§ 48b, VOB/B, GAEB, DATANORM)](Skilled-trades-plugin-(EN))
+ - [Writing plugins (Groovy and Java)](Writing-plugins-(EN))
+ - [Scripts (Script manager)](Scripts-(EN))
+diff --git a/Plugins-(EN).md b/Plugins-(EN).md
+index ef654ca..35e934e 100644
+--- a/Plugins-(EN).md
++++ b/Plugins-(EN).md
+@@ -13,6 +13,7 @@ OpenYaBS keeps country-specific and industry-specific requirements strictly outs
+ | [DATEV export](DATEV-export-(EN)) | `datev.jar` | German DATEV booking batch (EXTF 700, v13), debtor/creditor master data (Cat. 16, v5), and document package (XML-Schnittstelle online 6.0) for SKR03/SKR04 plus tax-adviser ZIP integration |
+ | [GoBD plugin](GoBD-plugin-(EN)) | `gobd-compliance.jar` | German GoBD immutability, audit trail, and compliance checks |
+ | [Heilpraktiker plugin](Heilpraktiker-plugin-(EN)) | `heilpraktiker.jar` | German GebüH 85/2002 catalog (144 codes), ICD-10-GM, PKV/Beihilfe validation, § 4 Nr. 14 UStG, and `.fodt` template |
++| [Short-term employment plugin](Short-term-employment-plugin-(EN)) | `openyabs-kurzfristige-beschaeftigung.jar` | German short-term employment: 70-day limit, minimum wage, flat tax, U1/U2/U3, payslip, time sheet, GoBD archive, hand-over to SV-Meldeportal, ELSTER and DATEV |
+ | [Skilled trades plugin](Skilled-trades-plugin-(EN)) | `handwerk.jar` | Construction sites, § 35a/§ 14b/§ 13b/§ 48b compliance, VOB/B & BGB retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets |
+ 
+ ## Installing a Plugin
+diff --git a/Plugins.md b/Plugins.md
+index 304fc28..3bef00f 100644
+--- a/Plugins.md
++++ b/Plugins.md
+@@ -13,6 +13,7 @@ OpenYaBS hält länderspezifische und branchenspezifische Anforderungen bewusst
+ | [Handwerker-Plugin](Handwerker-Plugin) | `handwerk.jar` | Baustellen, § 35a/§ 14b/§ 13b/§ 48b-Compliance, VOB/B & BGB, GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufmaß und Regieberichte |
+ | [Heilpraktiker-Plugin](Heilpraktiker-Plugin) | `heilpraktiker.jar` | Offizieller GebüH-85/2002-Katalog (144 Ziffern), ICD-10-GM, PKV/Beihilfe-Prüfung, § 4 Nr. 14 UStG und Rechnungsvorlage |
+ | [Kfz-Werkstatt-Plugin](Kfz-Werkstatt-Plugin) | `workshop.jar` | Fahrzeugverwaltung, Werkstattaufträge, Arbeitswerte (AW), Reifeneinlagerung (§ 688 BGB), HU/AU-Termine und DE/EN-Vorlagen |
++| [Kurzfristige Beschäftigung](Kurzfristige-Beschaeftigung-Plugin) | `openyabs-kurzfristige-beschaeftigung.jar` | Aushilfen (kurzfristige Beschäftigung): 70-Tage-Grenze, Mindestlohn, Pauschalsteuer, U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv, Übergabe an SV-Meldeportal, ELSTER und DATEV |
+ | [Vereinsverwaltung-Plugin (e.V.)](Vereinsverwaltung-Plugin) | `verein.jar` | Mitgliederverwaltung, jährlicher SEPA-Beitragslauf, BMF-Zuwendungsbestätigungen (§ 10b EStG) und 4-Sphären-Auswertung (Stand 2026) |
+ | [ScriptOnSavePlugin](ScriptOnSavePlugin) | – | Ausführen eigener Skripte beim Speichern von Datensätzen |
+ 
+diff --git a/Short-term-employment-plugin-(EN).md b/Short-term-employment-plugin-(EN).md
+new file mode 100644
+index 0000000..2d13697
+--- /dev/null
++++ b/Short-term-employment-plugin-(EN).md
+@@ -0,0 +1,246 @@
++*Deutsch: [Plugin Kurzfristige Beschäftigung](Kurzfristige-Beschaeftigung-Plugin)*
++
++# Short-term employment plugin
++
++The plugin **openyabs-kurzfristige-beschaeftigung** (ID `org.openyabs.kurzfristig`) manages temporary staff in German **short-term employment** (kurzfristige Beschäftigung): master data, contracts, daily working times, monthly payroll with the 25 % flat-rate wage tax, payroll records kept according to GoBD and the Beitragsverfahrensverordnung (BVV), and the hand-over to the **SV-Meldeportal**, **Mein ELSTER** and **DATEV**. It ships with YaBS as **`plugins/openyabs-kurzfristige-beschaeftigung.jar`** ([source](https://github.com/anti43/openyabs/tree/master/plugins/kurzfristig)). The user interface is German.
++
++> **Note:** YaBS is not a lawyer or tax adviser. The checks and calculations of the plugin are aids without warranty and no legal or tax advice. Check the results yourself and clarify doubtful cases with your tax adviser or the Minijob-Zentrale.
++>
++> The plugin does not transmit anything to social insurance or tax authorities (no certified reporting interface). It calculates and prepares; registrations, the contribution statement and the wage tax return are entered by you in the SV-Meldeportal and Mein ELSTER. Individual wage tax by ELStAM is not calculated; it is taken from a certified wage tax calculation.
++
++## Installation
++
++1. Install `openyabs-kurzfristige-beschaeftigung.jar` with *Settings › Plugin manager › Import Java plugin...*. Requires YaBS **2.0.10** or newer.
++2. On start the plugin creates its tables (versioned migrations in `short_term_schema_version`) for H2, Derby, MySQL and PostgreSQL.
++3. *Settings › Plugins › Kurzfristige Beschäftigung*: employer, **Betriebsnummer** (company number), tax number, number of employees (for U1), church tax procedure, accident insurance (Berufsgenossenschaft: company number of the BG, membership number, rate), payout account for the SEPA file (prefilled from the YaBS bank accounts) and accounts (SKR03/SKR04).
++
++## Commands and assistants
++
++| Command | Content |
++| :--- | :--- |
++| *Kurzfristige Beschäftigung* | Workbench with the tabs employees, working times, payroll runs, payroll records and statutory values |
++| *Kurzfristig: Aushilfe einstellen* | Hiring assistant: person → status (pupil, student, pensioner …, prior employment) → contract → checks (time limits, framework agreement, minimum wage, flat tax) → registrations & records (immediate registration, registration 10/20, questionnaire, status proof) |
++| *Kurzfristig: Monat abrechnen* | Payroll assistant: month and contract → record and approve working times → calculation with all checks → lock (payslip and time sheet are created and archived) |
++| *Kurzfristig: Monatsabschluss* | Month-end assistant: status of the runs → DEÜV registrations and contribution statement → wage tax return → export DATEV + hand-over report, optionally a SEPA credit transfer file for the net wages |
++| *Kurzfristig: Jahresabschluss* | Year-end assistant: year and status (open months, working days per person) → accident insurance (UV annual report, wage statement to the BG) → wage tax (month reconciliation, values for tax certificates) → archive payroll accounts and export the year overview |
++
++In the *Beschäftigte* tab, *Lohnkonto …* creates the payroll account of a person for one year as PDF.
++
++Also: employees are found by the YaBS search, a journal export *DATEV Aushilfslöhne* (also in the tax adviser package, folder `Lohn/`), and the fields `[employee.*]` in all YaBS templates of a contact linked to an employee.
++
++## Checks
++
++| Check | Rule | Result |
++| :--- | :--- | :--- |
++| Time limit | 70 working days per calendar year (all employers, prior employment counts); 3 months = 90 calendar days for fixed-term work on at least 5 days a week | warning from 60 days / 75 calendar days, blocked above 70 / 90 |
++| Framework agreement | at most 12 months, at least 2 months between two agreements | blocked |
++| Professional employment (Berufsmäßigkeit) | professional and pay above the marginal employment limit (603 € in 2026, 633 € in 2027) | blocked – not short-term employment |
++| Minimum wage | 13.90 €/h (2026), 14.60 €/h (2027); not for under-18s without vocational training | blocked |
++| Flat tax 25 % | at most 18 consecutive working days, hourly wage ≤ 19 €, daily wage ≤ 150 € (not for an unforeseeable emergency hire) | otherwise switch to individual taxation by ELStAM |
++| Working time | ArbZG (over 10 h, breaks), JArbSchG for minors | warning |
++
++Flat tax: 25 % wage tax, 5.5 % solidarity surcharge, flat church tax (simplified procedure with the state rate, or proof procedure). Health, care, pension and unemployment insurance are 0 (person group 110, contribution group 0000). Levies to the Minijob-Zentrale: **U1** 0.80 % only with at most 30 employees **and** employment of more than 4 weeks, **U2** 0.22 %, **insolvency levy (U3)** 0.15 %.
++
++## Statutory values
++
++All values are versioned in `payroll_statutory_rates` (column `valid_from`) and applied by date. New values are added in the tab *Rechengrößen*; existing values are never overwritten, and locked runs keep a copy of the values used.
++
++| Key | 2026 | 2027 |
++| :--- | ---: | ---: |
++| `min_wage_hourly` | 13.90 | 14.60 |
++| `geringfuegigkeitsgrenze_monthly` | 603 | 633 |
++| `flat_tax_rate` | 0.25 | 0.25 |
++| `soli_rate` | 0.055 | 0.055 |
++| `flat_tax_max_consecutive_days` | 18 | 18 |
++| `flat_tax_max_daily_wage` | 150 | 150 |
++| `flat_tax_max_hourly_wage` | 19 | 19 |
++| `umlage_u1_rate` | 0.0080 | 0.0080 |
++| `umlage_u2_rate` | 0.0022 | 0.0022 |
++| `insolvenzgeldumlage_rate` | 0.0015 | 0.0015 |
++| `short_term_max_working_days` / `short_term_max_calendar_days` | 70 / 90 | 70 / 90 |
++
++## GoBD and payroll records
++
++* All tables have `created_at` and `updated_at`; every change is logged in `short_term_audit_log` with a SHA-256 hash chain.
++* Working times go *draft → approved → locked*. Locking a payroll run stores a checksum over amounts and working times and locks the working times. Corrections are made in the following month.
++* Payroll records (`short_term_entgeltunterlage`): read-only file in the plugin folder `entgeltunterlagen/`, with SHA-256, timestamp and retention period (payslip 8 years, other records 6 years to the end of the year). *Alle prüfen* compares the files with the stored checksums.
++
++## Hand-over to SV-Meldeportal, Mein ELSTER and DATEV
++
++The month end writes two files:
++
++* **`Uebergabe_SV-Meldeportal_ELSTER_<YYYY-MM>.csv`** (semicolon, UTF-8): DEÜV registrations with reason **20** (immediate), **10** (registration), **30** (deregistration), **40** (registration and deregistration), PGS 110, BGS 0000; contribution statement to the Minijob-Zentrale (company number **98000006**) with U1/U2/U3, to be submitted by the fifth-last and due on the third-last bank working day; wage tax return with the codes 86, 42, 41, 49, 47, 61, 62, due on the 10th of the following month.
++* **`EXTF_Buchungsstapel_Lohn_<from>_<to>.csv`**: DATEV Buchungsstapel in the same format as the [DATEV export](DATEV-export-(EN)) (adviser and client number from its settings):
++
++| Booking | SKR03 | SKR04 |
++| :--- | :--- | :--- |
++| Temporary wages to wages payable | 4190 → 1740 | 6030 → 3720 |
++| Flat taxes (borne by employer) to wage tax payable | 4199 → 1741 | 6040 → 3730 |
++| Tax passed on to the employee | 1740 → 1741 | 3720 → 3730 |
++| Levies U1/U2/U3 to social security payable | 4130 → 1742 | 6110 → 3740 |
++
++## SEPA transfer of net wages
++
++The last step of the month end can also write **`SEPA_Ueberweisung_Aushilfen_<YYYY-MM>.xml`**: a batch credit transfer in **pain.001.001.09** format (category and purpose `SALA`) for all locked payroll runs of the month with a payout above 0. Remittance: *Lohn MM/YYYY name personnel no.*; one end-to-end reference per run. Upload the file in online banking or your banking software and authorise it there – the plugin has no bank access itself. Missing or invalid IBANs are reported beforehand. Ask your bank whether it accepts pain.001.001.09 (some older accesses still expect pain.001.001.03).
++
++## Year end
++
++The assistant *Kurzfristig: Jahresabschluss* (default: the previous year until March) counts only locked payroll runs and reports open months. It shows:
++
++* **UV annual report** (DEÜV reason **92**) per employee: period, hazard class, accident insurance wage, hours worked – entered in the SV-Meldeportal by **16 February** of the following year.
++* **Digital wage statement** to the Berufsgenossenschaft: wages, hours and persons per hazard class – also by **16 February**. It needs the company number of the BG and the membership number from the settings.
++* **Wage tax**: reconciliation of the twelve months (codes 42, 41, 49, church tax, U1–U3) with the returns filed; values for the **wage tax certificate** only for wages taxed individually by ELStAM (there is none for flat-rate tax) – due by the end of February.
++* **Working days** per person including prior employment against the 70-day limit.
++
++The last step archives the **payroll accounts** (template `payroll_account`) of all employees as payroll records (a second run creates a *new version* only on request) and exports the overview as **`Jahresabschluss_Aushilfen_<YYYY>.csv`**.
++
++## Templates
++
++Four ODF templates (FODT) are built in and produced as PDF:
++
++* `payslip_short_term` – payslip
++* `timesheet_milog` – time sheet for the minimum wage (the row with `[workLogs.*]` is repeated for every working day)
++* `onboarding_questionnaire` – personnel questionnaire for short-term employees
++* `payroll_account` – payroll account per person and year (landscape; the row with `[accountRows.*]` is repeated for every payroll run)
++
++*Vorlagen zum Anpassen exportieren* in the settings copies them to the plugin folder `vorlagen/`; edited files there replace the built-in ones. Placeholders are English keys in square brackets; visible texts are German.
++
++### Placeholder reference
++
++The second column is the German form or payroll field.
++
++| Placeholder (key) | German field | Templates |
++|---|---|---|
++| `[employer.name]` | Arbeitgeber (Name/Firma) | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.street]` | Arbeitgeber ? Stra?e, Hausnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.zip]` | Arbeitgeber ? PLZ | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.city]` | Arbeitgeber ? Ort | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employer.betriebsnummer]` | Betriebsnummer des Arbeitgebers | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employer.taxNumber]` | Steuernummer der lohnsteuerlichen Betriebsst?tte | payslip_short_term, payroll_account |
++| `[employee.personnelNumber]` | Personalnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[employee.firstName]` | Vorname | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[employee.lastName]` | Familienname | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[employee.fullName]` | Name, Vorname (Anzeige) | payslip_short_term, timesheet_milog, payroll_account |
++| `[employee.birthName]` | Geburtsname | onboarding_questionnaire |
++| `[employee.birthDate]` | Geburtsdatum | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.birthPlace]` | Geburtsort | onboarding_questionnaire |
++| `[employee.nationality]` | Staatsangeh?rigkeit | onboarding_questionnaire |
++| `[employee.gender]` | Geschlecht | onboarding_questionnaire |
++| `[employee.street]` | Stra?e, Hausnummer | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.zip]` | PLZ | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.city]` | Ort | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.taxId]` | Steuerliche Identifikationsnummer | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.svNumber]` | Versicherungsnummer (Rentenversicherung) | payslip_short_term, onboarding_questionnaire, payroll_account |
++| `[employee.iban]` | IBAN | payslip_short_term, onboarding_questionnaire |
++| `[employee.bic]` | BIC | onboarding_questionnaire |
++| `[employee.accountHolder]` | Kontoinhaber/in | onboarding_questionnaire |
++| `[employee.statusGroup]` | Status (Sch?ler/in, Student/in, Rentner/in ...) | onboarding_questionnaire |
++| `[employee.berufsmaessig]` | Berufsm??ige Besch?ftigung (Ja/Nein) | onboarding_questionnaire |
++| `[employee.churchTaxLiable]` | Kirchensteuerpflicht (Ja/Nein) | onboarding_questionnaire |
++| `[employee.churchDenomination]` | Konfession | onboarding_questionnaire, payroll_account |
++| `[employee.under18NoTraining]` | Unter 18 ohne abgeschlossene Berufsausbildung (Ja/Nein) | onboarding_questionnaire |
++| `[employee.healthInsuranceType]` | Art der Krankenversicherung (gesetzlich/privat) | onboarding_questionnaire |
++| `[employee.healthInsurer]` | Krankenkasse / Versicherungsunternehmen | onboarding_questionnaire, payroll_account |
++| `[employee.priorEmploymentYear]` | Kalenderjahr der Vorbesch?ftigungen | onboarding_questionnaire |
++| `[employee.priorDaysOtherEmployers]` | Arbeitstage bei anderen Arbeitgebern im Kalenderjahr | onboarding_questionnaire |
++| `[employee.priorMonthsOtherEmployers]` | Monate bei anderen Arbeitgebern im Kalenderjahr | onboarding_questionnaire |
++| `[contract.number]` | Vertragsnummer | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[contract.type]` | Vertragsart (befristet / Rahmenvereinbarung) | payslip_short_term, onboarding_questionnaire |
++| `[contract.startDate]` | Besch?ftigungsbeginn | payslip_short_term, onboarding_questionnaire |
++| `[contract.endDate]` | Besch?ftigungsende (Befristung) | payslip_short_term, onboarding_questionnaire |
++| `[contract.hourlyWage]` | Vereinbarter Stundenlohn | payslip_short_term, timesheet_milog, onboarding_questionnaire |
++| `[contract.jobDescription]` | T?tigkeit | payslip_short_term, onboarding_questionnaire |
++| `[contract.daysPerWeek]` | Arbeitstage je Woche | onboarding_questionnaire |
++| `[payroll.periodStart]` | Abrechnungszeitraum von | payslip_short_term, timesheet_milog |
++| `[payroll.periodEnd]` | Abrechnungszeitraum bis | payslip_short_term, timesheet_milog |
++| `[payroll.periodLabel]` | Abrechnungsmonat (MM/JJJJ) | payslip_short_term, timesheet_milog |
++| `[payroll.daysWorked]` | Arbeitstage im Abrechnungszeitraum | payslip_short_term, timesheet_milog |
++| `[payroll.totalHours]` | Geleistete Stunden | payslip_short_term, timesheet_milog |
++| `[payroll.hourlyRate]` | Stundensatz | payslip_short_term |
++| `[payroll.grossAmount]` | Bruttoentgelt (steuer- und SV-Brutto) | payslip_short_term, timesheet_milog |
++| `[payroll.taxMode]` | Besteuerungsart (Pauschalsteuer / ELStAM) | payslip_short_term |
++| `[payroll.lohnsteuer]` | Lohnsteuer | payslip_short_term |
++| `[payroll.soli]` | Solidarit?tszuschlag | payslip_short_term |
++| `[payroll.kirchensteuer]` | Kirchensteuer | payslip_short_term |
++| `[payroll.totalTax]` | Steuern gesamt | payslip_short_term |
++| `[payroll.taxBorneBy]` | Steuern getragen von (Arbeitgeber/Arbeitnehmer) | payslip_short_term |
++| `[payroll.employeeDeductions]` | Abz?ge Arbeitnehmer gesamt | payslip_short_term |
++| `[payroll.kvAmount]` | Krankenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.rvAmount]` | Rentenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.avAmount]` | Arbeitslosenversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.pvAmount]` | Pflegeversicherung (AN-Anteil) | payslip_short_term |
++| `[payroll.personGroupKey]` | Personengruppenschl?ssel | payslip_short_term, payroll_account |
++| `[payroll.contributionGroupKey]` | Beitragsgruppenschl?ssel | payslip_short_term, payroll_account |
++| `[payroll.leviesNote]` | Hinweis Umlagen (vom Arbeitgeber getragen) | payslip_short_term |
++| `[payroll.u1Amount]` | Umlage U1 (Arbeitgeber) | payslip_short_term |
++| `[payroll.u2Amount]` | Umlage U2 (Arbeitgeber) | payslip_short_term |
++| `[payroll.u3Amount]` | Insolvenzgeldumlage U3 (Arbeitgeber) | payslip_short_term |
++| `[payroll.netPayout]` | Auszahlungsbetrag | payslip_short_term |
++| `[payroll.paymentIban]` | ?berweisung auf IBAN | payslip_short_term |
++| `[payroll.issueDate]` | Abrechnungsdatum | payslip_short_term, timesheet_milog, onboarding_questionnaire, payroll_account |
++| `[payroll.documentId]` | Abrechnungs-/Dokumentkennung (GoBD) | payslip_short_term, timesheet_milog |
++| `[timesheet.totalHours]` | Summe Nettoarbeitszeit | timesheet_milog |
++| `[timesheet.totalGross]` | Summe Entgelt | timesheet_milog |
++| `[timesheet.minWage]` | Gesetzlicher Mindestlohn im Zeitraum | timesheet_milog |
++| `[workLogs.date]` | Datum | timesheet_milog |
++| `[workLogs.weekday]` | Wochentag | timesheet_milog |
++| `[workLogs.start]` | Beginn | timesheet_milog |
++| `[workLogs.end]` | Ende | timesheet_milog |
++| `[workLogs.breakMinutes]` | Pause (Minuten) | timesheet_milog |
++| `[workLogs.netHours]` | Nettoarbeitszeit (Stunden) | timesheet_milog |
++| `[workLogs.rate]` | Stundensatz | timesheet_milog |
++| `[workLogs.gross]` | Tagesentgelt | timesheet_milog |
++| `[account.year]` | Kalenderjahr des Lohnkontos | payroll_account |
++| `[account.workingDaysInYear]` | Arbeitstage im Kalenderjahr (inkl. Vorbesch?ftigungen) | payroll_account |
++| `[account.totalDays]` | Summe Arbeitstage | payroll_account |
++| `[account.totalHours]` | Summe Stunden | payroll_account |
++| `[account.totalGross]` | Summe Bruttoarbeitslohn | payroll_account |
++| `[account.totalLohnsteuer]` | Summe Lohnsteuer | payroll_account |
++| `[account.totalSoli]` | Summe Solidarit?tszuschlag | payroll_account |
++| `[account.totalKirchensteuer]` | Summe Kirchensteuer | payroll_account |
++| `[account.totalLevies]` | Summe Umlagen U1/U2/U3 | payroll_account |
++| `[account.totalNetPayout]` | Summe Auszahlungen | payroll_account |
++| `[account.documentId]` | Dokumentkennung Lohnkonto | payroll_account |
++| `[accountRows.month]` | Abrechnungsmonat | payroll_account |
++| `[accountRows.contract]` | Vertrag | payroll_account |
++| `[accountRows.days]` | Arbeitstage | payroll_account |
++| `[accountRows.hours]` | Stunden | payroll_account |
++| `[accountRows.gross]` | Bruttoarbeitslohn | payroll_account |
++| `[accountRows.taxMode]` | Besteuerungsart | payroll_account |
++| `[accountRows.lohnsteuer]` | Lohnsteuer | payroll_account |
++| `[accountRows.soli]` | Solidarit?tszuschlag | payroll_account |
++| `[accountRows.kirchensteuer]` | Kirchensteuer | payroll_account |
++| `[accountRows.taxBorneBy]` | Steuer getragen von | payroll_account |
++| `[accountRows.levies]` | Umlagen U1/U2/U3 | payroll_account |
++| `[accountRows.netPayout]` | Auszahlungsbetrag | payroll_account |
++| `[questionnaire.year]` | Kalenderjahr der Erkl?rung | onboarding_questionnaire |
++
++## What the plugin cannot do – and why
++
++Some tasks cannot be done by free software, or only with effort outside the project:
++
++| Task | State | Reason |
++| :--- | :--- | :--- |
++| Transmit DEÜV registrations, contribution statements and the UV annual report **electronically** | not possible – entered manually in the SV-Meldeportal | Payroll programs need a paid **system examination** (ITSG/GKV), a responsible manufacturer and regular re-examination. Every modified build would no longer be examined – this does not fit freely modifiable software without a company behind it. |
++| Wage tax return and wage tax certificate **directly to ELSTER** | not possible – entered in Mein ELSTER | The ERiC interface is a **closed-source** library with manufacturer registration and its own terms of use; it cannot be distributed with YaBS. |
++| Retrieve **ELStAM** (tax class, allowances) | not possible | Only via ELSTER with ERiC and a certificate (see above). |
++| Calculate individual wage tax by the official **Programmablaufplan** | not implemented | Technically possible (the PAP is public), but it changes every year and is error-prone; until then take the amount from a certified wage tax calculator. |
++| Import the hand-over file into the SV-Meldeportal | not possible | The portal has no file import for this data; the values are typed in. The CSV field names are not official – compare them with the current forms. |
++| U1/U2 refund claims | not implemented | Rare for short-term employees; file them in the SV-Meldeportal. |
++| Execute the transfer directly | not implemented | The plugin writes the SEPA file; authorisation and TAN stay in online banking. |
++
++What the plugin does: checks, payroll, payroll records with checksums, payroll account, all values for the forms with their deadlines, DATEV bookings and the SEPA file. Filing with the authorities remains a manual step in the respective portal.
++
++## Database
++
++| Table | Content |
++| :--- | :--- |
++| `payroll_statutory_rates` | statutory values with validity |
++| `short_term_employee` | master data, status, prior employment, health insurance |
++| `short_term_contract` | fixed term or framework agreement, hourly wage, taxation, emergency hire, BG |
++| `short_term_work_log` | working times (DRAFT / APPROVED / LOCKED) |
++| `short_term_payroll_run` | payroll runs with amounts, values used, check results and checksum |
++| `short_term_entgeltunterlage` | archived records with SHA-256 and timestamp |
++| `short_term_audit_log` | GoBD change log (hash chain) |
++
++DDL: [H2/Derby](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.h2.sql), [PostgreSQL](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V1__short_term_schema.postgresql.sql), [statutory values](https://github.com/anti43/openyabs/blob/master/plugins/kurzfristig/src/main/resources/org/openyabs/kurzfristig/db/V2__seed_statutory_rates.sql).
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 07f57f4..36a3270 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -31,6 +31,7 @@
+ - [Handwerker-Plugin](Handwerker-Plugin)
+ - [Heilpraktiker-Plugin](Heilpraktiker-Plugin)
+ - [Kfz-Werkstatt-Plugin](Kfz-Werkstatt-Plugin)
++- [Kurzfristige Beschäftigung](Kurzfristige-Beschaeftigung-Plugin)
+ - [Vereinsverwaltung-Plugin](Vereinsverwaltung-Plugin)
+ - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben](Plugins-schreiben)
+@@ -60,5 +61,6 @@
+ - [DATEV export](DATEV-export-(EN))
+ - [GoBD plugin](GoBD-plugin-(EN))
+ - [Heilpraktiker plugin](Heilpraktiker-plugin-(EN))
++- [Short-term employment plugin](Short-term-employment-plugin-(EN))
+ - [Skilled trades plugin](Skilled-trades-plugin-(EN))
+ - [Writing plugins](Writing-plugins-(EN))
+-- 
+2.43.0
+
