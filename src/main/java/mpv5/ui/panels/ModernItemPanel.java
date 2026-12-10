@@ -322,6 +322,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         accountselect.setSearchEnabled(true);
         groupnameselect.setContext(Context.getGroup());
         groupnameselect.setSearchEnabled(true);
+        groupnameselect.getComboBox().addActionListener(e -> updateHeader());
         date1.setDate(new Date());
         //the service date: empty means the document date
         date2.setDate(null);
@@ -718,6 +719,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         MPComboBoxModelItem c = contactname.getSelectedItem();
         if (c != null && c.isValid()) {
             m.append(c.getValue()).append("   ·   ");
+        }
+        //the group (not the default group), as in the contact view
+        MPComboBoxModelItem g = groupnameselect.getSelectedItem();
+        if (g != null && g.isValid()) {
+            try {
+                if (Integer.parseInt(String.valueOf(g.getId())) > 1) {
+                    m.append(g.getValue()).append("   ·   ");
+                }
+            } catch (NumberFormatException ignored) {
+            }
         }
         if (date1.getDate() != null) {
             m.append(DateConverter.getDefDateString(date1.getDate()));
