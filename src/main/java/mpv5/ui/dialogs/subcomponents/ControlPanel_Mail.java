@@ -51,7 +51,7 @@ public class ControlPanel_Mail extends JPanel implements ControlApplet {
         grid.add(company.getMailArchiveCard());
         page.add(grid);
 
-        //the templates below, with their own buttons (new, save, delete a template)
+        //the templates below (new, revert, delete); saved with the rest of the page
         templatesHeading = heading(Messages.SETTINGS_MAIL_TEMPLATES.toString());
         page.add(templatesHeading);
         if (mpv5.usermanagement.MPSecurityManager.isAdmin()) {
@@ -62,10 +62,7 @@ public class ControlPanel_Mail extends JPanel implements ControlApplet {
             t.setOpaque(false);
             t.setAlignmentX(LEFT_ALIGNMENT);
             t.add(templates, BorderLayout.CENTER);
-            Component a = templates.getAndRemoveActionPanel();
-            if (a != null) {
-                t.add(a, BorderLayout.SOUTH);
-            }
+            t.add(templates.embeddedActions(), BorderLayout.SOUTH);
             page.add(t);
         } else {
             JComponent hint = Applets.hint(Messages.MAIL_TEMPLATES_ADMIN.toString());
@@ -74,7 +71,7 @@ public class ControlPanel_Mail extends JPanel implements ControlApplet {
         }
         add(page, BorderLayout.CENTER);
 
-        PrimaryButton save = new PrimaryButton(Messages.MAIL_SAVE_SETTINGS.toString(), "/images/16/filesave.png");
+        PrimaryButton save = new PrimaryButton(mpv5.i18n.LanguageManager.getBundle().getString("ControlPanel_Userproperties.jButton1.text"), "/images/16/filesave.png");
         save.setName("mailSave");
         save.addActionListener(e -> save());
         actions = Applets.actionBar(new JComponent[]{}, new JComponent[]{save});
@@ -89,12 +86,15 @@ public class ControlPanel_Mail extends JPanel implements ControlApplet {
     }
 
     /**
-     * Saves sending and archive (the templates are saved with their own
-     * button)
+     * Saves sending, archive and the template in the form: the one save of
+     * the page
      */
     public void save() {
         if (company.saveMailArchive()) {
             user.saveSettings();
+            if (templates != null && !templates.saveTemplate()) {
+                return;
+            }
             mpv5.YabsViewProxy.instance().addMessage(Messages.SETTINGS_MAIL.toString() + Messages.SAVED);
         }
     }
