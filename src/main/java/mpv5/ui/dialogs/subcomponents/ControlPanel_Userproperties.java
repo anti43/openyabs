@@ -42,6 +42,14 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         modernui.setText(Messages.MODERN_UI.toString());
         modernui.setName("modernui");
         jPanel5.add(modernui);
+        //also in the Favourites menu / the "More" menu of a document
+        openfavourites.setText(Messages.FAVOURITES_OPEN_AT_START.toString());
+        openfavourites.setName("openfavouritesatstart");
+        jPanel5.add(openfavourites);
+        printwithoc.setText(bundle.getString("ItemPanel2.checkb_pront_oc.text"));
+        printwithoc.setToolTipText(Messages.PRINT_WITH_OC_TIP.toString());
+        printwithoc.setName("orderconfirmationalways");
+        jPanel5.add(printwithoc);
         //mark invalid addresses while typing
         mpv5.utils.ui.FieldCheck.attach(mailbcc, mpv5.utils.text.TypeConversion::isMailList,
                 Messages.MAIL_BCC_TOOLTIP.toString(), Messages.MAIL_COPY_INVALID.toString());
@@ -886,6 +894,8 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     private javax.swing.JCheckBox supresscurrencysymbols;
     private javax.swing.JCheckBox tabs;
     private final javax.swing.JCheckBox modernui = new javax.swing.JCheckBox();
+    private final javax.swing.JCheckBox openfavourites = new javax.swing.JCheckBox();
+    private final javax.swing.JCheckBox printwithoc = new javax.swing.JCheckBox();
     private mpv5.ui.beans.LabeledTextField testadress;
     private javax.swing.JCheckBox transdateX;
     private javax.swing.JCheckBox unpaidbills;
@@ -906,6 +916,9 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "norecycletabs", tabs.isSelected());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", mpv5.YabsViewProxy.MODERN_UI_SETTING, modernui.isSelected());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "avoidmultipleviews", views.isSelected());
+            mpv5.db.objects.Favourite.setOpenAtStart(openfavourites.isSelected());
+            mpv5.ui.panels.ModernItemPanel.setPrintWithOrderConfirmation(printwithoc.isSelected());
+            mpv5.YabsViewProxy.instance().reloadFavorites();
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "hidecolumnquantity", columnquantity.isSelected());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "hideproductscolumn", hideproductscolumn.isSelected());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "hidecolumnmeasure", columnmeasure.isSelected());
@@ -1254,6 +1267,8 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     private void loadSettings() {
         tabs.setSelected(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "norecycletabs"));
         modernui.setSelected(mpv5.YabsViewProxy.instance().isModernUi());
+        openfavourites.setSelected(mpv5.db.objects.Favourite.isOpenAtStart());
+        printwithoc.setSelected(mpv5.ui.panels.ModernItemPanel.isPrintWithOrderConfirmation());
         nowarnings.setSelected(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "nowarnings"));
         views.setSelected(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "avoidmultipleviews"));
         unpaidbills.setSelected(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "hideunpaidbills"));

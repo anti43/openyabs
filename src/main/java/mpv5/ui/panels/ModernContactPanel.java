@@ -113,7 +113,7 @@ import mpv5.utils.ui.TextFieldUtils;
  * {@link DatabaseObject#getPanelData(DataPanel)}), so they must keep their
  * names.
  */
-public class ModernContactPanel extends ModernDataPanel {
+public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frames.NavigationMenu.Target {
 
     private static final long serialVersionUID = 1L;
     private final java.util.ResourceBundle bundle = LanguageManager.getBundle();
@@ -741,6 +741,13 @@ public class ModernContactPanel extends ModernDataPanel {
         newPartPayment.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_PART_PAYMENT)));
         newCredit.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_CREDIT)));
         newProduct.addActionListener(e -> openNew(ContactService.newProduct(dataOwner)));
+        //the shortcuts of the Navigation menu, shown here: with this contact (see navigate)
+        newOffer.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_OFFER));
+        newOrder.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_ORDER));
+        newInvoice.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON));
+        newPartPayment.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_PART_PAYMENT_BUTTON));
+        newCredit.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_CREDIT));
+        newProduct.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_PRODUCT));
         final JPopupMenu createMenu = new JPopupMenu();
         createMenu.add(newOffer);
         createMenu.add(newOrder);
@@ -904,6 +911,44 @@ public class ModernContactPanel extends ModernDataPanel {
     // </editor-fold>
 
     // <editor-fold defaultstate="collapsed" desc="Actions">
+    /**
+     * The left-bar buttons of the Navigation menu entries this view handles
+     */
+    private static final String NAV_OFFER = "jButton10";
+    private static final String NAV_ORDER = "jButton11";
+    private static final String NAV_CREDIT = "jButton30";
+    private static final String NAV_PRODUCT = "jButton13";
+
+    /**
+     * New offer, invoice ... from the Navigation menu or its shortcut while
+     * this contact is open: for this contact (as the "Create" menu)
+     */
+    @Override
+    public boolean navigate(String buttonName) {
+        JMenuItem item;
+        if (NAV_OFFER.equals(buttonName)) {
+            item = newOffer;
+        } else if (NAV_ORDER.equals(buttonName)) {
+            item = newOrder;
+        } else if (mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON.equals(buttonName)) {
+            item = newInvoice;
+        } else if (mpv5.ui.frames.NavigationMenu.NAV_PART_PAYMENT_BUTTON.equals(buttonName)) {
+            item = newPartPayment;
+        } else if (NAV_CREDIT.equals(buttonName)) {
+            item = newCredit;
+        } else if (NAV_PRODUCT.equals(buttonName)) {
+            item = newProduct;
+        } else {
+            return false;
+        }
+        //not for a new contact, a blocked one, a role without these documents ...: the usual action
+        if (dataOwner == null || !dataOwner.isExisting() || !item.isVisible() || !item.isEnabled()) {
+            return false;
+        }
+        item.doClick(0);
+        return true;
+    }
+
     private void openNew(DatabaseObject o) {
         if (o != null) {
             mpv5.YabsViewProxy.instance().getIdentifierView().addTab(o);

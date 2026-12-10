@@ -55,9 +55,12 @@ public class Scheduler extends Thread {
         } else {
             mpv5.YabsViewProxy.instance().getIdentifierView().addOrShowTab(homescreen, Messages.HOMESCREEN.toString());
         }
-        //the welcome screen (license) stays in front at the start, the dashboard is the next tab
         if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof mpv5.ui.frames.MPView) {
-            ((mpv5.ui.frames.MPView) mpv5.YabsViewProxy.instance().getIdentifierView()).showStartPage(homescreen);
+            final mpv5.ui.frames.MPView view = (mpv5.ui.frames.MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
+            //"Open favourites at start" (Favourites menu, control panel): they stay in front
+            javax.swing.SwingUtilities.invokeLater(view::openFavouritesAtStart);
+            //the welcome screen (license) stays in front at the start, the dashboard is the next tab
+            view.showStartPage(homescreen);
         }
     }
 
