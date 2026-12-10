@@ -34,7 +34,6 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
 
     public ControlPanel_Userproperties() {
         initComponents();
-        filenameBuilder();
         describeOptions();
         explainPositionDefaults();
         modernLayout();
@@ -911,7 +910,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(Context.getProduct() + LightMPComboBox.VALUE_SEARCHFIELDS, format.getText());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(defcount.getName(), defcount.getText());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(defunit.getName(), defunit.getText());
-            mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(saveformat.getName(), saveformat.getText().replace("\\", "/"));
+            //the file name defaults: in "Folders & file paths" (FilenamePattern)
 //            mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(savedir.getName(), savedir.get_Text(false));
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "norecycletabs", tabs.isSelected());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", mpv5.YabsViewProxy.MODERN_UI_SETTING, modernui.isSelected());
@@ -1104,203 +1103,6 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /**
-     * The variables offered for the file name format, with the sample values of the preview
-     */
-    private static String[][] filenameVars() {
-        String year = mpv5.utils.date.DateConverter.getYear();
-        return new String[][]{
-            {"[cname]", "RE-00042"},
-            {"[type]", Messages.TYPE_INVOICE.toString()},
-            {"[contact.cname]", "Smith"},
-            {"[contact.prename]", "John"},
-            {"[contact.company]", "Example Ltd"},
-            {"[contact.cnumber]", "K-00007"},
-            {"[contact.country]", "DE"},
-            {"[YEAR]", year},
-            {"[YEAR_SHORT]", year.substring(2)},
-            {"[MONTH]", mpv5.utils.date.DateConverter.getMonth()},
-            {"[MONTH_NAME]", mpv5.utils.date.DateConverter.getMonthName()},
-            {"[DAY]", mpv5.utils.date.DateConverter.getDayOfMonth()},
-            {"[QUARTER]", String.valueOf(mpv5.utils.date.DateConverter.getQuarter())},
-            {"[DATENUMERIC]", mpv5.utils.date.DateConverter.getDateNumeric()},
-            {"[OBJECT_YEAR]", year},
-            {"[OBJECT_MONTH]", mpv5.utils.date.DateConverter.getMonthName()},
-            {"[GROUP_NAME]", "All"},
-            {"[CURRENT_USER]", User.getCurrentUser().getName()},
-            {"[CREATE_USER]", User.getCurrentUser().getName()}};
-    }
-
-    /**
-     * File name defaults: the field with a preview of the resulting path,
-     * examples to start from and the variables as buttons, by group
-     */
-    private void filenameBuilder() {
-        final String[][] vars = filenameVars();
-        final javax.swing.JTextField field = saveformat.getTextField();
-        field.setToolTipText("<html>" + Messages.FILENAME_INFO.toString().replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") + "</html>");
-        String base = mpv5.globals.LocalSettings.getProperty(mpv5.globals.LocalSettings.BASE_DIR);
-        if (base == null || base.trim().isEmpty() || base.equals("null")) {
-            base = System.getProperty("user.home");
-        }
-        final String basedir = base.replace("\\", "/").replaceAll("/+$", "");
-        final javax.swing.JLabel preview = new javax.swing.JLabel(" ");
-        Runnable update = () -> {
-            String t = field.getText().replace("\\", "/");
-            if (t.trim().isEmpty()) {
-                preview.setText(Messages.FILENAME_PREVIEW + ": " + Messages.FILENAME_NO_FORMAT);
-                return;
-            }
-            for (String[] v : vars) {
-                t = t.replaceAll("(?i)" + java.util.regex.Pattern.quote(v[0]), java.util.regex.Matcher.quoteReplacement(v[1]));
-            }
-            preview.setText(Messages.FILENAME_PREVIEW + ": " + basedir + "/" + t.replaceAll("^/+", "") + ".pdf");
-        };
-        update.run();
-        field.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            public void insertUpdate(javax.swing.event.DocumentEvent e) {
-                update.run();
-            }
-
-            public void removeUpdate(javax.swing.event.DocumentEvent e) {
-                update.run();
-            }
-
-            public void changedUpdate(javax.swing.event.DocumentEvent e) {
-                update.run();
-            }
-        });
-
-        //the preview in a colored box
-        preview.setOpaque(true);
-        preview.setBackground(mpv5.ui.modern.ModernTheme.accentSoft());
-        preview.setForeground(mpv5.ui.modern.ModernTheme.foreground());
-        preview.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                javax.swing.BorderFactory.createLineBorder(mpv5.ui.modern.ModernTheme.accent()),
-                javax.swing.BorderFactory.createEmptyBorder(6, 8, 6, 8)));
-        //full width, natural height (the bean's text field has a fixed height of 20px)
-        field.setPreferredSize(null);
-
-        //link to the documentation
-        javax.swing.JLabel wiki = new javax.swing.JLabel("<html><a href=''>" + Messages.FILENAME_WIKI + "</a></html>");
-        wiki.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        wiki.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                try {
-                    java.awt.Desktop.getDesktop().browse(new java.net.URI(WIKI_FILENAMES));
-                } catch (Exception ex) {
-                    Log.Debug(ControlPanel_Userproperties.class, ex);
-                }
-            }
-        });
-        wiki.setToolTipText(WIKI_FILENAMES);
-
-        jPanel4.removeAll();
-        jPanel4.setLayout(new java.awt.GridBagLayout());
-        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
-        gc.gridx = 0;
-        gc.gridy = 0;
-        gc.gridwidth = 2;
-        gc.weightx = 1;
-        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        gc.anchor = java.awt.GridBagConstraints.NORTHWEST;
-        gc.insets = new java.awt.Insets(0, 0, mpv5.ui.modern.ModernTheme.px(6), 0);
-        jPanel4.add(mpv5.ui.modern.Applets.plainHint(Messages.FILENAME_SHORT.toString()), gc);
-        //the field itself, with the labels of the rows below in one column
-        mpv5.ui.modern.ModernTheme.roomy(field);
-        filenameRow(gc, Messages.FILENAME_NAME.toString(), field);
-        gc.gridy++;
-        gc.gridx = 0;
-        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(6), 0, mpv5.ui.modern.ModernTheme.px(10), 0);
-        jPanel4.add(preview, gc);
-
-        //examples: replace the format
-        String[] examples = {"[YEAR]/[type]/[cname]", "[type]/[cname]_[contact.cname]", "[contact.cname]/[YEAR]/[cname]", "[cname]"};
-        javax.swing.JPanel ex = chips();
-        for (final String e : examples) {
-            javax.swing.JButton b = chip(e);
-            b.addActionListener(x -> {
-                field.setText(e);
-                field.requestFocusInWindow();
-            });
-            ex.add(b);
-        }
-        filenameRow(gc, Messages.FILENAME_EXAMPLES.toString(), ex);
-
-        //the variables, by group: inserted at the cursor
-        Object[][] groups = {
-            {Messages.FILENAME_G_DOCUMENT, 0, 2},
-            {Messages.FILENAME_G_CONTACT, 2, 7},
-            {Messages.FILENAME_G_TODAY, 7, 14},
-            {Messages.FILENAME_G_DOCDATE, 14, 16},
-            {Messages.FILENAME_G_OTHER, 16, vars.length}};
-        gc.gridy++;
-        javax.swing.JLabel insertLabel = new javax.swing.JLabel(Messages.FILENAME_INSERT.toString());
-        insertLabel.setFont(mpv5.ui.modern.ModernTheme.font(0, java.awt.Font.BOLD));
-        gc.gridx = 0;
-        gc.gridwidth = 2;
-        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(4), 0, mpv5.ui.modern.ModernTheme.px(4), 0);
-        jPanel4.add(insertLabel, gc);
-        for (Object[] g : groups) {
-            javax.swing.JPanel row = chips();
-            if (g[0] == Messages.FILENAME_G_DOCUMENT) {
-                javax.swing.JButton slash = chip(Messages.FILENAME_FOLDER.toString());
-                slash.addActionListener(x -> insert(field, "/"));
-                row.add(slash);
-            }
-            for (int i = (Integer) g[1]; i < (Integer) g[2] && i < vars.length; i++) {
-                final String token = vars[i][0];
-                javax.swing.JButton b = chip(token);
-                b.setToolTipText(vars[i][1]);
-                b.addActionListener(x -> insert(field, token));
-                row.add(b);
-            }
-            filenameRow(gc, g[0].toString(), row);
-        }
-        gc.gridy++;
-        gc.gridx = 0;
-        gc.gridwidth = 2;
-        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(6), 0, 0, 0);
-        jPanel4.add(wiki, gc);
-    }
-
-    private void filenameRow(java.awt.GridBagConstraints gc, String label, javax.swing.JComponent row) {
-        gc.gridy++;
-        gc.gridx = 0;
-        gc.gridwidth = 1;
-        gc.weightx = 0;
-        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(3), 0, 0, mpv5.ui.modern.ModernTheme.px(8));
-        javax.swing.JLabel l = new javax.swing.JLabel(label);
-        l.setForeground(mpv5.ui.modern.ModernTheme.muted());
-        jPanel4.add(l, gc);
-        gc.gridx = 1;
-        gc.weightx = 1;
-        gc.insets = new java.awt.Insets(0, 0, 0, 0);
-        jPanel4.add(row, gc);
-        gc.gridwidth = 2;
-    }
-
-    private static javax.swing.JPanel chips() {
-        javax.swing.JPanel p = new javax.swing.JPanel(new mpv5.ui.modern.WrapLayout(java.awt.FlowLayout.LEFT, mpv5.ui.modern.ModernTheme.px(4), mpv5.ui.modern.ModernTheme.px(2)));
-        p.setOpaque(false);
-        return p;
-    }
-
-    private static javax.swing.JButton chip(String text) {
-        javax.swing.JButton b = new javax.swing.JButton(text);
-        b.setFont(mpv5.ui.modern.ModernTheme.font(-1, java.awt.Font.PLAIN));
-        b.setMargin(new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(1), mpv5.ui.modern.ModernTheme.px(6), mpv5.ui.modern.ModernTheme.px(1), mpv5.ui.modern.ModernTheme.px(6)));
-        b.setFocusable(false);
-        return b;
-    }
-
-    private static void insert(javax.swing.JTextField field, String text) {
-        field.replaceSelection(text);
-        field.requestFocusInWindow();
-    }
-
-    private static final String WIKI_FILENAMES = "https://github.com/anti43/openyabs/wiki/File-name-defaults-(EN)";
 
     /**
      * The parts of the form as cards, the buttons in the action bar
@@ -1320,7 +1122,11 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         pages.setBorder(mpv5.ui.modern.ModernTheme.padding(12, 14));
         section(Messages.USERPROPS_SECTION_GENERAL.toString(), jPanel5, jPanel7);
         section(Messages.USERPROPS_SECTION_DOCUMENTS.toString(), jPanel2, jPanel3, jPanel11);
-        section(Messages.USERPROPS_SECTION_FILES.toString(), jPanel8, jPanel4);
+        section(Messages.USERPROPS_SECTION_FILES.toString(), jPanel8);
+        //the file name defaults are with the folders ("Folders & file paths", FilenamePattern)
+        if (jPanel4.getParent() != null) {
+            jPanel4.getParent().remove(jPanel4);
+        }
         //the e-mail settings are in the settings "E-mail" (ControlPanel_Mail)
         jButton4.setVisible(false);
         add(pages, java.awt.BorderLayout.CENTER);
@@ -1352,7 +1158,9 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     }
 
     private static final String[] MAIL_PARTS = {"jPanel9", "smtphost", "smtpport", "smtpuser", "smtppw", "smtptls",
-        "smtps", "smtpssl", "testadress", "TestButton", "jButton4", "jLabel3"};
+        "smtps", "smtpssl", "testadress", "TestButton", "jButton4", "jLabel3",
+        //the file name defaults: in "Folders & file paths"
+        "jPanel4", "saveformat", "jTextPane1"};
 
     /**
      * @return the texts of all options, for the search of the settings
@@ -1362,7 +1170,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         try {
             java.util.ResourceBundle r = mpv5.i18n.LanguageManager.getBundle();
             for (String k : r.keySet()) {
-                //not the e-mail settings: they are in the settings "E-mail"
+                //not the e-mail settings and file name defaults: they are on other pages
                 String part = k.split("\\.").length > 1 ? k.split("\\.")[1] : "";
                 if (k.startsWith("ControlPanel_Userproperties.")
                         && (k.endsWith(".text") || k.endsWith(".border.title"))
@@ -1462,12 +1270,6 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             format.setText("_$cname$_ ");
         }
 
-        String s1 = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("saveformat");
-        if (s1 != null) {
-            saveformat.setText(s1);
-        } else {
-            saveformat.setText("");
-        }
 
 //        String s2 = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("savedir");
 //        if (s2 != null) {

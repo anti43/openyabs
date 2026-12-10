@@ -93,6 +93,11 @@ public class ControlPanel_Folders extends JPanel implements ControlApplet {
 
     private final JPanel actions;
     private final Timer hintDebounceTimer;
+    /**
+     * folder and name of exported files below the base folder (a user
+     * setting, formerly in the user settings)
+     */
+    private final FilenamePattern filenamePattern;
 
     public ControlPanel_Folders() {
         super(new BorderLayout());
@@ -130,12 +135,30 @@ public class ControlPanel_Folders extends JPanel implements ControlApplet {
                 .addFull(Applets.hint(Messages.FOLDERS_VARS_HINT.toString()))
                 .addFull(variablesTable());
 
-        // Card 2: Documents & Exports
+        // Card 2: Documents & Exports, with the file name defaults: the whole path in one place
+        filenamePattern = new FilenamePattern(this::resolvedBaseDir);
+        baseField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                filenamePattern.updatePreview();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                filenamePattern.updatePreview();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                filenamePattern.updatePreview();
+            }
+        });
         Card baseCard = new Card(Messages.FOLDERS_CARD_BASE.toString())
                 .addFull(Applets.hint(Messages.FILENAME_INFO.toString().split("\n\n")[0]))
-                .row(Card.field(Messages.FOLDERS_CARD_BASE.toString(),
+                .row(Card.field(Messages.FOLDERS_BASE_FOLDER.toString(),
                         createPathRow(baseField, () -> browseFolder(baseField), () -> openFolder(resolvedBaseDir()))))
-                .addFull(baseHint);
+                .addFull(baseHint)
+                .addFull(filenamePattern);
 
         // Card 3: Expense Receipts Archive
         Card receiptsCard = new Card(Messages.FOLDERS_CARD_RECEIPTS.toString())
@@ -554,6 +577,7 @@ public class ControlPanel_Folders extends JPanel implements ControlApplet {
 
     public void save() {
         LocalSettings.setProperty(LocalSettings.BASE_DIR, baseField.getText().trim());
+        filenamePattern.save();
         String receipts = receiptsField.getText().trim();
         ExpenseReceipts.setFolderPattern(receipts.isEmpty() ? ExpenseReceipts.DEFAULT_DIR : receipts);
         ZugpferdExpenseImport.setFolderPath(einvoiceField.getText().trim());
@@ -572,6 +596,7 @@ public class ControlPanel_Folders extends JPanel implements ControlApplet {
     @Override
     public final void reset() {
         baseField.setText(LocalSettings.getProperty(LocalSettings.BASE_DIR));
+        filenamePattern.load();
         receiptsField.setText(ExpenseReceipts.folderPattern());
         einvoiceField.setText(ZugpferdExpenseImport.folderPath());
         autoImportEinvoice.setSelected(ZugpferdExpenseImport.isAutoImportEnabled());
