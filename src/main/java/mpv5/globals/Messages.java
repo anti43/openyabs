@@ -1725,7 +1725,7 @@ public enum Messages {
     SETTINGS_MAIL("E-mail"),
     SETTINGS_D_MAIL("Sending (SMTP, Bcc), the invoice email archive and the texts of the e-mails"),
     MAIL_TEMPLATES_ADMIN("Only administrators can change the e-mail templates."),
-    MAIL_SAVE_SETTINGS("Save sending and archive"),
+    MAIL_TEMPLATE_NEW("New template"),
     SETTINGS_D_LOCALE("Language, country, currency and date format"),
     SETTINGS_D_FONT("Font and text size of the whole application"),
     SETTINGS_D_TRANSLATE("Translate YaBS into your language"),

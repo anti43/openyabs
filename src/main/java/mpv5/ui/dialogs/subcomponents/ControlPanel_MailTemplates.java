@@ -439,6 +439,56 @@ public class ControlPanel_MailTemplates extends javax.swing.JPanel implements Co
         return actions;
     }
 
+    /**
+     * Inside the settings "E-mail": the buttons of the templates without a
+     * save button of their own (the page saves the template with the rest)
+     *
+     * @return new template, revert, delete
+     */
+    public javax.swing.JComponent embeddedActions() {
+        JButton newTemplate = new JButton(Messages.MAIL_TEMPLATE_NEW.toString());
+        newTemplate.setName("mailTemplateNew");
+        newTemplate.addActionListener(e -> newTemplate());
+        return mpv5.ui.modern.Applets.actionBar(new javax.swing.JComponent[]{jButton4}, new javax.swing.JComponent[]{newTemplate, jButton3});
+    }
+
+    /**
+     * Empties the form: saving then creates a new template
+     */
+    public void newTemplate() {
+        dataOwner = null;
+        templates.clearSelection();
+        fullname.setText("");
+        descr.setText("");
+        fullname.getTextField().requestFocusInWindow();
+    }
+
+    /**
+     * Saves the template in the form: the chosen one, or a new one if it has
+     * a name; an empty form is not saved
+     *
+     * @return false if the template could not be saved
+     */
+    public boolean saveTemplate() {
+        boolean existing = dataOwner != null && dataOwner.isExisting();
+        String name = fullname.getText() == null ? "" : fullname.getText().trim();
+        if (!existing && name.isEmpty()) {
+            return true;
+        }
+        if (!existing) {
+            jButton7ActionPerformed(null);
+            return true;
+        }
+        dataOwner.getPanelData(this);
+        if (dataOwner.save()) {
+            actionAfterSave();
+            refresh();
+            return true;
+        }
+        showRequiredFields();
+        return false;
+    }
+
     private javax.swing.JPanel actions = new javax.swing.JPanel();
 
     /**
