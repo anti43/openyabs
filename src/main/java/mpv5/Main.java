@@ -458,6 +458,17 @@ public class Main implements Runnable {
             }
         });
 
+        //-license: print and exit before anything graphical (works on a console without display)
+        for (String a : args) {
+            if ("-license".equals(a) || "-li".equals(a) || "--license".equals(a)) {
+                System.out.println(Messages.START_MESSAGE.rawMessage());
+                System.out.println();
+                System.out.print(mpv5.ui.panels.StartPage.licenseText());
+                System.out.flush();
+                System.exit(0);
+            }
+        }
+
         classLoader = new Java10UrlClassloader(new URL[0], Main.class.getClassLoader());
 
         INSTANTIATED = true;
@@ -836,11 +847,10 @@ public class Main implements Runnable {
             }
 
             if (cl.hasOption(license)) {
-                try {
-                    System.out.print(new FileReaderWriter(new File(Main.class.getResource("/license/gpl-3").toURI())).read());
-                } catch (Exception ex) {
-                    Log.Debug(ex);
-                }
+                //normally handled at the very start of main (before the splash screen)
+                System.out.print(mpv5.ui.panels.StartPage.licenseText());
+                System.out.flush();
+                System.exit(0);
             }
 
             if (cl.hasOption(version)) {

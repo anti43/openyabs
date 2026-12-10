@@ -1216,6 +1216,36 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         return getTabPane().getSelectedIndex();
     }
 
+    /**
+     * Selects the welcome screen (license) at the start, unless the user has
+     * already opened something else: only while nothing but the welcome
+     * screen or the given tab (the dashboard, added at the start) is selected
+     *
+     * @param startupTab the tab added at the start, may be null
+     */
+    public void showStartPage(final JComponent startupTab) {
+        SwingUtilities.invokeLater(() -> {
+            int start = -1;
+            for (int i = 0; i < getTabPane().getTabCount(); i++) {
+                if (viewOf(getTabPane().getComponentAt(i)) instanceof StartPage) {
+                    start = i;
+                    break;
+                }
+            }
+            if (start < 0) {
+                return;
+            }
+            Component selected = viewOf(getTabPane().getSelectedComponent());
+            if (selected == null || selected instanceof StartPage || (startupTab != null && selected.equals(startupTab))) {
+                getTabPane().setSelectedIndex(start);
+            }
+        });
+    }
+
+    private static Component viewOf(Component c) {
+        return c instanceof JScrollPane ? ((JScrollPane) c).getViewport().getView() : c;
+    }
+
     private void addTab(JComponent tab, Messages name) {
         addTab(tab, name.toString());
     }

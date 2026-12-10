@@ -36,7 +36,7 @@ public class StartPage extends javax.swing.JPanel {
    public StartPage() {
       initComponents();
       setName("startpage");
-      jTextArea1.setText(Messages.START_MESSAGE.getValue().replace("*", ""));
+      showLicense();
 
       Runnable runnable = new Runnable() {
          public void run() {
@@ -303,6 +303,83 @@ public class StartPage extends javax.swing.JPanel {
 //        }
 
       return m;
+   }
+
+   /**
+    * Tab "License": the copyright line and the license notice with the
+    * disclaimer in the language of the user, then the full GNU GPL v3: the
+    * translation of the user's language if one is included (German: the page
+    * of gnu.de with its note that only the English original is legally
+    * binding), else the English original
+    */
+   private void showLicense() {
+      javax.swing.JEditorPane pane = new javax.swing.JEditorPane();
+      pane.setName("license");
+      pane.setEditable(false);
+      pane.putClientProperty(javax.swing.JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
+      pane.setFont(jTextArea1.getFont());
+      pane.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
+      pane.setContentType("text/html");
+      pane.setText(licenseHtml(mpv5.i18n.LanguageManager.isGerman() ? "de" : "en"));
+      pane.setCaretPosition(0);
+      pane.addHyperlinkListener(e -> {
+         if (e.getEventType() == javax.swing.event.HyperlinkEvent.EventType.ACTIVATED && e.getURL() != null) {
+            try {
+               java.awt.Desktop.getDesktop().browse(e.getURL().toURI());
+            } catch (Exception ex) {
+               Log.Debug(StartPage.this, ex);
+            }
+         }
+      });
+      jScrollPane1.setViewportView(pane);
+   }
+
+   /**
+    * @param language "de", "en", ..
+    * @return the page of the tab "License"
+    */
+   static String licenseHtml(String language) {
+      StringBuilder b = new StringBuilder("<html><body>");
+      b.append("<h2>YaBS ").append(escape(Constants.VERSION)).append("</h2>");
+      b.append("<p>Copyright &copy; 2006-").append(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
+              .append(" OpenYaBS &ndash; <a href=\"https://github.com/anti43/openyabs\">github.com/anti43/openyabs</a></p>");
+      for (String para : Messages.LICENSE_NOTICE.toString().split("\n\\s*\n")) {
+         b.append("<p>").append(escape(para.trim())).append("</p>");
+      }
+      b.append("<p><b>").append(escape(Messages.LICENSE_FULL_TEXT.toString())).append("</b></p><hr>");
+      String translated = resource("/license/gpl-3_" + language + ".html");
+      if (translated != null && !"en".equals(language)) {
+         int start = translated.indexOf("<body>");
+         int end = translated.lastIndexOf("</body>");
+         b.append(start >= 0 && end > start ? translated.substring(start + 6, end) : translated);
+      } else {
+         b.append("<pre>").append(escape(licenseText())).append("</pre>");
+      }
+      return b.append("</body></html>").toString();
+   }
+
+   /**
+    * @return the English original of the GNU GPL v3 (plain text, as in the
+    * file LICENSE), or a link to it if it cannot be read
+    */
+   public static String licenseText() {
+      String t = resource("/license/gpl-3");
+      return t != null ? t : "https://www.gnu.org/licenses/gpl-3.0.html";
+   }
+
+   private static String resource(String name) {
+      try (InputStream in = StartPage.class.getResourceAsStream(name)) {
+         if (in != null) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+         }
+      } catch (Exception ex) {
+         Log.Debug(StartPage.class, ex);
+      }
+      return null;
+   }
+
+   private static String escape(String s) {
+      return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
    }
 
    private void fillFiles() {
