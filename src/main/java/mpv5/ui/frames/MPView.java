@@ -988,6 +988,10 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         naviPanel.removeAll();
         naviPanel.setLayout(new BorderLayout());
         naviPanel.add(nav_outlookbar, BorderLayout.CENTER);
+        //Tab moves through the open view, not round the navigation (its entries have
+        //shortcuts and the Navigation menu); a click on an entry leaves the focus where it was
+        naviPanel.setFocusCycleRoot(false);
+        notFocusable(naviPanel);
         naviPanel.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 0, 1, line));
 
         tabpanePanel.removeAll();
@@ -1071,6 +1075,82 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         statusPanel.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, line),
                 javax.swing.BorderFactory.createEmptyBorder(2, gap, 2, gap)));
+    }
+
+    /**
+     * The component and everything in it is left out by Tab and does not take
+     * the focus when clicked
+     */
+    private static void notFocusable(java.awt.Component c) {
+        c.setFocusable(false);
+        if (c instanceof java.awt.Container) {
+            for (java.awt.Component x : ((java.awt.Container) c).getComponents()) {
+                notFocusable(x);
+            }
+        }
+    }
+
+    /**
+     * After a view was opened or selected: the focus on its first button (the
+     * top left one), so Tab goes on from there; not if the focus already is in
+     * the view (e.g. a field the view focused itself)
+     */
+    private void focusSelectedView() {
+        SwingUtilities.invokeLater(() -> {
+            Component sel = getTabPane().getSelectedComponent();
+            if (!(sel instanceof java.awt.Container) || !sel.isShowing()) {
+                return;
+            }
+            java.awt.Component owner = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            if (owner != null && SwingUtilities.isDescendingFrom(owner, sel)) {
+                return;
+            }
+            //only within the main window (not when a dialog has the focus)
+            java.awt.Window active = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getActiveWindow();
+            if (active != null && active != SwingUtilities.getWindowAncestor(sel)) {
+                return;
+            }
+            sel.validate();
+            Component first = firstButton((java.awt.Container) sel, (java.awt.Container) sel, null);
+            if (first != null) {
+                first.requestFocusInWindow();
+            }
+        });
+    }
+
+    /**
+     * @return the focusable button of {@code c} which is the highest up (then
+     * the leftmost), null if none
+     */
+    private static Component firstButton(java.awt.Container root, java.awt.Container c, Component best) {
+        for (Component x : c.getComponents()) {
+            if (!x.isVisible()) {
+                continue;
+            }
+            if (x instanceof javax.swing.AbstractButton) {
+                if (x.isFocusable() && x.isEnabled() && x.isShowing() && x.getWidth() > 0) {
+                    if (best == null || before(root, x, best)) {
+                        best = x;
+                    }
+                }
+            } else if (x instanceof java.awt.Container && !(x instanceof javax.swing.JTable)
+                    && !(x instanceof javax.swing.JComboBox) && !(x instanceof javax.swing.JScrollBar)) {
+                best = firstButton(root, (java.awt.Container) x, best);
+            }
+        }
+        return best;
+    }
+
+    private static boolean before(java.awt.Container root, Component a, Component b) {
+        java.awt.Point pa = SwingUtilities.convertPoint(a.getParent(), a.getLocation(), root);
+        java.awt.Point pb = SwingUtilities.convertPoint(b.getParent(), b.getLocation(), root);
+        //one row: the vertical middles are within the smaller height
+        int ma = pa.y + a.getHeight() / 2;
+        int mb = pb.y + b.getHeight() / 2;
+        if (Math.abs(ma - mb) < Math.min(a.getHeight(), b.getHeight()) / 2) {
+            return pa.x < pb.x;
+        }
+        return ma < mb;
     }
 
     /**
@@ -4292,6 +4372,8 @@ private void jButton23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             e.consume();
             return true;
         });
+        //a tab opened or selected: Tab starts at its first button
+        getTabPane().addChangeListener(e -> focusSelectedView());
         //a tab selected or closed: the steps that can be reached change
         getTabPane().addChangeListener(e -> {
             Component sel = getTabPane().getSelectedComponent();

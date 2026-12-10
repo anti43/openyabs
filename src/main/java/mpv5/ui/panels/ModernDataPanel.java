@@ -111,12 +111,10 @@ public abstract class ModernDataPanel extends JPanel implements DataPanel, Scrol
 
     /**
      * @param label
-     * @return a button which does not take the focus
+     * @return a button which Tab reaches, a click does not take the focus
      */
     protected static JButton action(String label) {
-        JButton b = new JButton(label);
-        b.setFocusable(false);
-        return b;
+        return ModernTheme.keyboardFocusable(new JButton(label));
     }
 
     /**
@@ -130,8 +128,7 @@ public abstract class ModernDataPanel extends JPanel implements DataPanel, Scrol
         if (url != null) {
             b.setIcon(new javax.swing.ImageIcon(url));
         }
-        b.setFocusable(false);
-        return b;
+        return ModernTheme.keyboardFocusable(b);
     }
 
     /**

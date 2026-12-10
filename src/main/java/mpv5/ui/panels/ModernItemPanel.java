@@ -124,7 +124,8 @@ import mpv5.utils.ui.TextFieldUtils;
  * The public fields ending with an underscore are filled from / copied to the
  * document by name, so they must keep their names.
  */
-public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionChangeReceiver, ExportablePanel {
+public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionChangeReceiver, ExportablePanel,
+        mpv5.ui.frames.NavigationMenu.Target {
 
     private static final long serialVersionUID = 1L;
     private Item dataOwner;
@@ -545,10 +546,14 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         return p;
     }
 
-    private static JButton menuButton(final JButton b, final JPopupMenu menu) {
-        b.putClientProperty(mpv5.ui.modern.OverflowBar.PROPERTY_POPUP_MENU, menu);
-        b.addActionListener(e -> menu.show(b, 0, b.getHeight()));
-        return b;
+    /**
+     * @param b
+     * @param menu
+     * @param key Alt+key which opens the menu
+     * @return b
+     */
+    private static JButton menuButton(final JButton b, final JPopupMenu menu, javax.swing.KeyStroke key) {
+        return mpv5.ui.modern.DropDown.install(b, menu, key.getKeyCode());
     }
 
     /**
@@ -643,8 +648,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         create.add(toCancel);
         create.add(remindButton);
         create.add(scheduleButton);
-        positions.addAction(menuButton(createButton, create));
-        positions.addAction(menuButton(einvoiceButton, einvoice));
+        //the shortcuts of the Navigation menu, shown here: from this document (see navigate)
+        toOrder.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_ORDER));
+        toInvoice.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON));
+        toPartPayment.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_PART_PAYMENT_BUTTON));
+        toCredit.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_CREDIT));
+        positions.addAction(menuButton(createButton, create, ModernCommandBar.CREATE_MENU));
+        positions.addAction(menuButton(einvoiceButton, einvoice, ModernCommandBar.EINVOICE_MENU));
 
         remindButton.addActionListener(e -> {
             if (dataOwner != null && dataOwner.isExisting()) {
@@ -1011,6 +1021,41 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             new Position(d).center();
             d.setVisible(true);
         }
+    }
+
+    //the left-bar buttons, see NavigationMenu
+    private static final String NAV_ORDER = "jButton11";
+    private static final String NAV_CREDIT = "jButton30";
+
+    /**
+     * New order / invoice / progress invoice / credit note (Navigation menu
+     * and its shortcuts) while a document is showing: made from this
+     * document, as in its {@code Create ▾} menu
+     *
+     * @param buttonName
+     * @return true if done here
+     */
+    @Override
+    public boolean navigate(String buttonName) {
+        JMenuItem item;
+        if (NAV_ORDER.equals(buttonName)) {
+            item = toOrder;
+        } else if (mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON.equals(buttonName)) {
+            item = toInvoice;
+        } else if (mpv5.ui.frames.NavigationMenu.NAV_PART_PAYMENT_BUTTON.equals(buttonName)) {
+            item = toPartPayment;
+        } else if (NAV_CREDIT.equals(buttonName)) {
+            item = toCredit;
+        } else {
+            return false;
+        }
+        //not for a new document, or one this entry is not offered for: the usual action
+        if (dataOwner == null || !dataOwner.isExisting() || !item.isVisible() || !item.isEnabled()
+                || !createButton.isVisible() || !createButton.isEnabled()) {
+            return false;
+        }
+        item.doClick(0);
+        return true;
     }
 
     private void convertToOrder() {

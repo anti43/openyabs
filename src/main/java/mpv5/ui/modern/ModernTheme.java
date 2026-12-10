@@ -218,8 +218,41 @@ public final class ModernTheme {
         if (url != null) {
             b.setIcon(new javax.swing.ImageIcon(url));
         }
-        b.setFocusable(false);
+        keyboardFocusable(b);
         return b;
+    }
+
+    /**
+     * Tab reaches the button (Space runs it), a click with the mouse does not
+     * take the focus from the field being edited
+     *
+     * @param b
+     * @return b
+     */
+    public static <T extends javax.swing.AbstractButton> T keyboardFocusable(T b) {
+        b.setFocusable(true);
+        b.setRequestFocusEnabled(false);
+        return b;
+    }
+
+    /**
+     * The ring of a self-painted button which has the focus
+     *
+     * @param g2
+     * @param w width of the button
+     * @param h height of the button
+     * @param arc
+     * @param onAccent true: on the accent color (a light ring), else an accent ring
+     */
+    public static void paintFocusRing(java.awt.Graphics2D g2, int w, int h, int arc, boolean onAccent) {
+        java.awt.Graphics2D g = (java.awt.Graphics2D) g2.create();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        int s = Math.max(1, px(2));
+        g.setStroke(new java.awt.BasicStroke(s));
+        g.setColor(onAccent ? new java.awt.Color(255, 255, 255, 200) : accent());
+        int inset = onAccent ? s + 1 : s / 2;
+        g.drawRoundRect(inset, inset, w - 1 - 2 * inset, h - 1 - 2 * inset, Math.max(0, arc - inset), Math.max(0, arc - inset));
+        g.dispose();
     }
 
     /**

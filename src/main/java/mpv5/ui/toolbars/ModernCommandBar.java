@@ -80,6 +80,22 @@ public class ModernCommandBar extends JPanel {
      */
     public static final KeyStroke WIKI = KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0);
     /**
+     * Alt+A: opens the {@code Output ▾} menu
+     */
+    public static final KeyStroke OUTPUT_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_A);
+    /**
+     * Alt+M: opens the {@code More ▾} menu
+     */
+    public static final KeyStroke MORE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_M);
+    /**
+     * Alt+E: opens the {@code Create ▾} menu of a contact or document
+     */
+    public static final KeyStroke CREATE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_E);
+    /**
+     * Alt+R: opens the {@code E-invoice ▾} menu of a document
+     */
+    public static final KeyStroke EINVOICE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_R);
+    /**
      * Shortcut of the history of a contact (Ctrl+H is backspace in text
      * fields)
      */
@@ -107,6 +123,10 @@ public class ModernCommandBar extends JPanel {
         l.add(new Object[]{FAVOURITE, text("MPV5View.jButton24.toolTipText")});
         l.add(new Object[]{DELETE, Messages.SHORTCUT_DELETE_RECORD.toString()});
         l.add(new Object[]{HISTORY, Messages.SHORTCUT_HISTORY.toString()});
+        l.add(new Object[]{OUTPUT_MENU, Messages.ACTION_OUTPUT + " \u25BE"});
+        l.add(new Object[]{MORE_MENU, Messages.MORE_ACTIONS + " \u25BE"});
+        l.add(new Object[]{CREATE_MENU, Messages.ITEM_CREATE + " \u25BE"});
+        l.add(new Object[]{EINVOICE_MENU, Messages.CREATE_X_INVOICE + " \u25BE"});
         l.add(new Object[]{HELP, Messages.KEYBOARD_SHORTCUTS.toString()});
         l.add(new Object[]{WIKI, text("MPView.jMenuItem27.text")});
         return l;
@@ -263,8 +283,8 @@ public class ModernCommandBar extends JPanel {
         output.add(odt);
         JButton outputButton = button(Messages.ACTION_OUTPUT.toString() + " \u25BE", "/images/22/fileprint.png",
                 Messages.ACTION_OUTPUT_TIP.toString());
-        outputButton.putClientProperty(mpv5.ui.modern.OverflowBar.PROPERTY_POPUP_MENU, output);
-        outputButton.addActionListener(e -> output.show(outputButton, 0, outputButton.getHeight()));
+        //Alt+A: the menu from the keyboard
+        mpv5.ui.modern.DropDown.install(outputButton, output, OUTPUT_MENU.getKeyCode());
 
         left.addPinned(search);
         left.addSeparator();
@@ -315,8 +335,10 @@ public class ModernCommandBar extends JPanel {
         JButton moreButton = button(Messages.MORE_ACTIONS.toString() + " \u25BE", null, null);
         moreButton.addActionListener(e -> {
             rebuildMoreMenu();
-            more.show(moreButton, 0, moreButton.getHeight());
+            mpv5.ui.modern.DropDown.show(more, moreButton);
         });
+        //Alt+M: the menu from the keyboard
+        mpv5.ui.modern.DropDown.mnemonic(moreButton, MORE_MENU.getKeyCode());
 
         setFavourite(false);
 
