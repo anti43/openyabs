@@ -63,7 +63,9 @@ public class PrimaryButton extends JButton {
         }
         setFont(ModernTheme.font(1, Font.BOLD));
         setForeground(Color.WHITE);
-        setFocusable(false);
+        //Tab reaches it (Space runs it); a click does not take the focus from a field
+        setFocusable(true);
+        setRequestFocusEnabled(false);
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
@@ -128,6 +130,9 @@ public class PrimaryButton extends JButton {
         g2.setColor(c);
         int arc = ModernTheme.px(10);
         g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
+        if (isFocusOwner()) {
+            ModernTheme.paintFocusRing(g2, getWidth(), getHeight(), arc, true);
+        }
         g2.dispose();
         super.paintComponent(g);
     }

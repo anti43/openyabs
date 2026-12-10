@@ -199,6 +199,8 @@ public final class NavigationMenu {
         b.setHorizontalTextPosition(SwingConstants.CENTER);
         b.setVerticalTextPosition(SwingConstants.BOTTOM);
         b.setName(name);
+        //not in the Tab order (see MPView#modernizeFrame): reached by its shortcut
+        b.setFocusable(false);
         if (action != null) {
             b.addActionListener(action);
         }
