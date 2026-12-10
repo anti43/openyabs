@@ -1,0 +1,395 @@
+# Builds and tests only the plugins in plugins/ and updates the plugin assets
+# (openyabs-plugins-<version>.zip, openyabs-plugins.json, SHA256SUMS) on the
+# latest published YaBS GitHub Release without bumping the YaBS core version,
+# creating a new git tag, or rebuilding the core distribution/installers.
+name: Release Plugins
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and test plugins without uploading to the GitHub Release
+        required: false
+        type: boolean
+        default: false
+      force:
+        description: Re-upload plugin assets even if no plugin changed since the release
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Share the release concurrency group with release.yml so core and plugin
+# releases never modify the latest GitHub Release at the same time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      release_url: ${{ steps.release.outputs.release_url }}
+      changed: ${{ steps.versions.outputs.changed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # release tags and history to detect changed plugins
+
+      - name: Resolve latest published YaBS release
+        id: release
+        run: |
+          tag=$(gh release view --json tagName,isDraft,isPrerelease \
+            -q 'select(.isDraft == false and .isPrerelease == false) | .tagName')
+          release_url=$(gh release view --json url -q '.url')
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Latest GitHub Release tag '$tag' is not a vX.Y.Z release."
+            exit 1
+          fi
+          if ! git rev-parse --verify "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Git tag '$tag' not found in repository checkout."
+            exit 1
+          fi
+          version="${tag#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release_url=$release_url" >> "$GITHUB_OUTPUT"
+          echo "Target YaBS release: $tag (core version $version stays unchanged)"
+
+          if ! git diff --quiet "$tag..HEAD" -- src/main/java/mpv5/plugin/api/; then
+            echo "::warning::src/main/java/mpv5/plugin/api/ changed since $tag; verify plugins remain compatible with YaBS $version."
+          fi
+
+      - name: Download existing plugin assets and checksums from latest release
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          mkdir -p existing
+          gh release download "$TAG" \
+            -p "SHA256SUMS" \
+            -p "openyabs-plugins.json" \
+            -p "openyabs-plugins-$VERSION.zip" \
+            -D existing
+          ls -la existing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # xvfb and fonts-liberation are needed for plugin UI and PDF/A tests
+      - name: Install fonts and virtual display
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation xvfb
+
+      - name: Compile plugin jars
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: ./gradlew --no-daemon pluginJars -PreleaseVersion="$VERSION"
+
+      - name: Resolve per-plugin versions
+        id: versions
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        shell: python
+        run: |
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import subprocess
+          import zipfile
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          version = os.environ["VERSION"]
+
+          existing_index = json.loads(Path("existing/openyabs-plugins.json").read_text(encoding="utf-8"))
+          existing_versions = {
+              p["jar"]: p["version"]
+              for p in existing_index.get("plugins", [])
+              if "jar" in p and "version" in p
+          }
+
+          # Increment a 4th numeric segment (e.g. 2.0.30.1, 2.0.30.2, ...) for
+          # plugins added or modified since the base release so YaBS PluginUpdateCheck
+          # sees them as newer than 2.0.30 while staying strictly below 2.0.31.
+          rev_re = re.compile(r"^" + re.escape(version) + r"\.(\d+)$")
+          max_rev = 0
+          for ver in existing_versions.values():
+              m = rev_re.match(ver)
+              if m:
+                  max_rev = max(max_rev, int(m.group(1)))
+          next_plugin_version = f"{version}.{max_rev + 1}"
+
+          def jar_content_digest(jar_bytes: bytes) -> str:
+              h = hashlib.sha256()
+              with zipfile.ZipFile(io.BytesIO(jar_bytes)) as zf:
+                  for name in sorted(zf.namelist()):
+                      if name == "META-INF/MANIFEST.MF" or name.endswith("/"):
+                          continue
+                      h.update(name.encode("utf-8"))
+                      h.update(b"\0")
+                      h.update(zf.read(name))
+                      h.update(b"\0")
+              return h.hexdigest()
+
+          existing_jar_digests = {}
+          existing_zip_path = Path(f"existing/openyabs-plugins-{version}.zip")
+          with zipfile.ZipFile(existing_zip_path) as zf:
+              for entry in zf.namelist():
+                  if entry.endswith(".jar"):
+                      jar_name = Path(entry).name
+                      existing_jar_digests[jar_name] = jar_content_digest(zf.read(entry))
+
+          def read_plugin_dir_name(jar_path: Path) -> str:
+              with zipfile.ZipFile(jar_path) as zf:
+                  manifest = zf.read("META-INF/MANIFEST.MF").decode("utf-8")
+              unfolded = re.sub(r"\r?\n ", "", manifest)
+              for line in unfolded.splitlines():
+                  if line.startswith("Implementation-Title:"):
+                      title = line.split(":", 1)[1].strip()
+                      if title.startswith("YaBS plugin "):
+                          return title[len("YaBS plugin "):].strip()
+              raise SystemExit(f"Could not read plugin name from manifest of {jar_path}")
+
+          built_jars = sorted(Path("build/plugins").glob("*.jar"))
+          if not built_jars:
+              raise SystemExit("No plugin jars found in build/plugins/")
+
+          overrides = []
+          rows = []
+          changed = 0
+          for jar_path in built_jars:
+              jar_name = jar_path.name
+              plugin_name = read_plugin_dir_name(jar_path)
+              old_ver = existing_versions.get(jar_name)
+              commits_since_tag = int(
+                  subprocess.check_output(
+                      ["git", "rev-list", "--count", f"{tag}..HEAD", "--", f"plugins/{plugin_name}/src"],
+                      text=True,
+                  ).strip()
+              )
+
+              if old_ver is None:
+                  new_ver = next_plugin_version
+                  status = "added"
+                  changed += 1
+              elif commits_since_tag == 0:
+                  new_ver = old_ver
+                  status = "unchanged"
+              else:
+                  new_digest = jar_content_digest(jar_path.read_bytes())
+                  if existing_jar_digests.get(jar_name) == new_digest:
+                      new_ver = old_ver
+                      status = "unchanged"
+                  else:
+                      new_ver = next_plugin_version
+                      status = "updated"
+                      changed += 1
+
+              overrides.append(f"{plugin_name}={new_ver}")
+              rows.append((plugin_name, jar_name, old_ver or "-", new_ver, status))
+
+          plugin_versions_arg = ",".join(overrides)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"plugin_versions={plugin_versions_arg}\n")
+              out.write(f"changed={changed}\n")
+
+          summary_lines = [
+              f"## Plugin Release Preview (`{tag}` — core unchanged)",
+              "",
+              "| Plugin | JAR | Previous | New | Status |",
+              "|---|---|---|---|---|",
+          ]
+          for plugin_name, jar_name, old_ver, new_ver, status in rows:
+              summary_lines.append(f"| `{plugin_name}` | `{jar_name}` | `{old_ver}` | `{new_ver}` | {status} |")
+          summary_lines.append("")
+          summary_lines.append(f"Changed plugins: **{changed}**")
+          summary = "\n".join(summary_lines) + "\n"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as sf:
+              sf.write(summary)
+
+      - name: Package plugins zip and index
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          PLUGIN_VERSIONS: ${{ steps.versions.outputs.plugin_versions }}
+        run: |
+          ./gradlew --no-daemon pluginsZip \
+            -PreleaseVersion="$VERSION" \
+            -PpluginVersions="$PLUGIN_VERSIONS"
+
+      - name: Run plugin tests
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          PLUGIN_VERSIONS: ${{ steps.versions.outputs.plugin_versions }}
+        run: |
+          xvfb-run -a ./gradlew --no-daemon test \
+            --tests 'org.openyabs.*' \
+            --tests 'mpv5.handler.PluginUpdateCheckTest' \
+            --tests 'mpv5.plugin.ExtensionManagerTest' \
+            -PreleaseVersion="$VERSION" \
+            -PpluginVersions="$PLUGIN_VERSIONS"
+
+      - name: Verify plugin assets and update SHA256SUMS
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          PLUGIN_VERSIONS: ${{ steps.versions.outputs.plugin_versions }}
+        shell: python
+        run: |
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          zip_name = f"openyabs-plugins-{version}.zip"
+          index_name = "openyabs-plugins.json"
+
+          dist_dir = Path("release-assets")
+          jars_dir = dist_dir / "jars"
+          dist_dir.mkdir(parents=True, exist_ok=True)
+          jars_dir.mkdir(parents=True, exist_ok=True)
+
+          built_zip = Path("build/distributions") / zip_name
+          built_index = Path("build/distributions") / index_name
+          if not built_zip.is_file() or built_zip.stat().st_size == 0:
+              raise SystemExit(f"Missing or empty {built_zip}")
+          if not built_index.is_file() or built_index.stat().st_size == 0:
+              raise SystemExit(f"Missing or empty {built_index}")
+
+          shutil.copy2(built_zip, dist_dir / zip_name)
+          shutil.copy2(built_index, dist_dir / index_name)
+          for jar in sorted(Path("build/plugins").glob("*.jar")):
+              shutil.copy2(jar, jars_dir / jar.name)
+
+          # Validate openyabs-plugins.json against the zip and target YaBS version
+          index_data = json.loads((dist_dir / index_name).read_text(encoding="utf-8"))
+          if index_data.get("yabsVersion") != version:
+              raise SystemExit(f"Expected yabsVersion={version}, got {index_data.get('yabsVersion')!r}")
+
+          plugins = index_data.get("plugins", [])
+          if not plugins:
+              raise SystemExit("openyabs-plugins.json contains no plugins")
+
+          with zipfile.ZipFile(dist_dir / zip_name) as zf:
+              zip_jars = sorted(Path(n).name for n in zf.namelist() if n.endswith(".jar"))
+          index_jars = sorted(p["jar"] for p in plugins)
+          if zip_jars != index_jars:
+              raise SystemExit(f"Mismatch between zip jars {zip_jars} and index jars {index_jars}")
+
+          def parse_ver(v: str) -> tuple[int, ...]:
+              return tuple(int(x) for x in v.strip().lstrip("vV").split("-")[0].split("."))
+
+          target_ver_tuple = parse_ver(version)
+          for p in plugins:
+              min_v = p.get("minYabsVersion")
+              if min_v and parse_ver(min_v) > target_ver_tuple:
+                  raise SystemExit(
+                      f"Plugin {p['id']} requires minYabsVersion={min_v} which exceeds target release {version}"
+                  )
+
+          # Update only the plugin entries in SHA256SUMS, preserving all core entries verbatim
+          def sha256_file(path: Path) -> str:
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          replaced_names = {zip_name, index_name}
+          entries = {}
+          existing_sums = Path("existing/SHA256SUMS").read_text(encoding="utf-8").splitlines()
+          preserved = 0
+          for line in existing_sums:
+              stripped = line.strip()
+              if not stripped:
+                  continue
+              parts = stripped.split(None, 1)
+              if len(parts) != 2 or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                  raise SystemExit(f"Unexpected line in existing SHA256SUMS: {line!r}")
+              norm_name = re.sub(r"^\./", "", parts[1].lstrip("*"))
+              if norm_name in replaced_names:
+                  continue
+              entries[norm_name] = f"{parts[0].lower()}  ./{norm_name}"
+              preserved += 1
+
+          if preserved == 0:
+              raise SystemExit("No core entries preserved from existing SHA256SUMS; refusing to continue")
+
+          for asset_name in (zip_name, index_name):
+              digest = sha256_file(dist_dir / asset_name)
+              entries[asset_name] = f"{digest}  ./{asset_name}"
+
+          sums_text = "\n".join(entries[k] for k in sorted(entries)) + "\n"
+          (dist_dir / "SHA256SUMS").write_text(sums_text, encoding="utf-8")
+          print("Updated SHA256SUMS:")
+          print(sums_text)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openyabs-plugins-${{ steps.release.outputs.version }}-${{ github.run_number }}
+          path: release-assets/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: plugin-test-reports-${{ github.run_number }}
+          path: build/reports/tests/
+          if-no-files-found: ignore
+
+  publish:
+    needs: build
+    if: ${{ !inputs.dry_run && (needs.build.outputs.changed != '0' || inputs.force) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.build.outputs.tag }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: openyabs-plugins-${{ needs.build.outputs.version }}-${{ github.run_number }}
+          path: dist
+
+      - name: Update plugin assets on latest GitHub Release
+        working-directory: dist
+        run: |
+          test -s "openyabs-plugins-$VERSION.zip"
+          test -s "openyabs-plugins.json"
+          test -s "SHA256SUMS"
+          awk -v f="./openyabs-plugins-$VERSION.zip" '$2 == f { print; found=1 } END { exit !found }' SHA256SUMS | sha256sum -c -
+          awk -v f="./openyabs-plugins.json" '$2 == f { print; found=1 } END { exit !found }' SHA256SUMS | sha256sum -c -
+
+          # Upload zip first, then SHA256SUMS, then openyabs-plugins.json last
+          # so clients polling the index see matching zip and checksums.
+          gh release upload "$TAG" \
+            "openyabs-plugins-$VERSION.zip" \
+            "SHA256SUMS" \
+            "openyabs-plugins.json" \
+            --clobber
+
+      - name: Record publish summary
+        run: |
+          {
+            echo "## Published"
+            echo ""
+            echo "Updated plugin assets on [${TAG}](${{ needs.build.outputs.release_url }}) without changing YaBS core."
+          } >> "$GITHUB_STEP_SUMMARY"

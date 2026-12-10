@@ -1,0 +1,554 @@
+{
+  "$schema": "./regelpaket-1.2.schema.json",
+  "formatVersion": "1.2",
+  "paket": {
+    "id": "pruefregeln-ortsfest",
+    "rulesVersion": "2027.1",
+    "titel": "VORLAGE – Regelpaket wiederkehrende Prüfung ortsfester Anlagen",
+    "beschreibung": "Alle Einträge sind Syntax-Beispiele. Fachliche Werte (null) und Fundstellen (TODO) selbst aus den Originalquellen eintragen.",
+    "benoetigtKatalogVersion": "1.0",
+    "gueltigAb": "2027-01-01",
+    "gueltigBis": null,
+    "vorgaengerPaketId": null,
+    "autor": "TODO",
+    "erstelltAm": "2026-12-03",
+    "aenderungsnotiz": null
+  },
+  "quellen": [
+    {
+      "id": "din-vde-0105-100",
+      "art": "Norm",
+      "kennung": "DIN VDE 0105-100",
+      "ausgabe": "2015-10",
+      "aenderungen": [
+        "A1:2017-06",
+        "Ber. 1:2020-10"
+      ],
+      "titel": "Betrieb von elektrischen Anlagen – Teil 100: Allgemeine Festlegungen",
+      "bezug": "VDE-Auswahlabo",
+      "abgerufenAm": null
+    },
+    {
+      "id": "trbs-1201",
+      "art": "TRBS",
+      "kennung": "TRBS 1201",
+      "ausgabe": "TODO: Ausgabe/Stand eintragen",
+      "aenderungen": [],
+      "titel": "Prüfungen und Kontrollen von Arbeitsmitteln und überwachungsbedürftigen Anlagen",
+      "bezug": "baua.de",
+      "abgerufenAm": null
+    },
+    {
+      "id": "eigene-festlegung",
+      "art": "Eigene_Festlegung",
+      "kennung": "Büro-intern",
+      "ausgabe": "2027-01",
+      "aenderungen": [],
+      "titel": "Eigene Festlegungen (z. B. Plausibilitätsgrenzen, Texte)",
+      "bezug": null,
+      "abgerufenAm": null
+    }
+  ],
+  "begriffe": [
+    {
+      "id": "anlagenverantwortlicher",
+      "begriff": "Anlagenverantwortlicher",
+      "abkuerzung": null,
+      "erlaeuterung": "TODO: eigene Kurzumschreibung (kein Normwortlaut)",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null,
+        "bemerkung": null
+      }
+    }
+  ],
+  "auswahllisten": [
+    {
+      "id": "netzsystem",
+      "bezeichnung": "Netzsystem",
+      "eintraege": [
+        {
+          "code": "TN-S",
+          "bezeichnung": "TN-S",
+          "hinweis": null,
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        },
+        {
+          "code": "TN-C-S",
+          "bezeichnung": "TN-C-S",
+          "hinweis": null,
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        },
+        {
+          "code": "TN-C",
+          "bezeichnung": "TN-C",
+          "hinweis": null,
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        },
+        {
+          "code": "TT",
+          "bezeichnung": "TT",
+          "hinweis": null,
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        },
+        {
+          "code": "IT",
+          "bezeichnung": "IT",
+          "hinweis": "IT-Systeme (inkl. IMD) sind nicht im Prüfumfang: Die Auswahl schließt diesen Verteiler bzw. das Objekt samt allen darunterliegenden Knoten mit Begründung aus.",
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "ls-charakteristik",
+      "bezeichnung": "Auslösecharakteristik Leitungsschutzschalter",
+      "eintraege": [
+        {
+          "code": "B",
+          "bezeichnung": "B",
+          "hinweis": null,
+          "aktiv": true,
+          "nachweis": {
+            "quelleId": "din-vde-0105-100",
+            "fundstelle": "TODO: richtige Quelle wählen",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        }
+      ]
+    }
+  ],
+  "parameter": [
+    {
+      "id": "ul-standard",
+      "bezeichnung": "BEISPIEL: Grenze der dauernd zulässigen Berührungsspannung (Normalbedingungen)",
+      "symbol": "U_L",
+      "wert": null,
+      "einheit": "V",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO: richtige Quelle wählen",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    },
+    {
+      "id": "zs-korrekturfaktor",
+      "bezeichnung": "BEISPIEL: Korrekturfaktor für den Z_S-Grenzwert (gewählte Methode in der Fundstelle benennen)",
+      "symbol": "k",
+      "wert": null,
+      "einheit": "1",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO: richtige Quelle wählen",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "tabellen": [
+    {
+      "id": "ls-abschaltstrom-faktor",
+      "bezeichnung": "BEISPIEL: Faktor Abschaltstrom/Nennstrom je Charakteristik",
+      "schluessel": [
+        {
+          "name": "charakteristik",
+          "typ": "code",
+          "auswahllisteRef": "ls-charakteristik",
+          "einheit": null
+        }
+      ],
+      "spalten": [
+        {
+          "name": "faktor",
+          "einheit": "1"
+        }
+      ],
+      "zeilen": [
+        {
+          "schluessel": {
+            "charakteristik": "B"
+          },
+          "werte": {
+            "faktor": null
+          }
+        }
+      ],
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO: richtige Quelle wählen",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "formeln": [
+    {
+      "id": "tt-abschaltbedingung",
+      "bezeichnung": "BEISPIEL: Abschaltbedingung TT-System mit RCD",
+      "ergebnisTyp": "bedingung",
+      "ergebnisEinheit": null,
+      "berechnung": {
+        "ausdruck": "R_A * I_dn <= U_L",
+        "variablen": [
+          {
+            "name": "R_A",
+            "herkunft": "katalog",
+            "ref": "wirksam.erdungswiderstand_RA",
+            "einheit": "Ohm"
+          },
+          {
+            "name": "I_dn",
+            "herkunft": "katalog",
+            "ref": "rcd.bemessungsdifferenzstrom",
+            "einheit": "A"
+          },
+          {
+            "name": "U_L",
+            "herkunft": "parameter",
+            "ref": "ul-standard",
+            "einheit": "V"
+          }
+        ]
+      },
+      "darstellung": "R_A · I_ΔN ≤ U_L",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO: richtige Quelle wählen",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    },
+    {
+      "id": "zs-grenzwert-ls",
+      "bezeichnung": "BEISPIEL: zulässige Schleifenimpedanz für LS-Schalter",
+      "ergebnisTyp": "zahl",
+      "ergebnisEinheit": "Ohm",
+      "berechnung": {
+        "ausdruck": "k * U_0 / (tabelle(\"ls-abschaltstrom-faktor\", \"faktor\", char) * I_n)",
+        "variablen": [
+          {
+            "name": "k",
+            "herkunft": "parameter",
+            "ref": "zs-korrekturfaktor",
+            "einheit": "1"
+          },
+          {
+            "name": "U_0",
+            "herkunft": "katalog",
+            "ref": "wirksam.nennspannung_gegen_erde",
+            "einheit": "V"
+          },
+          {
+            "name": "char",
+            "herkunft": "katalog",
+            "ref": "stromkreis.schutzeinrichtung.charakteristik",
+            "einheit": null
+          },
+          {
+            "name": "I_n",
+            "herkunft": "katalog",
+            "ref": "stromkreis.schutzeinrichtung.nennstrom",
+            "einheit": "A"
+          }
+        ]
+      },
+      "darstellung": "Z_S,zul = k · U_0 / I_a",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO: richtige Quelle wählen",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    },
+    {
+      "id": "zs-eingehalten",
+      "bezeichnung": "BEISPIEL: gemessene Schleifenimpedanz eingehalten",
+      "ergebnisTyp": "bedingung",
+      "ergebnisEinheit": null,
+      "berechnung": {
+        "ausdruck": "Z_S <= Z_zul",
+        "variablen": [
+          {
+            "name": "Z_S",
+            "herkunft": "katalog",
+            "ref": "stromkreis.schleifenimpedanz_ZS",
+            "einheit": "Ohm"
+          },
+          {
+            "name": "Z_zul",
+            "herkunft": "formel",
+            "ref": "zs-grenzwert-ls",
+            "einheit": "Ohm"
+          }
+        ]
+      },
+      "darstellung": "Z_S ≤ Z_S,zul",
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "pruefregeln": [
+    {
+      "id": "regel-tt-abschaltung",
+      "bezeichnung": "BEISPIEL: TT-Abschaltbedingung je RCD",
+      "ebene": "rcd",
+      "messgroesse": "wirksam.erdungswiderstand_RA",
+      "ersatzverfahrenFuer": null,
+      "anwendbarWenn": {
+        "alle": [
+          {
+            "variable": "wirksam.netzsystem",
+            "operator": "in",
+            "werte": [
+              "TT"
+            ]
+          }
+        ]
+      },
+      "formelId": "tt-abschaltbedingung",
+      "pflichtmessung": true,
+      "beiNichtErfuellt": {
+        "mangelklasseVorschlaege": [
+          {
+            "mangelschemaId": "schema-gewerblich",
+            "klasseCode": "K1"
+          }
+        ],
+        "meldung": "Abschaltbedingung rechnerisch nicht eingehalten – Bewertung durch Prüfer erforderlich."
+      },
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    },
+    {
+      "id": "regel-zs-tn",
+      "bezeichnung": "BEISPIEL: Schleifenimpedanz im TN-System",
+      "ebene": "stromkreis",
+      "messgroesse": "stromkreis.schleifenimpedanz_ZS",
+      "ersatzverfahrenFuer": null,
+      "anwendbarWenn": {
+        "alle": [
+          {
+            "variable": "wirksam.netzsystem",
+            "operator": "in",
+            "werte": [
+              "TN-S",
+              "TN-C-S",
+              "TN-C"
+            ]
+          }
+        ]
+      },
+      "formelId": "zs-eingehalten",
+      "pflichtmessung": true,
+      "beiNichtErfuellt": {
+        "mangelklasseVorschlaege": [],
+        "meldung": "Grenzwert rechnerisch überschritten – Bewertung durch Prüfer erforderlich."
+      },
+      "nachweis": {
+        "quelleId": "din-vde-0105-100",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "plausibilitaet": [
+    {
+      "id": "plaus-zs-tn",
+      "katalogVariable": "stromkreis.schleifenimpedanz_ZS",
+      "einheit": "Ohm",
+      "anwendbarWenn": {
+        "alle": [
+          {
+            "variable": "wirksam.netzsystem",
+            "operator": "in",
+            "werte": [
+              "TN-S",
+              "TN-C-S",
+              "TN-C"
+            ]
+          }
+        ]
+      },
+      "warnenWennKleiner": null,
+      "warnenWennGroesser": null,
+      "meldung": "Ungewöhnlicher Wert – Ohm oder Milliohm gemeint?",
+      "nachweis": {
+        "quelleId": "eigene-festlegung",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "mangelschemata": [
+    {
+      "id": "schema-gewerblich",
+      "bezeichnung": "TODO: Mängelbewertung gewerbliche Prüfung",
+      "klassen": [
+        {
+          "code": "K1",
+          "bezeichnung": "TODO",
+          "rang": 1,
+          "istMangel": true,
+          "konsequenz": "TODO: eigene Kurzumschreibung der Folge",
+          "erzeugtGefahrenhinweisBlatt": true,
+          "nachweis": {
+            "quelleId": "trbs-1201",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        },
+        {
+          "code": "H",
+          "bezeichnung": "TODO",
+          "rang": 9,
+          "istMangel": false,
+          "konsequenz": "TODO",
+          "erzeugtGefahrenhinweisBlatt": false,
+          "nachweis": {
+            "quelleId": "trbs-1201",
+            "fundstelle": "TODO",
+            "verified": false,
+            "verifiedBy": null,
+            "verifiedAt": null
+          }
+        }
+      ],
+      "nachweis": {
+        "quelleId": "trbs-1201",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "rechtsrahmen": [
+    {
+      "id": "rr-gewerblich",
+      "bezeichnung": "Gewerbliche Prüfung (BetrSichV / TRBS / DGUV Vorschrift 3)",
+      "beschreibung": null,
+      "quellenIds": [
+        "trbs-1201",
+        "din-vde-0105-100"
+      ],
+      "mangelschemaId": "schema-gewerblich",
+      "prueffristRichtwertParameterId": null,
+      "prueffristVorschlaege": [],
+      "pdfHinweisTextbausteinIds": [
+        "tb-bewertungshinweis"
+      ],
+      "nachweis": {
+        "quelleId": "trbs-1201",
+        "fundstelle": "TODO",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ],
+  "checklisten": [
+    {
+      "id": "cl-arbeitsvorbereitung",
+      "phase": "arbeitsvorbereitung",
+      "ebene": "objekt",
+      "bezeichnung": "Arbeitsvorbereitung & Sicherheit vor Ort",
+      "anwendbarWenn": null,
+      "gruppen": [
+        {
+          "id": "cl-av-abstimmung",
+          "titel": "Abstimmung mit dem Betreiber",
+          "punkte": [
+            {
+              "id": "cl-av-kritische-verbraucher",
+              "text": "Kritische Verbraucher (Server, Kühlung, Alarm, USV) abgestimmt",
+              "anwendbarWenn": null,
+              "fotoEmpfohlen": false,
+              "nachweis": {
+                "quelleId": "eigene-festlegung",
+                "fundstelle": "TODO",
+                "verified": false,
+                "verifiedBy": null,
+                "verifiedAt": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "textbausteine": [
+    {
+      "id": "tb-bewertungshinweis",
+      "verwendung": "pdf_bewertungshinweis",
+      "text": "Die fachliche Bewertung erfolgte durch den benannten Prüfer auf Grundlage der dokumentierten Messwerte und Sichtbefunde. Rechnerische Bewertungen der Software sind Vorschläge.",
+      "nachweis": {
+        "quelleId": "eigene-festlegung",
+        "fundstelle": "Textbaustein",
+        "verified": false,
+        "verifiedBy": null,
+        "verifiedAt": null
+      }
+    }
+  ]
+}

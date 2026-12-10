@@ -1,0 +1,792 @@
+{
+  "version": "1.0",
+  "beschreibung": "Gemeinsame synthetische Testvektoren für Python-Prüfer, Java-Plugin und Tablet-App (TypeScript/Rust). Keine echten Normwerte – rein synthetische Zahlen zur Überprüfung identischer Auswertungslogik.",
+  "jcs": [
+    {
+      "id": "simple_key_order",
+      "inputJson": "{\"b\": 2, \"a\": 1}",
+      "expectedCanonical": "{\"a\":1,\"b\":2}",
+      "expectedSha256": "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+    },
+    {
+      "id": "strip_schema",
+      "inputJson": "{\"$schema\": \"./regelpaket-1.2.schema.json\", \"b\": 1, \"a\": 2}",
+      "expectedCanonical": "{\"a\":2,\"b\":1}",
+      "expectedSha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    },
+    {
+      "id": "floats_rfc8785",
+      "inputJson": "{\"zero\": 0.0, \"neg_zero\": -0.0, \"int_float\": 1.0, \"small\": 0.000001, \"smaller\": 0.0000001, \"large\": 1e20, \"larger\": 1e21, \"pi\": 3.141592653589793, \"neg\": -0.25, \"third\": 0.3, \"ten_e_minus_6\": 1e-6, \"ten_e_minus_7\": 1e-7}",
+      "expectedCanonical": "{\"int_float\":1,\"large\":100000000000000000000,\"larger\":1e+21,\"neg\":-0.25,\"neg_zero\":0,\"pi\":3.141592653589793,\"small\":0.000001,\"smaller\":1e-7,\"ten_e_minus_6\":0.000001,\"ten_e_minus_7\":1e-7,\"third\":0.3,\"zero\":0}",
+      "expectedSha256": "2c5cdb92e490d27187e35d7540b8e173b5e7024e02dcfc1b1226f991b1d2afe4"
+    },
+    {
+      "id": "utf16_key_order",
+      "inputJson": "{\"\\u20ac\": \"euro\", \"\\r\": \"cr\", \"1\": \"one\", \"\\u0080\": \"ctrl\", \"\\ufb33\": \"hebrew\", \"\\ud83d\\ude00\": \"emoji\", \"\\ud7ff\": \"before_surrogate\", \"\\ue000\": \"after_surrogate\"}",
+      "expectedCanonical": "{\"\\r\":\"cr\",\"1\":\"one\",\"\u0080\":\"ctrl\",\"\u20ac\":\"euro\",\"\ud7ff\":\"before_surrogate\",\"😀\":\"emoji\",\"\ue000\":\"after_surrogate\",\"\ufb33\":\"hebrew\"}",
+      "expectedSha256": "772f299f530d12f0495921b2f60998399936649981299c024a1704e15c6485b4"
+    },
+    {
+      "id": "escapes",
+      "inputJson": "{\"s\": \"a\\\"b\\\\c\\bd\\fe\\nf\\rg\\th\\u0000\\u001f\"}",
+      "expectedCanonical": "{\"s\":\"a\\\"b\\\\c\\bd\\fe\\nf\\rg\\th\\u0000\\u001f\"}",
+      "expectedSha256": "0705eb5b12e40292979cdcf843a4b6ac09950a5ab6c96ef795948e540a12e303"
+    },
+    {
+      "id": "nested_array",
+      "inputJson": "{\"arr\": [1, -1.0, true, false, null, {\"z\": \"äöüß\", \"a\": 0.0}]}",
+      "expectedCanonical": "{\"arr\":[1,-1,true,false,null,{\"a\":0,\"z\":\"äöüß\"}]}",
+      "expectedSha256": "f024ebb43eabcec9b7e5d8c335cd4da879951706d7ad38d6651eacc3fa1b2c65"
+    }
+  ],
+  "jcsReject": [
+    {
+      "id": "duplicate_key",
+      "inputJson": "{\"a\": 1, \"a\": 2}",
+      "reason": "duplicate_key"
+    },
+    {
+      "id": "nested_duplicate_key",
+      "inputJson": "{\"outer\": {\"k\": 1, \"k\": 2}}",
+      "reason": "duplicate_key"
+    },
+    {
+      "id": "unsafe_integer_positive",
+      "inputJson": "{\"big\": 9007199254740993}",
+      "reason": "unsafe_integer"
+    },
+    {
+      "id": "unsafe_integer_negative",
+      "inputJson": "{\"big\": -9007199254740993}",
+      "reason": "unsafe_integer"
+    },
+    {
+      "id": "nan_constant",
+      "inputJson": "{\"x\": NaN}",
+      "reason": "non_finite_number"
+    },
+    {
+      "id": "infinity_constant",
+      "inputJson": "{\"x\": Infinity}",
+      "reason": "non_finite_number"
+    }
+  ],
+  "bedingungen": [
+    {
+      "id": "in_match_code",
+      "bedingung": {
+        "alle": [
+          { "variable": "wirksam.netzsystem", "operator": "in", "werte": ["TN-S", "TN-C-S"] }
+        ]
+      },
+      "werte": { "wirksam.netzsystem": "TN-C-S" },
+      "strukturellAbwesend": [],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "in_mismatch_code",
+      "bedingung": {
+        "alle": [
+          { "variable": "wirksam.netzsystem", "operator": "in", "werte": ["TN-S", "TN-C-S"] }
+        ]
+      },
+      "werte": { "wirksam.netzsystem": "TT" },
+      "strukturellAbwesend": [],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "in_null_yields_unklar",
+      "bedingung": {
+        "alle": [
+          { "variable": "wirksam.netzsystem", "operator": "in", "werte": ["TT"] }
+        ]
+      },
+      "werte": { "wirksam.netzsystem": null },
+      "strukturellAbwesend": [],
+      "erwartet": "unklar"
+    },
+    {
+      "id": "falsch_dominates_unklar",
+      "bedingung": {
+        "alle": [
+          { "variable": "wirksam.netzsystem", "operator": "in", "werte": ["TT"] },
+          { "variable": "wirksam.errichtungsjahr", "operator": ">=", "wert": 2000, "einheit": "1" }
+        ]
+      },
+      "werte": { "wirksam.netzsystem": "TN-S", "wirksam.errichtungsjahr": null },
+      "strukturellAbwesend": [],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "unklar_with_wahr_yields_unklar",
+      "bedingung": {
+        "alle": [
+          { "variable": "wirksam.netzsystem", "operator": "in", "werte": ["TN-S"] },
+          { "variable": "wirksam.errichtungsjahr", "operator": ">=", "wert": 2000, "einheit": "1" }
+        ]
+      },
+      "werte": { "wirksam.netzsystem": "TN-S", "wirksam.errichtungsjahr": null },
+      "strukturellAbwesend": [],
+      "erwartet": "unklar"
+    },
+    {
+      "id": "code_liste_in_intersection",
+      "bedingung": {
+        "alle": [
+          { "variable": "bereich.raumart", "operator": "in", "werte": ["feucht", "bad"] }
+        ]
+      },
+      "werte": { "bereich.raumart": ["aussen", "bad"] },
+      "strukturellAbwesend": [],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "code_liste_empty_array_known",
+      "bedingung": {
+        "alle": [
+          { "variable": "bereich.raumart", "operator": "in", "werte": ["bad"] }
+        ]
+      },
+      "werte": { "bereich.raumart": [] },
+      "strukturellAbwesend": [],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "code_liste_empty_array_nicht_in",
+      "bedingung": {
+        "alle": [
+          { "variable": "bereich.raumart", "operator": "nicht_in", "werte": ["bad"] }
+        ]
+      },
+      "werte": { "bereich.raumart": [] },
+      "strukturellAbwesend": [],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "code_liste_empty_array_fehlt",
+      "bedingung": {
+        "alle": [
+          { "variable": "bereich.raumart", "operator": "fehlt" }
+        ]
+      },
+      "werte": { "bereich.raumart": [] },
+      "strukturellAbwesend": [],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "code_liste_null_unklar",
+      "bedingung": {
+        "alle": [
+          { "variable": "bereich.raumart", "operator": "nicht_in", "werte": ["bad"] }
+        ]
+      },
+      "werte": { "bereich.raumart": null },
+      "strukturellAbwesend": [],
+      "erwartet": "unklar"
+    },
+    {
+      "id": "structural_absence_vorhanden_falsch",
+      "bedingung": {
+        "alle": [
+          { "variable": "rcd.typ", "operator": "vorhanden" }
+        ]
+      },
+      "werte": {},
+      "strukturellAbwesend": ["rcd.typ"],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "structural_absence_in_falsch_not_unklar",
+      "bedingung": {
+        "alle": [
+          { "variable": "rcd.typ", "operator": "in", "werte": ["A", "B"] }
+        ]
+      },
+      "werte": {},
+      "strukturellAbwesend": ["rcd.typ"],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "structural_absence_nicht_in_wahr",
+      "bedingung": {
+        "alle": [
+          { "variable": "rcd.typ", "operator": "nicht_in", "werte": ["B"] }
+        ]
+      },
+      "werte": {},
+      "strukturellAbwesend": ["rcd.typ"],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "structural_absence_numeric_falsch",
+      "bedingung": {
+        "alle": [
+          { "variable": "rcd.bemessungsdifferenzstrom", "operator": "<=", "wert": 30, "einheit": "mA" }
+        ]
+      },
+      "werte": {},
+      "strukturellAbwesend": ["rcd.bemessungsdifferenzstrom"],
+      "erwartet": "falsch"
+    },
+    {
+      "id": "numeric_unit_conversion_mA_to_A",
+      "bedingung": {
+        "alle": [
+          { "variable": "rcd.bemessungsdifferenzstrom", "operator": "<=", "wert": 0.03, "einheit": "A" }
+        ]
+      },
+      "werte": { "rcd.bemessungsdifferenzstrom": 30 },
+      "strukturellAbwesend": [],
+      "erwartet": "wahr"
+    },
+    {
+      "id": "numeric_comparison_strict_lt",
+      "bedingung": {
+        "alle": [
+          { "variable": "stromkreis.schutzeinrichtung.nennstrom", "operator": "<", "wert": 32, "einheit": "A" }
+        ]
+      },
+      "werte": { "stromkreis.schutzeinrichtung.nennstrom": 32 },
+      "strukturellAbwesend": [],
+      "erwartet": "falsch"
+    }
+  ],
+  "formeln": [
+    {
+      "id": "precedence_and_power_right_assoc",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "2 + 3 * 2 ^ 3 ^ 2 - 4 / 2",
+      "variablen": [],
+      "werte": {},
+      "erwartetStatus": "ok",
+      "erwartetZahl": 1536.0
+    },
+    {
+      "id": "unary_minus_and_funcs",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "abs(-9) + wurzel(16) + min(5, 2, 8) + max(-3, -1)",
+      "variablen": [],
+      "werte": {},
+      "erwartetStatus": "ok",
+      "erwartetZahl": 14.0
+    },
+    {
+      "id": "lazy_wenn_skips_missing_branch",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "wenn(vorhanden(I_i), I_i, I_n * 5)",
+      "variablen": [
+        { "name": "I_i", "typ": "zahl", "einheit": "A" },
+        { "name": "I_n", "typ": "zahl", "einheit": "A" }
+      ],
+      "werte": { "I_i": null, "I_n": 16 },
+      "erwartetStatus": "ok",
+      "erwartetZahl": 80.0
+    },
+    {
+      "id": "lazy_und_short_circuit",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "vorhanden(X) und X <= 10",
+      "variablen": [
+        { "name": "X", "typ": "zahl", "einheit": "Ohm" }
+      ],
+      "werte": { "X": null },
+      "erwartetStatus": "ok",
+      "erwartetBool": false
+    },
+    {
+      "id": "lazy_oder_short_circuit",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "nicht vorhanden(X) oder X <= 10",
+      "variablen": [
+        { "name": "X", "typ": "zahl", "einheit": "Ohm" }
+      ],
+      "werte": { "X": null },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "missing_value_yields_nicht_bewertbar",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "X <= 10",
+      "variablen": [
+        { "name": "X", "typ": "zahl", "einheit": "Ohm" }
+      ],
+      "werte": { "X": null },
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "division_by_zero_yields_nicht_bewertbar",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "10 / X",
+      "variablen": [
+        { "name": "X", "typ": "zahl", "einheit": "1" }
+      ],
+      "werte": { "X": 0 },
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "sqrt_negative_yields_nicht_bewertbar",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "wurzel(-4)",
+      "variablen": [],
+      "werte": {},
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "in_operator_text_and_number",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "art in [\"LS\", \"RCBO\"] und strom in [10, 16, -5]",
+      "variablen": [
+        { "name": "art", "typ": "text", "einheit": null },
+        { "name": "strom", "typ": "zahl", "einheit": "A" }
+      ],
+      "werte": { "art": "RCBO", "strom": 16 },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "tabelle_lookup_with_unit_conversion",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "tabelle(\"synth-tab\", \"grenze\", art, strom)",
+      "variablen": [
+        { "name": "art", "typ": "text", "einheit": null },
+        { "name": "strom", "typ": "zahl", "einheit": "mA" }
+      ],
+      "tabellen": {
+        "synth-tab": {
+          "schluessel": [
+            { "name": "art", "typ": "code", "einheit": null },
+            { "name": "strom", "typ": "zahl", "einheit": "A" }
+          ],
+          "spalten": [{ "name": "grenze", "einheit": "Ohm" }],
+          "zeilen": [
+            { "schluessel": { "art": "SYN", "strom": 0.03 }, "werte": { "grenze": 123.5 } }
+          ]
+        }
+      },
+      "werte": { "art": "SYN", "strom": 30 },
+      "erwartetStatus": "ok",
+      "erwartetZahl": 123.5
+    },
+    {
+      "id": "tabelle_miss_yields_nicht_bewertbar",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "tabelle(\"synth-tab\", \"grenze\", art)",
+      "variablen": [
+        { "name": "art", "typ": "text", "einheit": null }
+      ],
+      "tabellen": {
+        "synth-tab": {
+          "schluessel": [{ "name": "art", "typ": "code", "einheit": null }],
+          "spalten": [{ "name": "grenze", "einheit": "Ohm" }],
+          "zeilen": [
+            { "schluessel": { "art": "A" }, "werte": { "grenze": 42.0 } }
+          ]
+        }
+      },
+      "werte": { "art": "Z" },
+      "erwartetStatus": "nicht_bewertbar"
+    }
+  ],
+  "formelTypFehler": [
+    {
+      "id": "number_as_bedingung",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "R_iso",
+      "variablen": [{ "name": "R_iso", "typ": "zahl" }]
+    },
+    {
+      "id": "bool_as_zahl",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "R_iso >= 1",
+      "variablen": [{ "name": "R_iso", "typ": "zahl" }]
+    },
+    {
+      "id": "add_text_and_number",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "art + 1",
+      "variablen": [{ "name": "art", "typ": "text" }]
+    },
+    {
+      "id": "eq_different_types",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "art == 5",
+      "variablen": [{ "name": "art", "typ": "text" }]
+    },
+    {
+      "id": "wenn_mismatched_branches",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "wenn(wahr, 1, \"a\")",
+      "variablen": []
+    },
+    {
+      "id": "vorhanden_non_name",
+      "ergebnisTyp": "bedingung",
+      "ausdruck": "vorhanden(1 + 2)",
+      "variablen": []
+    },
+    {
+      "id": "unknown_function",
+      "ergebnisTyp": "zahl",
+      "ausdruck": "eval(1)",
+      "variablen": []
+    }
+  ],
+  "qualifikatoren": [
+    {
+      "id": "gt_exceeds_min_safe_true",
+      "ausdruck": "R_iso >= R_min",
+      "variablen": [
+        { "name": "R_iso", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": true },
+        { "name": "R_min", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "R_iso": { "wert": 500, "qualifikator": ">" }, "R_min": { "wert": 1, "qualifikator": "=" } },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "gt_below_min_uncertain",
+      "ausdruck": "R_iso >= R_min",
+      "variablen": [
+        { "name": "R_iso", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": true },
+        { "name": "R_min", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "R_iso": { "wert": 500, "qualifikator": ">" }, "R_min": { "wert": 1000, "qualifikator": "=" } },
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "gt_equal_boundary_strict_gt_safe_true",
+      "ausdruck": "R_iso > R_min",
+      "variablen": [
+        { "name": "R_iso", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": true },
+        { "name": "R_min", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "R_iso": { "wert": 500, "qualifikator": ">" }, "R_min": { "wert": 500, "qualifikator": "=" } },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "lt_below_max_safe_true",
+      "ausdruck": "Z_S <= Z_zul",
+      "variablen": [
+        { "name": "Z_S", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": true },
+        { "name": "Z_zul", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "Z_S": { "wert": 0.01, "qualifikator": "<" }, "Z_zul": { "wert": 1.5, "qualifikator": "=" } },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "gt_exceeds_max_safe_false",
+      "ausdruck": "Z_S <= Z_zul",
+      "variablen": [
+        { "name": "Z_S", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": true },
+        { "name": "Z_zul", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "Z_S": { "wert": 2.0, "qualifikator": ">" }, "Z_zul": { "wert": 1.5, "qualifikator": "=" } },
+      "erwartetStatus": "ok",
+      "erwartetBool": false
+    },
+    {
+      "id": "lt_above_max_uncertain",
+      "ausdruck": "Z_S <= Z_zul",
+      "variablen": [
+        { "name": "Z_S", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": true },
+        { "name": "Z_zul", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": false }
+      ],
+      "werte": { "Z_S": { "wert": 2.0, "qualifikator": "<" }, "Z_zul": { "wert": 1.5, "qualifikator": "=" } },
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "qualified_in_arithmetic_always_nicht_bewertbar",
+      "ausdruck": "R_A * 0.03 <= 50",
+      "variablen": [
+        { "name": "R_A", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": true }
+      ],
+      "werte": { "R_A": { "wert": 10.0, "qualifikator": "<" } },
+      "erwartetStatus": "nicht_bewertbar"
+    },
+    {
+      "id": "qualified_in_top_level_and_safe",
+      "ausdruck": "R_iso >= 1 und Z_S <= 2",
+      "variablen": [
+        { "name": "R_iso", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": true },
+        { "name": "Z_S", "typ": "zahl", "einheit": "Ohm", "qualifikatorErlaubt": true }
+      ],
+      "werte": {
+        "R_iso": { "wert": 500, "qualifikator": ">" },
+        "Z_S": { "wert": 0.05, "qualifikator": "<" }
+      },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    },
+    {
+      "id": "qualified_rhs_reversed_comparison",
+      "ausdruck": "1 <= R_iso",
+      "variablen": [
+        { "name": "R_iso", "typ": "zahl", "einheit": "MOhm", "qualifikatorErlaubt": true }
+      ],
+      "werte": { "R_iso": { "wert": 500, "qualifikator": ">" } },
+      "erwartetStatus": "ok",
+      "erwartetBool": true
+    }
+  ],
+  "vorfahrenAufloesung": {
+    "baum": {
+      "id": "obj-1",
+      "ebene": "objekt",
+      "felder": {
+        "objekt.netzsystem": "TN-C-S",
+        "objekt.errichtungsjahr": 1995,
+        "objekt.nennspannung_gegen_erde": 230,
+        "objekt.erdungswiderstand_RA": 12.0
+      },
+      "kinder": [
+        {
+          "id": "ber-1",
+          "ebene": "bereich",
+          "felder": {
+            "bereich.raumart": ["werkstatt"],
+            "bereich.medizinische_raumgruppe": "keine"
+          },
+          "kinder": [
+            {
+              "id": "hv-1",
+              "ebene": "verteiler",
+              "felder": {
+                "verteiler.netzsystem": null,
+                "verteiler.errichtungsjahr": null
+              },
+              "kinder": [
+                {
+                  "id": "rcd-vor-uv",
+                  "ebene": "rcd",
+                  "felder": {
+                    "rcd.typ": "A",
+                    "rcd.zeitverhalten": "selektiv_S",
+                    "rcd.bemessungsdifferenzstrom": 300
+                  },
+                  "kinder": [
+                    {
+                      "id": "uv-garage",
+                      "ebene": "verteiler",
+                      "felder": {
+                        "verteiler.netzsystem": "TT",
+                        "verteiler.errichtungsjahr": 2021,
+                        "verteiler.erdungswiderstand_RA": 35.0
+                      },
+                      "kinder": [
+                        {
+                          "id": "sk-rcbo-1",
+                          "ebene": "stromkreis",
+                          "istRcbo": true,
+                          "felder": {
+                            "stromkreis.ist_rcbo": true,
+                            "stromkreis.errichtungsjahr": 2024,
+                            "rcd.typ": "B",
+                            "rcd.bemessungsdifferenzstrom": 30
+                          },
+                          "kinder": []
+                        },
+                        {
+                          "id": "sk-direct-1",
+                          "ebene": "stromkreis",
+                          "istRcbo": false,
+                          "felder": {
+                            "stromkreis.ist_rcbo": false,
+                            "stromkreis.errichtungsjahr": null
+                          },
+                          "kinder": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "sk-no-rcd",
+                  "ebene": "stromkreis",
+                  "istRcbo": false,
+                  "felder": {
+                    "stromkreis.ist_rcbo": false
+                  },
+                  "kinder": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "abfragen": [
+      {
+        "id": "rcbo_overrides_all_levels",
+        "knotenId": "sk-rcbo-1",
+        "variable": "wirksam.errichtungsjahr",
+        "erwartetWert": 2024,
+        "erwartetQuelleKnotenId": "sk-rcbo-1"
+      },
+      {
+        "id": "rcbo_inherits_tt_from_uv",
+        "knotenId": "sk-rcbo-1",
+        "variable": "wirksam.netzsystem",
+        "erwartetWert": "TT",
+        "erwartetQuelleKnotenId": "uv-garage"
+      },
+      {
+        "id": "rcbo_own_rcd_typ_beats_upstream_rcd",
+        "knotenId": "sk-rcbo-1",
+        "variable": "rcd.typ",
+        "erwartetWert": "B",
+        "erwartetQuelleKnotenId": "sk-rcbo-1"
+      },
+      {
+        "id": "direct_sk_under_uv_sees_upstream_rcd_above_uv",
+        "knotenId": "sk-direct-1",
+        "variable": "rcd.bemessungsdifferenzstrom",
+        "erwartetWert": 300,
+        "erwartetQuelleKnotenId": "rcd-vor-uv"
+      },
+      {
+        "id": "uv_sees_upstream_rcd",
+        "knotenId": "uv-garage",
+        "variable": "rcd.zeitverhalten",
+        "erwartetWert": "selektiv_S",
+        "erwartetQuelleKnotenId": "rcd-vor-uv"
+      },
+      {
+        "id": "sk_without_rcd_is_structurally_absent",
+        "knotenId": "sk-no-rcd",
+        "variable": "rcd.typ",
+        "erwartetStrukturellAbwesend": true
+      },
+      {
+        "id": "sk_under_hv_inherits_objekt_netzsystem_and_year",
+        "knotenId": "sk-no-rcd",
+        "variable": "wirksam.netzsystem",
+        "erwartetWert": "TN-C-S",
+        "erwartetQuelleKnotenId": "obj-1"
+      },
+      {
+        "id": "sk_under_uv_inherits_uv_RA",
+        "knotenId": "sk-direct-1",
+        "variable": "wirksam.erdungswiderstand_RA",
+        "erwartetWert": 35.0,
+        "erwartetQuelleKnotenId": "uv-garage"
+      },
+      {
+        "id": "rcd_above_uv_inherits_objekt_RA",
+        "knotenId": "rcd-vor-uv",
+        "variable": "wirksam.erdungswiderstand_RA",
+        "erwartetWert": 12.0,
+        "erwartetQuelleKnotenId": "obj-1"
+      }
+    ]
+  },
+  "prueffristVorschlaege": [
+    {
+      "id": "shortest_matching_wins_over_default",
+      "standardFristMonate": 48,
+      "vorschlaege": [
+        {
+          "id": "pv-sonder",
+          "fristMonate": 12,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.raumart", "operator": "in", "werte": ["baustelle"] }]
+          }
+        },
+        {
+          "id": "pv-med1",
+          "fristMonate": 24,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.medizinische_raumgruppe", "operator": "in", "werte": ["gruppe_1"] }]
+          }
+        }
+      ],
+      "teilbereiche": [
+        { "knotenId": "ber-a", "werte": { "bereich.raumart": [], "bereich.medizinische_raumgruppe": "gruppe_1" } },
+        { "knotenId": "ber-b", "werte": { "bereich.raumart": ["baustelle"], "bereich.medizinische_raumgruppe": "keine" } }
+      ],
+      "erwartet": {
+        "status": "vorschlag",
+        "empfohleneFristMonate": 12,
+        "ausloeserVorschlagId": "pv-sonder",
+        "ausloeserKnotenId": "ber-b",
+        "offeneUnklar": []
+      }
+    },
+    {
+      "id": "unklar_shorter_blocks_auto_prefill",
+      "standardFristMonate": 48,
+      "vorschlaege": [
+        {
+          "id": "pv-kurz",
+          "fristMonate": 12,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.raumart", "operator": "in", "werte": ["baustelle"] }]
+          }
+        }
+      ],
+      "teilbereiche": [
+        { "knotenId": "ber-unbekannt", "werte": { "bereich.raumart": null } }
+      ],
+      "erwartet": {
+        "status": "unklar_offen",
+        "empfohleneFristMonate": null,
+        "offeneUnklar": [{ "vorschlagId": "pv-kurz", "knotenId": "ber-unbekannt" }]
+      }
+    },
+    {
+      "id": "unklar_longer_than_already_matched_does_not_block",
+      "standardFristMonate": 48,
+      "vorschlaege": [
+        {
+          "id": "pv-sehr-kurz",
+          "fristMonate": 6,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.medizinische_raumgruppe", "operator": "in", "werte": ["gruppe_1"] }]
+          }
+        },
+        {
+          "id": "pv-mittel",
+          "fristMonate": 12,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.raumart", "operator": "in", "werte": ["baustelle"] }]
+          }
+        }
+      ],
+      "teilbereiche": [
+        { "knotenId": "ber-1", "werte": { "bereich.medizinische_raumgruppe": "gruppe_1", "bereich.raumart": null } }
+      ],
+      "erwartet": {
+        "status": "vorschlag",
+        "empfohleneFristMonate": 6,
+        "ausloeserVorschlagId": "pv-sehr-kurz",
+        "ausloeserKnotenId": "ber-1",
+        "offeneUnklar": []
+      }
+    },
+    {
+      "id": "no_match_uses_default",
+      "standardFristMonate": 48,
+      "vorschlaege": [
+        {
+          "id": "pv-kurz",
+          "fristMonate": 12,
+          "anwendbarWenn": {
+            "alle": [{ "variable": "bereich.raumart", "operator": "in", "werte": ["baustelle"] }]
+          }
+        }
+      ],
+      "teilbereiche": [
+        { "knotenId": "ber-normal", "werte": { "bereich.raumart": [] } }
+      ],
+      "erwartet": {
+        "status": "standard",
+        "empfohleneFristMonate": 48,
+        "ausloeserVorschlagId": null,
+        "ausloeserKnotenId": null,
+        "offeneUnklar": []
+      }
+    }
+  ]
+}

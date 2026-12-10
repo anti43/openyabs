@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Hauptfenster: nur die eigenen Befehle des Prüf-Tablets und die Grundfunktionen von Tauri.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
