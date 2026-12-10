@@ -717,6 +717,14 @@ public class ModernCommandBar extends JPanel {
     }
 
     /**
+     * @param visible false: no "Mail" in the {@code Output ▾} menu (the view
+     * has its own button for it); the shortcut stays
+     */
+    public void setMailVisible(boolean visible) {
+        mail.setVisible(visible);
+    }
+
+    /**
      * @param enable mail is possible
      */
     public void setExportButtonsEnabled(boolean enable) {
