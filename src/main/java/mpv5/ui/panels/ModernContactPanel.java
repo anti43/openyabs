@@ -295,6 +295,8 @@ public class ModernContactPanel extends ModernDataPanel {
         JButton history = new JButton(text("ContactPanel.jButton2.text"));
         history.addActionListener(e -> showHistory());
         tb.addAction(history, ModernCommandBar.HISTORY);
+        //mail: the button next to the address (Ctrl+E still works)
+        tb.setMailVisible(false);
         //the exports of a contact (as the former "Print:" combo box) in the "Output" menu
         JMenuItem vcf = new JMenuItem("VCF Export");
         vcf.addActionListener(e -> exportContact(1));
@@ -306,8 +308,6 @@ public class ModernContactPanel extends ModernDataPanel {
         tb.addOutputItem(csv);
         tb.addOutputItem(xml);
         //rarely used: in the "More" menu
-        JMenuItem web = new JMenuItem(text("ContactPanel.jButton5.text"));
-        web.addActionListener(e -> openWebsite());
         JMenuItem schedule = new JMenuItem(text("ContactPanel.jButton3.text"));
         schedule.addActionListener(e -> showSchedule());
         //everything stored about the person (GDPR Art. 15, 20)
@@ -318,7 +318,6 @@ public class ModernContactPanel extends ModernDataPanel {
                 mpv5.ui.dialogs.ContactPrivacyDialog.export(this, dataOwner);
             }
         });
-        tb.addMoreItem(web);
         tb.addMoreItem(schedule);
         tb.addMoreItem(privacy);
         //Ctrl+F: find in the documents of the contact
@@ -552,8 +551,10 @@ public class ModernContactPanel extends ModernDataPanel {
                         Card.field(text("ContactPanel.mobile._Label"), mobilephone))
                 .row(Card.field(text("ContactPanel.work._Label"), workphone),
                         Card.field(text("ContactPanel.fax._Label"), fax))
-                .row(Card.field(text("ContactPanel.mailer._Label"), mailaddress))
-                .row(Card.field(text("ContactPanel.web._Label"), website)));
+                .row(Card.field(text("ContactPanel.mailer._Label"), withOpenButton(mailaddress,
+                        "/images/22/mail_send.png", text("DataPanelTB.mailButton.toolTipText"), this::sendMail)))
+                .row(Card.field(text("ContactPanel.web._Label"), withOpenButton(website,
+                        "/images/22/network.png", text("ContactPanel.jButton5.text"), this::openWebsite))));
 
         //business data and bank account in one card
         grid.add(new Card(Messages.CONTACT_SECTION_BUSINESS.toString())
@@ -1066,6 +1067,50 @@ public class ModernContactPanel extends ModernDataPanel {
         //stored with the contact (actionAfterSave / -Create, the test button): editing a row
         //does not store it, so a name typed before its value is not lost
         proptable.setModel(ContactService.loadProperties(dataOwner));
+    }
+
+    /**
+     * The field with a button next to it (write a mail, open the website),
+     * active while the field has a value
+     *
+     * @param field
+     * @param icon
+     * @param tip
+     * @param action
+     * @return the row
+     */
+    private static JComponent withOpenButton(final LabeledTextField field, String icon, String tip, Runnable action) {
+        final JButton b = link(null, null);
+        java.net.URL url = ModernContactPanel.class.getResource(icon);
+        if (url != null) {
+            b.setIcon(new javax.swing.ImageIcon(new javax.swing.ImageIcon(url).getImage()
+                    .getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH)));
+        }
+        b.setToolTipText(tip);
+        b.addActionListener(e -> action.run());
+        final Runnable update = () -> b.setEnabled(!field.getTextField().getText().trim().isEmpty());
+        field.getTextField().getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                update.run();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                update.run();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                update.run();
+            }
+        });
+        update.run();
+        JPanel row = new JPanel(new BorderLayout(ModernTheme.px(4), 0));
+        row.setOpaque(false);
+        row.add(field, BorderLayout.CENTER);
+        row.add(b, BorderLayout.EAST);
+        return row;
     }
 
     private void sendMail() {
