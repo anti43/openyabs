@@ -33,7 +33,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.JPopupMenu;
 import javax.swing.JSeparator;
 import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.objects.User;
 import mpv5.globals.Messages;
@@ -64,6 +63,7 @@ public class ModernCommandBar extends JPanel {
     public static final KeyStroke REVERT = KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK);
     public static final KeyStroke PRINT = KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK);
     public static final KeyStroke PDF = KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
+    public static final KeyStroke PREVIEW = KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
     public static final KeyStroke MAIL = KeyStroke.getKeyStroke(KeyEvent.VK_E, InputEvent.CTRL_DOWN_MASK);
     public static final KeyStroke FIND = KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK);
     public static final KeyStroke SEARCH_PANEL = KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
@@ -98,6 +98,7 @@ public class ModernCommandBar extends JPanel {
         l.add(new Object[]{REVERT, Messages.SHORTCUT_REVERT.toString()});
         l.add(new Object[]{PRINT, text("MPV5View.jButton23.toolTipText")});
         l.add(new Object[]{PDF, text("DataPanelTB.pdfButton.toolTipText")});
+        l.add(new Object[]{PREVIEW, Messages.ACTION_PREVIEW.toString()});
         l.add(new Object[]{MAIL, text("DataPanelTB.mailButton.toolTipText")});
         l.add(new Object[]{FIND, Messages.SHORTCUT_FIND_LIST.toString()});
         l.add(new Object[]{SEARCH_PANEL, Messages.SEARCH_ANYTHING.toString()});
@@ -118,13 +119,16 @@ public class ModernCommandBar extends JPanel {
     private final PrimaryButton save;
     private final JMenuItem saveAsNewItem;
     private final JButton favourite;
-    private final JButton delete;
+    private final JMenuItem delete;
     private final JPopupMenu more = new JPopupMenu();
     private final java.util.List<javax.swing.JComponent> permanentMoreItems = new java.util.ArrayList<javax.swing.JComponent>();
+    /**
+     * Items a view adds to the {@code More ▾} menu ({@link #addMoreItem})
+     */
+    private final java.util.List<javax.swing.JComponent> viewMoreItems = new java.util.ArrayList<javax.swing.JComponent>();
     private final JMenuItem lock;
-    private final JMenuItem odt;
-    private final JButton mail;
-    private final JButton pdf;
+    private final JPopupMenu output = new JPopupMenu();
+    private final JMenuItem mail;
     private boolean isFavourite;
     private boolean editable = true;
     private Runnable findAction;
@@ -224,27 +228,51 @@ public class ModernCommandBar extends JPanel {
             RecordActions.revert(view);
             updateCopyBanner();
         });
-        mail = button(text("DataPanelTB.mailButton.toolTipText"), "/images/22/mail_send.png", tip(text("DataPanelTB.mailButton.toolTipText"), MAIL));
+        favourite = button(null, "/images/22/bookmark_add.png", null);
+        favourite.addActionListener(e -> {
+            if (isFavourite) {
+                RecordActions.removeFavourite(view);
+            } else {
+                RecordActions.addFavourite(view);
+            }
+        });
+
+        //mail, print, preview and export in one menu, with their shortcuts
+        boolean exportable = view instanceof ExportablePanel;
+        mail = menuItem(text("DataPanelTB.mailButton.toolTipText"), "/images/22/mail_send.png", MAIL);
         mail.addActionListener(e -> RecordActions.mail(view));
-        JButton print = button(text("MPV5View.jButton23.toolTipText"), "/images/22/fileprint.png", tip(text("MPV5View.jButton23.toolTipText"), PRINT));
+        JMenuItem print = menuItem(text("MPV5View.jButton23.toolTipText"), "/images/22/fileprint.png", PRINT);
         print.addActionListener(e -> RecordActions.print(view));
-        pdf = button("PDF", "/images/22/fileexport.png", tip(text("DataPanelTB.pdfButton.toolTipText"), PDF));
-        pdf.addActionListener(e -> RecordActions.pdf(view));
-        pdf.setVisible(view instanceof ExportablePanel);
-        //the preview next to PDF (issue #58), shown inside YaBS
-        JButton preview = button(Messages.ACTION_PREVIEW.toString(), "/images/22/viewmag.png", Messages.ACTION_PREVIEW.toString());
+        //the preview (issue #58), shown inside YaBS
+        JMenuItem preview = menuItem(Messages.ACTION_PREVIEW.toString(), "/images/22/viewmag.png", PREVIEW);
         preview.addActionListener(e -> RecordActions.preview(view));
-        preview.setVisible(view instanceof ExportablePanel);
+        preview.setVisible(exportable);
+        JMenuItem pdf = menuItem(text("DataPanelTB.pdfButton.toolTipText"), "/images/16/fileexport.png", PDF);
+        pdf.addActionListener(e -> RecordActions.pdf(view));
+        pdf.setVisible(exportable);
+        JMenuItem odt = menuItem(text("DataPanelTB.odtButton.toolTipText"), null, null);
+        odt.setVisible(exportable);
+        odt.addActionListener(e -> RecordActions.odt(view));
+        output.add(mail);
+        output.add(print);
+        output.add(preview);
+        if (exportable) {
+            output.addSeparator();
+        }
+        output.add(pdf);
+        output.add(odt);
+        JButton outputButton = button(Messages.ACTION_OUTPUT.toString() + " \u25BE", "/images/22/fileprint.png",
+                Messages.ACTION_OUTPUT_TIP.toString());
+        outputButton.putClientProperty(mpv5.ui.modern.OverflowBar.PROPERTY_POPUP_MENU, output);
+        outputButton.addActionListener(e -> output.show(outputButton, 0, outputButton.getHeight()));
 
         left.addPinned(search);
         left.addSeparator();
         left.addPinned(save);
         left.addPinned(revert);
+        left.addPinned(favourite);
         left.addSeparator();
-        left.addOverflowable(mail, MAIL);
-        left.addOverflowable(print, PRINT);
-        left.addOverflowable(preview, null);
-        left.addOverflowable(pdf, PDF);
+        left.addPinned(outputButton);
         add(left, BorderLayout.CENTER);
 
         //rarely used actions (plus any actions that overflow the bar) in a menu
@@ -268,9 +296,6 @@ public class ModernCommandBar extends JPanel {
                 lock.setEnabled(false);
             }
         });
-        odt = menuItem(text("DataPanelTB.odtButton.toolTipText"), null, null);
-        odt.setVisible(view instanceof ExportablePanel);
-        odt.addActionListener(e -> RecordActions.odt(view));
         JMenuItem keys = menuItem(Messages.KEYBOARD_SHORTCUTS.toString(), "/images/16/configure_shortcuts.png", HELP);
         keys.addActionListener(e -> mpv5.ui.dialogs.ShortcutsDialog.show(this));
 
@@ -279,9 +304,12 @@ public class ModernCommandBar extends JPanel {
         permanentMoreItems.add(paste);
         permanentMoreItems.add(new JPopupMenu.Separator());
         permanentMoreItems.add(lock);
-        permanentMoreItems.add(odt);
-        permanentMoreItems.add(new JPopupMenu.Separator());
         permanentMoreItems.add(keys);
+        delete = menuItem(text("MPV5View.jButton26.toolTipText"), "/images/16/edittrash.png", DELETE);
+        delete.setForeground(new java.awt.Color(190, 40, 40));
+        delete.addActionListener(e -> RecordActions.delete(view));
+        permanentMoreItems.add(new JPopupMenu.Separator());
+        permanentMoreItems.add(delete);
         rebuildMoreMenu();
 
         JButton moreButton = button(Messages.MORE_ACTIONS.toString() + " \u25BE", null, null);
@@ -290,25 +318,11 @@ public class ModernCommandBar extends JPanel {
             more.show(moreButton, 0, moreButton.getHeight());
         });
 
-        favourite = button(null, "/images/22/bookmark_add.png", null);
-        favourite.addActionListener(e -> {
-            if (isFavourite) {
-                RecordActions.removeFavourite(view);
-            } else {
-                RecordActions.addFavourite(view);
-            }
-        });
-        delete = button(text("MPV5View.jButton26.toolTipText"), "/images/22/edittrash.png", tip(text("MPV5View.jButton26.toolTipText"), DELETE));
-        delete.setForeground(new java.awt.Color(190, 40, 40));
-        delete.addActionListener(e -> RecordActions.delete(view));
         setFavourite(false);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(4), ModernTheme.px(4)));
         right.setOpaque(false);
-        right.add(favourite);
         right.add(moreButton);
-        right.add(separator());
-        right.add(delete);
         add(right, BorderLayout.EAST);
 
         //a copy which is not saved yet: say so, with a way back
@@ -379,6 +393,11 @@ public class ModernCommandBar extends JPanel {
         });
         shortcut(PRINT, () -> RecordActions.print(view));
         shortcut(PDF, () -> RecordActions.pdf(view));
+        shortcut(PREVIEW, () -> {
+            if (view instanceof ExportablePanel) {
+                RecordActions.preview(view);
+            }
+        });
         shortcut(MAIL, () -> {
             if (mail.isEnabled()) {
                 RecordActions.mail(view);
@@ -447,7 +466,12 @@ public class ModernCommandBar extends JPanel {
         i.setFont(ModernTheme.font(1, java.awt.Font.PLAIN));
         java.net.URL url = icon == null ? null : ModernCommandBar.class.getResource(icon);
         if (url != null) {
-            i.setIcon(new javax.swing.ImageIcon(url));
+            javax.swing.ImageIcon ic = new javax.swing.ImageIcon(url);
+            if (ic.getIconHeight() > 16) {
+                //the 22px icons of the bar, menu size
+                ic = new javax.swing.ImageIcon(ic.getImage().getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH));
+            }
+            i.setIcon(ic);
         }
         if (key != null) {
             //shown in the menu; the key itself is handled by the bar
@@ -465,16 +489,15 @@ public class ModernCommandBar extends JPanel {
         if (left.populateMenu(more) > 0) {
             more.addSeparator();
         }
+        if (!viewMoreItems.isEmpty()) {
+            for (JComponent c : viewMoreItems) {
+                more.add(c);
+            }
+            more.addSeparator();
+        }
         for (JComponent c : permanentMoreItems) {
             more.add(c);
         }
-    }
-
-    private static JComponent separator() {
-        JSeparator s = new JSeparator(SwingConstants.VERTICAL);
-        s.setPreferredSize(new Dimension(ModernTheme.px(8), ModernTheme.px(26)));
-        s.setForeground(ModernTheme.border());
-        return s;
     }
 
     private void copy() {
@@ -579,6 +602,27 @@ public class ModernCommandBar extends JPanel {
         }
         left.addOverflowable(c, key);
         uniformHeight(left);
+    }
+
+    /**
+     * Adds an item of the view to the {@code More ▾} menu (before the actions
+     * every view has)
+     *
+     * @param item a menu item, check box menu item ...
+     */
+    public void addMoreItem(JComponent item) {
+        if (item instanceof JMenuItem) {
+            item.setFont(ModernTheme.font(1, java.awt.Font.PLAIN));
+        }
+        viewMoreItems.add(item);
+        rebuildMoreMenu();
+    }
+
+    /**
+     * @return the menu with mail, print, preview and export
+     */
+    public JPopupMenu getOutputMenu() {
+        return output;
     }
 
     /**

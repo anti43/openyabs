@@ -86,7 +86,6 @@ import mpv5.ui.dialogs.subcomponents.ItemNumberEditor;
 import mpv5.ui.misc.MPTable;
 import mpv5.ui.misc.Position;
 import mpv5.ui.misc.TableViewPersistenceHandler;
-import mpv5.ui.modern.Avatar;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.ResponsiveGrid;
@@ -134,9 +133,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private String savedSnapshot;
     private final List<Runnable> afterSaveRunnables = new ArrayList<Runnable>();
     //header
-    private final Avatar avatar = new Avatar();
     private final JLabel displayname = new JLabel();
-    private final StatusPill statusPill = new StatusPill();
     private final MarkPaidButton markPaidButton = new MarkPaidButton();
     private final JLabel meta = new JLabel();
     //customer
@@ -192,14 +189,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private final JButton previewButton = new JButton(Messages.ACTION_PREVIEW.toString());
     private final JMenuItem deliveryNote = new JMenuItem(text("ItemPanel2.button_deliverynote.text"));
     private final JMenuItem orderConfirmation = new JMenuItem(text("ItemPanel2.button_orderconf.text"));
-    private final javax.swing.JCheckBox printWithConfirmation = new javax.swing.JCheckBox(text("ItemPanel2.checkb_pront_oc.text"));
+    private final JCheckBoxMenuItem printWithConfirmation = new JCheckBoxMenuItem(text("ItemPanel2.checkb_pront_oc.text"));
     /**
      * The user property of "print with order confirmation" (as the
      * {@link mpv5.ui.beans.UserCheckbox} of the classic view stores it)
      */
     private static final String OC_PROPERTY_PREFIX = "org.openyabs.uiproperty";
     private static final String OC_PROPERTY = "orderconfirmationalways";
-    private final JButton documentsButton = new JButton(Messages.ITEM_MORE_DOCUMENTS + " ▾");
     private final JButton einvoiceButton = new JButton(Messages.CREATE_X_INVOICE + " ▾");
     private final JButton createButton = new JButton(Messages.ITEM_CREATE + " ▾");
     private final JMenuItem toOrder = new JMenuItem(text("ItemPanel2.toorder.text_1"));
@@ -397,8 +393,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         JPanel header = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
         header.setOpaque(false);
         header.setBorder(ModernTheme.padding(4, 12));
-        avatar.setSquare(true);
-        header.add(avatar, BorderLayout.WEST);
         //the main information of the view: large
         displayname.setFont(ModernTheme.font(12, Font.BOLD));
         displayname.setForeground(ModernTheme.foreground());
@@ -418,10 +412,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         gc.gridx = 0;
         row.add(displayname, gc);
         gc.gridx = 1;
-        row.add(statusPill, gc);
-        gc.gridx = 2;
         row.add(createPluginBadgeSlot(), gc);
-        gc.gridx = 3;
+        gc.gridx = 2;
         gc.weightx = 1;
         gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
         row.add(meta, gc);
@@ -555,21 +547,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             }
         });
 
-        JPopupMenu docs = new JPopupMenu();
         deliveryNote.addActionListener(e -> preview(Constants.TYPE_DELIVERY_NOTE));
         orderConfirmation.addActionListener(e -> preview(Constants.TYPE_ORDER_CONFIRMATION));
-        docs.add(deliveryNote);
-        docs.add(orderConfirmation);
         //remembered per user, the same setting as in the classic view
         printWithConfirmation.setSelected(User.getCurrentUser().getProperties().getProperty(OC_PROPERTY_PREFIX, OC_PROPERTY));
         printWithConfirmation.setToolTipText(Messages.PRINT_WITH_OC_TIP.toString());
         printWithConfirmation.addActionListener(e -> User.getCurrentUser().setPropertyAndSave(
                 OC_PROPERTY_PREFIX + "$" + OC_PROPERTY, String.valueOf(printWithConfirmation.isSelected())));
-        //a setting of print / PDF: next to them in the bar at the top
         tb.addAction(markPaidButton, null);
-        printWithConfirmation.setFocusable(false);
-        tb.addAction(printWithConfirmation, null);
-        positions.addAction(menuButton(documentsButton, docs));
+        //a setting of print / PDF: in the "More" menu of the bar at the top
+        tb.addMoreItem(printWithConfirmation);
 
         JPopupMenu einvoice = new JPopupMenu();
         JMenuItem xml = new JMenuItem(Messages.CREATE_XRECHNUNG.toString());
@@ -604,9 +591,12 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
             }
         });
-        positions.addAction(menuButton(einvoiceButton, einvoice));
 
+        //documents of this record (delivery note ...) and new records from it in one menu
         JPopupMenu create = new JPopupMenu();
+        create.add(deliveryNote);
+        create.add(orderConfirmation);
+        create.addSeparator();
         toOrder.addActionListener(e -> convertToOrder());
         toInvoice.addActionListener(e -> convertToInvoice(Item.TYPE_INVOICE));
         toDeposit.addActionListener(e -> convertToInvoice(Item.TYPE_DEPOSIT));
@@ -624,6 +614,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         create.add(remindButton);
         create.add(scheduleButton);
         positions.addAction(menuButton(createButton, create));
+        positions.addAction(menuButton(einvoiceButton, einvoice));
 
         remindButton.addActionListener(e -> {
             if (dataOwner != null && dataOwner.isExisting()) {
@@ -723,8 +714,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             title = Messages.ITEM_NEW + (typeName.isEmpty() ? "" : ": " + typeName);
         }
         displayname.setText(title);
-        //two letters of the type, e.g. "IN" for invoice
-        avatar.setName(typeName.length() >= 2 ? typeName.substring(0, 1) + " " + typeName.substring(1, 2) : "?");
         StringBuilder m = new StringBuilder();
         MPComboBoxModelItem c = contactname.getSelectedItem();
         if (c != null && c.isValid()) {
@@ -738,12 +727,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             m.append(" · ").append(by);
         }
         meta.setText(m.toString());
-        MPComboBoxModelItem s = status.getSelectedItem();
-        try {
-            statusPill.setStatus(s == null ? -1 : Integer.parseInt(String.valueOf(s.getId())));
-        } catch (NumberFormatException e) {
-            statusPill.setStatus(-1);
-        }
         updateMarkPaidButton();
     }
 
@@ -2533,59 +2516,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
     }
     // </editor-fold>
-
-    /**
-     * The status of the document as colored label next to the title
-     */
-    private static final class StatusPill extends JLabel {
-
-        private static final long serialVersionUID = 1L;
-        private Color color = Color.GRAY;
-
-        StatusPill() {
-            setFont(ModernTheme.font(-1, Font.BOLD));
-            setForeground(Color.WHITE);
-            setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(3), ModernTheme.px(10), ModernTheme.px(3), ModernTheme.px(10)));
-        }
-
-        void setStatus(int status) {
-            setVisible(status >= 0);
-            if (status < 0) {
-                return;
-            }
-            setText(Item.getStatusString(status));
-            switch (status) {
-                case Item.STATUS_IN_PROGRESS:
-                    color = ModernTheme.accent();
-                    break;
-                case Item.STATUS_PAUSED:
-                    color = new Color(214, 140, 20);
-                    break;
-                case Item.STATUS_FINISHED:
-                    color = new Color(70, 140, 90);
-                    break;
-                case Item.STATUS_PAID:
-                    color = new Color(40, 150, 80);
-                    break;
-                case Item.STATUS_CANCELLED:
-                    color = new Color(200, 40, 40);
-                    break;
-                default:
-                    color = new Color(120, 120, 130);
-            }
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(color);
-            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, getHeight(), getHeight());
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
 
     /**
      * Command-bar button to mark a payable document as paid: uses the same
