@@ -247,9 +247,12 @@ class ModernExpensePanelTest {
         assertEquals(mpv5.globals.Messages.ACTION_SAVE_AS_NEW.toString(),
                 panel.getCommandBar().getSaveAsNewMenuItem().getText());
 
-        // Import e-invoice button is a large prominent green PrimaryButton
+        // Import e-invoice: an action of the command bar, not a coloured button in the list
         assertNotNull(panel.getImportZugferdButton());
-        assertTrue(panel.getImportZugferdButton() instanceof mpv5.ui.modern.PrimaryButton);
+        assertTrue(javax.swing.SwingUtilities.isDescendingFrom(panel.getImportZugferdButton(), panel.getCommandBar()),
+                "Import e-invoice must be in the command bar");
+        assertFalse(panel.getImportZugferdButton() instanceof mpv5.ui.modern.PrimaryButton);
+        assertFalse(texts.contains("Filter:"), "No untranslated label 'Filter:'");
 
         // Right detail grid has 4 cards including the PDF preview card
         assertNotNull(panel.getDetailGrid());

@@ -133,6 +133,10 @@ public class MPControlPanel extends JPanel {
         final Supplier<ControlApplet> panel;
         public final Class<?> panelClass;
         final Runnable action;
+        /**
+         * further words the search finds the setting by (its options)
+         */
+        String keywords = "";
 
         Entry(String group, String title, String description, String icon, Class<?> panelClass, Supplier<ControlApplet> panel, Runnable action, Icon customIcon) {
             this.group = group;
@@ -172,7 +176,7 @@ public class MPControlPanel extends JPanel {
          * description or the group
          */
         public boolean matches(String needle) {
-            return SearchService.matches(title + " " + description + " " + group, needle);
+            return SearchService.matches(title + " " + description + " " + group + " " + keywords, needle);
         }
 
         /**
@@ -272,7 +276,10 @@ public class MPControlPanel extends JPanel {
 
         String people = Messages.SETTINGS_GROUP_PEOPLE.toString();
         l.add(panel(people, "jButton6", Messages.SETTINGS_D_USERS, "evolution-contacts", ControlPanel_Users.class, ControlPanel_Users::new));
-        l.add(panel(people, "jButton16", Messages.SETTINGS_D_USERPROPERTIES, "preferences_plugin", ControlPanel_Userproperties.class, ControlPanel_Userproperties::new));
+        Entry userproperties = panel(people, "jButton16", Messages.SETTINGS_D_USERPROPERTIES, "preferences_plugin", ControlPanel_Userproperties.class, ControlPanel_Userproperties::new);
+        //the search finds the single options too
+        userproperties.keywords = ControlPanel_Userproperties.searchWords();
+        l.add(userproperties);
         l.add(panel(people, "jButton2", Messages.SETTINGS_D_LOCALE, "locale", ControlPanel_Locale.class, ControlPanel_Locale::new));
         l.add(panel(people, "jButton9", Messages.SETTINGS_D_FONT, "fonts", ControlPanel_Fonts.class, ControlPanel_Fonts::new));
         //inline instead of a separate window
@@ -711,6 +718,10 @@ public class MPControlPanel extends JPanel {
             }
             scroller.setViewportView(new WidthTracking((Component) panel));
             cards.show(right, "detail");
+            if (panel instanceof ControlPanel_Userproperties) {
+                //found by one of its options: show the tab with it
+                ((ControlPanel_Userproperties) panel).reveal(search.getText());
+            }
             revalidate();
             repaint();
         } catch (Exception ex) {

@@ -614,11 +614,93 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         if (getClipboardMenu() == null) {
             return;
         }
-        getClipboardMenu().removeAll();
-        getClipboardMenu().add(jMenu6);
-        for (DatabaseObject o : getCurrentList()) {
-            getClipboardMenu().add(new ClipboardMenuItem(o));
+        fillClipboardMenu(getCurrentList());
+    }
+
+    /**
+     * Edit > Clipboard: show and clear, then the records of the clipboard
+     *
+     * @param records
+     */
+    private void fillClipboardMenu(java.util.List<DatabaseObject> records) {
+        clipboardMenu.removeAll();
+        clipboardMenu.add(jMenuItem5);
+        clipboardMenu.add(jMenuItem7);
+        if (records != null && !records.isEmpty()) {
+            clipboardMenu.addSeparator();
+            for (DatabaseObject o : records) {
+                clipboardMenu.add(new ClipboardMenuItem(o));
+            }
         }
+    }
+
+    /**
+     * The toolbar of the window: no lock button (File > Switch user, and the
+     * views have their own Lock for the record), and Print only for tabs
+     * without a command bar of their own (which has Output > Print, Ctrl+P).
+     */
+    private void tidyMainToolbar() {
+        mainToolbar.remove(lockButton);
+        Runnable printVisible = () -> {
+            boolean own = hasCommandBar(tabPane.getSelectedComponent());
+            jButton2.setVisible(!own);
+            jSeparator2.setVisible(!own);
+        };
+        tabPane.addChangeListener(e -> printVisible.run());
+        printVisible.run();
+    }
+
+    /**
+     * @param c a tab
+     * @return true if the tab has its own command bar (modern views)
+     */
+    private static boolean hasCommandBar(Component c) {
+        if (c instanceof mpv5.ui.toolbars.ModernCommandBar) {
+            return true;
+        }
+        if (c instanceof java.awt.Container) {
+            for (Component x : ((java.awt.Container) c).getComponents()) {
+                if (hasCommandBar(x)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The menu bar: eight menus instead of ten. Extras is dissolved (message
+     * templates, company info and autosave go to Tools, switch user to File),
+     * the clipboard is a submenu of Edit, the dashboard is only in View and
+     * the export of products as HTML (never implemented) is removed.
+     *
+     * @param autosave the check box Autosave
+     */
+    private void tidyMenuBar(javax.swing.JMenuItem autosave) {
+        //Tools: settings and what belongs to them, then the tools
+        toolsMenu.remove(jMenuItem43);//dashboard: View > Open dashboard
+        toolsMenu.remove(jMenuItem23);//trash: in the navigation (Extras)
+        toolsMenu.remove(jSeparator6);
+        int at = toolsMenu.getPopupMenu().getComponentIndex(jMenuItem3) + 1;
+        toolsMenu.insert(jMenuItem50, at++);
+        toolsMenu.insert(jMenuItem42, at++);
+        toolsMenu.insert(autosave, at++);
+        toolsMenu.insertSeparator(at++);
+        at = toolsMenu.getPopupMenu().getComponentIndex(jMenuItem31) + 1;
+        toolsMenu.insertSeparator(at);
+        //File: switch user next to the database connections
+        javax.swing.JPopupMenu file = (javax.swing.JPopupMenu) jMenuItem2.getParent();
+        file.insert(jMenuItem44, file.getComponentIndex(jMenuItem2) + 1);
+        //Edit > Clipboard
+        jMenu6.removeAll();
+        clipboardMenu.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/finish.png")));
+        fillClipboardMenu(null);
+        editMenu.addSeparator();
+        editMenu.add(clipboardMenu);
+        menuBar.remove(clipboardMenu);
+        menuBar.remove(jMenu1);
+        //File > Export > Products > As HTML: was never implemented
+        jMenu13.remove(jMenuItem41);
     }
 
     public MPView(SingleFrameApplication app) {
@@ -658,6 +740,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         }
         modernizeFrame();
         initFlowButtons();
+        tidyMainToolbar();
 
         favMenu = favouritesMenu;
         reloadFavorites();
@@ -673,14 +756,13 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         mpv5.ui.misc.Help.install();
         //Ctrl+S in settings and other non-DataPanel dialogs/tabs: trigger visible Save or Update button
         mpv5.ui.misc.SaveShortcut.install();
-        //Extras > Autosave: optionally save modern contact/product/item views on field focus loss
+        //Tools > Autosave: optionally save modern contact/product/item views on field focus loss
         final javax.swing.JCheckBoxMenuItem autosaveMenuItem = new javax.swing.JCheckBoxMenuItem(Messages.AUTOSAVE.toString());
         autosaveMenuItem.setToolTipText(Messages.AUTOSAVE_TIP.toString());
         autosaveMenuItem.setSelected(mpv5.ui.misc.Autosave.isEnabled());
         autosaveMenuItem.addActionListener(e -> mpv5.ui.misc.Autosave.setEnabled(autosaveMenuItem.isSelected()));
-        jMenu1.addSeparator();
-        jMenu1.add(autosaveMenuItem);
-        jMenu1.addMenuListener(new javax.swing.event.MenuListener() {
+        tidyMenuBar(autosaveMenuItem);
+        toolsMenu.addMenuListener(new javax.swing.event.MenuListener() {
             @Override
             public void menuSelected(javax.swing.event.MenuEvent e) {
                 autosaveMenuItem.setSelected(mpv5.ui.misc.Autosave.isEnabled());
@@ -853,7 +935,6 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
 //            jMenuItem45.setEnabled(true);
         }
 
-        jMenuItem41.setEnabled(false);//not yet implemented
         identifierFrame.validate();
         BINDING_VARS = new HashMap<String, Object>();
         BINDING_VARS.put("MPView", this);
@@ -3203,7 +3284,8 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton22ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton22ActionPerformed
-        addTab(new ProductOrderPanel(), Messages.NEW_ORDER);
+        //not "New order": that is the order of a customer
+        addTab(new ProductOrderPanel(), Messages.NEW_PRODUCT_ORDER);
 
     }//GEN-LAST:event_jButton22ActionPerformed
 
@@ -3944,10 +4026,7 @@ private void jButton23ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             FLOW.clear();
             pif = 0;
             if (clipboardMenu != null) {
-                clipboardMenu.removeAll();
-                if (jMenu6 != null) {
-                    clipboardMenu.add(jMenu6);
-                }
+                fillClipboardMenu(null);
             }
             if (currentList != null) {
                 currentList.clear();
