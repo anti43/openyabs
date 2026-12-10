@@ -44,6 +44,7 @@ import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
@@ -75,18 +76,15 @@ import mpv5.i18n.LanguageManager;
 import mpv5.logging.Log;
 import mpv5.ui.beans.LabeledCombobox;
 import mpv5.ui.beans.LabeledTextField;
-import mpv5.ui.beans.PrinitingComboBox;
 import mpv5.ui.dialogs.DialogForFile;
 import mpv5.ui.dialogs.Popup;
 import mpv5.ui.dialogs.ScheduleDayEvents;
 import mpv5.ui.misc.MPTable;
 import mpv5.ui.misc.TableViewPersistenceHandler;
-import mpv5.ui.modern.Avatar;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ChipToggle;
 import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.ResponsiveGrid;
-import mpv5.ui.modern.SplitButton;
 import mpv5.ui.modern.WrapLayout;
 import mpv5.ui.popups.DOTablePopUp;
 import mpv5.ui.popups.FileTablePopUp;
@@ -123,7 +121,6 @@ public class ModernContactPanel extends ModernDataPanel {
     private final ModernCommandBar tb;
     //search panel on the left
     //header
-    private final Avatar avatar = new Avatar();
     private final JLabel displayname = new JLabel();
     private final JLabel meta = new JLabel();
     /**
@@ -135,7 +132,6 @@ public class ModernContactPanel extends ModernDataPanel {
     private final ChipToggle customer = new ChipToggle(text("ContactPanel.customer.text"));
     private final ChipToggle supplier = new ChipToggle(text("ContactPanel.supplier.text"));
     private final ChipToggle manufacturer = new ChipToggle(text("ContactPanel.manufacturer.text"));
-    private final PrinitingComboBox printing = new PrinitingComboBox();
     //fields
     private final LabeledTextField number = field();
     private final LabeledTextField cname = field();
@@ -213,11 +209,14 @@ public class ModernContactPanel extends ModernDataPanel {
     //the list the user chose last, shown again when its role is switched back on
     private Related chosenRelated;
     private boolean loading;
-    private final JButton newOffer = ModernTheme.actionButton(new JButton(text("ContactPanel.button_offer.text")), "/images/16/add.png");
-    private final JButton newOrder = ModernTheme.actionButton(new JButton(text("ContactPanel.button_order.text")), "/images/16/add.png");
-    private final SplitButton newInvoice = new SplitButton(text("ContactPanel.button_bill._Label"), "/images/16/add.png");
-    private final JButton newCredit = ModernTheme.actionButton(new JButton(text("ContactPanel.button_credit.text")), "/images/16/add.png");
-    private final JButton newProduct = ModernTheme.actionButton(new JButton(text("ContactPanel.button_product.text")), "/images/16/add.png");
+    //new documents / products of the contact: one "Create" menu
+    private final JButton createButton = ModernTheme.actionButton(new JButton(Messages.ITEM_CREATE + " \u25BE"), "/images/16/add.png");
+    private final JMenuItem newOffer = new JMenuItem(text("ContactPanel.button_offer.text"));
+    private final JMenuItem newOrder = new JMenuItem(text("ContactPanel.button_order.text"));
+    private final JMenuItem newInvoice = new JMenuItem(text("ContactPanel.button_bill._Label"));
+    private final JMenuItem newPartPayment = new JMenuItem(Messages.NEW_PART_PAYMENT.toString());
+    private final JMenuItem newCredit = new JMenuItem(text("ContactPanel.button_credit.text"));
+    private final JMenuItem newProduct = new JMenuItem(text("ContactPanel.button_product.text"));
     private final JPanel relatedPanel = new JPanel(new BorderLayout());
     private final JSplitPane split;
     // <editor-fold defaultstate="collapsed" desc="Data fields, filled by name from / copied to the contact">
@@ -293,25 +292,35 @@ public class ModernContactPanel extends ModernDataPanel {
         tb = new ModernCommandBar(this);
         add(tb, BorderLayout.NORTH);
         //the actions of a contact, next to the record actions
-        JButton web = new JButton(text("ContactPanel.jButton5.text"));
-        web.addActionListener(e -> openWebsite());
         JButton history = new JButton(text("ContactPanel.jButton2.text"));
         history.addActionListener(e -> showHistory());
-        JButton schedule = new JButton(text("ContactPanel.jButton3.text"));
-        schedule.addActionListener(e -> showSchedule());
-        tb.addAction(web, null);
         tb.addAction(history, ModernCommandBar.HISTORY);
-        tb.addAction(schedule, null);
-        tb.addAction(printing, null);
+        //the exports of a contact (as the former "Print:" combo box) in the "Output" menu
+        JMenuItem vcf = new JMenuItem("VCF Export");
+        vcf.addActionListener(e -> exportContact(1));
+        JMenuItem csv = new JMenuItem("CSV Export");
+        csv.addActionListener(e -> exportContact(2));
+        JMenuItem xml = new JMenuItem("XML Export");
+        xml.addActionListener(e -> exportContact(3));
+        tb.addOutputItem(vcf);
+        tb.addOutputItem(csv);
+        tb.addOutputItem(xml);
+        //rarely used: in the "More" menu
+        JMenuItem web = new JMenuItem(text("ContactPanel.jButton5.text"));
+        web.addActionListener(e -> openWebsite());
+        JMenuItem schedule = new JMenuItem(text("ContactPanel.jButton3.text"));
+        schedule.addActionListener(e -> showSchedule());
         //everything stored about the person (GDPR Art. 15, 20)
-        JButton privacy = new JButton(Messages.PRIVACY_EXPORT.toString());
+        JMenuItem privacy = new JMenuItem(Messages.PRIVACY_EXPORT.toString());
         privacy.setToolTipText(Messages.PRIVACY_EXPORT_HINT.toString());
         privacy.addActionListener(e -> {
             if (dataOwner != null && dataOwner.isExisting()) {
                 mpv5.ui.dialogs.ContactPrivacyDialog.export(this, dataOwner);
             }
         });
-        tb.addAction(privacy, null);
+        tb.addMoreItem(web);
+        tb.addMoreItem(schedule);
+        tb.addMoreItem(privacy);
         //Ctrl+F: find in the documents of the contact
         tb.setFindAction(() -> {
             filter.requestFocusInWindow();
@@ -453,8 +462,6 @@ public class ModernContactPanel extends ModernDataPanel {
         header.setOpaque(false);
         header.setBorder(ModernTheme.padding(4, 12));
 
-        header.add(avatar, BorderLayout.WEST);
-
         //the main information of the view: large, shortened with "..." if narrow
         displayname.setFont(ModernTheme.font(12, Font.BOLD));
         displayname.setForeground(ModernTheme.foreground());
@@ -468,20 +475,34 @@ public class ModernContactPanel extends ModernDataPanel {
         chips.add(supplier);
         chips.add(manufacturer);
 
+        //number / group / date / user next to the title, as in the document view
+        displayname.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, ModernTheme.px(10)));
         meta.setFont(ModernTheme.font(2, Font.PLAIN));
-        meta.setBorder(BorderFactory.createEmptyBorder(0, ModernTheme.px(10), 0, 0));
+        meta.setBorder(BorderFactory.createEmptyBorder(0, ModernTheme.px(12), 0, 0));
         meta.setForeground(ModernTheme.muted());
+        meta.setMinimumSize(new java.awt.Dimension(0, 0));
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        right.setOpaque(false);
-        right.add(chips);
-        right.add(createPluginBadgeSlot());
-        right.add(meta);
-
-        JPanel row = new JPanel(new BorderLayout(ModernTheme.px(10), 0));
+        JPanel row = new JPanel(new java.awt.GridBagLayout());
         row.setOpaque(false);
-        row.add(displayname, BorderLayout.CENTER);
-        row.add(right, BorderLayout.EAST);
+        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
+        gc.gridy = 0;
+        gc.anchor = java.awt.GridBagConstraints.WEST;
+        gc.fill = java.awt.GridBagConstraints.NONE;
+        gc.weightx = 0;
+        gc.gridx = 0;
+        row.add(displayname, gc);
+        gc.gridx = 1;
+        row.add(createPluginBadgeSlot(), gc);
+        gc.gridx = 2;
+        gc.weightx = 1;
+        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        row.add(meta, gc);
+        //the roles on the right
+        gc.gridx = 3;
+        gc.weightx = 0;
+        gc.fill = java.awt.GridBagConstraints.NONE;
+        gc.anchor = java.awt.GridBagConstraints.EAST;
+        row.add(chips, gc);
 
         header.add(row, BorderLayout.CENTER);
 
@@ -716,15 +737,20 @@ public class ModernContactPanel extends ModernDataPanel {
         newOrder.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_ORDER)));
         newInvoice.setToolTipText(text("ContactPanel.button_bill.toolTipText"));
         newInvoice.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_INVOICE)));
-        newInvoice.add(Messages.NEW_PART_PAYMENT.toString(), e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_PART_PAYMENT)));
+        newPartPayment.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_PART_PAYMENT)));
         newCredit.addActionListener(e -> openNew(ContactService.newItem(dataOwner, Item.TYPE_CREDIT)));
         newProduct.addActionListener(e -> openNew(ContactService.newProduct(dataOwner)));
-        mpv5.ui.modern.OverflowBar create = new mpv5.ui.modern.OverflowBar(true, true);
-        create.addOverflowable(newOffer, null);
-        create.addOverflowable(newOrder, null);
-        create.addOverflowable(newInvoice, null);
-        create.addOverflowable(newCredit, null);
-        create.addOverflowable(newProduct, null);
+        final JPopupMenu createMenu = new JPopupMenu();
+        createMenu.add(newOffer);
+        createMenu.add(newOrder);
+        createMenu.add(newInvoice);
+        createMenu.add(newPartPayment);
+        createMenu.add(newCredit);
+        createMenu.add(newProduct);
+        createButton.addActionListener(e -> createMenu.show(createButton, 0, createButton.getHeight()));
+        JPanel create = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        create.setOpaque(false);
+        create.add(createButton);
 
         JPanel bar = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
         bar.setOpaque(false);
@@ -757,7 +783,6 @@ public class ModernContactPanel extends ModernDataPanel {
         }
         displayname.setText(name);
         displayname.setToolTipText(name);
-        avatar.setName(name);
 
         StringBuilder m = new StringBuilder();
         if (number.getTextField().getText().length() > 0) {
@@ -810,8 +835,10 @@ public class ModernContactPanel extends ModernDataPanel {
         newOffer.setVisible(isCustomer && !blocked && canCreateItem);
         newOrder.setVisible(isCustomer && !blocked && canCreateItem);
         newInvoice.setVisible(isCustomer && !blocked && canCreateItem);
+        newPartPayment.setVisible(isCustomer && !blocked && canCreateItem);
         newCredit.setVisible(isCustomer && !blocked && canCreateItem);
         newProduct.setVisible(hasProducts && !blocked && canCreateProduct);
+        createButton.setVisible((isCustomer && canCreateItem || hasProducts && canCreateProduct) && !blocked);
         //the roles changed which lists exist: keep a list on screen, prefer the one chosen last
         Related wanted = pickRelated(isCustomer, hasProducts);
         if (loading) {
@@ -1052,6 +1079,28 @@ public class ModernContactPanel extends ModernDataPanel {
         }
     }
 
+    /**
+     * Exports the contact to a file
+     *
+     * @param format 1 VCF, 2 CSV, 3 XML
+     */
+    private void exportContact(int format) {
+        if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(this)) {
+            return;
+        }
+        mpv5.utils.print.FilePrintJob job = new mpv5.utils.print.FilePrintJob(dataOwner);
+        switch (format) {
+            case 1:
+                job.toVCF();
+                break;
+            case 2:
+                job.toCSV();
+                break;
+            default:
+                job.toXML();
+        }
+    }
+
     private void openWebsite() {
         if (website.hasText()) {
             String url = website.getText().trim();
@@ -1146,7 +1195,6 @@ public class ModernContactPanel extends ModernDataPanel {
                 ((javax.swing.JScrollPane) c).getVerticalScrollBar().setValue(0);
             }
         });
-        printing.init(dataOwner);
         tb.setFavourite(Favourite.isFavourite(object));
         tb.setEditable(!object.isReadOnly());
 

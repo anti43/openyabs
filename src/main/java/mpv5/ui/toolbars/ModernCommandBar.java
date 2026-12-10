@@ -618,6 +618,25 @@ public class ModernCommandBar extends JPanel {
         rebuildMoreMenu();
     }
 
+    private boolean hasOutputExtras;
+
+    /**
+     * Adds an export or print action of the view to the {@code Output ▾}
+     * menu (after the actions every view has)
+     *
+     * @param item a menu item
+     */
+    public void addOutputItem(JComponent item) {
+        if (!hasOutputExtras) {
+            output.addSeparator();
+            hasOutputExtras = true;
+        }
+        if (item instanceof JMenuItem) {
+            item.setFont(ModernTheme.font(1, java.awt.Font.PLAIN));
+        }
+        output.add(item);
+    }
+
     /**
      * @return the menu with mail, print, preview and export
      */
