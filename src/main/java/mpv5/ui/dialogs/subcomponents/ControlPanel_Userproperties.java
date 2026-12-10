@@ -765,7 +765,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     }//GEN-LAST:event_jButton3ActionPerformed
 
     private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
-        MPControlPanel.instanceOf().openDetails(new ControlPanel_MailTemplates());
+        MPControlPanel.instanceOf().openDetails(new ControlPanel_Mail());
     }//GEN-LAST:event_jButton4ActionPerformed
 
     private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
@@ -1132,24 +1132,13 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     }
 
     /**
-     * File name defaults: pick variables from a list, see a preview of the resulting path
+     * File name defaults: the field with a preview of the resulting path,
+     * examples to start from and the variables as buttons, by group
      */
     private void filenameBuilder() {
         final String[][] vars = filenameVars();
         final javax.swing.JTextField field = saveformat.getTextField();
-        final javax.swing.JComboBox<String> insert = new javax.swing.JComboBox<String>();
-        insert.addItem(Messages.FILENAME_CHOOSE.toString());
-        insert.addItem("/");
-        for (String[] v : vars) {
-            insert.addItem(v[0]);
-        }
-        insert.addActionListener(e -> {
-            if (insert.getSelectedIndex() > 0) {
-                field.replaceSelection(String.valueOf(insert.getSelectedItem()));
-                insert.setSelectedIndex(0);
-                field.requestFocusInWindow();
-            }
-        });
+        field.setToolTipText("<html>" + Messages.FILENAME_INFO.toString().replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") + "</html>");
         String base = mpv5.globals.LocalSettings.getProperty(mpv5.globals.LocalSettings.BASE_DIR);
         if (base == null || base.trim().isEmpty() || base.equals("null")) {
             base = System.getProperty("user.home");
@@ -1182,33 +1171,6 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             }
         });
 
-        //the description: wrapped over several lines
-        javax.swing.JTextArea info = new javax.swing.JTextArea(Messages.FILENAME_INFO.toString());
-        info.setColumns(40);
-        info.setLineWrap(true);
-        info.setWrapStyleWord(true);
-        info.setEditable(false);
-        info.setFocusable(false);
-        info.setOpaque(false);
-        info.setFont(new javax.swing.JLabel().getFont());
-        info.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 4, 0));
-        //the height of wrapped text is known only once the width is: lay out again then
-        info.addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                if (info.getPreferredSize().height != info.getHeight()) {
-                    javax.swing.SwingUtilities.invokeLater(jPanel4::revalidate);
-                }
-            }
-        });
-
-        //the variable picker, with a label
-        javax.swing.JPanel insertRow = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
-        insertRow.setOpaque(false);
-        insertRow.add(new javax.swing.JLabel(Messages.FILENAME_INSERT + " "));
-        insertRow.add(insert);
-        insertRow.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, insertRow.getPreferredSize().height));
-
         //the preview in a colored box
         preview.setOpaque(true);
         preview.setBackground(mpv5.ui.modern.ModernTheme.accentSoft());
@@ -1218,10 +1180,6 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
                 javax.swing.BorderFactory.createEmptyBorder(6, 8, 6, 8)));
         //full width, natural height (the bean's text field has a fixed height of 20px)
         field.setPreferredSize(null);
-        for (javax.swing.JComponent c : new javax.swing.JComponent[]{saveformat, preview}) {
-            c.setMinimumSize(new java.awt.Dimension(0, c.getPreferredSize().height));
-            c.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
-        }
 
         //link to the documentation
         javax.swing.JLabel wiki = new javax.swing.JLabel("<html><a href=''>" + Messages.FILENAME_WIKI + "</a></html>");
@@ -1239,12 +1197,107 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         wiki.setToolTipText(WIKI_FILENAMES);
 
         jPanel4.removeAll();
-        jPanel4.setLayout(new javax.swing.BoxLayout(jPanel4, javax.swing.BoxLayout.PAGE_AXIS));
-        for (javax.swing.JComponent c : new javax.swing.JComponent[]{info, saveformat, insertRow, preview, wiki}) {
-            c.setAlignmentX(Component.LEFT_ALIGNMENT);
-            jPanel4.add(c);
-            jPanel4.add(javax.swing.Box.createVerticalStrut(6));
+        jPanel4.setLayout(new java.awt.GridBagLayout());
+        java.awt.GridBagConstraints gc = new java.awt.GridBagConstraints();
+        gc.gridx = 0;
+        gc.gridy = 0;
+        gc.gridwidth = 2;
+        gc.weightx = 1;
+        gc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gc.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gc.insets = new java.awt.Insets(0, 0, mpv5.ui.modern.ModernTheme.px(6), 0);
+        jPanel4.add(mpv5.ui.modern.Applets.plainHint(Messages.FILENAME_SHORT.toString()), gc);
+        //the field itself, with the labels of the rows below in one column
+        mpv5.ui.modern.ModernTheme.roomy(field);
+        filenameRow(gc, Messages.FILENAME_NAME.toString(), field);
+        gc.gridy++;
+        gc.gridx = 0;
+        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(6), 0, mpv5.ui.modern.ModernTheme.px(10), 0);
+        jPanel4.add(preview, gc);
+
+        //examples: replace the format
+        String[] examples = {"[YEAR]/[type]/[cname]", "[type]/[cname]_[contact.cname]", "[contact.cname]/[YEAR]/[cname]", "[cname]"};
+        javax.swing.JPanel ex = chips();
+        for (final String e : examples) {
+            javax.swing.JButton b = chip(e);
+            b.addActionListener(x -> {
+                field.setText(e);
+                field.requestFocusInWindow();
+            });
+            ex.add(b);
         }
+        filenameRow(gc, Messages.FILENAME_EXAMPLES.toString(), ex);
+
+        //the variables, by group: inserted at the cursor
+        Object[][] groups = {
+            {Messages.FILENAME_G_DOCUMENT, 0, 2},
+            {Messages.FILENAME_G_CONTACT, 2, 7},
+            {Messages.FILENAME_G_TODAY, 7, 14},
+            {Messages.FILENAME_G_DOCDATE, 14, 16},
+            {Messages.FILENAME_G_OTHER, 16, vars.length}};
+        gc.gridy++;
+        javax.swing.JLabel insertLabel = new javax.swing.JLabel(Messages.FILENAME_INSERT.toString());
+        insertLabel.setFont(mpv5.ui.modern.ModernTheme.font(0, java.awt.Font.BOLD));
+        gc.gridx = 0;
+        gc.gridwidth = 2;
+        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(4), 0, mpv5.ui.modern.ModernTheme.px(4), 0);
+        jPanel4.add(insertLabel, gc);
+        for (Object[] g : groups) {
+            javax.swing.JPanel row = chips();
+            if (g[0] == Messages.FILENAME_G_DOCUMENT) {
+                javax.swing.JButton slash = chip(Messages.FILENAME_FOLDER.toString());
+                slash.addActionListener(x -> insert(field, "/"));
+                row.add(slash);
+            }
+            for (int i = (Integer) g[1]; i < (Integer) g[2] && i < vars.length; i++) {
+                final String token = vars[i][0];
+                javax.swing.JButton b = chip(token);
+                b.setToolTipText(vars[i][1]);
+                b.addActionListener(x -> insert(field, token));
+                row.add(b);
+            }
+            filenameRow(gc, g[0].toString(), row);
+        }
+        gc.gridy++;
+        gc.gridx = 0;
+        gc.gridwidth = 2;
+        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(6), 0, 0, 0);
+        jPanel4.add(wiki, gc);
+    }
+
+    private void filenameRow(java.awt.GridBagConstraints gc, String label, javax.swing.JComponent row) {
+        gc.gridy++;
+        gc.gridx = 0;
+        gc.gridwidth = 1;
+        gc.weightx = 0;
+        gc.insets = new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(3), 0, 0, mpv5.ui.modern.ModernTheme.px(8));
+        javax.swing.JLabel l = new javax.swing.JLabel(label);
+        l.setForeground(mpv5.ui.modern.ModernTheme.muted());
+        jPanel4.add(l, gc);
+        gc.gridx = 1;
+        gc.weightx = 1;
+        gc.insets = new java.awt.Insets(0, 0, 0, 0);
+        jPanel4.add(row, gc);
+        gc.gridwidth = 2;
+    }
+
+    private static javax.swing.JPanel chips() {
+        javax.swing.JPanel p = new javax.swing.JPanel(new mpv5.ui.modern.WrapLayout(java.awt.FlowLayout.LEFT, mpv5.ui.modern.ModernTheme.px(4), mpv5.ui.modern.ModernTheme.px(2)));
+        p.setOpaque(false);
+        return p;
+    }
+
+    private static javax.swing.JButton chip(String text) {
+        javax.swing.JButton b = new javax.swing.JButton(text);
+        b.setFont(mpv5.ui.modern.ModernTheme.font(-1, java.awt.Font.PLAIN));
+        b.setMargin(new java.awt.Insets(mpv5.ui.modern.ModernTheme.px(1), mpv5.ui.modern.ModernTheme.px(6), mpv5.ui.modern.ModernTheme.px(1), mpv5.ui.modern.ModernTheme.px(6)));
+        b.setFocusable(false);
+        return b;
+    }
+
+    private static void insert(javax.swing.JTextField field, String text) {
+        field.replaceSelection(text);
+        field.requestFocusInWindow();
     }
 
     private static final String WIKI_FILENAMES = "https://github.com/anti43/openyabs/wiki/File-name-defaults-(EN)";
@@ -1260,28 +1313,46 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         setOpaque(false);
         //"Account settings" were for the DTAUS export, replaced by SEPA direct debits with the company info's account
         jPanel10.getParent().remove(jPanel10);
-        //tabs instead of one long page of cards
-        pages.setName("userpropertiesTabs");
-        pages.addTab(Messages.USERPROPS_TAB_GENERAL.toString(), page(jPanel5, jPanel7));
-        pages.addTab(Messages.USERPROPS_TAB_DOCUMENTS.toString(), page(jPanel2, jPanel3, jPanel11));
-        pages.addTab(Messages.USERPROPS_TAB_FILES.toString(), page(jPanel8, jPanel4));
-        pages.addTab(Messages.USERPROPS_TAB_MAIL.toString(), page(jPanel9));
+        //cards in sections with a heading instead of one grid of cards
+        pages.setName("userpropertiesSections");
+        pages.setLayout(new javax.swing.BoxLayout(pages, javax.swing.BoxLayout.Y_AXIS));
+        pages.setBackground(mpv5.ui.modern.ModernTheme.background());
+        pages.setBorder(mpv5.ui.modern.ModernTheme.padding(12, 14));
+        section(Messages.USERPROPS_SECTION_GENERAL.toString(), jPanel5, jPanel7);
+        section(Messages.USERPROPS_SECTION_DOCUMENTS.toString(), jPanel2, jPanel3, jPanel11);
+        section(Messages.USERPROPS_SECTION_FILES.toString(), jPanel8, jPanel4);
+        //the e-mail settings are in the settings "E-mail" (ControlPanel_Mail)
+        jButton4.setVisible(false);
         add(pages, java.awt.BorderLayout.CENTER);
         actions = mpv5.ui.modern.Applets.actionBar(new javax.swing.JComponent[]{}, mpv5.ui.modern.Applets.buttonsOf(jPanel6, b.getString("ControlPanel_Userproperties.jButton1.text")));
     }
 
-    private final javax.swing.JTabbedPane pages = new javax.swing.JTabbedPane();
+    private final javax.swing.JPanel pages = new javax.swing.JPanel();
 
-    private static javax.swing.JPanel page(javax.swing.JPanel... panels) {
-        mpv5.ui.modern.Card[] cards = new mpv5.ui.modern.Card[panels.length];
-        for (int i = 0; i < panels.length; i++) {
-            if (panels[i].getParent() != null) {
-                panels[i].getParent().remove(panels[i]);
+    /**
+     * A heading and the cards of the panels below it
+     */
+    private void section(String title, javax.swing.JPanel... panels) {
+        javax.swing.JLabel h = new javax.swing.JLabel(title);
+        h.setFont(mpv5.ui.modern.ModernTheme.font(2, java.awt.Font.BOLD));
+        h.setAlignmentX(LEFT_ALIGNMENT);
+        h.setBorder(javax.swing.BorderFactory.createEmptyBorder(pages.getComponentCount() == 0 ? 0 : mpv5.ui.modern.ModernTheme.px(18),
+                2, mpv5.ui.modern.ModernTheme.px(8), 0));
+        pages.add(h);
+        mpv5.ui.modern.ResponsiveGrid grid = new mpv5.ui.modern.ResponsiveGrid(mpv5.ui.modern.ModernTheme.px(420), 3);
+        grid.setOpaque(false);
+        grid.setAlignmentX(LEFT_ALIGNMENT);
+        for (javax.swing.JPanel p : panels) {
+            if (p.getParent() != null) {
+                p.getParent().remove(p);
             }
-            cards[i] = mpv5.ui.modern.Applets.wrap(null, panels[i]);
+            grid.add(mpv5.ui.modern.Applets.wrap(null, p));
         }
-        return mpv5.ui.modern.Applets.page(null, 600, cards);
+        pages.add(grid);
     }
+
+    private static final String[] MAIL_PARTS = {"jPanel9", "smtphost", "smtpport", "smtpuser", "smtppw", "smtptls",
+        "smtps", "smtpssl", "testadress", "TestButton", "jButton4", "jLabel3"};
 
     /**
      * @return the texts of all options, for the search of the settings
@@ -1291,8 +1362,11 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         try {
             java.util.ResourceBundle r = mpv5.i18n.LanguageManager.getBundle();
             for (String k : r.keySet()) {
+                //not the e-mail settings: they are in the settings "E-mail"
+                String part = k.split("\\.").length > 1 ? k.split("\\.")[1] : "";
                 if (k.startsWith("ControlPanel_Userproperties.")
-                        && (k.endsWith(".text") || k.endsWith(".border.title"))) {
+                        && (k.endsWith(".text") || k.endsWith(".border.title"))
+                        && !java.util.Arrays.asList(MAIL_PARTS).contains(part)) {
                     b.append(r.getString(k)).append(' ');
                 }
             }
@@ -1305,8 +1379,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     }
 
     /**
-     * Shows the tab with the first option that matches the search of the
-     * settings
+     * Scrolls to the first option that matches the search of the settings
      *
      * @param needle
      */
@@ -1314,19 +1387,14 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         if (needle == null || needle.trim().isEmpty()) {
             return;
         }
-        for (int i = 0; i < pages.getTabCount(); i++) {
-            Component c = find(pages.getComponentAt(i), needle);
-            if (c != null) {
-                pages.setSelectedIndex(i);
-                final Component found = c;
-                SwingUtilities.invokeLater(() -> {
-                    if (found instanceof javax.swing.JComponent) {
-                        ((javax.swing.JComponent) found).scrollRectToVisible(new java.awt.Rectangle(found.getSize()));
-                    }
-                    found.requestFocusInWindow();
-                });
-                return;
-            }
+        final Component found = find(pages, needle);
+        if (found != null) {
+            SwingUtilities.invokeLater(() -> {
+                if (found instanceof javax.swing.JComponent) {
+                    ((javax.swing.JComponent) found).scrollRectToVisible(new java.awt.Rectangle(found.getSize()));
+                }
+                found.requestFocusInWindow();
+            });
         }
     }
 
@@ -1499,20 +1567,63 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
      * Opens the User Properties control applet in {@link mpv5.ui.panels.MPControlPanel}
      * and scrolls to / focuses the SMTP mail configuration card.
      */
-    public static ControlPanel_Userproperties openSmtpSettings() {
-        ControlPanel_Userproperties panel = new ControlPanel_Userproperties();
+    public static ControlPanel_Mail openSmtpSettings() {
+        ControlPanel_Mail panel = new ControlPanel_Mail();
         mpv5.ui.panels.MPControlPanel.instanceOf().openDetails(panel);
         SwingUtilities.invokeLater(panel::focusSmtpSettings);
         return panel;
     }
 
     /**
+     * @return the card of the e-mail settings (SMTP, Bcc, Cc), for the
+     * settings "E-mail"
+     */
+    public mpv5.ui.modern.Card getMailCard() {
+        if (mailCard == null) {
+            //the fields of the classic form as rows of a card: labels above, no cut texts
+            String title = ((javax.swing.border.TitledBorder) jPanel9.getBorder()).getTitle();
+            jPanel9.removeAll();
+            javax.swing.JPanel security = new javax.swing.JPanel(new mpv5.ui.modern.WrapLayout(java.awt.FlowLayout.LEFT, 0, 0));
+            security.setOpaque(false);
+            for (javax.swing.JCheckBox c : new javax.swing.JCheckBox[]{smtptls, smtps, smtpssl}) {
+                c.setOpaque(false);
+                security.add(c);
+            }
+            TestButton.setBorder(javax.swing.UIManager.getBorder("Button.border"));
+            TestButton.setPreferredSize(null);
+            javax.swing.JPanel test = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+            test.setOpaque(false);
+            test.add(TestButton);
+            mailCard = new mpv5.ui.modern.Card(title.replaceAll(":\\s*$", ""))
+                    .row(mpv5.ui.modern.Applets.field(smtphost, 3), mpv5.ui.modern.Applets.field(smtpport, 1))
+                    .row(mpv5.ui.modern.Applets.field(smtpuser), mpv5.ui.modern.Card.field(jLabel3.getText(), smtppw))
+                    .addFull(security)
+                    .row(mpv5.ui.modern.Applets.field(mailbcc))
+                    .row(mpv5.ui.modern.Applets.field(mailcc))
+                    .row(mpv5.ui.modern.Applets.field(testadress), mpv5.ui.modern.Card.field(" ", test));
+        }
+        return mailCard;
+    }
+
+    private mpv5.ui.modern.Card mailCard;
+
+    /**
+     * Saves the user settings (with the e-mail settings), without the notice
+     * to restart
+     */
+    public void saveSettings() {
+        setSettings();
+        mpv5.db.objects.User.getCurrentUser().saveProperties();
+        GlobalSettings.save();
+    }
+
+    /**
      * Scrolls the SMTP settings card into view and focuses the SMTP host field.
      */
     public void focusSmtpSettings() {
-        if (jPanel9 != null) {
-            jPanel9.scrollRectToVisible(new java.awt.Rectangle(0, 0,
-                    Math.max(1, jPanel9.getWidth()), Math.max(1, jPanel9.getHeight())));
+        if (mailCard != null) {
+            mailCard.scrollRectToVisible(new java.awt.Rectangle(0, 0,
+                    Math.max(1, mailCard.getWidth()), Math.max(1, mailCard.getHeight())));
         }
         if (smtphost != null && smtphost.getTextField() != null) {
             smtphost.getTextField().requestFocusInWindow();

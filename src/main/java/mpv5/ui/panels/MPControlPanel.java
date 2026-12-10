@@ -261,8 +261,12 @@ public class MPControlPanel extends JPanel {
         String business = Messages.SETTINGS_GROUP_BUSINESS.toString();
         l.add(panel(business, "jButton23", Messages.SETTINGS_D_COMPANY, "advancedsettings", ControlPanel_Company.class, ControlPanel_Company::new));
         l.add(panel(business, "jButton20", Messages.SETTINGS_D_TEMPLATES, "advancedsettings", ControlPanel_Templates.class, ControlPanel_Templates::new));
-        l.add(new Entry(business, Messages.SETTINGS_MAIL_TEMPLATES.toString(), Messages.SETTINGS_D_MAILTEMPLATES.toString(), "advancedsettings",
-                ControlPanel_MailTemplates.class, ControlPanel_MailTemplates::new, null, null));
+        //sending, the invoice email archive and the templates in one place
+        Entry mail = new Entry(business, Messages.SETTINGS_MAIL.toString(), Messages.SETTINGS_D_MAIL.toString(), "advancedsettings",
+                mpv5.ui.dialogs.subcomponents.ControlPanel_Mail.class, mpv5.ui.dialogs.subcomponents.ControlPanel_Mail::new, null, null);
+        mail.keywords = "SMTP Bcc Cc " + Messages.SETTINGS_MAIL_TEMPLATES + " " + Messages.SETTINGS_D_MAILTEMPLATES
+                + " " + Messages.COMPANY_CARD_MAILARCHIVE + " " + Messages.COMPANY_MAILARCHIVE_ADDRESS;
+        l.add(mail);
         l.add(panel(business, "jButton21", Messages.SETTINGS_D_TAXES, "advancedsettings", ControlPanel_Taxes.class, ControlPanel_Taxes::new));
         l.add(panel(business, "jButton18", Messages.SETTINGS_D_REMINDER, "kxconfig", ControlPanel_Reminder.class, ControlPanel_Reminder::new));
         //number formats made easy (issue #58), instead of ControlPanel_Formats
