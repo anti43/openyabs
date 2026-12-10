@@ -270,6 +270,42 @@ public abstract class VariablesHandler {
     }
 
     /**
+     * The contact variables ([contact.cname], [contact.intro], ...) of the
+     * recipient of a mail, for records without an own contact (e.g. the data
+     * sheet of a product): their mail text would keep the variables otherwise.
+     * Records with an own contact (documents, conversations, activity lists)
+     * resolve these variables themselves.
+     *
+     * @param source the record that is sent
+     * @param recipient the recipient of the mail, may be null
+     * @return the variables (without brackets) and values, empty if not needed
+     */
+    public static Map<String, Object> recipientVars(DatabaseObject source, Contact recipient) {
+        Map<String, Object> vars = new java.util.LinkedHashMap<String, Object>();
+        if (recipient == null || source instanceof Item || source instanceof Conversation || source instanceof ActivityList) {
+            return vars;
+        }
+        vars.put("contact.cname", nn(recipient.__getCname()));
+        vars.put("contact.cnumber", nn(recipient.__getCNumber()));
+        vars.put("contact.company", nn(recipient.__getCompany()));
+        vars.put("contact.prename", nn(recipient.__getPrename()));
+        vars.put("contact.title", nn(recipient.__getTitle()));
+        vars.put("contact.country", nn(recipient.__getCountry()));
+        if (recipient.__getisMale()) {
+            vars.put("contact.gender", Messages.CONTACT_TYPE_MALE.getValue());
+            vars.put("contact.intro", Messages.CONTACT_INTRO_MALE.getValue());
+        } else {
+            vars.put("contact.gender", Messages.CONTACT_TYPE_FEMALE.getValue());
+            vars.put("contact.intro", Messages.CONTACT_INTRO_FEMALE.getValue());
+        }
+        return vars;
+    }
+
+    private static String nn(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
      * Replaces each variable in the text with the according
      * values from the {@link DatabaseObject} and evaluates
      * scripts
