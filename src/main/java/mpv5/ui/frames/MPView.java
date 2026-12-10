@@ -3233,7 +3233,10 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
 
     private void jMenuItem42ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem42ActionPerformed
         addOrShowTab(MPControlPanel.instanceOf(), Messages.CONTROL_PANEL.toString());
-        MPControlPanel.instanceOf().openDetails(new ControlPanel_MailTemplates());
+        //the templates are part of the settings "E-mail"
+        mpv5.ui.dialogs.subcomponents.ControlPanel_Mail mail = new mpv5.ui.dialogs.subcomponents.ControlPanel_Mail();
+        MPControlPanel.instanceOf().openDetails(mail);
+        javax.swing.SwingUtilities.invokeLater(mail::showTemplates);
     }//GEN-LAST:event_jMenuItem42ActionPerformed
 
     private void jMenuItem44ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem44ActionPerformed

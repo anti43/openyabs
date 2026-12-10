@@ -227,7 +227,10 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
                 .addFull(Applets.hint(Messages.COMPANY_MAILARCHIVE_HINT.toString()))
                 .addFull(smtpRow);
         String info = "* " + Messages.COMPANY_REQUIRED_LEGEND + "  \u00b7  " + bundle.getString("ControlPanel_Company.jTextArea1.text");
-        add(Applets.page(info, 380, company, contact, bank, tax, smallBusinessCard, einvoice, mailArchiveCard), BorderLayout.CENTER);
+        //the invoice email archive is in the settings "E-mail" (ControlPanel_Mail)
+        this.mailArchiveCard = mailArchiveCard;
+        smtpSettingsBtn.setVisible(false);
+        add(Applets.page(info, 380, company, contact, bank, tax, smallBusinessCard, einvoice), BorderLayout.CENTER);
 
         //mark invalid values while typing
         FieldCheck.attach(account1, ZugpferdFile::isValidVatId, Messages.COMPANY_VATID_TOOLTIP.toString(),
@@ -255,6 +258,42 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
         add(actions, BorderLayout.SOUTH);
 
         setValues(mpv5.globals.CompanyInfo.getProperties());
+    }
+
+    private Card mailArchiveCard;
+
+    /**
+     * @return the card of the invoice email archive (for the settings
+     * "E-mail")
+     */
+    public Card getMailArchiveCard() {
+        return mailArchiveCard;
+    }
+
+    /**
+     * Saves only the settings of the invoice email archive
+     *
+     * @return false if the address is invalid and the user did not want to
+     * save anyway
+     */
+    public boolean saveMailArchive() {
+        String address = mailArchiveAddress.getText() == null ? "" : mailArchiveAddress.getText().trim();
+        if (!address.isEmpty() && !mpv5.utils.text.TypeConversion.isMailList(address)
+                && !Popup.Y_N_dialog(Messages.MAIL_COPY_INVALID + ": " + address + "\n\n" + Messages.COMPANY_SAVE_ANYWAY)) {
+            return false;
+        }
+        mpv5.globals.CompanyInfo.setProperty(mpv5.utils.export.InvoiceMailArchive.KEY_ADDRESS, address);
+        mpv5.globals.CompanyInfo.setProperty(mpv5.utils.export.InvoiceMailArchive.KEY_SUBJECT,
+                mailArchiveSubject.getText() == null ? "" : mailArchiveSubject.getText());
+        mpv5.globals.CompanyInfo.setProperty(mpv5.utils.export.InvoiceMailArchive.KEY_BODY,
+                mailArchiveBody.getText() == null ? "" : mailArchiveBody.getText());
+        Object selFormat = mailArchiveFormat.getSelectedItem();
+        mpv5.utils.export.InvoiceMailArchive.ArchiveFormat fmt = selFormat instanceof mpv5.utils.export.InvoiceMailArchive.ArchiveFormat
+                ? (mpv5.utils.export.InvoiceMailArchive.ArchiveFormat) selFormat
+                : mpv5.utils.export.InvoiceMailArchive.ArchiveFormat.BOTH;
+        mpv5.globals.CompanyInfo.setProperty(mpv5.utils.export.InvoiceMailArchive.KEY_FORMAT, fmt.key());
+        mpv5.globals.CompanyInfo.save();
+        return true;
     }
 
     private LabeledTextField field(String key, String label, boolean required) {
