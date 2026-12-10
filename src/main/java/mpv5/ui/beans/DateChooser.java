@@ -72,6 +72,97 @@ public class DateChooser extends javax.swing.JPanel {
         f.getActionMap().put("yabs.calendar", open);
         f.getInputMap().put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_DOWN, java.awt.event.InputEvent.ALT_DOWN_MASK), "yabs.calendar");
         f.getInputMap().put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F4, 0), "yabs.calendar");
+        //Enter takes the typed date and runs the main action of the panel (e.g. Load, OK).
+        //Not enabled without a main action and unchanged text: the key goes on as before
+        final javax.swing.JFormattedTextField tf = (javax.swing.JFormattedTextField) f;
+        final javax.swing.Action accept = tf.getActionMap().get(javax.swing.JTextField.notifyAction);
+        tf.getActionMap().put("yabs.enter", new javax.swing.AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            /**
+             * @return text typed since the last commit (the action Swing has for Enter
+             * is enabled only then)
+             */
+            private boolean edited() {
+                return accept != null && accept.isEnabled();
+            }
+
+            @Override
+            public boolean isEnabled() {
+                return edited() || primaryButton() != null;
+            }
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (edited()) {
+                    try {
+                        tf.commitEdit();
+                    } catch (ParseException ex) {
+                        //invalid text: no action with a wrong date
+                        tf.getToolkit().beep();
+                        return;
+                    }
+                }
+                javax.swing.AbstractButton b = primaryButton();
+                if (b != null) {
+                    b.doClick();
+                }
+            }
+        });
+        tf.getInputMap().put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ENTER, 0), "yabs.enter");
+    }
+
+    /**
+     * The main action for Enter in the field: the default button of the
+     * dialog, else the one main (blue) button nearest to the field within its
+     * view. None in record views (no unexpected save or import), in tables
+     * and where the nearest main buttons are several.
+     *
+     * @return the button or null
+     */
+    javax.swing.AbstractButton primaryButton() {
+        if (!isShowing() || !isEnabled()) {
+            return null;
+        }
+        javax.swing.JRootPane root = javax.swing.SwingUtilities.getRootPane(this);
+        if (root != null && root.getDefaultButton() != null
+                && root.getDefaultButton().isShowing() && root.getDefaultButton().isEnabled()) {
+            return root.getDefaultButton();
+        }
+        java.awt.Container c = getParent();
+        while (c != null && !(c instanceof java.awt.Window) && !(c instanceof javax.swing.JRootPane)) {
+            if (c instanceof javax.swing.JTable
+                    || (c instanceof mpv5.ui.panels.DataPanel && ((mpv5.ui.panels.DataPanel) c).getDataOwner() != null)) {
+                return null;
+            }
+            java.util.List<mpv5.ui.modern.PrimaryButton> found = new java.util.ArrayList<>();
+            collectPrimary(c, found);
+            if (found.size() == 1) {
+                return found.get(0);
+            } else if (found.size() > 1) {
+                return null;
+            }
+            if (c.getParent() instanceof javax.swing.JTabbedPane) {
+                //the view in a tab: not the buttons of the main window
+                return null;
+            }
+            c = c.getParent();
+        }
+        return null;
+    }
+
+    private static void collectPrimary(java.awt.Container c, java.util.List<mpv5.ui.modern.PrimaryButton> out) {
+        for (java.awt.Component x : c.getComponents()) {
+            if (x instanceof mpv5.ui.modern.PrimaryButton) {
+                mpv5.ui.modern.PrimaryButton b = (mpv5.ui.modern.PrimaryButton) x;
+                //not red ones (e.g. Delete) and not toggles with an own color
+                if (b.isShowing() && b.isEnabled() && b.getColor() == null) {
+                    out.add(b);
+                }
+            } else if (x instanceof java.awt.Container && x.isVisible()) {
+                collectPrimary((java.awt.Container) x, out);
+            }
+        }
     }
 
     /**
