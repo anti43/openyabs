@@ -324,7 +324,10 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             pr.setText(VariablesHandler.parse(m.__getDescription(), dataOwner, hm1));
             ExportProgress.step(Messages.EXPORT_STEP_MAIL_ATTACH);
             Exception failed = attachments.waitFor();
-            return new Object[]{pr, attachments, failed};
+            List<MailAdditionalAttachment> extras = failed == null
+                    ? MailAdditionalAttachment.discover(dataOwner)
+                    : java.util.Collections.<MailAdditionalAttachment>emptyList();
+            return new Object[]{pr, attachments, failed, extras};
         }, (r, failure) -> {
             mpv5.YabsViewProxy.instance().setWaiting(false);
             if (failure instanceof UnsupportedOperationException) {
@@ -339,13 +342,22 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             }
             final SimpleMail mail = (SimpleMail) r[0];
             final Object object = r[1];
+            @SuppressWarnings("unchecked")
+            final List<MailAdditionalAttachment> extras = (List<MailAdditionalAttachment>) r[3];
             if (r[2] != null) {
                 mail.set(object, (Exception) r[2]);
-            } else if (mpv5.ui.dialogs.MailPreviewDialog.confirm(mail, attachmentFiles(object))) {
+            } else if (mpv5.ui.dialogs.MailPreviewDialog.confirm(mail, attachmentFiles(object), extras)) {
                 //sending takes a moment (the mail server): not on the event dispatch thread
                 ExportProgress.background(title, () -> {
+                    List<File> extraFiles = MailAdditionalAttachment.resolveSelected(extras);
                     ExportProgress.step(Messages.EXPORT_STEP_MAIL_SEND);
-                    mail.set(object, null);
+                    if (!extraFiles.isEmpty()) {
+                        final List<File> allFiles = new java.util.ArrayList<File>(attachmentFiles(object));
+                        allFiles.addAll(extraFiles);
+                        mail.set((mpv5.mail.MailAttachments) () -> allFiles, null);
+                    } else {
+                        mail.set(object, null);
+                    }
                     return null;
                 }, (v, sendFailure) -> {
                     if (sendFailure != null) {
