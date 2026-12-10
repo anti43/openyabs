@@ -103,6 +103,30 @@ public class Favourite extends DatabaseObject {
     }
 
     /**
+     * The user setting "Open favourites at start"
+     */
+    public static final String OPEN_AT_START_PREFIX = "org.openyabs.uiproperty";
+    public static final String OPEN_AT_START = "openfavouritesatstart";
+
+    /**
+     * @return true: the favourites of the user are opened at the start
+     */
+    public static boolean isOpenAtStart() {
+        try {
+            return mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(OPEN_AT_START_PREFIX, OPEN_AT_START);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * @param open open the favourites at the start (saved right away)
+     */
+    public static void setOpenAtStart(boolean open) {
+        mpv5.db.objects.User.getCurrentUser().setPropertyAndSave(OPEN_AT_START_PREFIX + "$" + OPEN_AT_START, String.valueOf(open));
+    }
+
+    /**
      * 
      * @return The favourites list of the current logged in user
      */

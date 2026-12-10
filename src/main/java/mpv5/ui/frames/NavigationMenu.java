@@ -87,6 +87,41 @@ public final class NavigationMenu {
     }
 
     /**
+     * A view that handles some entries of the Navigation menu (and their
+     * shortcuts) itself while it is the selected tab, e.g. an open contact
+     * creates the new invoice for this contact.
+     */
+    public interface Target {
+
+        /**
+         * @param buttonName the {@link Component#getName()} of the left-bar
+         * button, e.g. {@link #NAV_INVOICE_BUTTON}
+         * @return true if the view did it; false: the usual action
+         */
+        boolean navigate(String buttonName);
+    }
+
+    /**
+     * @param buttonName
+     * @return true if the selected tab did the action itself
+     */
+    static boolean delegateToSelectedView(String buttonName) {
+        if (buttonName == null) {
+            return false;
+        }
+        try {
+            if (!(mpv5.YabsViewProxy.instance().getIdentifierView() instanceof MPView)) {
+                return false;
+            }
+            MPView view = (MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
+            Component c = view.getTabContentAt(MPView.getTabPane().getSelectedIndex());
+            return c instanceof Target && ((Target) c).navigate(buttonName);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
      * Adds the "Beleg-Wizard" button at the top of {@code navAccounting} so it
      * is reachable from the sidebar, the Navigation menu (with shortcut), and
      * Search Anything.
@@ -241,7 +276,12 @@ public final class NavigationMenu {
                     item.setAccelerator(shortcut);
                     button.setToolTipText(ModernCommandBar.tip(baseTip, shortcut));
                 }
-                item.addActionListener(e -> button.doClick(0));
+                item.addActionListener(e -> {
+                    //an open contact: the new document for it
+                    if (!delegateToSelectedView(button.getName())) {
+                        button.doClick(0);
+                    }
+                });
                 menu.add(item);
                 addedInSection = true;
             }
