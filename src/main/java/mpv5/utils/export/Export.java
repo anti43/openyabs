@@ -204,8 +204,11 @@ public final class Export extends HashMap<String, Object> implements Waitable {
                             if (attachments == null) {
                                 return;//e-invoice data incomplete, already reported
                             }
-                            pr.setSubject(VariablesHandler.parse(m.__getCname(), dataOwner, hm1));
-                            pr.setText(VariablesHandler.parse(m.__getDescription(), dataOwner, hm1));
+                            //e.g. a product data sheet: the mail text addresses the recipient
+                            Map<String, Object> mailVars = new HashMap<String, Object>(hm1);
+                            mailVars.putAll(VariablesHandler.recipientVars(dataOwner, cont));
+                            pr.setSubject(VariablesHandler.parse(m.__getCname(), dataOwner, mailVars));
+                            pr.setText(VariablesHandler.parse(m.__getDescription(), dataOwner, mailVars));
                             //batch (single mails: mailInteractive)
                             ExportProgress.step(Messages.EXPORT_STEP_MAIL_SEND + ": " + dataOwner.__getCname());
                             new Job(attachments, (Waiter) pr).executeSync();
@@ -320,8 +323,11 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             if (attachments == null) {
                 return null;//e-invoice data incomplete, already reported
             }
-            pr.setSubject(VariablesHandler.parse(m.__getCname(), dataOwner, hm1));
-            pr.setText(VariablesHandler.parse(m.__getDescription(), dataOwner, hm1));
+            //e.g. a product data sheet: the mail text addresses the recipient
+            Map<String, Object> mailVars = new HashMap<String, Object>(hm1);
+            mailVars.putAll(VariablesHandler.recipientVars(dataOwner, cont));
+            pr.setSubject(VariablesHandler.parse(m.__getCname(), dataOwner, mailVars));
+            pr.setText(VariablesHandler.parse(m.__getDescription(), dataOwner, mailVars));
             ExportProgress.step(Messages.EXPORT_STEP_MAIL_ATTACH);
             Exception failed = attachments.waitFor();
             List<MailAdditionalAttachment> extras = failed == null

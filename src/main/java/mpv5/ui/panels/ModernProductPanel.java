@@ -1943,17 +1943,28 @@ public class ModernProductPanel extends ModernDataPanel implements MPCBSelection
 
     @Override
     public void mail() {
-        if (dataOwner != null && dataOwner.isExisting()) {
-            if (TemplateHandler.isLoaded(Long.valueOf(dataOwner.templateGroupIds()), dataOwner.__getInttype())) {
-                try {
-                    Contact cont = (Contact) Popup.SelectValue(Context.getContact());
-                    Export.mail(TemplateHandler.loadTemplate(Long.valueOf(dataOwner.templateGroupIds()), dataOwner.__getInttype()), dataOwner, cont, null);
-                } catch (Exception ex) {
-                    Log.Debug(ex);
-                }
-            } else {
-                Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ") : " + TemplateHandler.getName(Constants.TYPE_PRODUCT));
-            }
+        //sends the data sheet (the template of the product / service type) with the mail template
+        if (dataOwner == null || !dataOwner.isExisting()) {
+            Popup.notice(Messages.NOT_POSSIBLE + "\n" + Messages.NOT_SAVED_YET);
+            return;
+        }
+        long group = dataOwner.templateGroupIds();
+        int type = dataOwner.__getInttype();
+        //the template is preloaded in the background: it may not be there yet
+        if (!TemplateHandler.ensureLoaded(group, type)) {
+            Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ") : " + TemplateHandler.getName(type));
+            return;
+        }
+        Contact cont = (Contact) Popup.SelectValue(Context.getContact());
+        if (cont == null) {
+            mpv5.YabsViewProxy.instance().addMessage(Messages.MAIL_CANCELED.toString());
+            return;
+        }
+        try {
+            Export.mail(TemplateHandler.loadTemplate(group, type), dataOwner, cont, null);
+        } catch (Exception ex) {
+            Log.Debug(ex);
+            Popup.error(ex);
         }
     }
 
