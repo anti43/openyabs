@@ -55,6 +55,10 @@ public class Scheduler extends Thread {
         } else {
             mpv5.YabsViewProxy.instance().getIdentifierView().addOrShowTab(homescreen, Messages.HOMESCREEN.toString());
         }
+        //the welcome screen (license) stays in front at the start, the dashboard is the next tab
+        if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof mpv5.ui.frames.MPView) {
+            ((mpv5.ui.frames.MPView) mpv5.YabsViewProxy.instance().getIdentifierView()).showStartPage(homescreen);
+        }
     }
 
     /**
