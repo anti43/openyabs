@@ -33,17 +33,16 @@ public enum Messages {
     "\n"
     + "YaBS " + Constants.VERSION + " (C) 2006-" +  Calendar.getInstance().get(Calendar.YEAR) + " OpenYaBS\n\n"
     + "******************************************************************************\n"
-    + "* This program is free software; you can redistribute it and/or modify it \n"
-    + "* under the terms of the GNU General Public License as published by the \n"
-    + "* Free Software Foundation; either version 2 of the License, or (at your option) \n"
-    + "* any later version.\n*\n"
-    + "* This program is distributed in the hope that it will be useful, \n"
-    + "* but WITHOUT ANY WARRANTY; without even the implied warranty of \n"
-    + "* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General \n"
+    + "* This program is free software: you can redistribute it and/or modify it\n"
+    + "* under the terms of the GNU General Public License as published by the\n"
+    + "* Free Software Foundation, either version 3 of the License, or (at your\n"
+    + "* option) any later version.\n*\n"
+    + "* This program is distributed in the hope that it will be useful,\n"
+    + "* but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+    + "* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General\n"
     + "* Public License for more details.\n*\n"
-    + "* You should have received a copy of the GNU General Public License along with \n"
-    + "* this program; if not, write to the Free Software Foundation, Inc., \n"
-    + "* 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA\n*\n"
+    + "* You should have received a copy of the GNU General Public License along\n"
+    + "* with this program. If not, see <https://www.gnu.org/licenses/>.\n*\n"
     + "* Start with -license for details.\n"
     + "* Start with -help for command line options.\n"
     + "******************************************************************************"),
@@ -2605,7 +2604,12 @@ public enum Messages {
     SHUTDOWN_BACKUP_DETAIL("Automatic backup on exit: %s"),
     SHUTDOWN_STEP_PROCESSES("Stopping external processes..."),
     SHUTDOWN_STEP_CLEANUP("Cleaning up temporary files..."),
-    SHUTDOWN_STEP_DONE("Done.");
+    SHUTDOWN_STEP_DONE("Done."),
+    /**
+     * Welcome screen, tab "License": notice above the full license text
+     */
+    LICENSE_NOTICE("This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License below for more details."),
+    LICENSE_FULL_TEXT("Full text of the GNU General Public License, version 3:");
 
 
     /**

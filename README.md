@@ -88,6 +88,6 @@ Versions follow semantic versioning (shown on the splash screen and in *Help ›
 - German documentation: [Handbuch](https://docs.google.com/document/d/1VhUi0wS-EJgfV-o89Hl-2wux810mJnqUV1wPxpgVIs4/pub) · [Hinweise und Neuerungen](https://github.com/anti43/openyabs/wiki/Hinweise-und-Neuerungen) · [E-Rechnung](https://github.com/anti43/openyabs/wiki/E-Rechnung)
 - Original project: [anti43/openyabs](https://github.com/anti43/openyabs) · [heise download](http://www.heise.de/download/yabs-yet-another-business-software-1149250.html) · [ubuntuusers wiki](http://wiki.ubuntuusers.de/Yabs)
 
-YaBS is free software under the **GNU General Public License v3**. Libraries and their licenses: [licenses-list.txt](licenses-list.txt).
+YaBS is free software under the **GNU General Public License v3** (or any later version), provided WITHOUT ANY WARRANTY; see [LICENSE](LICENSE). Libraries and their licenses: [licenses-list.txt](licenses-list.txt).
 
 ![](https://raw.githubusercontent.com/anti43/openyabs/master/src/mpv5/resources/images/icon2_128.png)
