@@ -1347,6 +1347,7 @@ public enum Messages {
     PRODUCT_SET_IMAGE("Use as product image"),
     PRODUCT_NO_IMAGE("No image - add a picture file and use it as product image"),
     MORE_ACTIONS("More"),
+    FAVOURITES_OPEN_AT_START("Open favourites at start"),
     ACTION_OUTPUT("Output"),
     ACTION_OUTPUT_TIP("Mail, print, preview and export"),
     KEYBOARD_SHORTCUTS("Keyboard shortcuts"),

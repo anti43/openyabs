@@ -576,6 +576,16 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
 //                Log.Debug(this, ex.getMessage());
             }
         }
+        if (getFavMenu() != null) {
+            if (getFavMenu().getItemCount() > 0) {
+                getFavMenu().addSeparator();
+            }
+            final javax.swing.JCheckBoxMenuItem atStart = new javax.swing.JCheckBoxMenuItem(Messages.FAVOURITES_OPEN_AT_START.toString());
+            atStart.setName("favouritesOpenAtStart");
+            atStart.setSelected(Favourite.isOpenAtStart());
+            atStart.addActionListener(e -> Favourite.setOpenAtStart(atStart.isSelected()));
+            getFavMenu().add(atStart);
+        }
         if (clistview != null && clistview.isShowing()) {
             clistview.refresh();
         }
@@ -1240,6 +1250,24 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                 getTabPane().setSelectedIndex(start);
             }
         });
+    }
+
+    /**
+     * Opens the favourites of the user in tabs, if "Open favourites at start"
+     * is set
+     */
+    public void openFavouritesAtStart() {
+        if (!Favourite.isOpenAtStart()) {
+            return;
+        }
+        Favourite[] favs = Favourite.getUserFavourites();
+        for (Favourite fav : favs) {
+            try {
+                addTab(Favourite.getObject(fav.getFavContext(), fav.__getItemsids()));
+            } catch (Exception ex) {
+                Log.Debug(this, ex.getMessage());
+            }
+        }
     }
 
     private static Component viewOf(Component c) {

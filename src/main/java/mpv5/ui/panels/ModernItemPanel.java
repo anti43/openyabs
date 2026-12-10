@@ -196,6 +196,21 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
      */
     private static final String OC_PROPERTY_PREFIX = "org.openyabs.uiproperty";
     private static final String OC_PROPERTY = "orderconfirmationalways";
+
+    /**
+     * @return the user setting "Print with order confirmation"
+     */
+    public static boolean isPrintWithOrderConfirmation() {
+        return User.getCurrentUser().getProperties().getProperty(OC_PROPERTY_PREFIX, OC_PROPERTY);
+    }
+
+    /**
+     * @param on the user setting "Print with order confirmation" (saved right
+     * away)
+     */
+    public static void setPrintWithOrderConfirmation(boolean on) {
+        User.getCurrentUser().setPropertyAndSave(OC_PROPERTY_PREFIX + "$" + OC_PROPERTY, String.valueOf(on));
+    }
     private final JButton einvoiceButton = new JButton(Messages.CREATE_X_INVOICE + " ▾");
     private final JButton createButton = new JButton(Messages.ITEM_CREATE + " ▾");
     private final JMenuItem toOrder = new JMenuItem(text("ItemPanel2.toorder.text_1"));
@@ -551,10 +566,24 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         deliveryNote.addActionListener(e -> preview(Constants.TYPE_DELIVERY_NOTE));
         orderConfirmation.addActionListener(e -> preview(Constants.TYPE_ORDER_CONFIRMATION));
         //remembered per user, the same setting as in the classic view
-        printWithConfirmation.setSelected(User.getCurrentUser().getProperties().getProperty(OC_PROPERTY_PREFIX, OC_PROPERTY));
+        printWithConfirmation.setSelected(isPrintWithOrderConfirmation());
         printWithConfirmation.setToolTipText(Messages.PRINT_WITH_OC_TIP.toString());
-        printWithConfirmation.addActionListener(e -> User.getCurrentUser().setPropertyAndSave(
-                OC_PROPERTY_PREFIX + "$" + OC_PROPERTY, String.valueOf(printWithConfirmation.isSelected())));
+        printWithConfirmation.addActionListener(e -> setPrintWithOrderConfirmation(printWithConfirmation.isSelected()));
+        //also set in the control panel: the current setting when the menu opens
+        tb.getMoreMenu().addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+                printWithConfirmation.setSelected(isPrintWithOrderConfirmation());
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+            }
+        });
         tb.addAction(markPaidButton, null);
         //a setting of print / PDF: in the "More" menu of the bar at the top
         tb.addMoreItem(printWithConfirmation);
@@ -2500,7 +2529,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
      * else null
      */
     private Template[] appendedConfirmation() {
-        if (!printWithConfirmation.isSelected()
+        if (!isPrintWithOrderConfirmation()
                 || dataOwner.__getInttype() == Constants.TYPE_ORDER_CONFIRMATION) {
             return null;
         }
