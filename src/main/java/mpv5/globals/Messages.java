@@ -1347,6 +1347,8 @@ public enum Messages {
     PRODUCT_SET_IMAGE("Use as product image"),
     PRODUCT_NO_IMAGE("No image - add a picture file and use it as product image"),
     MORE_ACTIONS("More"),
+    ACTION_OUTPUT("Output"),
+    ACTION_OUTPUT_TIP("Mail, print, preview and export"),
     KEYBOARD_SHORTCUTS("Keyboard shortcuts"),
     SHORTCUTS_INFO("The shortcuts of a contact or product view work while you work in it (cursor in a field, list or button of the view). Otherwise the shortcuts of the menu apply. Text fields and tables keep their usual keys."),
     SHORTCUTS_RECORD("Contacts and products (modern view)"),
