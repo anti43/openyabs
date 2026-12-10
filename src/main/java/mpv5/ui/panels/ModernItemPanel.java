@@ -547,6 +547,19 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     }
 
     /**
+     * The key runs the menu entry while the document is showing (if the entry
+     * is offered for it); shown in the menu
+     */
+    private void menuShortcut(final JMenuItem item, javax.swing.KeyStroke key) {
+        item.setAccelerator(key);
+        tb.shortcut(key, () -> {
+            if (item.isVisible() && item.isEnabled() && createButton.isVisible() && createButton.isEnabled()) {
+                item.doClick(0);
+            }
+        });
+    }
+
+    /**
      * @param b
      * @param menu
      * @param key Alt+key which opens the menu
@@ -653,6 +666,12 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         toInvoice.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON));
         toPartPayment.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_PART_PAYMENT_BUTTON));
         toCredit.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_CREDIT));
+        //the other entries: Ctrl+Alt+letter while the document is showing (not Q, E, M: AltGr characters)
+        menuShortcut(deliveryNote, ModernCommandBar.DELIVERY_NOTE);
+        menuShortcut(orderConfirmation, ModernCommandBar.ORDER_CONFIRMATION);
+        menuShortcut(toCancel, ModernCommandBar.CANCEL_INVOICE);
+        menuShortcut(remindButton, ModernCommandBar.REMINDER);
+        menuShortcut(scheduleButton, ModernCommandBar.RECURRING);
         positions.addAction(menuButton(createButton, create, ModernCommandBar.CREATE_MENU));
         positions.addAction(menuButton(einvoiceButton, einvoice, ModernCommandBar.EINVOICE_MENU));
 

@@ -96,6 +96,26 @@ public class ModernCommandBar extends JPanel {
      */
     public static final KeyStroke EINVOICE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_R);
     /**
+     * Ctrl+Alt+D: delivery note of the document ({@code Create ▾} menu)
+     */
+    public static final KeyStroke DELIVERY_NOTE = KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+    /**
+     * Ctrl+Alt+B: order confirmation of the document
+     */
+    public static final KeyStroke ORDER_CONFIRMATION = KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+    /**
+     * Ctrl+Alt+S: cancel the invoice
+     */
+    public static final KeyStroke CANCEL_INVOICE = KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+    /**
+     * Ctrl+Alt+N: dunning letter of the invoice
+     */
+    public static final KeyStroke REMINDER = KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+    /**
+     * Ctrl+Alt+W: recurring invoice
+     */
+    public static final KeyStroke RECURRING = KeyStroke.getKeyStroke(KeyEvent.VK_W, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+    /**
      * Shortcut of the history of a contact (Ctrl+H is backspace in text
      * fields)
      */
@@ -127,6 +147,11 @@ public class ModernCommandBar extends JPanel {
         l.add(new Object[]{MORE_MENU, Messages.MORE_ACTIONS + " \u25BE"});
         l.add(new Object[]{CREATE_MENU, Messages.ITEM_CREATE + " \u25BE"});
         l.add(new Object[]{EINVOICE_MENU, Messages.CREATE_X_INVOICE + " \u25BE"});
+        l.add(new Object[]{DELIVERY_NOTE, text("ItemPanel2.button_deliverynote.text")});
+        l.add(new Object[]{ORDER_CONFIRMATION, text("ItemPanel2.button_orderconf.text")});
+        l.add(new Object[]{CANCEL_INVOICE, Messages.ITEM_CANCEL.toString()});
+        l.add(new Object[]{REMINDER, Messages.ITEM_CREATE_REMINDER.toString()});
+        l.add(new Object[]{RECURRING, Messages.RECURRING_TITLE.toString()});
         l.add(new Object[]{HELP, Messages.KEYBOARD_SHORTCUTS.toString()});
         l.add(new Object[]{WIKI, text("MPView.jMenuItem27.text")});
         return l;
