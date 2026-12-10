@@ -755,7 +755,8 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         createMenu.add(newPartPayment);
         createMenu.add(newCredit);
         createMenu.add(newProduct);
-        createButton.addActionListener(e -> createMenu.show(createButton, 0, createButton.getHeight()));
+        //Alt+E: the menu from the keyboard
+        mpv5.ui.modern.DropDown.install(createButton, createMenu, ModernCommandBar.CREATE_MENU.getKeyCode());
         JPanel create = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         create.setOpaque(false);
         create.add(createButton);

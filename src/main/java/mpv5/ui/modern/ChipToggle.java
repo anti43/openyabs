@@ -63,6 +63,10 @@ public class ChipToggle extends JToggleButton {
             g2.setColor(ModernTheme.border());
             g2.drawRoundRect(0, 0, getWidth() - 1, h, h, h);
         }
+        if (isFocusOwner()) {
+            //reached with Tab: a ring shows where the keyboard is
+            ModernTheme.paintFocusRing(g2, getWidth(), getHeight(), h, isSelected());
+        }
         g2.dispose();
         super.paintComponent(g);
     }
