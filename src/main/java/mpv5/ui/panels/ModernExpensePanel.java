@@ -92,7 +92,6 @@ import mpv5.ui.beans.LabeledTextField;
 import mpv5.ui.dialogs.Popup;
 import mpv5.ui.misc.MPTable;
 import mpv5.ui.modern.Card;
-import mpv5.ui.modern.PrimaryButton;
 import mpv5.ui.modern.ChipToggle;
 import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.ResponsiveGrid;
@@ -201,7 +200,7 @@ public class ModernExpensePanel extends ModernDataPanel {
     private final ButtonGroup filterGroup = new ButtonGroup();
     private DateFilterMode dateFilterMode = DateFilterMode.CURRENT_YEAR;
     private boolean updatingFilterDates = false;
-    private final PrimaryButton importZugferdBtn = new PrimaryButton(Messages.ZUGFERD_IMPORT_BUTTON.toString(), "/images/16/xml.png");
+    private final JButton importZugferdBtn = new JButton(Messages.ZUGFERD_IMPORT_BUTTON.toString());
 
     // Receipts table
     private final DefaultTableModel receiptsModel = new DefaultTableModel(
@@ -214,6 +213,7 @@ public class ModernExpensePanel extends ModernDataPanel {
     private final JTable receiptsTable = new JTable(receiptsModel);
     private final List<Receipt> currentReceipts = new ArrayList<Receipt>();
     private final JButton addReceiptBtn = new JButton(Messages.RECEIPT_LINK.toString());
+    private final JButton removeReceiptBtn = new JButton(Messages.RECEIPT_REMOVE.toString());
     private final JButton openReceiptBtn = new JButton(Messages.RECEIPT_OPEN.toString());
     private final JButton verifyReceiptsBtn = new JButton(Messages.RECEIPT_VERIFY.toString());
 
@@ -244,6 +244,11 @@ public class ModernExpensePanel extends ModernDataPanel {
         tb = new ModernCommandBar(this);
         tb.setExportButtonsEnabled(false);
         tb.setSaveAsNewAction(() -> RecordActions.saveAsNew(this));
+        //import of an e-invoice: an action of the bar like in the other views (no own colour)
+        ModernTheme.actionButton(importZugferdBtn, "/images/16/xml.png");
+        importZugferdBtn.setToolTipText(Messages.ZUGFERD_IMPORT_HINT.toString());
+        importZugferdBtn.addActionListener(e -> importZugferdDialog());
+        tb.addAction(importZugferdBtn, null);
         tb.setFindAction(() -> {
             searchField.requestFocusInWindow();
             searchField.selectAll();
@@ -304,7 +309,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         return previewPdf;
     }
 
-    public PrimaryButton getImportZugferdButton() {
+    public JButton getImportZugferdButton() {
         return importZugferdBtn;
     }
 
@@ -394,33 +399,17 @@ public class ModernExpensePanel extends ModernDataPanel {
         return p;
     }
 
+    private final JPanel dateRange = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(4), 0));
+
     private JComponent createFilterBar() {
         JPanel filterBar = new JPanel();
         filterBar.setOpaque(false);
         filterBar.setLayout(new BoxLayout(filterBar, BoxLayout.Y_AXIS));
         filterBar.setBorder(BorderFactory.createEmptyBorder(0, 0, ModernTheme.px(6), 0));
 
-        // Row 0: Large prominent green button for ZUGFeRD / E-Rechnung import
-        importZugferdBtn.setColor(new Color(22, 163, 74));
-        importZugferdBtn.setFont(ModernTheme.font(1, Font.BOLD));
-        importZugferdBtn.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(9), ModernTheme.px(16), ModernTheme.px(9), ModernTheme.px(16)));
-        importZugferdBtn.setToolTipText(Messages.ZUGFERD_IMPORT_HINT.toString());
-        importZugferdBtn.addActionListener(e -> importZugferdDialog());
-
-        JPanel importRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0)) {
-            @Override
-            public Dimension getMaximumSize() {
-                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-            }
-        };
-        importRow.setOpaque(false);
-        importRow.setBorder(BorderFactory.createEmptyBorder(0, 0, ModernTheme.px(8), 0));
-        importRow.add(importZugferdBtn);
-        filterBar.add(importRow);
-
-        // Row 1: Content search field
         ModernTheme.roomy(searchField);
         searchField.setToolTipText(Messages.EXPENSE_FILTER_TIP.toString());
+        searchField.putClientProperty("JTextField.placeholderText", Messages.EXPENSE_SEARCH.toString()); //NOI18N
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -441,13 +430,11 @@ public class ModernExpensePanel extends ModernDataPanel {
 
         JPanel searchRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
         searchRow.setOpaque(false);
-        searchRow.add(ModernTheme.fieldLabel("Filter:"), BorderLayout.WEST);
         searchRow.add(searchField, BorderLayout.CENTER);
         JButton clearBtn = link(Messages.FINANCE_RESET.toString(), null);
         clearBtn.addActionListener(e -> clearFilter());
         searchRow.add(clearBtn, BorderLayout.EAST);
 
-        // Row 2: Quick date filter chips (Alle, Akt. Jahr, Akt. Monat, Zeitraum)
         filterGroup.add(filterAllChip);
         filterGroup.add(filterYearChip);
         filterGroup.add(filterMonthChip);
@@ -472,7 +459,6 @@ public class ModernExpensePanel extends ModernDataPanel {
         chipsRow.add(filterMonthChip);
         chipsRow.add(filterDateChip);
 
-        // Row 3: Custom date range (Von - Bis)
         updatingFilterDates = true;
         try {
             Date now = new Date();
@@ -496,17 +482,18 @@ public class ModernExpensePanel extends ModernDataPanel {
             }
         });
 
-        JPanel dateRow = new JPanel(new WrapLayout(FlowLayout.LEFT, ModernTheme.px(4), ModernTheme.px(2)));
-        dateRow.setOpaque(false);
-        dateRow.add(ModernTheme.fieldLabel(Messages.FINANCE_FROM.toString()));
-        dateRow.add(fromDateChooser);
-        dateRow.add(ModernTheme.fieldLabel(Messages.FINANCE_TO.toString()));
-        dateRow.add(toDateChooser);
+        //from / to only for "Period", in the row of the chips
+        dateRange.setOpaque(false);
+        dateRange.add(ModernTheme.fieldLabel(Messages.FINANCE_FROM.toString()));
+        dateRange.add(fromDateChooser);
+        dateRange.add(ModernTheme.fieldLabel(Messages.FINANCE_TO.toString()));
+        dateRange.add(toDateChooser);
+        chipsRow.add(dateRange);
 
         filterBar.add(searchRow);
         filterBar.add(Box.createVerticalStrut(ModernTheme.px(4)));
         filterBar.add(chipsRow);
-        filterBar.add(dateRow);
+        dateRange.setVisible(dateFilterMode == DateFilterMode.CUSTOM);
         return filterBar;
     }
 
@@ -584,6 +571,12 @@ public class ModernExpensePanel extends ModernDataPanel {
 
     @SuppressWarnings("unchecked")
     public void applyExpenseFilter() {
+        if (dateRange.isVisible() != (dateFilterMode == DateFilterMode.CUSTOM)) {
+            dateRange.setVisible(dateFilterMode == DateFilterMode.CUSTOM);
+            if (dateRange.getParent() != null) {
+                dateRange.getParent().revalidate();
+            }
+        }
         TableModel model = expenseTable.getModel();
         if (model == null) {
             return;
@@ -705,7 +698,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         // Card 1: Basisdaten & Betr\u00e4ge
         Card c1 = new Card(Messages.EXPENSE_DATA_TITLE.toString())
                 .headerAction(createPluginBadgeSlot())
-                .row(Card.field("ID", idField, 1), Card.field(Messages.FINANCE_RECEIPT_NUMBER.toString(), cnumberField, 2))
+                .row(Card.field(Messages.FINANCE_RECEIPT_NUMBER.toString(), cnumberField))
                 .row(Card.field(Messages.FINANCE_GROSS.toString(), brutValueField), Card.field(Messages.FINANCE_NET.toString(), netValueField))
                 .row(Card.field(Messages.FINANCE_TAXRATE.toString(), taxRateSelect), Card.field(Messages.FINANCE_ACCOUNT.toString(), accountSelect))
                 .row(Card.field(Messages.FINANCE_RECEIPT_DATE.toString(), issueDateChooser), Card.field(Messages.FINANCE_PAY_DATE.toString(), payDateChooser))
@@ -715,6 +708,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         // Card 2: Organisation & Notizen
         Card c2 = new Card(Messages.FINANCE_CARD_ORGANISATION.toString())
                 .row(Card.field(Messages.FINANCE_GROUP.toString(), groupSelect), Card.field(Messages.FINANCE_ADDED_BY.toString(), addedByLabel))
+                .row(Card.field("ID", idField), Card.field(null, new JLabel()))
                 .row(Card.field(Messages.FINANCE_DESCRIPTION.toString(), new JScrollPane(notesArea)));
         detailGrid.add(c2);
 
@@ -758,6 +752,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         actions.setOpaque(false);
 
         addReceiptBtn.addActionListener(e -> importReceiptDialog());
+        removeReceiptBtn.addActionListener(e -> removeSelectedReceipt());
         openReceiptBtn.addActionListener(e -> openSelectedReceipt());
         verifyReceiptsBtn.addActionListener(e -> verifyAllReceipts());
 
@@ -774,6 +769,7 @@ public class ModernExpensePanel extends ModernDataPanel {
 
         actions.add(addReceiptBtn);
         actions.add(openReceiptBtn);
+        actions.add(removeReceiptBtn);
         actions.add(verifyReceiptsBtn);
         if (mpv5.usermanagement.MPSecurityManager.isAdmin()) {
             actions.add(folderBtn);
@@ -1306,6 +1302,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         groupSelect.setEnabled(!locked);
         issueDateChooser.setEnabled(!locked);
         notesArea.setEditable(!locked);
+        removeReceiptBtn.setEnabled(!locked);
         // Payment status & date remain editable for open-item workflow
     }
 

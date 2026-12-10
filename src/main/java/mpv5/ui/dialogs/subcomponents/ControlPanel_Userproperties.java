@@ -1260,8 +1260,95 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         setOpaque(false);
         //"Account settings" were for the DTAUS export, replaced by SEPA direct debits with the company info's account
         jPanel10.getParent().remove(jPanel10);
-        add(mpv5.ui.modern.Applets.page(null, 600, mpv5.ui.modern.Applets.cardsOf(jPanel1)), java.awt.BorderLayout.CENTER);
+        //tabs instead of one long page of cards
+        pages.setName("userpropertiesTabs");
+        pages.addTab(Messages.USERPROPS_TAB_GENERAL.toString(), page(jPanel5, jPanel7));
+        pages.addTab(Messages.USERPROPS_TAB_DOCUMENTS.toString(), page(jPanel2, jPanel3, jPanel11));
+        pages.addTab(Messages.USERPROPS_TAB_FILES.toString(), page(jPanel8, jPanel4));
+        pages.addTab(Messages.USERPROPS_TAB_MAIL.toString(), page(jPanel9));
+        add(pages, java.awt.BorderLayout.CENTER);
         actions = mpv5.ui.modern.Applets.actionBar(new javax.swing.JComponent[]{}, mpv5.ui.modern.Applets.buttonsOf(jPanel6, b.getString("ControlPanel_Userproperties.jButton1.text")));
+    }
+
+    private final javax.swing.JTabbedPane pages = new javax.swing.JTabbedPane();
+
+    private static javax.swing.JPanel page(javax.swing.JPanel... panels) {
+        mpv5.ui.modern.Card[] cards = new mpv5.ui.modern.Card[panels.length];
+        for (int i = 0; i < panels.length; i++) {
+            if (panels[i].getParent() != null) {
+                panels[i].getParent().remove(panels[i]);
+            }
+            cards[i] = mpv5.ui.modern.Applets.wrap(null, panels[i]);
+        }
+        return mpv5.ui.modern.Applets.page(null, 600, cards);
+    }
+
+    /**
+     * @return the texts of all options, for the search of the settings
+     */
+    public static String searchWords() {
+        StringBuilder b = new StringBuilder();
+        try {
+            java.util.ResourceBundle r = mpv5.i18n.LanguageManager.getBundle();
+            for (String k : r.keySet()) {
+                if (k.startsWith("ControlPanel_Userproperties.")
+                        && (k.endsWith(".text") || k.endsWith(".border.title"))) {
+                    b.append(r.getString(k)).append(' ');
+                }
+            }
+            b.append(r.getString("ItemPanel2.checkb_pront_oc.text")).append(' ');
+        } catch (Exception e) {
+            Log.Debug(ControlPanel_Userproperties.class, e);
+        }
+        b.append(Messages.MODERN_UI).append(' ').append(Messages.FAVOURITES_OPEN_AT_START);
+        return b.toString();
+    }
+
+    /**
+     * Shows the tab with the first option that matches the search of the
+     * settings
+     *
+     * @param needle
+     */
+    public void reveal(String needle) {
+        if (needle == null || needle.trim().isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < pages.getTabCount(); i++) {
+            Component c = find(pages.getComponentAt(i), needle);
+            if (c != null) {
+                pages.setSelectedIndex(i);
+                final Component found = c;
+                SwingUtilities.invokeLater(() -> {
+                    if (found instanceof javax.swing.JComponent) {
+                        ((javax.swing.JComponent) found).scrollRectToVisible(new java.awt.Rectangle(found.getSize()));
+                    }
+                    found.requestFocusInWindow();
+                });
+                return;
+            }
+        }
+    }
+
+    private static Component find(Component c, String needle) {
+        String text = null;
+        if (c instanceof javax.swing.AbstractButton) {
+            text = ((javax.swing.AbstractButton) c).getText();
+        } else if (c instanceof javax.swing.JLabel) {
+            text = ((javax.swing.JLabel) c).getText();
+        }
+        if (text != null && !text.isEmpty() && mpv5.handler.SearchService.matches(text, needle)) {
+            return c;
+        }
+        if (c instanceof java.awt.Container) {
+            for (Component k : ((java.awt.Container) c).getComponents()) {
+                Component f = find(k, needle);
+                if (f != null) {
+                    return f;
+                }
+            }
+        }
+        return null;
     }
 
     private void loadSettings() {
