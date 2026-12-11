@@ -107,7 +107,7 @@ import mpv5.ui.dialogs.DialogForFile;
 import mpv5.ui.dialogs.Notificator;
 import mpv5.ui.dialogs.Popup;
 import mpv5.ui.misc.MPTable;
-import mpv5.ui.misc.TableViewPersistenceHandler;
+import mpv5.ui.misc.TableLayoutManager;
 import mpv5.ui.modern.Applets;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ChipToggle;
@@ -236,6 +236,12 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private final JLabel exportResult = new JLabel(" ");
     private Card sums;
     private final mpv5.ui.modern.PrimaryButton filtersToggle = new mpv5.ui.modern.PrimaryButton(" ", null);
+    private final ChipToggle simpleFilterToggle = new ChipToggle(Messages.JOURNAL_SIMPLE_FILTER.toString());
+    private final JComboBox<Object> simpleGroupCombo = new JComboBox<Object>();
+    private JPanel viewGroupPanel;
+    private JPanel simpleGroupPanel;
+    private JPanel filterCardsPanel;
+    private final TableLayoutManager tableLayout;
     private File exportedFile;
     //contact overview
     private final JTree jTree1 = new JTree();
@@ -249,6 +255,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private Map<BigDecimal, String> rateLabels = new HashMap<BigDecimal, String>();
     private Totals totals = new Totals();
     private boolean adjusting;
+    private boolean simpleFilter;
     private int generation;
     private final Timer reloadTimer = new Timer(350, e -> setData());
 
@@ -313,7 +320,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         initFilters();
         build();
         loadTemplate();
-        ((MPTable) jTable1).setPersistanceHandler(new TableViewPersistenceHandler((MPTable) jTable1, this));
+        tableLayout = TableLayoutManager.attach(jTable1, dataOwner == null ? "journal" : "journal_contact", this::arrangeColumns);
         if (dataOwner != null) {
             jTree1.setCellRenderer(MPTreeModel.getRenderer());
             jTree1.setModel(new MPTreeModel(dataOwner, null, null));
@@ -517,6 +524,17 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             Log.Debug(JournalPanel.class, e.getMessage());
         }
         groups.setItems(gl);
+        DefaultComboBoxModel<Object> simpleGroupModel = new DefaultComboBoxModel<Object>();
+        simpleGroupModel.addElement(Messages.ALL);
+        for (Object g : gl) {
+            simpleGroupModel.addElement(g);
+        }
+        simpleGroupCombo.setModel(simpleGroupModel);
+        simpleGroupCombo.setName("simpleGroupCombo"); //NOI18N
+        simpleFilterToggle.setName("simpleFilterToggle"); //NOI18N
+        simpleFilterToggle.setToolTipText(Messages.JOURNAL_SIMPLE_FILTER_TIP.toString());
+        simpleFilter = dataOwner == null && simpleFilterEnabled();
+        simpleFilterToggle.setSelected(simpleFilter);
         List<Object> al = new ArrayList<Object>();
         try {
             al.addAll(DatabaseObject.getObjects(Context.getAccounts()));
@@ -565,6 +583,12 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 scheduleReload();
             }
         });
+        simpleGroupCombo.addActionListener(e -> {
+            if (!adjusting && simpleFilter) {
+                scheduleReload();
+            }
+        });
+        simpleFilterToggle.addActionListener(e -> setSimpleFilter(simpleFilterToggle.isSelected()));
         showAllStatus.addActionListener(e -> showAllStatuses());
         for (AbstractButton b : new AbstractButton[]{incInvoices, incCredits, incDeposits, incPartPayments, incRevenues,
             incExpenses, incomeByDoc, incomeByPay, expenseByDoc, expenseByPay}) {
@@ -734,6 +758,11 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
      * even when the view preset switches to "Custom" or the filter cards are collapsed
      */
     private void updateFilterSummary() {
+        if (simpleFilter) {
+            filterBadge.setVisible(false);
+            showAllStatus.setVisible(false);
+            return;
+        }
         boolean hasIncome = incInvoices.isSelected() || incCredits.isSelected() || incDeposits.isSelected()
                 || incPartPayments.isSelected() || (dataOwner == null && incRevenues.isSelected());
         boolean hasExpense = dataOwner == null && incExpenses.isSelected();
@@ -881,10 +910,10 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         header.add(left, BorderLayout.WEST);
 
         //filters
-        for (JComponent c : new JComponent[]{view, incomeStatus, expenseStatus}) {
+        for (JComponent c : new JComponent[]{view, simpleGroupCombo, incomeStatus, expenseStatus}) {
             ModernTheme.roomyCombo(c);
         }
-        //period, shortcuts, view and user in one line (wraps in narrow windows)
+        //period, shortcuts, view/group and simple-filter toggle in one line (wraps in narrow windows)
         //the date fields take the size of their font (the form sets fixed sizes, too small when zoomed)
         naturalSize(timeframeChooser1);
         JPanel line = new JPanel(new mpv5.ui.modern.WrapLayout(FlowLayout.LEFT, ModernTheme.px(6), ModernTheme.px(2)));
@@ -895,7 +924,13 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         for (ChipToggle c : periodChips) {
             line.add(c);
         }
-        line.add(group(ModernTheme.fieldLabel(Messages.JOURNAL_VIEW.toString()), view));
+        viewGroupPanel = group(ModernTheme.fieldLabel(Messages.JOURNAL_VIEW.toString()), view);
+        simpleGroupPanel = group(ModernTheme.fieldLabel(Messages.JOURNAL_GROUPS.toString()), simpleGroupCombo);
+        line.add(viewGroupPanel);
+        line.add(simpleGroupPanel);
+        if (dataOwner == null) {
+            line.add(simpleFilterToggle);
+        }
         //export and reload: at the right of the filter line
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
         buttons.setOpaque(false);
@@ -955,6 +990,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             columns.get(i).setPreferredSize(new Dimension(ModernTheme.px(10), columns.get(i).getPreferredSize().height));
             cards.add(columns.get(i), gc);
         }
+        filterCardsPanel = cards;
         JPanel filters = new JPanel(new BorderLayout(0, gap));
         filters.setOpaque(false);
         filters.add(period, BorderLayout.NORTH);
@@ -970,6 +1006,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 Log.Debug(JournalPanel.class, ex.getMessage());
             }
         });
+        applySimpleFilterMode();
 
         //the table: one scroll bar (the panel follows the height of the tab)
         ModernTheme.style(jTable1);
@@ -1075,6 +1112,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     }
 
     private static final String FILTERS_COLLAPSED = "filterscollapsed"; //NOI18N
+    private static final String SIMPLE_FILTER = "simplefilter"; //NOI18N
 
     /**
      * @return true if the user collapsed the filter cards
@@ -1085,6 +1123,75 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * @return true if the user enabled the simple filter mode (group + period only)
+     */
+    private static boolean simpleFilterEnabled() {
+        try {
+            return mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(JournalPanel.class.getSimpleName(), SIMPLE_FILTER);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Switches between simple filter mode (group + period, showing all entries)
+     * and full filter mode, remembering the choice per user.
+     */
+    void setSimpleFilter(boolean on) {
+        if (dataOwner != null) {
+            return;
+        }
+        simpleFilter = on;
+        simpleFilterToggle.setSelected(on);
+        if (on) {
+            List<Object> sel = groups.getFilter();
+            adjusting = true;
+            if (sel.size() == 1) {
+                simpleGroupCombo.setSelectedItem(sel.get(0));
+            } else if (sel.isEmpty()) {
+                simpleGroupCombo.setSelectedIndex(0);
+            }
+            adjusting = false;
+        }
+        try {
+            mpv5.db.objects.User.getCurrentUser().setPropertyAndSave(
+                    JournalPanel.class.getSimpleName() + "$" + SIMPLE_FILTER, String.valueOf(on));
+        } catch (Exception ex) {
+            Log.Debug(JournalPanel.class, ex.getMessage());
+        }
+        applySimpleFilterMode();
+        setData();
+    }
+
+    /**
+     * Updates visibility of filter controls to match {@link #simpleFilter}.
+     */
+    private void applySimpleFilterMode() {
+        boolean simple = simpleFilter && dataOwner == null;
+        if (simpleGroupPanel != null) {
+            simpleGroupPanel.setVisible(simple);
+        }
+        if (viewGroupPanel != null) {
+            viewGroupPanel.setVisible(!simple);
+        }
+        filtersToggle.setVisible(!simple);
+        if (filterCardsPanel != null) {
+            if (simple) {
+                filterCardsPanel.setVisible(false);
+            } else {
+                setFiltersCollapsed(filterCardsPanel, filtersCollapsed());
+            }
+        }
+        updateFilterSummary();
+        revalidate();
+        repaint();
+    }
+
+    TableLayoutManager getTableLayout() {
+        return tableLayout;
     }
 
     /**
@@ -1278,9 +1385,34 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         return r;
     }
 
-    private JournalLoader.Filter readFilter() {
+    JournalLoader.Filter readFilter() {
         JournalLoader.Filter f = new JournalLoader.Filter();
         f.time = timeframeChooser1.getTime();
+        if (simpleFilter && dataOwner == null) {
+            f.items.add(Context.getInvoice());
+            f.items.add(Context.getCredit());
+            f.items.add(Context.getDeposit());
+            f.items.add(Context.getPartPayment());
+            f.others.add(Context.getOffer());
+            f.others.add(Context.getOrder());
+            f.others.add(Context.getDelivery());
+            f.others.add(Context.getConfirmation());
+            f.othersOpenOnly = false;
+            f.includeInvoices = true;
+            f.revenues = true;
+            f.expenses = true;
+            f.incomeStatus = STATUS_ALL;
+            f.expenseStatus = STATUS_ALL;
+            f.incomeByPay = false;
+            f.expenseByPay = false;
+            Object selGroup = simpleGroupCombo.getSelectedItem();
+            if (selGroup instanceof Group) {
+                f.groups.add((Group) selGroup);
+            }
+            f.childGroups = true;
+            f.contact = null;
+            return f;
+        }
         if (incInvoices.isSelected()) {
             f.items.add(Context.getInvoice());
         }
@@ -1375,6 +1507,14 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         StringBuilder b = new StringBuilder();
         vTimeframe t = timeframeChooser1.getTime();
         b.append(t.getStart().getTime()).append('-').append(t.getEnd().getTime());
+        if (simpleFilter && dataOwner == null) {
+            b.append("S");
+            Object selGroup = simpleGroupCombo.getSelectedItem();
+            if (selGroup instanceof Group) {
+                b.append('g').append(((Group) selGroup).__getIDS());
+            }
+            return b.toString();
+        }
         for (AbstractButton x : new AbstractButton[]{incInvoices, incCredits, incDeposits, incPartPayments, incRevenues, incOrders, incOffers,
             incExpenses, incomeByPay, expenseByPay, includechildgroups, includechildaccounts, othersOpenOnly}) {
             b.append(x.isSelected() ? '1' : '0');
@@ -1432,7 +1572,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         jTable1.setModel(new MPTableModel(d, Headers.JOURNAL.getValue(),
                 new Class[]{DatabaseObject.class, String.class, String.class, String.class, String.class, String.class, Date.class, String.class,
                     String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class}));
-        arrangeColumns();
+        tableLayout.applyAfterModelChange();
         applyFind();
 
         Totals t = totals;
@@ -1454,7 +1594,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         openOffers.setText(FormatNumber.formatDezimal(t.openOffersNet));
         openOrders.setText(FormatNumber.formatDezimal(t.openOrdersNet));
         openOthersGross.setText(FormatNumber.formatDezimal(t.openOffersGross.add(t.openOrdersGross)));
-        boolean others = incOffers.isSelected() || incOrders.isSelected();
+        boolean others = simpleFilter || incOffers.isSelected() || incOrders.isSelected();
         if (sumBlocks[sumBlocks.length - 1].isVisible() != others) {
             sumBlocks[sumBlocks.length - 1].setVisible(others);
             sumsPerRow = 0;
