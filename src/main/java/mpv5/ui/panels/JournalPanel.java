@@ -236,7 +236,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private final JLabel exportResult = new JLabel(" ");
     private Card sums;
     private final mpv5.ui.modern.PrimaryButton filtersToggle = new mpv5.ui.modern.PrimaryButton(" ", null);
-    private final ChipToggle simpleFilterToggle = new ChipToggle(Messages.JOURNAL_SIMPLE_FILTER.toString());
+    private final mpv5.ui.modern.PrimaryButton simpleFilterToggle = new mpv5.ui.modern.PrimaryButton(Messages.JOURNAL_SIMPLE_FILTER.toString(), null);
     private final JComboBox<Object> simpleGroupCombo = new JComboBox<Object>();
     private JPanel viewGroupPanel;
     private JPanel simpleGroupPanel;
@@ -535,6 +535,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         simpleFilterToggle.setToolTipText(Messages.JOURNAL_SIMPLE_FILTER_TIP.toString());
         simpleFilter = dataOwner == null && simpleFilterEnabled();
         simpleFilterToggle.setSelected(simpleFilter);
+        simpleFilterToggle.setIcon(new ArrowIcon(simpleFilter ? ArrowIcon.DOWN : ArrowIcon.UP));
         List<Object> al = new ArrayList<Object>();
         try {
             al.addAll(DatabaseObject.getObjects(Context.getAccounts()));
@@ -588,7 +589,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 scheduleReload();
             }
         });
-        simpleFilterToggle.addActionListener(e -> setSimpleFilter(simpleFilterToggle.isSelected()));
+        simpleFilterToggle.addActionListener(e -> setSimpleFilter(!simpleFilter));
         showAllStatus.addActionListener(e -> showAllStatuses());
         for (AbstractButton b : new AbstractButton[]{incInvoices, incCredits, incDeposits, incPartPayments, incRevenues,
             incExpenses, incomeByDoc, incomeByPay, expenseByDoc, expenseByPay}) {
@@ -608,8 +609,9 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         includechildaccounts.addActionListener(e -> filterChanged(false));
         groups.setOnChange(() -> filterChanged(false));
         accounts.setOnChange(() -> filterChanged(false));
-        timeframeChooser1.addPropertyChangeListener(e -> {
-        });
+        //the period: Enter in a date field reloads at once, other changes (calendar, arrows) after a pause
+        timeframeChooser1.addEnterListener(this::setData);
+        timeframeChooser1.addDateChangeListener(this::scheduleReload);
         loadButton.addActionListener(e -> setData());
         DocumentListener findListener = new DocumentListener() {
             @Override
@@ -928,9 +930,6 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         simpleGroupPanel = group(ModernTheme.fieldLabel(Messages.JOURNAL_GROUPS.toString()), simpleGroupCombo);
         line.add(viewGroupPanel);
         line.add(simpleGroupPanel);
-        if (dataOwner == null) {
-            line.add(simpleFilterToggle);
-        }
         //export and reload: at the right of the filter line
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
         buttons.setOpaque(false);
@@ -1033,6 +1032,14 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         filtersToggle.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(5), ModernTheme.px(12), ModernTheme.px(5), ModernTheme.px(12)));
         findRow.add(javax.swing.Box.createHorizontalStrut(ModernTheme.px(6)));
         findRow.add(filtersToggle);
+        //simple filter mode: next to show / hide filters, yellow, same layout
+        if (dataOwner == null) {
+            simpleFilterToggle.setColor(ModernTheme.isDark() ? new java.awt.Color(214, 168, 0) : new java.awt.Color(240, 192, 0));
+            simpleFilterToggle.setForeground(new java.awt.Color(40, 32, 0));
+            simpleFilterToggle.setFont(ModernTheme.font(0, Font.BOLD));
+            simpleFilterToggle.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(5), ModernTheme.px(12), ModernTheme.px(5), ModernTheme.px(12)));
+            findRow.add(simpleFilterToggle);
+        }
         tools.add(findRow, BorderLayout.WEST);
         JLabel legend = new JLabel(Messages.JOURNAL_LEGEND.toString());
         legend.setForeground(ModernTheme.muted());
@@ -1146,6 +1153,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         }
         simpleFilter = on;
         simpleFilterToggle.setSelected(on);
+        simpleFilterToggle.setIcon(new ArrowIcon(on ? ArrowIcon.DOWN : ArrowIcon.UP));
         if (on) {
             List<Object> sel = groups.getFilter();
             adjusting = true;
@@ -1200,22 +1208,25 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private void setFiltersCollapsed(JComponent cards, boolean collapsed) {
         cards.setVisible(!collapsed);
         filtersToggle.setText((collapsed ? Messages.JOURNAL_FILTERS_SHOW : Messages.JOURNAL_FILTERS_HIDE).toString());
-        filtersToggle.setIcon(new ArrowIcon(collapsed));
+        filtersToggle.setIcon(new ArrowIcon(collapsed ? ArrowIcon.RIGHT : ArrowIcon.DOWN));
         revalidate();
         repaint();
     }
 
     /**
-     * A small painted arrow (right: collapsed, down: expanded); painted, not a
-     * font glyph, so it shows with every font
+     * A small painted arrow (right, down or up); painted, not a font glyph, so
+     * it shows with every font
      */
     private static final class ArrowIcon implements javax.swing.Icon {
 
-        private final boolean right;
+        static final int RIGHT = 0;
+        static final int DOWN = 1;
+        static final int UP = 2;
+        private final int direction;
         private final int size = ModernTheme.px(8);
 
-        ArrowIcon(boolean right) {
-            this.right = right;
+        ArrowIcon(int direction) {
+            this.direction = direction;
         }
 
         @Override
@@ -1224,10 +1235,14 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(c.isEnabled() ? c.getForeground() : ModernTheme.muted());
             java.awt.geom.Path2D.Float p = new java.awt.geom.Path2D.Float();
-            if (right) {
+            if (direction == RIGHT) {
                 p.moveTo(x + size * 0.25f, y);
                 p.lineTo(x + size * 0.85f, y + size / 2f);
                 p.lineTo(x + size * 0.25f, y + size);
+            } else if (direction == UP) {
+                p.moveTo(x, y + size * 0.75f);
+                p.lineTo(x + size, y + size * 0.75f);
+                p.lineTo(x + size / 2f, y + size * 0.15f);
             } else {
                 p.moveTo(x, y + size * 0.25f);
                 p.lineTo(x + size, y + size * 0.25f);
@@ -1461,6 +1476,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         markPeriod();
         final JournalLoader.Filter f = readFilter();
         final String key = filterKey();
+        //reading the period commits a typed date, whose change event would schedule this load again
+        reloadTimer.stop();
         final int gen = ++generation;
         loading = true;
         loadButton.setEnabled(false);
