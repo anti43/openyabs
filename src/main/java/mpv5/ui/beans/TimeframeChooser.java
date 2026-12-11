@@ -104,4 +104,31 @@ public class TimeframeChooser extends javax.swing.JPanel {
         dateChooser1.setDate(time.getStart());
         dateChooser2.setDate(DateConverter.getEndOfDay(time.getEnd()));
     }
+
+    /**
+     * Runs {@code r} when Enter is pressed in one of the two date fields (the
+     * typed date is committed first)
+     *
+     * @param r
+     */
+    public void addEnterListener(Runnable r) {
+        for (DateChooser c : new DateChooser[]{dateChooser1, dateChooser2}) {
+            javax.swing.JComponent editor = c.getSpinner().getEditor();
+            if (editor instanceof javax.swing.JSpinner.DefaultEditor) {
+                ((javax.swing.JSpinner.DefaultEditor) editor).getTextField().addActionListener(e -> r.run());
+            }
+        }
+    }
+
+    /**
+     * Runs {@code r} when the date of one of the two fields changes (calendar,
+     * arrow keys, a committed edit, {@link #setTime})
+     *
+     * @param r
+     */
+    public void addDateChangeListener(Runnable r) {
+        for (DateChooser c : new DateChooser[]{dateChooser1, dateChooser2}) {
+            c.getSpinner().addChangeListener(e -> r.run());
+        }
+    }
 }
