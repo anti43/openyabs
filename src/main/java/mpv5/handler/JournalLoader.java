@@ -197,7 +197,19 @@ public final class JournalLoader {
                 list.add(e);
             }
         }
-        list.sort((a, b) -> a.date == null || b.date == null ? 0 : a.date.compareTo(b.date));
+        list.sort((a, b) -> {
+            int cmp = a.date == null ? (b.date == null ? 0 : -1) : (b.date == null ? 1 : a.date.compareTo(b.date));
+            if (cmp != 0) {
+                return cmp;
+            }
+            String na = a.number == null ? "" : a.number;
+            String nb = b.number == null ? "" : b.number;
+            cmp = na.compareTo(nb);
+            if (cmp != 0) {
+                return cmp;
+            }
+            return Integer.compare(a.itemId, b.itemId);
+        });
         //open amounts of invoices paid in parts
         for (Entry e : list) {
             if (e.obj instanceof Item && paidInParts.contains(e.itemId) && JournalCalc.isOpen(e)) {
