@@ -74,7 +74,12 @@ public final class TableLayoutManager {
     private final RowSorterListener sorterListener = new RowSorterListener() {
         @Override
         public void sorterChanged(RowSorterEvent e) {
-            if (!applying && e.getType() == RowSorterEvent.Type.SORT_ORDER_CHANGED) {
+            // JTable.setModel makes the old sorter clear its keys (model structure
+            // changed) before a new sorter is installed; that stale event must not
+            // overwrite the saved sort with an empty one.
+            RowSorter<?> source = e.getSource();
+            if (!applying && e.getType() == RowSorterEvent.Type.SORT_ORDER_CHANGED
+                    && source == table.getRowSorter() && source.getModel() == table.getModel()) {
                 saveSort();
             }
         }
