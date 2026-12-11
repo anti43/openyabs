@@ -199,6 +199,57 @@ class ReceiptLookupAndJournalFilterTest {
         assertTrue(foundStorno, "credit note should be found once all statuses by document date are shown");
     }
 
+    @Test
+    void journalSimpleFilterShowsAllDocumentsOfSelectedGroupAndPersists() throws Exception {
+        newInstallation(tmp);
+
+        Contact customer = createCustomer("Simple Filter Kunde GmbH");
+        Item invoice = createInvoice(customer, "Beratung", new BigDecimal("200.00"));
+        assertNotNull(invoice);
+
+        JournalPanel panel = onEdt(JournalPanel::new);
+        javax.swing.AbstractButton simpleToggle = onEdt(() -> findByName(panel, "simpleFilterToggle", javax.swing.AbstractButton.class));
+        JComboBox<?> simpleGroup = onEdt(() -> findByName(panel, "simpleGroupCombo", JComboBox.class));
+        JTable table = onEdt(() -> findByName(panel, "jTable1", JTable.class));
+        assertNotNull(simpleToggle, "simpleFilterToggle must exist");
+        assertNotNull(simpleGroup, "simpleGroupCombo must exist");
+        assertFalse(onEdt(simpleToggle::isSelected), "Simple filter should default to off for new users");
+
+        // Enable simple filter: shows simpleGroupCombo, loads all statuses/types by document date
+        onEdt(() -> {
+            simpleToggle.doClick();
+            return null;
+        });
+        assertTrue(onEdt(simpleToggle::isSelected));
+        assertTrue(onEdt(simpleGroup::isVisible));
+
+        mpv5.handler.JournalLoader.Filter f = onEdt(panel::readFilter);
+        assertEquals(JournalPanel.STATUS_ALL, f.incomeStatus);
+        assertEquals(JournalPanel.STATUS_ALL, f.expenseStatus);
+        assertFalse(f.incomeByPay);
+        assertFalse(f.expenseByPay);
+        assertTrue(f.revenues);
+        assertTrue(f.expenses);
+        assertFalse(f.othersOpenOnly);
+
+        waitUntil(() -> onEdt(() -> table.getRowCount() > 0), 5000);
+        boolean foundInvoice = onEdt(() -> {
+            for (int r = 0; r < table.getRowCount(); r++) {
+                Object obj = table.getModel().getValueAt(table.convertRowIndexToModel(r), 0);
+                if (obj instanceof Item && ((Item) obj).__getIDS() == invoice.__getIDS()) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        assertTrue(foundInvoice, "Unpaid invoice must be shown immediately in Simple filter mode");
+
+        // Re-opening JournalPanel remembers Simple filter preference for this user
+        JournalPanel reopened = onEdt(JournalPanel::new);
+        javax.swing.AbstractButton reopenedToggle = onEdt(() -> findByName(reopened, "simpleFilterToggle", javax.swing.AbstractButton.class));
+        assertTrue(onEdt(reopenedToggle::isSelected), "Simple filter preference must persist per user");
+    }
+
     private static Set<Integer> idsOf(List<DatabaseObject> list) {
         return list.stream().map(DatabaseObject::__getIDS).collect(Collectors.toSet());
     }
