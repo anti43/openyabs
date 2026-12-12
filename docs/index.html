@@ -686,6 +686,10 @@
       color: var(--text-muted);
       margin-top: 0.4rem;
     }
+    .unsigned-note {
+      border-left: 3px solid #f59e0b;
+      padding-left: 0.5rem;
+    }
     .install-note {
       font-size: 0.8rem !important;
       margin-top: 0.35rem !important;
@@ -972,6 +976,7 @@
             <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="msi" data-dl-label="Windows .msi">⬇ Windows .msi</a>
             <code>YaBS-*.msi</code>
             <p class="install-note">Double-click setup wizard (if SmartScreen warns: <em>More info › Run anyway</em>, or run PowerShell below)</p>
+            <p class="install-note unsigned-note">⚠ The installer is not code-signed yet, so Windows may show a warning. We are working on signing it.</p>
           </div>
           <div class="install-card">
             <h4>Debian / Ubuntu / Mint</h4>
@@ -990,7 +995,8 @@
             <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-arm64" data-dl-label="Apple Silicon .dmg">⬇ Apple Silicon .dmg</a>
             <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-x64" data-dl-label="Intel .dmg">⬇ Intel .dmg</a>
             <code>YaBS-*-arm64 / x86_64.dmg</code>
-            <p class="install-note">Drag into <em>Applications</em>; on first launch right-click › <em>Open</em> (unsigned package)</p>
+            <p class="install-note">Drag into <em>Applications</em>; on first launch right-click › <em>Open</em></p>
+            <p class="install-note unsigned-note">⚠ The package is not signed yet, so macOS may show a warning. We are working on signing it.</p>
           </div>
         </div>
 
@@ -1368,6 +1374,7 @@ plugin.onInvoiceCreated { invoice -&gt;
           <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="msi" data-dl-label="Windows .msi">⬇ Windows .msi</a>
           <code>YaBS-*.msi</code>
           <p class="install-note">Per Doppelklick installieren (bei SmartScreen: <em>Weitere Informationen › Trotzdem ausführen</em> oder PowerShell unten)</p>
+          <p class="install-note unsigned-note">⚠ Das Installationspaket ist noch nicht signiert, daher kann Windows eine Warnung anzeigen. Wir arbeiten an der Signierung.</p>
         </div>
         <div class="install-card">
           <h4>Debian / Ubuntu / Mint</h4>
@@ -1386,7 +1393,8 @@ plugin.onInvoiceCreated { invoice -&gt;
           <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-arm64" data-dl-label="Apple Silicon .dmg">⬇ Apple Silicon .dmg</a>
             <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-x64" data-dl-label="Intel .dmg">⬇ Intel .dmg</a>
           <code>YaBS-*-arm64 / x86_64.dmg</code>
-          <p class="install-note">In <em>Programme</em> ziehen; beim ersten Start Rechtsklick › <em>Öffnen</em> (Paket nicht signiert)</p>
+          <p class="install-note">In <em>Programme</em> ziehen; beim ersten Start Rechtsklick › <em>Öffnen</em></p>
+          <p class="install-note unsigned-note">⚠ Das Paket ist noch nicht signiert, daher kann macOS eine Warnung anzeigen. Wir arbeiten an der Signierung.</p>
         </div>
       </div>
 
