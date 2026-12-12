@@ -210,6 +210,10 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private final JButton loadButton = new mpv5.ui.modern.PrimaryButton(Messages.JOURNAL_RELOAD.toString(), null);
     private final JButton exportButton = new JButton(Messages.JOURNAL_EXPORT_BUTTON.toString());
     //sums
+    //simple filter: the sum of all entries shown (after search and amount filter)
+    private final JLabel visibleNetto = sum(Messages.JOURNAL_SUM_VISIBLE_NET);
+    private final JLabel visibleTax = sum(Messages.JOURNAL_SUM_VISIBLE_TAX);
+    private final JLabel visibleBrutto = sum(Messages.JOURNAL_SUM_VISIBLE_GROSS);
     private final JLabel revenueNetto = sum(Messages.JOURNAL_SUM_INCOME_NET);
     private final JLabel revenueTax = sum(Messages.JOURNAL_SUM_INCOME_TAX);
     private final JLabel revenueBrut = sum(Messages.JOURNAL_SUM_INCOME_GROSS);
@@ -348,6 +352,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
      */
     private JPanel sumsGrid() {
         JLabel[][] cols = {
+            {visibleNetto, visibleTax, visibleBrutto},
             {revenueNetto, revenueTax, revenueBrut},
             {expNetto, expTax, expBrut},
             {profitNetto, profitTax, profitBrut},
@@ -383,6 +388,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         }
         //offers and orders: only when shown
         sumBlocks[cols.length - 1].setVisible(false);
+        //the entries shown: in the simple filter mode
+        sumBlocks[0].setVisible(simpleFilter && dataOwner == null);
         arrangeSums(cols.length);
         return sumsPanel;
     }
@@ -1186,6 +1193,10 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             viewGroupPanel.setVisible(!simple);
         }
         filtersToggle.setVisible(!simple);
+        if (sumBlocks != null && sumBlocks[0].isVisible() != simple) {
+            sumBlocks[0].setVisible(simple);
+            sumsPerRow = 0;
+        }
         if (filterCardsPanel != null) {
             if (simple) {
                 filterCardsPanel.setVisible(false);
@@ -1691,6 +1702,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private void applyFind() {
         if (!(jTable1.getRowSorter() instanceof TableRowSorter)) {
             count.setText(String.format(Messages.JOURNAL_COUNT.toString(), entries.size()));
+            updateVisibleSums();
             return;
         }
         @SuppressWarnings("unchecked")
@@ -1734,6 +1746,33 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             s.setRowFilter(filters.size() == 1 ? filters.get(0) : RowFilter.andFilter(filters));
             count.setText(String.format(Messages.JOURNAL_COUNT_FILTERED.toString(), jTable1.getRowCount(), entries.size()));
         }
+        updateVisibleSums();
+    }
+
+    /**
+     * Simple filter mode: everything shown is added up - all kinds of
+     * entries, any status, as in the rows (net, tax, gross), only the rows
+     * left by the search and amount filter
+     */
+    private void updateVisibleSums() {
+        BigDecimal net = BigDecimal.ZERO;
+        BigDecimal tax = BigDecimal.ZERO;
+        BigDecimal gross = BigDecimal.ZERO;
+        if (entries != null) {
+            for (int v = 0; v < jTable1.getRowCount(); v++) {
+                int m = jTable1.convertRowIndexToModel(v);
+                if (m < 0 || m >= entries.size()) {
+                    continue;
+                }
+                Entry e = entries.get(m);
+                net = net.add(e.net == null ? BigDecimal.ZERO : e.net);
+                tax = tax.add(e.tax == null ? BigDecimal.ZERO : e.tax);
+                gross = gross.add(e.gross == null ? BigDecimal.ZERO : e.gross);
+            }
+        }
+        visibleNetto.setText(FormatNumber.formatDezimal(net));
+        visibleTax.setText(FormatNumber.formatDezimal(tax));
+        visibleBrutto.setText(FormatNumber.formatDezimal(gross));
     }
 
     /**
