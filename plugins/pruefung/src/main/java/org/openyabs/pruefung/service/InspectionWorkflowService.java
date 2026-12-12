@@ -590,6 +590,14 @@ public final class InspectionWorkflowService {
         }
 
         LocalDate retentionUntil = LocalDate.now().plusYears(retentionYears);
+        // links of the attachments (node, defect, checklist item, title, load state) from the payload
+        Map<String, JsonNode> attachmentLinks = new LinkedHashMap<String, JsonNode>();
+        if (bundle.payloadJson() != null && !bundle.payloadJson().isEmpty()) {
+            for (JsonNode a : MAPPER.readTree(bundle.payloadJson()).path("anhaenge")) {
+                attachmentLinks.put(a.path("attachmentId").asText(""), a);
+            }
+        }
+
         // 1. Store all verified binary attachments into local immutable ArchiveService
         for (ReassembledAttachment att : bundle.attachments()) {
             String ext = "image/jpeg".equalsIgnoreCase(att.mimeType()) ? ".jpg"
@@ -609,6 +617,16 @@ public final class InspectionWorkflowService {
             rec.mimeType = att.mimeType();
             rec.sha256 = att.sha256();
             rec.archiveId = archived.archiveId();
+            JsonNode link = attachmentLinks.get(att.attachmentId());
+            if (link != null) {
+                rec.nodeId = textOrNull(link, "nodeId");
+                rec.defectId = textOrNull(link, "defectId");
+                rec.checklistePunktId = textOrNull(link, "checklistePunktId");
+                ObjectNode meta = MAPPER.createObjectNode();
+                meta.put("titel", textOrNull(link, "titel"));
+                meta.put("thermografieLastzustand", textOrNull(link, "thermografieLastzustand"));
+                rec.metaJson = MAPPER.writeValueAsString(meta);
+            }
             repo.saveAttachment(rec);
         }
 
@@ -851,6 +869,11 @@ public final class InspectionWorkflowService {
                 tmpHazard.delete();
             }
         }
+    }
+
+    private static String textOrNull(JsonNode n, String field) {
+        JsonNode v = n.path(field);
+        return v.isTextual() && !v.asText().isEmpty() ? v.asText() : null;
     }
 
     private void applyUploadedPayload(InspectionOrder ord, String payloadJson) throws Exception {

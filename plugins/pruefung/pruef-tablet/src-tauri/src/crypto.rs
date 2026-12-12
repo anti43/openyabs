@@ -112,6 +112,16 @@ pub fn create_kdf_header_with_params(
     Ok((header, key))
 }
 
+/// Checks that `key` is the vault key of `header` (e.g. a key unwrapped via Android
+/// Keystore + BiometricPrompt), using the encrypted verifier.
+pub fn verify_key(header: &KdfHeader, key: &VaultKey) -> Result<(), CryptoError> {
+    let plain = decrypt_bytes(key, &header.verifier, b"vault-verifier")?;
+    if plain.as_slice() != VERIFIER_SENTINEL {
+        return Err(CryptoError::InvalidSecret);
+    }
+    Ok(())
+}
+
 pub fn verify_and_unlock(header: &KdfHeader, password: &str) -> Result<VaultKey, CryptoError> {
     let salt = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &header.salt_b64)
         .map_err(|_| CryptoError::InvalidSecret)?;

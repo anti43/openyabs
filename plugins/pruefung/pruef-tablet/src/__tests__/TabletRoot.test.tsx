@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TabletRoot } from '../TabletRoot';
-import type { TabletBackend, TabletStatus } from '../backend/tabletBackend';
+import type { AttachmentInfo, TabletBackend, TabletStatus } from '../backend/tabletBackend';
 import { SURVEY_NOTICE } from '../model/visualSurvey';
 
 const SNAPSHOT = readFileSync(
@@ -19,6 +19,8 @@ class FakeBackend implements TabletBackend {
   saved = new Map<string, string>();
   uploaded: string[] = [];
   password = '';
+  bio = { available: false, enabled: false, allowedNow: false };
+  attachments: AttachmentInfo[] = [];
 
   private st(): TabletStatus {
     return {
@@ -49,6 +51,21 @@ class FakeBackend implements TabletBackend {
   async loadOrder(id: string) { return this.saved.get(id) ?? null; }
   async saveOrder(id: string, json: string) { this.saved.set(id, json); }
   async syncOrder() { return 0; }
+  async biometricStatus() { return this.bio; }
+  async enableBiometric() { this.bio.enabled = true; return { enabled: true, allowedNow: true }; }
+  async disableBiometric() { this.bio.enabled = false; return { enabled: false, allowedNow: false }; }
+  async unlockBiometric() { this.unlocked = true; return this.st(); }
+  async capturePhoto(): Promise<AttachmentInfo> { throw 'Nur in der Android-App verfügbar'; }
+  async importImage(): Promise<AttachmentInfo> { throw 'Nur in der Android-App verfügbar'; }
+  async addAttachment(orderId: string, kind: AttachmentInfo['kind'], fileName: string, mimeType: string, dataB64: string) {
+    const info: AttachmentInfo = {
+      attachmentId: `att-${this.attachments.length + 1}`, orderId, kind, fileName, mimeType,
+      sizeBytes: atob(dataB64).length, sha256: 'sha', createdAt: '2026-12-07T10:00:00Z',
+    };
+    this.attachments.push(info);
+    return info;
+  }
+  async attachmentDataUrl() { return 'data:image/jpeg;base64,AAAA'; }
   async uploadOrder(id: string) {
     this.uploaded.push(id);
     return { orderId: id, totalChunks: 1, resumedSkippedChunks: 0, syncedAuditEvents: 0, outcome: 'hochgeladen' as const };
@@ -113,5 +130,54 @@ describe('TabletRoot: echte Abläufe über den Rust-Kern', () => {
     fireEvent.change(screen.getByLabelText('Masterpasswort'), { target: { value: 'Baustelle#2026!' } });
     fireEvent.click(screen.getByRole('button', { name: /Mit Masterpasswort entsperren/i }));
     await screen.findByRole('heading', { name: 'Aufträge' });
+  });
+
+  it('offers fingerprint unlock on the lock screen when the session allows it', async () => {
+    const backend = new FakeBackend();
+    backend.configured = true;
+    backend.password = 'Baustelle#2026!';
+    backend.bio = { available: true, enabled: true, allowedNow: true };
+    render(<TabletRoot backend={backend} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Biometrie entsperren/i }));
+    await screen.findByRole('heading', { name: 'Aufträge' });
+    expect(screen.getByRole('button', { name: /Fingerabdruck-Entsperren ausschalten/i })).toBeTruthy();
+  });
+
+  it('hides fingerprint unlock after an app restart (master password first)', async () => {
+    const backend = new FakeBackend();
+    backend.configured = true;
+    backend.password = 'Baustelle#2026!';
+    backend.bio = { available: true, enabled: true, allowedNow: false };
+    render(<TabletRoot backend={backend} />);
+    await screen.findByText(/Prüf-Tablet gesperrt/i);
+    expect(screen.queryByRole('button', { name: /Biometrie entsperren/i })).toBeNull();
+  });
+
+  it('stores a defect photo encrypted via the core and links it in the working copy', async () => {
+    const backend = new FakeBackend();
+    backend.configured = true;
+    backend.unlocked = true;
+    window.localStorage.setItem('pruef.inspector', JSON.stringify({ name: 'Erika Elektro', qualifikation: 'EM' }));
+    render(<TabletRoot backend={backend} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Aufträge laden/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Übernehmen/i }));
+    await screen.findByTestId('survey-notice');
+
+    fireEvent.click(screen.getByRole('button', { name: /Feststellungen & Upload/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Mangel-Titel/i), { target: { value: 'FI fehlt' } });
+    fireEvent.click(screen.getByRole('button', { name: /\+ Mangel/i }));
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'uv.jpg', { type: 'image/jpeg' });
+    fireEvent.change(await screen.findByLabelText('Foto zum Mangel FI fehlt'), { target: { files: [file] } });
+
+    await waitFor(() => expect(backend.attachments).toHaveLength(1));
+    expect(backend.attachments[0].kind).toBe('photo');
+    await waitFor(() => {
+      const saved = JSON.parse(backend.saved.get(ORDER_ID)!);
+      expect(saved.anhaenge).toHaveLength(1);
+      expect(saved.anhaenge[0].defectId).toBe(saved.maengel[0].defectId);
+      // previews are never stored in the working copy
+      expect(JSON.stringify(saved.appState)).not.toContain('data:image');
+    });
+    expect(await screen.findByText('Fotos: 1')).toBeTruthy();
   });
 });

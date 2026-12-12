@@ -83,7 +83,8 @@ def check_no_prohibited_terms():
         REPO_ROOT / "src" / "main" / "java" / "mpv5" / "plugin",
         REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "src",
         REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "src-tauri" / "src",
-        REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "android-bridge",
+        # Kotlin of the Android app (native plugin and bridges)
+        REPO_ROOT / "plugins" / "pruefung" / "pruef-tablet" / "src-tauri" / "gen" / "android" / "app" / "src" / "main" / "java",
     ]
     hits = []
     for base in scan_dirs:

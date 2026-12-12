@@ -469,9 +469,14 @@ class PruefungWorkflowIntegrationTest {
               "knoten": [],
               "paMesspunkte": [],
               "checklistenAntworten": [],
-              "maengel": [],
+              "maengel": [
+                {"defectId": "def-tab-1", "titel": "Abdeckung fehlt", "beschreibung": "UV Keller", "ortText": "Keller"}
+              ],
               "unterschriften": [
                 {"signatureId": "sig-1", "rolle": "pruefer", "signerName": "Max Prüfer", "ort": "Berlin", "abwesendOderVerweigert": false}
+              ],
+              "anhaenge": [
+                {"attachmentId": "att-1", "defectId": "def-tab-1", "titel": "Foto zum Mangel", "thermografieLastzustand": null}
               ]
             }
             """;
@@ -487,6 +492,11 @@ class PruefungWorkflowIntegrationTest {
             wf.pullUploadedOrderFromBridge(ord.orderId, "Max Prüfer");
             assertEquals(OrderStatus.UEBERNOMMEN, repo.findOrder(ord.orderId).orElseThrow().status);
             assertTrue(archive.verify("att-att-1"));
+            // the photo keeps its link to the defect from the tablet (embedded in the report)
+            var pulledAtt = repo.loadAggregate(ord.orderId).attachments.stream()
+                    .filter(x -> "att-1".equals(x.attachmentId)).findFirst().orElseThrow();
+            assertEquals("def-tab-1", pulledAtt.defectId);
+            assertTrue(pulledAtt.metaJson.contains("Foto zum Mangel"));
 
             // Fail-Closed PrivacyContributor: blocks deletion while bridge is unreachable OR unpurged
             PruefungPrivacyContributor privacy = new PruefungPrivacyContributor(repo, archive, () -> fakeBridge);
@@ -508,11 +518,17 @@ class PruefungWorkflowIntegrationTest {
             assertNotNull(blockedUnpurged);
             assertTrue(blockedUnpurged.contains("unbereinigte"));
 
+            // the electrician classifies the defect captured on the tablet in yabs (required by the gate)
+            DefectRecord tabletDefect = repo.loadAggregate(ord.orderId).defects.stream()
+                    .filter(x -> "def-tab-1".equals(x.defectId)).findFirst().orElseThrow();
+            tabletDefect.klasseFinal = "K1";
+            repo.saveDefect(tabletDefect);
+
             // Finalize order -> automatically triggers Remote-Bridge purge!
             InspectionOrder ready = repo.findOrder(ord.orderId).orElseThrow();
             ready.empfohleneFristMonate = 48;
             ready.fristBegruendung = "Standard";
-            ready.gesamtergebnis = "Ohne Mängel";
+            ready.gesamtergebnis = "Mängel festgestellt";
             ready.gesamtergebnisBestaetigt = true;
             repo.saveOrder(ready);
 

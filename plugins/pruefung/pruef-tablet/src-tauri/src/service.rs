@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use chrono::Utc;
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::sync::Mutex;
@@ -21,12 +21,20 @@ use crate::bridge::sync::{
     upload_and_finalize_order, SyncError, DEFAULT_CHUNK_SIZE,
 };
 use crate::bridge::{BridgeClient, BridgeError, BridgeInstrument, FinalizeOutcome};
-use crate::crypto::{create_kdf_header, verify_and_unlock, CryptoError, KdfHeader, LockoutState, VaultKey};
+use crate::crypto::{
+    create_kdf_header, verify_and_unlock, verify_key, CryptoError, KdfHeader, LockoutState, VaultKey,
+};
 use crate::qr::{QrError, QrSetupPayload};
 use crate::storage::{EncryptedLocalStore, LocalOrderEntry, StorageError, StoredBridgeCredentials};
 
 const KDF_HEADER_FILE: &str = "kdf_header.json";
 const LOCKOUT_FILE: &str = "lockout.json";
+/// Biometric unlock only within this time after the last master password entry, and never
+/// after an app restart (the time is kept in memory only).
+const MASTER_REAUTH_HOURS: i64 = 8;
+/// Largest photo / thermal image the tablet accepts.
+const MAX_ATTACHMENT_BYTES: usize = 25 * 1024 * 1024;
+const ATTACHMENT_KINDS: [&str; 3] = ["photo", "thermography", "signature"];
 
 #[derive(Debug, Error)]
 pub enum ServiceError {
@@ -50,6 +58,16 @@ pub enum ServiceError {
     Io(#[from] std::io::Error),
     #[error("Datenfehler: {0}")]
     Json(#[from] serde_json::Error),
+    #[error("Entsperren per Fingerabdruck ist nicht eingerichtet")]
+    BiometricNotEnabled,
+    #[error("Bitte mit dem Masterpasswort entsperren (nach App-Neustart oder mehr als {MASTER_REAUTH_HOURS} Stunden)")]
+    MasterPasswordRequired,
+    #[error("Anhang abgelehnt: {0}")]
+    InvalidAttachment(String),
+    #[error("Auftrag ist bereits hochgeladen und schreibgeschützt")]
+    OrderReadOnly,
+    #[error("Auftrag nicht auf dem Tablet: {0}")]
+    UnknownOrder(String),
 }
 
 /// Errors cross the IPC boundary as their (German) message only.
@@ -114,10 +132,36 @@ pub struct UploadSummary {
     pub outcome: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct BiometricState {
+    /// a wrapped vault key exists (set up once after a master password unlock)
+    pub enabled: bool,
+    /// biometric unlock is possible right now (master password entered within the last hours
+    /// in this app session)
+    pub allowed_now: bool,
+}
+
+/// A photo, thermal image or signature stored encrypted in the tablet's vault.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AttachmentInfo {
+    pub attachment_id: String,
+    pub order_id: String,
+    pub kind: String,
+    pub file_name: String,
+    pub mime_type: String,
+    pub size_bytes: usize,
+    pub sha256: String,
+    pub created_at: String,
+}
+
 struct Inner {
     store: EncryptedLocalStore,
     key: Option<VaultKey>,
     lockout: LockoutState,
+    /// in memory only: an app restart always requires the master password again
+    last_master_unlock: Option<DateTime<Utc>>,
 }
 
 pub struct TabletService {
@@ -136,7 +180,7 @@ impl TabletService {
         Ok(Self {
             base_dir: base_dir.to_path_buf(),
             factory,
-            inner: Mutex::new(Inner { store, key: None, lockout }),
+            inner: Mutex::new(Inner { store, key: None, lockout, last_master_unlock: None }),
         })
     }
 
@@ -200,6 +244,7 @@ impl TabletService {
             activate_tablet_from_qr(qr_raw, &*client, &inner.store, &key).await?;
             fs::write(self.header_path(), serde_json::to_string(&header)?)?;
             inner.key = Some(key);
+            inner.last_master_unlock = Some(Utc::now());
             inner.lockout.record_success();
             self.save_lockout(&inner.lockout)?;
         }
@@ -217,6 +262,7 @@ impl TabletService {
             match verify_and_unlock(&header, master_password) {
                 Ok(key) => {
                     inner.key = Some(key);
+                    inner.last_master_unlock = Some(Utc::now());
                     inner.lockout.record_success();
                     self.save_lockout(&inner.lockout)?;
                 }
@@ -232,6 +278,95 @@ impl TabletService {
 
     pub async fn lock(&self) {
         self.inner.lock().await.key = None;
+    }
+
+    fn save_header(&self, header: &KdfHeader) -> Result<(), ServiceError> {
+        fs::write(self.header_path(), serde_json::to_string(header)?)?;
+        Ok(())
+    }
+
+    fn master_recent(inner: &Inner, now: DateTime<Utc>) -> bool {
+        inner
+            .last_master_unlock
+            .map(|t| now - t < Duration::hours(MASTER_REAUTH_HOURS))
+            .unwrap_or(false)
+    }
+
+    pub async fn biometric_state(&self) -> Result<BiometricState, ServiceError> {
+        let enabled = self
+            .load_header()?
+            .map(|h| h.keystore_wrapped_key_b64.is_some())
+            .unwrap_or(false);
+        let inner = self.inner.lock().await;
+        Ok(BiometricState { enabled, allowed_now: enabled && Self::master_recent(&inner, Utc::now()) })
+    }
+
+    /// Vault key bytes to wrap with the Android Keystore (only while unlocked). They go to the
+    /// native plugin only, never to the WebView.
+    pub async fn key_for_biometric_wrap(&self) -> Result<zeroize::Zeroizing<Vec<u8>>, ServiceError> {
+        let inner = self.inner.lock().await;
+        let key = Self::key(&inner)?;
+        Ok(zeroize::Zeroizing::new(key.as_bytes().to_vec()))
+    }
+
+    /// Stores the Keystore-wrapped vault key (base64 of IV || ciphertext) in the KDF header.
+    pub async fn store_biometric_wrapped_key(&self, wrapped_b64: &str) -> Result<BiometricState, ServiceError> {
+        {
+            let inner = self.inner.lock().await;
+            Self::key(&inner)?;
+        }
+        let mut header = self.load_header()?.ok_or(ServiceError::NotConfigured)?;
+        header.keystore_wrapped_key_b64 = Some(wrapped_b64.to_string());
+        self.save_header(&header)?;
+        self.biometric_state().await
+    }
+
+    pub async fn disable_biometric(&self) -> Result<BiometricState, ServiceError> {
+        if let Some(mut header) = self.load_header()? {
+            header.keystore_wrapped_key_b64 = None;
+            self.save_header(&header)?;
+        }
+        self.biometric_state().await
+    }
+
+    /// The wrapped key for a biometric unlock, if the session policy allows it now.
+    pub async fn wrapped_key_for_biometric_unlock(&self) -> Result<String, ServiceError> {
+        let header = self.load_header()?.ok_or(ServiceError::NotConfigured)?;
+        let wrapped = header
+            .keystore_wrapped_key_b64
+            .ok_or(ServiceError::BiometricNotEnabled)?;
+        let inner = self.inner.lock().await;
+        inner.lockout.check(Utc::now())?;
+        if !Self::master_recent(&inner, Utc::now()) {
+            return Err(ServiceError::MasterPasswordRequired);
+        }
+        Ok(wrapped)
+    }
+
+    /// Unlocks with the vault key the native plugin unwrapped after BiometricPrompt.
+    pub async fn unlock_with_biometric_key(&self, key_bytes: &[u8]) -> Result<TabletStatus, ServiceError> {
+        let header = self.load_header()?.ok_or(ServiceError::NotConfigured)?;
+        {
+            let mut inner = self.inner.lock().await;
+            let now = Utc::now();
+            inner.lockout.check(now)?;
+            if !Self::master_recent(&inner, now) {
+                return Err(ServiceError::MasterPasswordRequired);
+            }
+            let bytes: [u8; 32] = key_bytes
+                .try_into()
+                .map_err(|_| ServiceError::Crypto(CryptoError::InvalidSecret))?;
+            let key = VaultKey::from_bytes(bytes);
+            if let Err(e) = verify_key(&header, &key) {
+                inner.lockout.record_failure(now);
+                self.save_lockout(&inner.lockout)?;
+                return Err(e.into());
+            }
+            inner.key = Some(key);
+            inner.lockout.record_success();
+            self.save_lockout(&inner.lockout)?;
+        }
+        self.status().await
     }
 
     fn key(inner: &Inner) -> Result<VaultKey, ServiceError> {
@@ -361,6 +496,93 @@ impl TabletService {
         let key = Self::key(&inner)?;
         let (client, _) = self.client(&inner, &key)?;
         Ok(sync_order_intermediate(&*client, &inner.store, &key, order_id).await?)
+    }
+
+    fn require_editable_order(inner: &Inner, order_id: &str) -> Result<(), ServiceError> {
+        let entry = inner
+            .store
+            .list_orders()?
+            .into_iter()
+            .find(|o| o.order_id == order_id)
+            .ok_or_else(|| ServiceError::UnknownOrder(order_id.to_string()))?;
+        if entry.uploaded_at.is_some() {
+            return Err(ServiceError::OrderReadOnly);
+        }
+        Ok(())
+    }
+
+    /// Stores a photo, thermal image or signature encrypted in the vault. It is uploaded with
+    /// the order (chunked, with SHA-256 in the manifest). Thermal images are stored byte for
+    /// byte, so their radiometric data stays intact.
+    pub async fn add_attachment(
+        &self,
+        order_id: &str,
+        kind: &str,
+        file_name: &str,
+        mime_type: &str,
+        bytes: &[u8],
+    ) -> Result<AttachmentInfo, ServiceError> {
+        if !ATTACHMENT_KINDS.contains(&kind) {
+            return Err(ServiceError::InvalidAttachment(format!("unbekannte Art '{kind}'")));
+        }
+        if !mime_type.starts_with("image/") {
+            return Err(ServiceError::InvalidAttachment(format!("nur Bilder erlaubt, nicht '{mime_type}'")));
+        }
+        if bytes.is_empty() || bytes.len() > MAX_ATTACHMENT_BYTES {
+            return Err(ServiceError::InvalidAttachment(format!(
+                "Größe {} Bytes (erlaubt: 1 bis {MAX_ATTACHMENT_BYTES})",
+                bytes.len()
+            )));
+        }
+        let inner = self.inner.lock().await;
+        let key = Self::key(&inner)?;
+        Self::require_editable_order(&inner, order_id)?;
+        let mut id = [0u8; 16];
+        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut id);
+        let attachment_id = format!("att-{}", hex::encode(id));
+        let safe_name: String = file_name
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || ".-_".contains(c) { c } else { '_' })
+            .take(120)
+            .collect();
+        let rec = inner.store.store_encrypted_attachment(
+            &key,
+            &attachment_id,
+            order_id,
+            kind,
+            if safe_name.is_empty() { "bild" } else { &safe_name },
+            mime_type,
+            bytes,
+        )?;
+        Ok(AttachmentInfo {
+            attachment_id: rec.attachment_id,
+            order_id: rec.order_id,
+            kind: rec.kind,
+            file_name: rec.file_name,
+            mime_type: rec.mime_type,
+            size_bytes: rec.size_bytes,
+            sha256: rec.sha256,
+            created_at: rec.created_at,
+        })
+    }
+
+    /// Decrypted attachment as data URL, for showing it in the app.
+    pub async fn attachment_data_url(&self, order_id: &str, attachment_id: &str) -> Result<String, ServiceError> {
+        let inner = self.inner.lock().await;
+        let key = Self::key(&inner)?;
+        let rec = inner
+            .store
+            .list_attachments_for_order(order_id)?
+            .into_iter()
+            .find(|a| a.attachment_id == attachment_id)
+            .ok_or_else(|| ServiceError::InvalidAttachment(format!("{attachment_id} nicht gefunden")))?;
+        let bytes = inner.store.load_encrypted_attachment(&key, order_id, attachment_id)?;
+        use base64::Engine;
+        Ok(format!(
+            "data:{};base64,{}",
+            rec.mime_type,
+            base64::engine::general_purpose::STANDARD.encode(bytes)
+        ))
     }
 
     /// Final, resumable chunked upload with manifest.
@@ -511,6 +733,94 @@ mod tests {
         assert_eq!(svc.status().await.unwrap().unuploaded_order_count, 0);
         // uploaded orders are read-only on the tablet
         assert!(svc.save_order(order_id, "{}").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn biometric_unlock_only_with_the_right_key_and_after_a_recent_master_unlock() {
+        let dir = tempdir().unwrap();
+        let mock = Arc::new(MockBridge::new("dev-3", "setup-3"));
+        let svc = TabletService::open(dir.path(), mock_factory(mock.clone())).unwrap();
+        svc.setup(&qr("dev-3", "setup-3"), "Baustelle#2026!").await.unwrap();
+        assert!(!svc.biometric_state().await.unwrap().enabled);
+        assert!(matches!(
+            svc.wrapped_key_for_biometric_unlock().await,
+            Err(ServiceError::BiometricNotEnabled)
+        ));
+
+        // the native plugin would wrap these bytes with the Android Keystore
+        let key = svc.key_for_biometric_wrap().await.unwrap().to_vec();
+        assert_eq!(key.len(), 32);
+        let st = svc.store_biometric_wrapped_key("d3JhcHBlZA==").await.unwrap();
+        assert!(st.enabled && st.allowed_now);
+
+        svc.lock().await;
+        assert!(matches!(svc.key_for_biometric_wrap().await, Err(ServiceError::Locked)));
+        assert_eq!(svc.wrapped_key_for_biometric_unlock().await.unwrap(), "d3JhcHBlZA==");
+        assert!(svc.unlock_with_biometric_key(&[7u8; 32]).await.is_err());
+        assert!(svc.unlock_with_biometric_key(&[1u8; 5]).await.is_err());
+        assert!(svc.unlock_with_biometric_key(&key).await.unwrap().unlocked);
+
+        // after an app restart the master password is required first
+        drop(svc);
+        let svc = TabletService::open(dir.path(), mock_factory(mock)).unwrap();
+        let st = svc.biometric_state().await.unwrap();
+        assert!(st.enabled && !st.allowed_now);
+        assert!(matches!(
+            svc.wrapped_key_for_biometric_unlock().await,
+            Err(ServiceError::MasterPasswordRequired)
+        ));
+        assert!(matches!(
+            svc.unlock_with_biometric_key(&key).await,
+            Err(ServiceError::MasterPasswordRequired)
+        ));
+        svc.unlock("Baustelle#2026!").await.unwrap();
+        assert!(svc.biometric_state().await.unwrap().allowed_now);
+        assert!(!svc.disable_biometric().await.unwrap().enabled);
+    }
+
+    #[tokio::test]
+    async fn photos_are_stored_encrypted_and_uploaded_with_the_order() {
+        let dir = tempdir().unwrap();
+        let mock = Arc::new(MockBridge::new("dev-4", "setup-4"));
+        let example = include_str!("../../../specs/bridge_order_snapshot_example.json");
+        let order_id = "01936f2a-7b00-7000-8000-000000000001";
+        mock.state.lock().unwrap().order_snapshot = Some(example.to_string());
+        let svc = TabletService::open(dir.path(), mock_factory(mock.clone())).unwrap();
+        svc.setup(&qr("dev-4", "setup-4"), "Baustelle#2026!").await.unwrap();
+
+        let jpeg = vec![0xFFu8, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
+        // unknown order, wrong type or kind: refused
+        assert!(matches!(
+            svc.add_attachment(order_id, "photo", "a.jpg", "image/jpeg", &jpeg).await,
+            Err(ServiceError::UnknownOrder(_))
+        ));
+        svc.reserve_order(order_id).await.unwrap();
+        assert!(svc.add_attachment(order_id, "photo", "a.pdf", "application/pdf", &jpeg).await.is_err());
+        assert!(svc.add_attachment(order_id, "video", "a.jpg", "image/jpeg", &jpeg).await.is_err());
+        assert!(svc.add_attachment(order_id, "photo", "a.jpg", "image/jpeg", &[]).await.is_err());
+
+        let att = svc
+            .add_attachment(order_id, "thermography", "IR 0001.jpg", "image/jpeg", &jpeg)
+            .await
+            .unwrap();
+        assert_eq!(att.kind, "thermography");
+        assert_eq!(att.file_name, "IR_0001.jpg");
+        assert_eq!(att.sha256, crate::crypto::sha256_hex(&jpeg));
+        // not readable in plain text on disk
+        let on_disk = std::fs::read_dir(dir.path().join("vault"))
+            .unwrap()
+            .map(|e| std::fs::read(e.unwrap().path()).unwrap())
+            .collect::<Vec<_>>();
+        assert!(on_disk.iter().all(|b| !b.windows(jpeg.len()).any(|w| w == jpeg.as_slice())));
+        let url = svc.attachment_data_url(order_id, &att.attachment_id).await.unwrap();
+        assert!(url.starts_with("data:image/jpeg;base64,"));
+
+        svc.save_order(order_id, r#"{"knoten":[]}"#).await.unwrap();
+        svc.upload_order(order_id).await.unwrap();
+        assert!(matches!(
+            svc.add_attachment(order_id, "photo", "b.jpg", "image/jpeg", &jpeg).await,
+            Err(ServiceError::OrderReadOnly)
+        ));
     }
 
     #[tokio::test]

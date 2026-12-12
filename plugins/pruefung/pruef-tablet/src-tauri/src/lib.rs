@@ -10,5 +10,7 @@ pub mod crypto;
 pub mod qr;
 pub mod service;
 #[cfg(feature = "app")]
+pub mod native;
+#[cfg(feature = "app")]
 pub mod shell;
 pub mod storage;

@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { App } from './App';
 import { OnboardingUnlock } from './components/OnboardingUnlock';
+import { MediaContext, type MediaCapture, type MediaLink } from './media/MediaContext';
 import {
   errorText,
+  isAndroid,
+  type AttachmentInfo,
+  type BiometricStatus,
   type BridgeInstrumentDto,
   type BridgeOrderEntry,
   type LocalOrderEntry,
@@ -10,11 +14,21 @@ import {
   type TabletStatus,
 } from './backend/tabletBackend';
 import { emptyRulePackage, rulePackageFromFormat12 } from './model/rulePackageAdapter';
-import type { InspectionOrderState, MeasuringInstrument, RulePackage } from './model/types';
+import type { AttachmentMeta, InspectionOrderState, MeasuringInstrument, RulePackage } from './model/types';
 import { SURVEY_TITLES } from './model/visualSurvey';
 import { fromWorkingCopy, toWorkingCopy } from './model/workingCopy';
 
 const INSPECTOR_KEY = 'pruef.inspector';
+const SITE_TIMEOUT_KEY = 'pruef.siteTimeoutMinutes';
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Datei konnte nicht gelesen werden'));
+    reader.readAsDataURL(file);
+  });
+}
 
 const TYPE_LABELS: Record<string, string> = {
   hauptpruefung: 'Prüfung',
@@ -57,7 +71,15 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
   const [status, setStatus] = useState<TabletStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [siteTimeout, setSiteTimeout] = useState(30);
+  const [siteTimeout, setSiteTimeoutState] = useState(() =>
+    Number(window.localStorage.getItem(SITE_TIMEOUT_KEY) ?? 30) || 30,
+  );
+  const setSiteTimeout = (minutes: number) => {
+    setSiteTimeoutState(minutes);
+    window.localStorage.setItem(SITE_TIMEOUT_KEY, String(minutes));
+  };
+  const [biometric, setBiometric] = useState<BiometricStatus | null>(null);
+  const lastActivity = useRef(Date.now());
   const [inspector, setInspector] = useState(loadInspector);
   const [bridgeOrders, setBridgeOrders] = useState<BridgeOrderEntry[]>([]);
   const [localOrders, setLocalOrders] = useState<LocalOrderEntry[]>([]);
@@ -81,6 +103,43 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
   useEffect(() => {
     void run(async () => setStatus(await backend.status()));
   }, [backend, run]);
+
+  // fingerprint state whenever the lock state changes; the log line tells the Android smoke
+  // test (scripts/android-smoke-test.sh) that the UI, the Rust core and the native plugin answer
+  useEffect(() => {
+    if (!status) return;
+    backend
+      .biometricStatus()
+      .then((b) => {
+        setBiometric(b);
+        console.info(`pruef-tablet: bereit (eingerichtet: ${status.configured}, Fingerabdruck verfügbar: ${b.available})`);
+      })
+      .catch((e) => {
+        setBiometric(null);
+        console.error(`pruef-tablet: Fingerabdruck-Status nicht abrufbar: ${errorText(e)}`);
+      });
+  }, [backend, status]);
+
+  // lock after the site timeout without any touch or key press (Spec 4.2)
+  useEffect(() => {
+    if (!status?.unlocked) return;
+    const touch = () => {
+      lastActivity.current = Date.now();
+    };
+    touch();
+    window.addEventListener('pointerdown', touch);
+    window.addEventListener('keydown', touch);
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActivity.current > siteTimeout * 60_000) {
+        void backend.lock().then(async () => setStatus(await backend.status()));
+      }
+    }, 15_000);
+    return () => {
+      window.removeEventListener('pointerdown', touch);
+      window.removeEventListener('keydown', touch);
+      window.clearInterval(timer);
+    };
+  }, [backend, status?.unlocked, siteTimeout]);
 
   const refreshLocal = useCallback(async () => {
     setLocalOrders(await backend.listLocalOrders());
@@ -149,6 +208,42 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
     [backend],
   );
 
+  const mediaFor = useCallback(
+    (orderId: string): MediaCapture => {
+      const toMeta = async (pending: Promise<AttachmentInfo>, link: MediaLink): Promise<AttachmentMeta> => {
+        const info = await pending;
+        const preview = await backend.attachmentDataUrl(info.orderId, info.attachmentId).catch(() => undefined);
+        return {
+          attachmentId: info.attachmentId,
+          orderId: info.orderId,
+          nodeId: link.nodeId,
+          defectId: link.defectId,
+          checklistePunktId: link.checklistePunktId,
+          kind: info.kind,
+          fileName: info.fileName,
+          mimeType: info.mimeType,
+          sizeBytes: info.sizeBytes,
+          sha256: info.sha256,
+          titel: link.titel,
+          thermografieLastzustand: link.thermografieLastzustand,
+          previewDataUrl: preview,
+          createdAt: info.createdAt,
+        };
+      };
+      return {
+        native: isAndroid(),
+        capturePhoto: (link) => toMeta(backend.capturePhoto(orderId), link),
+        importImage: (thermography, link) => toMeta(backend.importImage(orderId, thermography), link),
+        importFile: async (file, kind, link) =>
+          toMeta(
+            backend.addAttachment(orderId, kind, file.name, file.type || 'image/jpeg', await fileToBase64(file)),
+            link,
+          ),
+      };
+    },
+    [backend],
+  );
+
   const lock = () =>
     run(async () => {
       await backend.lock();
@@ -174,13 +269,13 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
         <OnboardingUnlock
           isConfigured={status.configured}
           isLocked={!status.unlocked}
-          biometricAllowed={false}
+          biometricAllowed={Boolean(biometric?.available && biometric.allowedNow)}
           unuploadedCount={status.unuploadedOrderCount}
           siteTimeoutMinutes={siteTimeout}
           onChangeSiteTimeout={setSiteTimeout}
           onCompleteOnboarding={(qr, pw) => void run(async () => setStatus(await backend.setup(qr, pw)))}
           onUnlockMaster={(pw) => void run(async () => setStatus(await backend.unlock(pw)))}
-          onUnlockBiometric={() => setError('Entsperren per Fingerabdruck ist in dieser Version noch nicht verfügbar.')}
+          onUnlockBiometric={() => void run(async () => setStatus(await backend.unlockBiometric()))}
         />
       </div>
     );
@@ -194,6 +289,7 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
             {error}
           </div>
         )}
+        <MediaContext.Provider value={mediaFor(current.order.orderId)}>
         <App
           key={current.order.orderId}
           initialConfigured
@@ -217,6 +313,7 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
             return (await backend.uploadOrder(order.orderId)).outcome;
           }}
         />
+        </MediaContext.Provider>
       </>
     );
   }
@@ -239,6 +336,29 @@ export const TabletRoot: React.FC<{ backend: TabletBackend; todayIso?: string }>
         <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">
           {error}
         </div>
+      )}
+
+      {biometric?.available && (
+        <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="font-bold text-slate-900">Entsperren per Fingerabdruck</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Während einer Prüfsitzung entsperrt der Fingerabdruck die App. Nach einem App-Neustart oder
+            mehr als 8 Stunden ist wieder das Masterpasswort nötig. Der Schlüssel liegt im Android-Keystore.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const next = biometric.enabled ? await backend.disableBiometric() : await backend.enableBiometric();
+                setBiometric({ ...biometric, ...next });
+              })
+            }
+            className="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {biometric.enabled ? 'Fingerabdruck-Entsperren ausschalten' : 'Fingerabdruck-Entsperren einrichten'}
+          </button>
+        </section>
       )}
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
