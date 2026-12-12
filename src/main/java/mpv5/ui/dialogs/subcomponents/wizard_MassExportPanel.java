@@ -252,6 +252,7 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
         final List<Item> createdItems = new java.util.ArrayList<Item>();
         running = true;
         onEdt(() -> {
+            problems = 0;
             setControlsEnabled(false);
             bar.setMinimum(0);
             bar.setMaximum(total);
@@ -316,6 +317,9 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
                 }
                 showResults(createdItems, started);
                 master.isEnd(true);
+                if (problems > 0) {
+                    Popup.warn(String.format(mpv5.globals.Messages.MASSEXPORT_PROBLEMS.toString(), problems));
+                }
             });
         }
     }
@@ -395,6 +399,7 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
      * @return the saved invoice, null on failure
      */
     private Item createInvoice(Contact key, List<Item> value, boolean createEInvoice) {
+        Item saved = null;
         try {
             Date now = new Date();
             Item i = Item.createFor(key);
@@ -410,26 +415,58 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
                 i.setReforderids(value.get(0).__getIDS());
             }
             if (!i.save(true)) {
+                problems++;
                 jTextArea2.append(String.format(mpv5.globals.Messages.MASSEXPORT_CREATED_FAILED.toString(), key) + "\n");
                 return null;
             }
+            saved = i;
             int pos = 0;
+            int stored = 0;
+            //the positions as they should end up in the invoice: checked against the saved ones below
+            List<mpv5.utils.numberformat.InvoiceMath.Line> expected = new java.util.ArrayList<mpv5.utils.numberformat.InvoiceMath.Line>();
+            List<String> numbers = new java.util.ArrayList<String>();
             //like pasting into a document: summary lines (setting, default) or the positions
             boolean summary = mpv5.db.objects.User.pasteAsSummary();
             for (Item source : value) {
+                numbers.add(String.valueOf(source.__getCnumber()));
                 SubItem[] lines = summary
                         ? mpv5.handler.ItemService.asPositions(source, mpv5.globals.Messages.GOOSE1 + " " + source.__getCnumber() + " "
                                 + mpv5.globals.Messages.GOOSE2 + " " + mpv5.utils.date.DateConverter.getDefDateString(source.__getDateadded()))
                                 .toArray(new SubItem[0])
                         : mpv5.handler.ItemService.copyPositions(source);
                 for (SubItem s : lines) {
+                    if (s.getCname() == null) {
+                        s.setCname("");
+                    }
                     s.setItemsids(i.__getIDS());
                     s.setOrdernr(++pos);
                     s.setDateadded(now);
-                    s.save(true);
+                    if (s.save(true) && s.__getIDS() > 0) {
+                        stored++;
+                    }
+                    //after save(): it computes the line as stored
+                    expected.add(line(s));
                 }
             }
             mpv5.handler.ItemService.updateTotals(i);
+            jTextArea2.append("   " + String.format(mpv5.globals.Messages.MASSEXPORT_SOURCES.toString(), String.join(", ", numbers)) + "\n");
+            //all positions of all documents in the invoice? (read back from the database)
+            List<mpv5.utils.numberformat.InvoiceMath.Line> actual = new java.util.ArrayList<mpv5.utils.numberformat.InvoiceMath.Line>();
+            for (SubItem s : i.getSubitems()) {
+                if (s.__getIDS() > 0) {
+                    actual.add(line(s));
+                }
+            }
+            java.math.BigDecimal netExpected = mpv5.utils.numberformat.InvoiceMath.totals(expected).net;
+            java.math.BigDecimal netActual = mpv5.utils.numberformat.InvoiceMath.totals(actual).net;
+            boolean complete = stored == pos && actual.size() == pos && netExpected.compareTo(netActual) == 0;
+            if (!complete) {
+                problems++;
+                jTextArea2.append(String.format(mpv5.globals.Messages.MASSEXPORT_INCOMPLETE.toString(),
+                        Item.getTypeString(Item.TYPE_INVOICE) + " " + i.__getCnumber(), actual.size(), pos,
+                        mpv5.utils.numberformat.FormatNumber.formatLokalCurrency(netActual),
+                        mpv5.utils.numberformat.FormatNumber.formatLokalCurrency(netExpected)) + "\n");
+            }
             //ZUGFeRD: the e-invoice is the PDF (same file name), no plain PDF
             boolean zugferd = createEInvoice && mpv5.utils.export.EInvoiceFiles.replacesPdf(key);
             if (jCheckBox1.isSelected() && !zugferd) {
@@ -444,7 +481,8 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
                     Item.getTypeString(Item.TYPE_INVOICE) + " " + i.__getCnumber(), key.__getCname(),
                     mpv5.utils.numberformat.FormatNumber.formatLokalCurrency(i.getGrossAmount()), pos) + "\n");
             //summary lines: the documents are invoiced now (as when pasted)
-            if (jCheckBox2.isSelected() || summary) {
+            //only when everything is in the invoice: otherwise the documents stay open (and visible as such)
+            if (complete && (jCheckBox2.isSelected() || summary)) {
                 for (Item get : value) {
                     get.setIntstatus(Item.STATUS_FINISHED);
                     get.save(true);
@@ -457,9 +495,22 @@ public class wizard_MassExportPanel extends javax.swing.JPanel implements Wizard
             return i;
         } catch (Exception ex) {
             Logger.getLogger(wizard_MassExportPanel.class.getName()).log(Level.SEVERE, null, ex);
-            jTextArea2.append(key + ": " + mpv5.globals.Messages.ERROR_OCCURED.toString().trim() + " " + ex.getLocalizedMessage() + "\n");
+            problems++;
+            //an invoice already saved may lack positions: name it, so it can be checked
+            jTextArea2.append(key + (saved != null ? " (" + Item.getTypeString(Item.TYPE_INVOICE) + " " + saved.__getCnumber() + ")" : "")
+                    + ": " + mpv5.globals.Messages.ERROR_OCCURED.toString().trim() + " " + ex.getLocalizedMessage() + "\n");
             return null;
         }
+    }
+
+    /**
+     * invoices of the last run which failed or lack positions (used on the
+     * event dispatch thread only)
+     */
+    private int problems;
+
+    private static mpv5.utils.numberformat.InvoiceMath.Line line(SubItem s) {
+        return new mpv5.utils.numberformat.InvoiceMath.Line(s.effectiveQuantity(), s.__getExternalvalue(), s.__getDiscount(), s.__getTaxpercentvalue());
     }
 
     /**

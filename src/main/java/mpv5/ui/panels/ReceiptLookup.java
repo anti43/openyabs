@@ -16,7 +16,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -226,7 +225,9 @@ public class ReceiptLookup extends javax.swing.JPanel {
                 if (rows.length == 0) {
                     return;
                 }
-                final Map<Contact, List<Item>> list = new HashMap<Contact, List<Item>>();
+                //in the order of the list; one entry per customer (by id, see DatabaseObject#equals)
+                final Map<Contact, List<Item>> list = new java.util.LinkedHashMap<Contact, List<Item>>();
+                final List<String> skipped = new ArrayList<String>();
                 for (int i = 0; i < rows.length; i++) {
                     int j = rows[i];
                     DatabaseObject obj = (DatabaseObject) generalListPanel1.getTable().getModel().getValueAt(generalListPanel1.getTable().convertRowIndexToModel(j), 1);
@@ -236,11 +237,21 @@ public class ReceiptLookup extends javax.swing.JPanel {
                             if (!list.containsKey(dataOwner)) {
                                 list.put(dataOwner, new ArrayList<Item>());
                             }
-                            list.get(dataOwner).add((Item) obj);
+                            if (!list.get(dataOwner).contains(obj)) {
+                                list.get(dataOwner).add((Item) obj);
+                            }
                         } catch (NodataFoundException ex) {
                             Logger.getLogger(ReceiptLookup.class.getName()).log(Level.SEVERE, null, ex);
+                            skipped.add(String.valueOf(((Item) obj).__getCnumber()));
                         }
                     }
+                }
+                //never leave out a selected document silently
+                if (!skipped.isEmpty()) {
+                    mpv5.ui.dialogs.Popup.warn(String.format(mpv5.globals.Messages.MASSEXPORT_SKIPPED.toString(), String.join(", ", skipped)));
+                }
+                if (list.isEmpty()) {
+                    return;
                 }
 
                 Wizard w = new Wizard(false);
