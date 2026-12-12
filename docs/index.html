@@ -667,6 +667,29 @@
       color: var(--accent-text);
       margin-bottom: 0.3rem;
     }
+    .dl-btn {
+      display: inline-block;
+      margin: 0.25rem 0.35rem 0.25rem 0;
+      padding: 0.4rem 0.75rem;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff !important;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none !important;
+      line-height: 1.3;
+    }
+    .dl-btn:hover { filter: brightness(1.1); }
+    .dl-btn small { font-weight: 400; opacity: 0.85; }
+    .dl-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+    .unsigned-note {
+      border-left: 3px solid #f59e0b;
+      padding-left: 0.5rem;
+    }
     .install-note {
       font-size: 0.8rem !important;
       margin-top: 0.35rem !important;
@@ -739,7 +762,7 @@
       <a href="https://github.com/anti43/openyabs" target="_blank" rel="noreferrer" class="btn-icon">
         GitHub ↗
       </a>
-      <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer" class="btn-cta" id="headerDownloadBtn">
+      <a href="#installation" class="btn-cta" id="headerDownloadBtn">
         ⬇ Download
       </a>
     </div>
@@ -786,7 +809,7 @@
           <a href="#fakturama">1-Click Fakturama 2 Import</a>
         </div>
         <div class="hero-actions">
-          <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer" class="btn-cta">
+          <a href="#installation" class="btn-cta" data-dl-hero>
             ⬇ Download Latest Release
           </a>
           <a href="#demo" class="btn-secondary" data-play-demo="true">
@@ -945,27 +968,35 @@
 
       <section id="installation" class="doc-section">
         <h2>Download &amp; Installation</h2>
-        <p>Standalone native installers include their own Java 21 runtime — download from <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer">GitHub Releases</a> and start right away:</p>
+        <p>Standalone native installers include their own Java 21 runtime — download directly below and start right away:</p>
+        <p class="dl-meta" data-dl-meta>Latest release: <a href="https://github.com/anti43/openyabs/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a></p>
         <div class="install-grid">
           <div class="install-card">
             <h4>Windows</h4>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="msi" data-dl-label="Windows .msi">⬇ Windows .msi</a>
             <code>YaBS-*.msi</code>
             <p class="install-note">Double-click setup wizard (if SmartScreen warns: <em>More info › Run anyway</em>, or run PowerShell below)</p>
+            <p class="install-note unsigned-note">⚠ The installer is not code-signed yet, so Windows may show a warning. We are working on signing it.</p>
           </div>
           <div class="install-card">
             <h4>Debian / Ubuntu / Mint</h4>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="deb" data-dl-label=".deb (amd64)">⬇ .deb (amd64)</a>
             <code>sudo apt install ./yabs_*.deb</code>
             <p class="install-note">Installs to <code>/opt/yabs/bin/YaBS</code> (start via menu or <code>openyabs</code>)</p>
           </div>
           <div class="install-card">
             <h4>Fedora / openSUSE / RHEL</h4>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="rpm" data-dl-label=".rpm (x86_64)">⬇ .rpm (x86_64)</a>
             <code>sudo dnf install ./yabs-*.rpm</code>
             <p class="install-note">Standard RPM package (start via menu or <code>openyabs</code>)</p>
           </div>
           <div class="install-card">
             <h4>macOS (Apple Silicon &amp; Intel)</h4>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-arm64" data-dl-label="Apple Silicon .dmg">⬇ Apple Silicon .dmg</a>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-x64" data-dl-label="Intel .dmg">⬇ Intel .dmg</a>
             <code>YaBS-*-arm64 / x86_64.dmg</code>
-            <p class="install-note">Drag into <em>Applications</em>; on first launch right-click › <em>Open</em> (unsigned package)</p>
+            <p class="install-note">Drag into <em>Applications</em>; on first launch right-click › <em>Open</em></p>
+            <p class="install-note unsigned-note">⚠ The package is not signed yet, so macOS may show a warning. We are working on signing it.</p>
           </div>
         </div>
 
@@ -987,6 +1018,7 @@ Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
 
         <div style="margin-top: 1.15rem;">
           <p><strong>Portable ZIP (All platforms with Java 21+):</strong></p>
+          <p><a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="zip" data-dl-label="Portable .zip">⬇ Portable .zip</a> <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="sums" data-dl-label="SHA256SUMS">⬇ SHA256SUMS</a></p>
           <div class="code-wrap">
             <button type="button" class="copy-btn" data-copy-code>Copy</button>
             <pre><code># Unpack and start
@@ -1175,7 +1207,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         <a href="#fakturama">Fakturama-2-Direktimport</a>
       </div>
       <div class="hero-actions">
-        <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer" class="btn-cta">
+        <a href="#installation" class="btn-cta" data-dl-hero>
           ⬇ Neueste Version herunterladen
         </a>
         <a href="#demo" class="btn-secondary" data-play-demo="true">
@@ -1334,27 +1366,35 @@ plugin.onInvoiceCreated { invoice -&gt;
 
     <section id="installation" class="doc-section">
       <h2>Download &amp; Installation</h2>
-      <p>Fertige Installationspakete inklusive eigener Java-21-Laufzeitumgebung – direkt unter <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer">GitHub Releases</a> herunterladen und starten:</p>
+      <p>Fertige Installationspakete inklusive eigener Java-21-Laufzeitumgebung – direkt hier herunterladen und starten:</p>
+      <p class="dl-meta" data-dl-meta>Aktuelle Version: <a href="https://github.com/anti43/openyabs/releases/latest" target="_blank" rel="noreferrer">GitHub Releases</a></p>
       <div class="install-grid">
         <div class="install-card">
           <h4>Windows</h4>
+          <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="msi" data-dl-label="Windows .msi">⬇ Windows .msi</a>
           <code>YaBS-*.msi</code>
           <p class="install-note">Per Doppelklick installieren (bei SmartScreen: <em>Weitere Informationen › Trotzdem ausführen</em> oder PowerShell unten)</p>
+          <p class="install-note unsigned-note">⚠ Das Installationspaket ist noch nicht signiert, daher kann Windows eine Warnung anzeigen. Wir arbeiten an der Signierung.</p>
         </div>
         <div class="install-card">
           <h4>Debian / Ubuntu / Mint</h4>
+          <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="deb" data-dl-label=".deb (amd64)">⬇ .deb (amd64)</a>
           <code>sudo apt install ./yabs_*.deb</code>
           <p class="install-note">Installiert nach <code>/opt/yabs/bin/YaBS</code> (Start über Menü oder <code>openyabs</code>)</p>
         </div>
         <div class="install-card">
           <h4>Fedora / openSUSE / RHEL</h4>
+          <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="rpm" data-dl-label=".rpm (x86_64)">⬇ .rpm (x86_64)</a>
           <code>sudo dnf install ./yabs-*.rpm</code>
           <p class="install-note">Standard-RPM-Paket (Start über Menü oder <code>openyabs</code>)</p>
         </div>
         <div class="install-card">
           <h4>macOS (Apple Silicon &amp; Intel)</h4>
+          <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-arm64" data-dl-label="Apple Silicon .dmg">⬇ Apple Silicon .dmg</a>
+            <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="dmg-x64" data-dl-label="Intel .dmg">⬇ Intel .dmg</a>
           <code>YaBS-*-arm64 / x86_64.dmg</code>
-          <p class="install-note">In <em>Programme</em> ziehen; beim ersten Start Rechtsklick › <em>Öffnen</em> (Paket nicht signiert)</p>
+          <p class="install-note">In <em>Programme</em> ziehen; beim ersten Start Rechtsklick › <em>Öffnen</em></p>
+          <p class="install-note unsigned-note">⚠ Das Paket ist noch nicht signiert, daher kann macOS eine Warnung anzeigen. Wir arbeiten an der Signierung.</p>
         </div>
       </div>
 
@@ -1376,6 +1416,7 @@ Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
 
       <div style="margin-top: 1.15rem;">
         <p><strong>Portables ZIP (alle Betriebssysteme mit Java 21+):</strong></p>
+          <p><a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="zip" data-dl-label="Portable .zip">⬇ Portable .zip</a> <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="sums" data-dl-label="SHA256SUMS">⬇ SHA256SUMS</a></p>
         <div class="code-wrap">
           <button type="button" class="copy-btn" data-copy-code>Kopieren</button>
           <pre><code># Entpacken und starten
@@ -1711,6 +1752,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         selectShowcaseTab(activeTabIndex);
         attachVideoSubtitles(next);
         applySearchFilter();
+        applyRelease();
 
         const newVideo = document.getElementById('demoVideo');
         if (newVideo && prevTime > 0) {
@@ -1730,6 +1772,87 @@ plugin.onInvoiceCreated { invoice -&gt;
           }
           window.history.replaceState(null, '', url.toString());
         }
+      }
+
+      // Direct downloads: resolve the latest GitHub release assets (file names carry the version)
+      let latestRelease = null;
+      const DL_PATTERNS = {
+        msi: /^YaBS-.*\.msi$/i,
+        deb: /_amd64\.deb$/i,
+        rpm: /\.rpm$/i,
+        'dmg-arm64': /-arm64\.dmg$/i,
+        'dmg-x64': /-x86_64\.dmg$/i,
+        zip: /^openyabs-\d[\w.-]*\.zip$/i,
+        sums: /^SHA256SUMS$/
+      };
+      function findAsset(kind) {
+        if (!latestRelease || !latestRelease.assets) return null;
+        return latestRelease.assets.find((a) => DL_PATTERNS[kind].test(a.name)) || null;
+      }
+      function formatSize(bytes) {
+        return bytes >= 1048576 ? Math.round(bytes / 1048576) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+      }
+      function isWindows() {
+        const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
+        return /win/i.test(p);
+      }
+      function applyRelease() {
+        if (!latestRelease) return;
+        const de = currentLang === 'de';
+        document.querySelectorAll('[data-dl]').forEach((el) => {
+          const asset = findAsset(el.getAttribute('data-dl'));
+          if (!asset) return;
+          el.href = asset.browser_download_url;
+          el.title = asset.name;
+          el.textContent = '⬇ ' + el.getAttribute('data-dl-label') + ' ';
+          if (asset.size > 4096) {
+            const small = document.createElement('small');
+            small.textContent = '(' + formatSize(asset.size) + ')';
+            el.appendChild(small);
+          }
+        });
+        const date = latestRelease.published_at ? new Date(latestRelease.published_at).toLocaleDateString(de ? 'de-DE' : 'en-GB') : '';
+        document.querySelectorAll('[data-dl-meta]').forEach((el) => {
+          el.textContent = (de ? 'Aktuelle Version: ' : 'Latest release: ') + latestRelease.tag_name + (date ? ' (' + date + ')' : '') + ' · ';
+          const a = document.createElement('a');
+          a.href = latestRelease.html_url;
+          a.target = '_blank';
+          a.rel = 'noreferrer';
+          a.textContent = de ? 'Versionshinweise & alle Dateien' : 'Release notes & all files';
+          el.appendChild(a);
+        });
+        // On Windows the hero button downloads the installer directly; elsewhere it jumps to the download section
+        const msi = isWindows() ? findAsset('msi') : null;
+        document.querySelectorAll('[data-dl-hero]').forEach((el) => {
+          if (msi) {
+            el.href = msi.browser_download_url;
+            el.textContent = (de ? '⬇ Für Windows herunterladen (' : '⬇ Download for Windows (') + latestRelease.tag_name + ')';
+          }
+        });
+      }
+      function loadLatestRelease() {
+        const CACHE_KEY = 'openyabs_latest_release';
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && Date.now() - cached.t < 3600000) {
+            latestRelease = cached.r;
+            applyRelease();
+            return;
+          }
+        } catch (_) {}
+        fetch('https://api.github.com/repos/anti43/openyabs/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+          .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+          .then((rel) => {
+            latestRelease = {
+              tag_name: rel.tag_name,
+              html_url: rel.html_url,
+              published_at: rel.published_at,
+              assets: (rel.assets || []).map((a) => ({ name: a.name, size: a.size, browser_download_url: a.browser_download_url }))
+            };
+            try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), r: latestRelease })); } catch (_) {}
+            applyRelease();
+          })
+          .catch(() => { /* keep fallback links to the GitHub releases page */ });
       }
 
       function openLightbox(src, caption) {
@@ -1857,6 +1980,7 @@ plugin.onInvoiceCreated { invoice -&gt;
       } catch (_) {}
 
       setLang(initialLang, false);
+      loadLatestRelease();
     })();
   </script>
 </body>
