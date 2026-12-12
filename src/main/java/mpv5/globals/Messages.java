@@ -1057,6 +1057,8 @@ public enum Messages {
     JOURNAL_PKG_COL_TAX("Tax"),
     JOURNAL_PKG_COL_GROSS("Gross"),
     JOURNAL_PKG_COL_RESULT("Result net"),
+    JOURNAL_SUBTRACT_PAYMENTS("Subtract payments"),
+    JOURNAL_SUBTRACT_PAYMENTS_TIP("Payments (red rows) are subtracted from \"All shown\" - otherwise a paid invoice and its payment both count."),
     JOURNAL_SUM_VISIBLE_NET("All shown, net"),
     JOURNAL_SUM_VISIBLE_TAX("All shown, VAT"),
     JOURNAL_SUM_VISIBLE_GROSS("All shown, gross"),

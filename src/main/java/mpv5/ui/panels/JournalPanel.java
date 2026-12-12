@@ -244,6 +244,11 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private final JComboBox<Object> simpleGroupCombo = new JComboBox<Object>();
     private JPanel viewGroupPanel;
     private JPanel simpleGroupPanel;
+    /**
+     * simple filter mode: payment rows (red) are subtracted from the sum of
+     * the entries shown
+     */
+    private final javax.swing.JCheckBox subtractPayments = new javax.swing.JCheckBox(Messages.JOURNAL_SUBTRACT_PAYMENTS.toString());
     private JPanel filterCardsPanel;
     private final TableLayoutManager tableLayout;
     private File exportedFile;
@@ -291,7 +296,10 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                     int m = convertRowIndexToModel(rowIndex);
                     Entry e = m >= 0 && m < entries.size() ? entries.get(m) : null;
                     Color fg = getForeground();
-                    if (e != null && !e.counted) {
+                    if (e != null && simpleFilter && dataOwner == null && e.type == Constants.TYPE_PAYMENT) {
+                        //simple filter: payments red (subtracted from the sum shown, see subtractPayments)
+                        fg = Applets.DANGER;
+                    } else if (e != null && !e.counted) {
                         fg = ModernTheme.muted();
                     } else if (e != null && convertColumnIndexToModel(vColIndex) == COL_EFFECT) {
                         fg = e.effect.signum() < 0 ? Applets.DANGER : new Color(21, 128, 61);
@@ -937,6 +945,20 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         simpleGroupPanel = group(ModernTheme.fieldLabel(Messages.JOURNAL_GROUPS.toString()), simpleGroupCombo);
         line.add(viewGroupPanel);
         line.add(simpleGroupPanel);
+        subtractPayments.setOpaque(false);
+        subtractPayments.setName("subtractPayments"); //NOI18N
+        subtractPayments.setToolTipText(Messages.JOURNAL_SUBTRACT_PAYMENTS_TIP.toString());
+        subtractPayments.setSelected(!keepPayments());
+        subtractPayments.addActionListener(e -> {
+            try {
+                mpv5.db.objects.User.getCurrentUser().setPropertyAndSave(
+                        JournalPanel.class.getSimpleName() + "$" + KEEP_PAYMENTS, String.valueOf(!subtractPayments.isSelected()));
+            } catch (Exception ex) {
+                Log.Debug(JournalPanel.class, ex.getMessage());
+            }
+            updateVisibleSums();
+        });
+        line.add(subtractPayments);
         //export and reload: at the right of the filter line
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
         buttons.setOpaque(false);
@@ -1139,6 +1161,19 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         }
     }
 
+    private static final String KEEP_PAYMENTS = "keeppayments"; //NOI18N
+
+    /**
+     * @return true if the user unchecked "subtract payments" (default: subtract)
+     */
+    private static boolean keepPayments() {
+        try {
+            return mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(JournalPanel.class.getSimpleName(), KEEP_PAYMENTS);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /**
      * @return true if the user enabled the simple filter mode (group + period only)
      */
@@ -1188,6 +1223,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         boolean simple = simpleFilter && dataOwner == null;
         if (simpleGroupPanel != null) {
             simpleGroupPanel.setVisible(simple);
+            subtractPayments.setVisible(simple);
         }
         if (viewGroupPanel != null) {
             viewGroupPanel.setVisible(!simple);
@@ -1752,8 +1788,15 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     /**
      * Simple filter mode: everything shown is added up - all kinds of
      * entries, any status, as in the rows (net, tax, gross), only the rows
-     * left by the search and amount filter
+     * left by the search and amount filter; payments subtracted if checked
      */
+    private static BigDecimal add(BigDecimal sum, BigDecimal v, boolean minus) {
+        if (v == null) {
+            return sum;
+        }
+        return minus ? sum.subtract(v) : sum.add(v);
+    }
+
     private void updateVisibleSums() {
         BigDecimal net = BigDecimal.ZERO;
         BigDecimal tax = BigDecimal.ZERO;
@@ -1765,9 +1808,11 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                     continue;
                 }
                 Entry e = entries.get(m);
-                net = net.add(e.net == null ? BigDecimal.ZERO : e.net);
-                tax = tax.add(e.tax == null ? BigDecimal.ZERO : e.tax);
-                gross = gross.add(e.gross == null ? BigDecimal.ZERO : e.gross);
+                //payments: subtracted if checked (else the invoice and its payment both count)
+                boolean minus = e.type == Constants.TYPE_PAYMENT && subtractPayments.isSelected();
+                net = add(net, e.net, minus);
+                tax = add(tax, e.tax, minus);
+                gross = add(gross, e.gross, minus);
             }
         }
         visibleNetto.setText(FormatNumber.formatDezimal(net));
