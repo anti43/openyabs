@@ -896,10 +896,21 @@ public final class ControlPanel_Templates extends JPanel implements ControlApple
             DialogForFile di = new DialogForFile(DialogForFile.FILES_ONLY);
             di.setFileFilter(DialogForFile.TEMPLATE_FILES);
             if (di.chooseFile()) {
-                File fi = di.getFile();
+                File fi;
+                try {
+                    //an OpenDocument text template (.ott) is stored as a document (.odt)
+                    fi = mpv5.handler.TemplateImportService.toOdt(di.getFile());
+                } catch (java.io.IOException e) {
+                    Log.Debug(e);
+                    Popup.error(e);
+                    return;
+                }
                 //a new file: an edit in LibreOffice starts again from it
                 mpv5.handler.TemplateEditing.stop(dataOwner);
                 mpv5.handler.TemplateEditing.store(dataOwner, fi, Messages.TEMPLATES_FILE_REPLACED.toString());
+                if (!fi.equals(di.getFile())) {
+                    fi.delete();
+                }
                 dataOwner.forgetFile();
                 mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.TEMPLATES_FILE_REPLACED.toString(), dataOwner.__getCname()));
                 showFileState();

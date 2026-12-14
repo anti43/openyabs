@@ -71,22 +71,22 @@ public class DialogForFile extends JFileChooser implements Waiter {
    };
    public static FileFilter TEMPLATE_FILES = new FileFilter() {
       public boolean accept(File f) {
-         return f.getName().toLowerCase().endsWith(".odt") /*|| f.getName().toLowerCase().endsWith(".pdf") */
+         return mpv5.handler.TemplateImportService.isTemplateFileName(f.getName()) /*|| f.getName().toLowerCase().endsWith(".pdf") */
                  || f.isDirectory();
       }
 
       public String getDescription() {
-         return "Templates (*.odt)";
+         return "Templates (*.odt, *.ott)";
       }
    };
    public static FileFilter TEMPLATE_IMPORT_FILES = new FileFilter() {
       public boolean accept(File f) {
          String n = f.getName().toLowerCase();
-         return n.endsWith(".odt") || n.endsWith(".zip") || f.isDirectory();
+         return mpv5.handler.TemplateImportService.isTemplateFileName(n) || n.endsWith(".zip") || f.isDirectory();
       }
 
       public String getDescription() {
-         return "Templates (*.odt, *.zip)";
+         return "Templates (*.odt, *.ott, *.zip)";
       }
    };
    public static FileFilter HTML_FILES = new FileFilter() {
