@@ -565,7 +565,9 @@ public class LanguageManager {
     public static String uniqueLanguageName(String baseName) {
         java.util.List<String> existing = new ArrayList<String>();
         try {
-            Object[][] data = QueryHandler.instanceOf().clone(Context.getLanguage()).select("longname", (String[]) null);
+            Object[][] data = QueryHandler.instanceOf().clone(Context.getLanguage())
+                    .freeSelectQuery("SELECT longname FROM languages", mpv5.usermanagement.MPSecurityManager.VIEW, null)
+                    .getData();
             if (data != null) {
                 for (Object[] row : data) {
                     if (row != null && row.length > 0 && row[0] != null) {
@@ -632,6 +634,7 @@ public class LanguageManager {
                         }
                         return null;
                     }
+                    langname = uniqueLanguageName(langname);
                     QueryData t = new QueryData();
                     t.add("cname", langid);
                     t.add("longname", langname);
