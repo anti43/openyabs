@@ -43,6 +43,7 @@ YaBS runs on **Windows, Linux and macOS**.
 | System | Package | Install |
 |---|---|---|
 | Windows | `.msi` | double-click (if SmartScreen warns: *More info* › *Run anyway*, or install via PowerShell below – the package is not signed) |
+| Linux (Snap Store) | Snap (`amd64`, `arm64`) | `sudo snap install openyabs` ([Snap Store](https://snapcraft.io/openyabs), automatic updates; optional USB drives: `sudo snap connect openyabs:removable-media`) |
 | Debian, Ubuntu, Linux Mint | `.deb` | `sudo apt install ./yabs_*.deb` (start via menu or `openyabs`) |
 | Fedora, openSUSE, RHEL | `.rpm` | `sudo dnf install ./yabs-*.rpm` (start via menu or `openyabs`) |
 | macOS (Apple silicon: `arm64`, Intel: `x86_64`) | `.dmg` | open, drag YaBS into *Applications*; the first time right-click › *Open* (the package is not signed) |
@@ -64,7 +65,7 @@ Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName
 
 All downloads: **[Releases](https://github.com/anti43/openyabs/releases)** – `latest-master` is the current development build.
 
-On the first start one window asks where your data should be stored: **on this computer** (one click) or on a **database server** (PostgreSQL, MySQL / MariaDB, Derby). On this computer the data goes to `<user home>/.yabs/h2` (H2 database). The setup runs in the background; languages, countries, an invoice template and demo templates for all document types are set up automatically, German systems start in German, and you are signed in as `admin` (password `password` – change it under *Settings › Users*). Your company data goes to *Settings › Company Info*. No account, no internet connection needed.
+On the first start one window asks where your data should be stored: **on this computer** (one click) or on a **database server** (PostgreSQL, MySQL / MariaDB, Derby). On this computer the data goes to `<user home>/.yabs/h2` (H2 database) (Snap: `~/snap/openyabs/common/openyabs/h2`). The setup runs in the background; languages, countries, an invoice template and demo templates for all document types are set up automatically, German systems start in German, and you are signed in as `admin` (password `password` – change it under *Settings › Users*). Your company data goes to *Settings › Company Info*. No account, no internet connection needed.
 
 Updating: older databases (also Derby) are updated automatically on the first start – make a copy of the database folder before, or use the zip backup. Details: [Database: H2, Derby, connections and backup](https://github.com/anti43/openyabs/wiki/Database-(EN)) · [Notes and recent changes](https://github.com/anti43/openyabs/wiki/Notes-and-changes-(EN)).
 

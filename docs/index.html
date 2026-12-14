@@ -979,6 +979,12 @@
             <p class="install-note unsigned-note">⚠ The installer is not code-signed yet, so Windows may show a warning. We are working on signing it.</p>
           </div>
           <div class="install-card">
+            <h4>Linux (Snap Store)</h4>
+            <a href="https://snapcraft.io/openyabs" class="dl-btn" target="_blank" rel="noreferrer">⬇ Snap Store</a>
+            <code>sudo snap install openyabs</code>
+            <p class="install-note">Automatic updates, bundled Java 21, works across Linux distributions (<code>amd64</code> &amp; <code>arm64</code>). Data stored in <code>~/snap/openyabs/common/openyabs</code>.</p>
+          </div>
+          <div class="install-card">
             <h4>Debian / Ubuntu / Mint</h4>
             <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="deb" data-dl-label=".deb (amd64)">⬇ .deb (amd64)</a>
             <code>sudo apt install ./yabs_*.deb</code>
@@ -1013,6 +1019,19 @@ msiexec /i "$env:TEMP\$($a.name)"
 # Or unblock an already downloaded YaBS-*.msi in Downloads
 $msi = Get-ChildItem "$HOME\Downloads\YaBS-*.msi" | Sort-Object LastWriteTime | Select-Object -Last 1
 Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.15rem;">
+          <p><strong>Linux – Snap Store:</strong></p>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.2rem;">The embedded H2 database and settings are stored in <code>~/snap/openyabs/common/openyabs</code> (preserved across Snap updates), while exported PDFs and e-invoices are saved in <code>~/Documents/Openyabs</code>.</p>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" data-copy-code>Copy</button>
+            <pre><code># Install from the Snap Store (automatic updates, Java 21 included)
+sudo snap install openyabs
+
+# Optional: allow direct export/import on USB drives (/media, /mnt)
+sudo snap connect openyabs:removable-media</code></pre>
           </div>
         </div>
 
@@ -1377,6 +1396,12 @@ plugin.onInvoiceCreated { invoice -&gt;
           <p class="install-note unsigned-note">⚠ Das Installationspaket ist noch nicht signiert, daher kann Windows eine Warnung anzeigen. Wir arbeiten an der Signierung.</p>
         </div>
         <div class="install-card">
+          <h4>Linux (Snap Store)</h4>
+          <a href="https://snapcraft.io/openyabs" class="dl-btn" target="_blank" rel="noreferrer">⬇ Snap Store</a>
+          <code>sudo snap install openyabs</code>
+          <p class="install-note">Automatische Updates, Java 21 enthalten, distributionsübergreifend (<code>amd64</code> &amp; <code>arm64</code>). Daten liegen unter <code>~/snap/openyabs/common/openyabs</code>.</p>
+        </div>
+        <div class="install-card">
           <h4>Debian / Ubuntu / Mint</h4>
           <a href="https://github.com/anti43/openyabs/releases/latest" class="dl-btn" data-dl="deb" data-dl-label=".deb (amd64)">⬇ .deb (amd64)</a>
           <code>sudo apt install ./yabs_*.deb</code>
@@ -1411,6 +1436,19 @@ msiexec /i "$env:TEMP\$($a.name)"
 # Oder ein bereits heruntergeladenes YaBS-*.msi im Ordner Downloads entsperren
 $msi = Get-ChildItem "$HOME\Downloads\YaBS-*.msi" | Sort-Object LastWriteTime | Select-Object -Last 1
 Unblock-File -LiteralPath $msi.FullName; msiexec /i $msi.FullName</code></pre>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.15rem;">
+        <p><strong>Linux – Snap Store:</strong></p>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 0.2rem;">Die eingebettete H2-Datenbank und Einstellungen liegen dauerhaft unter <code>~/snap/openyabs/common/openyabs</code> (überstehen Snap-Updates), exportierte PDFs und E-Rechnungen landen regulär in <code>~/Dokumente/Openyabs</code>.</p>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy-code>Kopieren</button>
+          <pre><code># Installation über den Snap Store (automatische Updates, Java 21 enthalten)
+sudo snap install openyabs
+
+# Optional: direkter Zugriff auf USB-Laufwerke (/media, /mnt)
+sudo snap connect openyabs:removable-media</code></pre>
         </div>
       </div>
 
