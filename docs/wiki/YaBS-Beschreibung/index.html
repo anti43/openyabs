@@ -1301,6 +1301,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demodaten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demodaten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-Plugin/" class="md-nav__link">
         
   
@@ -2231,6 +2259,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demo-data-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo data plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
         
   
@@ -2953,6 +3009,11 @@
 <td>Per Doppelklick installieren</td>
 </tr>
 <tr>
+<td><strong>Linux (Snap Store)</strong></td>
+<td>Snap (<code>amd64</code>, <code>arm64</code>)</td>
+<td><code>sudo snap install openyabs</code> (<a href="https://snapcraft.io/openyabs">Snap Store</a>, automatische Updates)</td>
+</tr>
+<tr>
 <td><strong>Debian, Ubuntu, Linux Mint</strong></td>
 <td><code>.deb</code></td>
 <td><code>sudo apt install ./yabs_*.deb</code></td>
@@ -2969,6 +3030,7 @@
 </tr>
 </tbody>
 </table>
+<p><strong>Hinweis zum Snap-Paket:</strong> Die Snap-Version bringt Java 21 (OpenJDK 21) mit und wird automatisch über <code>snapd</code> aktualisiert (<code>openyabs</code> über das Anwendungsmenü oder im Terminal starten). Die eingebettete H2-Datenbank, Einstellungen (<code>settings0.yabs</code>), Sicherungen, Belege und Plugins liegen dauerhaft unter <code>~/snap/openyabs/common/openyabs</code> (<code>$SNAP_USER_COMMON</code>) und bleiben bei Snap-Updates ohne Duplizierung erhalten; exportierte Belege und E-Rechnungen speichert YaBS regulär unter <code>~/Dokumente/Openyabs</code>. Für direkten Zugriff auf Wechseldatenträger (USB-Sticks unter <code>/media</code> oder <code>/mnt</code>) optional <code>sudo snap connect openyabs:removable-media</code> ausführen.</p>
 <p><strong>Plattformunabhängiges ZIP</strong> (benötigt <strong>Java 21</strong> oder neuer, z. B. von <a href="https://adoptium.net">adoptium.net</a>): Entpacken und <code>yabs.bat</code> (Windows) oder <code>yabs.sh</code> (Linux/macOS) ausführen – oder <code>java -jar openyabs.jar</code>.</p>
 <p>Alle Downloads: <strong><a href="https://github.com/anti43/openyabs/releases">Releases auf GitHub</a></strong></p>
 <p>Beim ersten Programmstart fragt ein Assistent nach dem Speicherort: <strong>Auf diesem Computer</strong> (ein Klick, Standard) oder auf einem <strong>Datenbankserver</strong> (MySQL / MariaDB). Die Einrichtung erfolgt automatisch, deutsche Systeme starten auf Deutsch und Sie sind als <code>admin</code> (Passwort <code>password</code> – bitte unter <em>Einstellungen › Benutzer</em> ändern) angemeldet.</p>

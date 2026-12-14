@@ -1010,6 +1010,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demodaten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demodaten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-Plugin/" class="md-nav__link">
         
   
@@ -1952,6 +1980,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demo-data-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo data plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
         
   
@@ -2162,6 +2218,7 @@
 <ul>
 <li><strong>Switching from YaBS 1.3.2 (Derby → H2):</strong> <em>File › Import › From YaBS 1.3.2 …</em> takes over an old YaBS 1.3.2 database (Apache Derby) completely into the open H2 database: contacts with addresses, documents with positions, products with prices and suppliers, expenses, revenues, accounts, tax rates, groups, users with passwords and rights, user and global settings, number formats, templates with their files, attachments, history, schedules, reminders, conversations, activity lists, product orders, mail templates, mass print rules, favourites and trash entries – with their numbers, dates ("created on") and old ids, so all links stay and the next number continues. YaBS finds the folder of the old database (usually <code>~/.yabs/&lt;database name&gt;</code>, containing <code>service.properties</code> and <code>seg0</code>) or you choose it. <strong>The old database is never opened or changed</strong>: YaBS reads a copy (older versions are first updated on the copy as YaBS 1.3.2 would have done). <strong>How:</strong> create a new, empty database first (<em>File › Connection manager › New database …</em>), then import; the default data of the new database (administrator, groups, accounts, tax rates …) is replaced by the old data – a database with contacts, documents or products of its own is refused. The templates of the new database are kept as additional templates, as are countries and settings the old database does not have. The old substitutes are converted back: <code>&lt;removedbackslash&gt;</code> becomes \ again, <code>`</code> becomes ' (can be switched off; number formats and document numbers keep their <code>`</code> so numbering stays the same). The import runs in one transaction (on an error the new database stays unchanged) and finally shows the old and imported rows per table; anything that could not be taken over is listed explicitly (only the record locks of the old program are not taken over, the search index is rebuilt). The report is also saved in the YaBS folder. Then restart YaBS and sign in with a user of the old database (same password as before). Also offered in the setup assistant at first start ("Take over the data of YaBS 1.3.2 …" under <em>Local</em>) and in the connection manager (<em>Import from YaBS 1.3.2 …</em>: a new database with the old data); YaBS then starts signed in as the administrator of the old database.</li>
 <li><strong>Database:</strong> new local installations use H2; Derby databases keep working. Developer mode <code>-devmode</code>: H2 in memory only, mails are saved as <code>.eml</code> in <code>devmode-mails</code> instead of being sent. PostgreSQL and MySQL/MariaDB are supported; new server databases are created in one step from <code>db/schema.sql</code>. Missing tables are created at start. Details: <a href="../Database-%28EN%29/">Datenbank</a>.</li>
+<li><strong>Linux Snap package (<a href="https://snapcraft.io/openyabs">Snap Store</a>):</strong> install across Linux distributions (<code>amd64</code> / <code>arm64</code>, bundled OpenJDK 21, automatic updates) with <code>sudo snap install openyabs</code>. Embedded H2 databases, <code>settings0.yabs</code>, backups, receipts, and plugins are kept persistently in <code>~/snap/openyabs/common/openyabs</code> (<code>$SNAP_USER_COMMON</code>) across Snap refreshes, while exported PDFs and e-invoices save to <code>~/Documents/Openyabs</code>. Optional USB drive access (<code>/media</code>, <code>/mnt</code>): <code>sudo snap connect openyabs:removable-media</code>.</li>
 <li><strong>Connection manager</strong> (<em>File › Database connections …</em>, at start with several connections): list of all databases with name, type and place (missing ones in red), sign in and connect in one step. <em>New database …</em> sets one up with the setup assistant, then YaBS starts signed in with it; <em>Cancel</em> returns to the list. <em>Add existing …</em> adds an H2 or Derby database, plus <em>Rename</em> and <em>Remove</em> (the entry only). Switching runs the same checks as a program start (update, missing tables). <em>At start open</em>: the database used last (default) or always a certain one (<code>connectionstart.properties</code>; <code>-connectionInstance</code> wins). On an error the current connection stays active.</li>
 <li><strong>Zip backup</strong> (<em>Control Panel › Database</em>): shows the database in use (type, place, size) and whether a zip backup is possible (server databases are backed up on the server). Closes the local H2/Derby database, zips it with a timestamp into a folder (variables <code>[HOME] [APPDIR] [DBNAME] [YEAR] [MONTH] [DAY]</code>), reopens it; keeps the newest 3 by default; optionally at every exit. Restore unzips next to the zip and adds a new connection "Backup <timestamp>". The older tools (Derby backup, SQL export, restore) are hidden.</li>
 <li><strong>Local options, folders:</strong> each folder field says which folder is used now, also when empty (then the folder chosen last).</li>

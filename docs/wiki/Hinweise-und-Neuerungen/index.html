@@ -1103,6 +1103,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demodaten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demodaten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-Plugin/" class="md-nav__link">
         
   
@@ -2033,6 +2061,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demo-data-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo data plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
         
   
@@ -2307,6 +2363,9 @@
 <li><strong>Beschädigte Datenbank</strong> (z. B. „StoredPreparedStatement … ist nicht vorhanden“ und danach „Keine aktuelle Verbindung“): YaBS bietet an, alle Daten in eine neu angelegte Datenbank zu kopieren. Die alte Datenbank bleibt unverändert als <code>&lt;name&gt;-backup-&lt;Datum&gt;</code> daneben liegen. Die neu aufgebaute Datenbank hat das Derby-10.17-Format und kann <strong>nicht mehr</strong> mit älteren YaBS-Versionen geöffnet werden; die Sicherung schon. Bei großen Datenbanken dauert das einige Minuten.</li>
 </ul>
 <p>Vor jedem Update empfiehlt sich eine Kopie des Datenbankordners.</p>
+<ul>
+<li><strong>Linux-Snap-Paket (<a href="https://snapcraft.io/openyabs">Snap Store</a>):</strong> Installation unter Linux (<code>amd64</code> / <code>arm64</code>, inkl. OpenJDK 21 und automatischer Updates) über <code>sudo snap install openyabs</code>. Die eingebettete H2-Datenbank, Einstellungen (<code>settings0.yabs</code>), Sicherungen, Belege und Plugins liegen dauerhaft in <code>~/snap/openyabs/common/openyabs</code> (<code>$SNAP_USER_COMMON</code>) und überstehen Snap-Aktualisierungen ohne Duplizierung; exportierte Dokumente speichert YaBS standardmäßig unter <code>~/Dokumente/Openyabs</code>. Optional für USB-Laufwerke (<code>/media</code>, <code>/mnt</code>): <code>sudo snap connect openyabs:removable-media</code>.</li>
+</ul>
 <h2 id="moderne-ansichten-für-kontakte-produkte-und-belege-vorschau">Moderne Ansichten für Kontakte, Produkte und Belege (Vorschau)<a class="headerlink" href="#moderne-ansichten-für-kontakte-produkte-und-belege-vorschau" title="Permanent link">&para;</a></h2>
 <p>Kontakt-, Produkt- und Belegansicht (Angebote, Aufträge, Rechnungen, Anzahlungen, Abschlagsrechnungen, Gutschriften) gibt es zusätzlich in einem modernen, skalierenden Layout (Kopfzeile mit Name und Rollen, Daten in Karten, die sich je nach Fensterbreite auf 1–3 Spalten verteilen, Vorgänge darunter). Alle Funktionen der klassischen Ansicht sind enthalten.</p>
 <ul>

@@ -1170,6 +1170,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demodaten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demodaten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-Plugin/" class="md-nav__link">
         
   
@@ -2100,6 +2128,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demo-data-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo data plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
         
   
@@ -2454,7 +2510,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Wo liegt die Datenbank?</strong> Neue Installationen schlagen <code>&lt;Benutzerordner&gt;/.yabs/h2</code> vor (Windows <code>C:\Users\&lt;Name&gt;\.yabs\h2</code>, Linux <code>/home/&lt;name&gt;/.yabs/h2</code>, macOS <code>/Users/&lt;name&gt;/.yabs/h2</code>); der Ordner kann im Einrichtungsassistenten mit <em>Ändern …</em> gewählt werden. Der Programmordner <code>~/.yabs</code> (Einstellungen, Cache, Sicherungen) lässt sich mit <code>-appdir &lt;Ordner&gt;</code> ändern.</p>
+<p><strong>Wo liegt die Datenbank?</strong> Neue Installationen schlagen <code>&lt;Benutzerordner&gt;/.yabs/h2</code> vor (Windows <code>C:\Users\&lt;Name&gt;\.yabs\h2</code>, Linux <code>/home/&lt;name&gt;/.yabs/h2</code>, macOS <code>/Users/&lt;name&gt;/.yabs/h2</code>; unter Snap: <code>~/snap/openyabs/common/openyabs/h2</code> – bleibt über Snap-Updates hinweg erhalten); der Ordner kann im Einrichtungsassistenten mit <em>Ändern …</em> gewählt werden. Der Programmordner <code>~/.yabs</code> (Einstellungen, Cache, Sicherungen) lässt sich mit <code>-appdir &lt;Ordner&gt;</code> ändern.</p>
 <h3 id="h2-im-detail">H2 im Detail<a class="headerlink" href="#h2-im-detail" title="Permanent link">&para;</a></h3>
 <ul>
 <li>H2 verwendet dieselbe Struktur und dieselben Updates wie Derby, automatisch umgewandelt (<code>mpv5.db.common.H2Dialect</code>): Derby-Kompatibilitätsmodus, <strong>SMALLINT-Spalten werden BIGINT</strong> (keine Überläufe), <code>LONG VARCHAR</code> → <code>VARCHAR(32700)</code>, <code>RENAME COLUMN</code> und Identity-Syntax angepasst.</li>
@@ -2499,7 +2555,7 @@
 <li><strong>Vorhandene hinzufügen …:</strong> eine vorhandene H2-Datei (<code>.mv.db</code>) oder einen Derby-Ordner wählen – Art und Name werden erkannt. Es wird nichts angelegt oder geändert. (MySQL-Verbindungen werden angezeigt und funktionieren, können hier aber vorerst nicht neu hinzugefügt werden.)</li>
 <li><strong>Umbenennen</strong>, <strong>Entfernen</strong> (nur der Eintrag; die Datenbankdateien bleiben).</li>
 </ul>
-<p>Die Verbindungen stehen in der Einstellungsdatei <code>~/.yabs/settings&lt;Version&gt;.yabs</code>.</p>
+<p>Die Verbindungen stehen in der Einstellungsdatei <code>~/.yabs/settings&lt;Version&gt;.yabs</code> (unter Snap: <code>~/snap/openyabs/common/openyabs/settings&lt;Version&gt;.yabs</code>).</p>
 <h2 id="zip-sicherung-und-wiederherstellen">Zip-Sicherung und Wiederherstellen<a class="headerlink" href="#zip-sicherung-und-wiederherstellen" title="Permanent link">&para;</a></h2>
 <p><em>Systemsteuerung › Datenbank › Zip-Sicherung</em> (nur für lokale H2- und Derby-Datenbanken, nicht im Entwicklermodus):</p>
 <ul>
