@@ -114,7 +114,7 @@ public final class TemplateImportService {
 
     /**
      * Derives the default template display name from a filename by stripping
-     * any path prefix and trailing {@code .odt} extension.
+     * any path prefix and trailing {@code .odt} / {@code .ott} extension.
      *
      * @param filename original filename or zip entry name
      * @return clean template name
@@ -124,7 +124,7 @@ public final class TemplateImportService {
             return "Template";
         }
         String base = baseName(filename).trim();
-        if (base.toLowerCase(Locale.ROOT).endsWith(".odt")) {
+        if (isTemplateFileName(base)) {
             base = base.substring(0, base.length() - 4).trim();
         }
         return base.isEmpty() ? "Template" : base;
@@ -242,10 +242,10 @@ public final class TemplateImportService {
     }
 
     /**
-     * Collects all {@code .odt} template files from a list of user-selected
+     * Collects all {@code .odt} / {@code .ott} template files from a list of user-selected
      * files, expanding any {@code .zip} archives into temporary files.
      *
-     * @param selectedFiles selected {@code .odt} and/or {@code .zip} files
+     * @param selectedFiles selected {@code .odt}, {@code .ott} and/or {@code .zip} files
      * @return extracted template descriptors (callers must clean up temporary files)
      * @throws IOException if reading a zip archive fails
      */
@@ -259,7 +259,7 @@ public final class TemplateImportService {
                 continue;
             }
             String lower = f.getName().toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".odt")) {
+            if (isTemplateFileName(lower)) {
                 out.add(new ExtractedTemplate(f, f.getName(), false));
             } else if (lower.endsWith(".zip")) {
                 extractZipOdtFiles(f, out);
@@ -289,7 +289,7 @@ public final class TemplateImportService {
                     if (simpleName.isEmpty() || simpleName.startsWith(".") || simpleName.startsWith("._")) {
                         continue;
                     }
-                    if (!simpleName.toLowerCase(Locale.ROOT).endsWith(".odt")) {
+                    if (!isTemplateFileName(simpleName)) {
                         continue;
                     }
                     File tmp = Files.createTempFile("yabs-tpl-", ".odt").toFile();
@@ -321,7 +321,7 @@ public final class TemplateImportService {
      * guessing each template's document type from its filename and assigning
      * every existing user by default.
      *
-     * @param selectedFiles selected {@code .odt} and/or {@code .zip} files
+     * @param selectedFiles selected {@code .odt}, {@code .ott} and/or {@code .zip} files
      * @param defaultGroupId group id for imported templates (falls back to 1)
      * @return list of created {@link Template} records
      * @throws Exception if file extraction or storage fails
@@ -334,22 +334,28 @@ public final class TemplateImportService {
             return created;
         }
         List<User> allUsers = loadAllUsers();
+        List<File> converted = new ArrayList<File>();
         int addedBy = User.getCurrentUser() != null && User.getCurrentUser().__getIDS() > 0
                 ? User.getCurrentUser().__getIDS() : 1;
         try {
             for (ExtractedTemplate item : extracted) {
-                String storedFilename = QueryHandler.instanceOf().clone(Context.getFiles()).insertFileNow(item.file);
+                //an OpenDocument text template (.ott) is stored as a document (.odt)
+                File odt = toOdt(item.file);
+                if (odt != item.file) {
+                    converted.add(odt);
+                }
+                String storedFilename = QueryHandler.instanceOf().clone(Context.getFiles()).insertFileNow(odt);
                 if (storedFilename == null || storedFilename.trim().isEmpty()) {
                     throw new IOException("Failed to store template file: " + item.displayName);
                 }
                 Template tpl = new Template();
                 tpl.setCname(defaultTemplateName(item.displayName));
                 tpl.setFilename(storedFilename);
-                tpl.setIntsize((int) Math.min(Integer.MAX_VALUE, item.file.length()));
+                tpl.setIntsize((int) Math.min(Integer.MAX_VALUE, odt.length()));
                 Integer guessed = guessTemplateType(item.displayName);
                 tpl.setMimetype(guessed != null ? String.valueOf(guessed) : "odt");
                 //the columns of the position table from the template (number and headings), else the default
-                TemplateColumns.Detected columns = TemplateColumns.detect(item.file, guessed);
+                TemplateColumns.Detected columns = TemplateColumns.detect(odt, guessed);
                 tpl.setFormat(columns == null ? Template.DEFAULT_FORMAT : columns.format);
                 if (columns != null) {
                     Log.Debug(TemplateImportService.class, item.displayName + ": " + columns);
@@ -369,6 +375,9 @@ public final class TemplateImportService {
                 if (item.temporary && item.file != null && item.file.exists()) {
                     item.file.delete();
                 }
+            }
+            for (File f : converted) {
+                f.delete();
             }
             TemplateHandler.clearCache();
         }
@@ -906,6 +915,138 @@ public final class TemplateImportService {
         }
         sb.append("</table:table-row></table:table>");
         return sb.toString();
+    }
+
+    /**
+     * Media type of an OpenDocument text document
+     */
+    public static final String ODT_MIMETYPE = "application/vnd.oasis.opendocument.text";
+    /**
+     * Media type of an OpenDocument text template ({@code .ott})
+     */
+    public static final String OTT_MIMETYPE = "application/vnd.oasis.opendocument.text-template";
+
+    /**
+     * @param name a file name
+     * @return true for the file types a template can be imported from: {@code .odt} and {@code .ott}
+     */
+    public static boolean isTemplateFileName(String name) {
+        String n = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        return n.endsWith(".odt") || n.endsWith(".ott");
+    }
+
+    /**
+     * @param file an OpenDocument package
+     * @return the content of its {@code mimetype} entry, or null if it has none or is no ZIP
+     */
+    static String packageMimetype(File file) {
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(file)) {
+            ZipEntry e = z.getEntry("mimetype");
+            if (e == null) {
+                return null;
+            }
+            try (InputStream in = z.getInputStream(e)) {
+                return new String(readLimited(in, 1024), StandardCharsets.US_ASCII).trim();
+            }
+        } catch (IOException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * The template as a text document: XDocReport fills only packages of the
+     * media type {@code ...opendocument.text}, and a filled text template
+     * ({@code .ott}) would open in LibreOffice as a new, untitled document.
+     *
+     * @param file a template file ({@code .odt} or {@code .ott})
+     * @return the file itself if it is no text template, else a new temporary
+     * {@code .odt} file (the caller deletes it)
+     * @throws IOException if the template cannot be converted
+     */
+    public static File toOdt(File file) throws IOException {
+        if (!OTT_MIMETYPE.equals(packageMimetype(file))) {
+            return file;
+        }
+        String stem = defaultTemplateName(file.getName()).replaceAll("[^A-Za-z0-9._-]+", "_");
+        File tmp = Files.createTempFile(stem.length() < 3 ? "yabs-tpl-" : stem + "-", ".odt").toFile();
+        tmp.deleteOnExit();
+        try (FileInputStream in = new FileInputStream(file)) {
+            Files.write(tmp.toPath(), ottToOdt(in));
+        } catch (IOException ex) {
+            tmp.delete();
+            throw ex;
+        }
+        Log.Debug(TemplateImportService.class, "Text template converted to a text document: " + file.getName());
+        return tmp;
+    }
+
+    /**
+     * Converts an OpenDocument text template ({@code .ott}) into a text
+     * document ({@code .odt}): the same package with the media type of a text
+     * document in {@code mimetype} (first entry, uncompressed, as ODF requires)
+     * and for the root entry of {@code META-INF/manifest.xml}. All other
+     * entries are copied unchanged.
+     *
+     * @param ott the {@code .ott} package
+     * @return the {@code .odt} package
+     * @throws IOException if the package cannot be read or is too large
+     */
+    public static byte[] ottToOdt(InputStream ott) throws IOException {
+        byte[] mime = ODT_MIMETYPE.getBytes(StandardCharsets.US_ASCII);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        long total = 0;
+        try (ZipInputStream zin = new ZipInputStream(ott); ZipOutputStream zout = new ZipOutputStream(out)) {
+            ZipEntry m = new ZipEntry("mimetype");
+            m.setMethod(ZipEntry.STORED);
+            m.setSize(mime.length);
+            CRC32 crc = new CRC32();
+            crc.update(mime);
+            m.setCrc(crc.getValue());
+            zout.putNextEntry(m);
+            zout.write(mime);
+            zout.closeEntry();
+            Set<String> seen = new HashSet<String>();
+            seen.add("mimetype");
+            ZipEntry e;
+            while ((e = zin.getNextEntry()) != null) {
+                String name = e.getName();
+                if (!seen.add(name)) {
+                    continue;
+                }
+                byte[] data = e.isDirectory() ? new byte[0] : readLimited(zin, MAX_EXTRACTED_ODT_BYTES - total);
+                total += data.length;
+                if ("META-INF/manifest.xml".equals(name)) {
+                    data = new String(data, StandardCharsets.UTF_8).replace("\"" + OTT_MIMETYPE + "\"", "\"" + ODT_MIMETYPE + "\"")
+                            .getBytes(StandardCharsets.UTF_8);
+                }
+                ZipEntry n = new ZipEntry(name);
+                if (e.getTime() != -1) {
+                    n.setTime(e.getTime());
+                }
+                zout.putNextEntry(n);
+                zout.write(data);
+                zout.closeEntry();
+            }
+            if (seen.size() == 1) {
+                throw new IOException("Not an OpenDocument package");
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private static byte[] readLimited(InputStream in, long max) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int r;
+        long total = 0;
+        while ((r = in.read(buf)) != -1) {
+            total += r;
+            if (total > max) {
+                throw new IOException("Template exceeds the maximum allowed size");
+            }
+            b.write(buf, 0, r);
+        }
+        return b.toByteArray();
     }
 
     private static void writeZipEntry(ZipOutputStream zout, String name, String content) throws IOException {
