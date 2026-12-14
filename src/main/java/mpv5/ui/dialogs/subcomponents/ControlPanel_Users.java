@@ -327,6 +327,8 @@ public class ControlPanel_Users extends JPanel implements ControlApplet, DataPan
         }
         if (dataOwner.save()) {
             final User saved = dataOwner;
+            saved.getProperties().changeProperty("org.openyabs.languageproperty", "autoimportde", true);
+            saved.saveProperties();
             refreshList();
             select(saved);
             if (me) {

@@ -76,6 +76,7 @@ import mpv5.ui.dialogs.subcomponents.wizard_DBSettings_1;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.PrimaryButton;
+import mpv5.utils.models.MPComboBoxModelItem;
 
 /**
  * The first start: one window, the database on this computer is one click
@@ -89,38 +90,47 @@ public final class FirstStart extends JFrame {
     private final Integer forConnId;
     private final CardLayout pages = new CardLayout();
     private final JPanel content = new JPanel(pages);
+    private final java.util.Locale systemLocale = java.util.Locale.getDefault();
+    private boolean germanSelected = LanguageManager.isGermanUser(null);
+    private boolean onServer = false;
+    private boolean updatingSelectors = false;
+    private boolean countryManuallyChanged = false;
+    //language & locale (preset from system defaults; switching language updates locale preset & dialog texts)
+    private final JComboBox<MPComboBoxModelItem> languageBox = new JComboBox<MPComboBoxModelItem>(new MPComboBoxModelItem[]{
+        new MPComboBoxModelItem("de", "Deutsch"),
+        new MPComboBoxModelItem("en", "English")});
+    private final JComboBox<MPComboBoxModelItem> localeBox = new JComboBox<MPComboBoxModelItem>();
     //where
-    private final Tile local = new Tile(tr(Messages.FIRSTSTART_LOCAL), "");
-    private final Tile server = new Tile(tr(Messages.FIRSTSTART_SERVER), tr(Messages.FIRSTSTART_SERVER_HINT));
+    private Tile local;
+    private Tile server;
     private final JLabel folderLabel = new JLabel();
     /**
      * the H2 database of a new installation: &lt;user home&gt;/.yabs/h2
      */
     private File folder = new File(Main.MPPATH == null ? System.getProperty("user.home") : Main.MPPATH, "h2");
     //server
-    private final JComboBox<String> type = new JComboBox<String>(new String[]{
-        tr(Messages.FIRSTSTART_TYPE_MYSQL), tr(Messages.FIRSTSTART_TYPE_POSTGRES), tr(Messages.FIRSTSTART_TYPE_DERBY), tr(Messages.FIRSTSTART_TYPE_OTHER)});
+    private final JComboBox<String> type = new JComboBox<String>();
     private final JTextField address = ModernTheme.roomy(new JTextField("localhost:3306"));
     private final JTextField dbname = ModernTheme.roomy(new JTextField());
     private final JTextField user = ModernTheme.roomy(new JTextField());
     private final JPasswordField password = ModernTheme.roomy(new JPasswordField());
     private final JTextField prefix = ModernTheme.roomy(new JTextField());
-    private final JCheckBox shared = new JCheckBox(tr(Messages.FIRSTSTART_SHARED), true);
-    private final JCheckBox existing = new JCheckBox(tr(Messages.FIRSTSTART_EXISTING));
+    private final JCheckBox shared = new JCheckBox("", true);
+    private final JCheckBox existing = new JCheckBox("");
     /**
      * look for new versions at start (on unless switched off here)
      */
-    private final JCheckBox updates = new JCheckBox("<html>" + tr(Messages.FIRSTSTART_UPDATES) + "</html>", true);
-    private final Card serverCard = new Card(null);
+    private final JCheckBox updates = new JCheckBox("", true);
+    private Card serverCard;
     //progress
     private final Step[] steps = {
-        new Step(tr(Messages.FIRSTSTART_CONNECTING)),
-        new Step(tr(Messages.FIRSTSTART_CREATING)),
-        new Step(tr(Messages.FIRSTSTART_COUNTRIES)),
-        new Step(tr(Messages.FIRSTSTART_LANGUAGES)),
-        new Step(tr(Messages.FIRSTSTART_TEMPLATES)),
-        new Step(tr(Messages.FIRSTSTART_IMPORT132_STEP)),
-        new Step(tr(Messages.FIRSTSTART_LAUNCH))};
+        new Step(""),
+        new Step(""),
+        new Step(""),
+        new Step(""),
+        new Step(""),
+        new Step(""),
+        new Step("")};
     /**
      * the step of the import from YaBS 1.3.2 (shown only with an import)
      */
@@ -129,15 +139,15 @@ public final class FirstStart extends JFrame {
      * the old YaBS 1.3.2 database to take over into the new one, null: none
      */
     private File importFrom;
-    private final JButton importLink = link(tr(Messages.FIRSTSTART_IMPORT132));
+    private final JButton importLink = link("");
     private final JLabel importLabel = new JLabel();
-    private final JButton importRemove = link(tr(Messages.FIRSTSTART_IMPORT132_REMOVE));
+    private final JButton importRemove = link("");
     private mpv5.db.migration.Yabs132Import.Result imported;
     private String[] signedIn;
     private final JProgressBar bar = new JProgressBar();
     private final JTextArea error = text("");
     private final JPanel errorButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
-    private final PrimaryButton start = new PrimaryButton(tr(Messages.FIRSTSTART_NEXT), null);
+    private final PrimaryButton start = new PrimaryButton("", null);
     //company (companyinfo.*): only for a new database
     private final JTextField cBusiness = ModernTheme.roomy(new JTextField());
     private final JTextField cFirstname = ModernTheme.roomy(new JTextField());
@@ -155,14 +165,14 @@ public final class FirstStart extends JFrame {
     /**
      * off by default: only for those exempt from VAT, who choose it
      */
-    private final JCheckBox smallBusiness = new JCheckBox("<html>" + tr(Messages.FIRSTSTART_SMALLBUSINESS) + "</html>", false);
+    private final JCheckBox smallBusiness = new JCheckBox("", false);
     //folders (local settings of the connection)
     private final JTextField fDocuments = ModernTheme.roomy(new JTextField(defaultDocumentsFolder().getPath()));
     private final JTextField fReceipts = ModernTheme.roomy(new JTextField(mpv5.handler.ExpenseReceipts.DEFAULT_DIR));
     private final JTextField fEinvoice = ModernTheme.roomy(new JTextField());
-    private final JCheckBox fEinvoiceAuto = new JCheckBox(tr(Messages.FIRSTSTART_F_EINVOICE_AUTO), true);
+    private final JCheckBox fEinvoiceAuto = new JCheckBox("", true);
     private final JTextField fBackups = ModernTheme.roomy(new JTextField(mpv5.db.common.DatabaseBackup.DEFAULT_DIR));
-    private final JCheckBox fBackupOnExit = new JCheckBox(tr(Messages.FIRSTSTART_F_BACKUP_ON_EXIT), true);
+    private final JCheckBox fBackupOnExit = new JCheckBox("", true);
 
     /**
      * Shows the first start
@@ -238,17 +248,198 @@ public final class FirstStart extends JFrame {
         String name = Constants.DATABASENAME + (forConnId == null ? "" : String.valueOf(forConnId));
         dbname.setText(name);
 
+        ModernTheme.roomyCombo(languageBox);
+        ModernTheme.roomyCombo(localeBox);
+        ModernTheme.roomyCombo(cCountry);
+        selectLanguageItem(germanSelected);
+        reloadLocaleChoices(FirstStartSetup.defaultLocaleForLanguage(germanSelected, systemLocale));
+        selectCountryForLocale(selectedLocaleId());
+        initPersistentListeners();
+        refreshLocalizedControls();
+
         content.setBackground(ModernTheme.background());
-        content.add(form(), "form");
-        content.add(company(), "company");
-        content.add(folders(), "folders");
-        content.add(progress(), "progress");
+        rebuildPages();
         setContentPane(content);
         setMinimumSize(new Dimension(ModernTheme.px(560), ModernTheme.px(460)));
         pack();
         setSize(Math.max(getWidth(), ModernTheme.px(640)), getHeight());
         setLocationRelativeTo(null);
         choose(false);
+    }
+
+    private void initPersistentListeners() {
+        languageBox.addActionListener(e -> {
+            if (updatingSelectors) {
+                return;
+            }
+            boolean nextGerman = isGermanChosen();
+            if (nextGerman == germanSelected) {
+                return;
+            }
+            germanSelected = nextGerman;
+            reloadLocaleChoices(FirstStartSetup.defaultLocaleForLanguage(germanSelected, systemLocale));
+            if (!countryManuallyChanged) {
+                selectCountryForLocale(selectedLocaleId());
+            }
+            refreshLocalizedControls();
+            rebuildPages();
+        });
+        localeBox.addActionListener(e -> {
+            if (updatingSelectors) {
+                return;
+            }
+            if (!countryManuallyChanged) {
+                selectCountryForLocale(selectedLocaleId());
+            }
+        });
+        cCountry.addActionListener(e -> {
+            if (!updatingSelectors) {
+                countryManuallyChanged = true;
+            }
+        });
+        type.addActionListener(e -> {
+            if (!updatingSelectors) {
+                typeChanged();
+            }
+        });
+        importLink.addActionListener(e -> chooseImport());
+        importRemove.addActionListener(e -> {
+            importFrom = null;
+            showImport();
+        });
+        start.addActionListener(e -> next());
+    }
+
+    private void selectLanguageItem(boolean german) {
+        updatingSelectors = true;
+        try {
+            String target = german ? "de" : "en";
+            for (int i = 0; i < languageBox.getItemCount(); i++) {
+                MPComboBoxModelItem item = languageBox.getItemAt(i);
+                if (item != null && target.equals(item.getId())) {
+                    languageBox.setSelectedIndex(i);
+                    return;
+                }
+            }
+        } finally {
+            updatingSelectors = false;
+        }
+    }
+
+    private boolean isGermanChosen() {
+        Object sel = languageBox.getSelectedItem();
+        return sel instanceof MPComboBoxModelItem && "de".equals(((MPComboBoxModelItem) sel).getId());
+    }
+
+    private String selectedLocaleId() {
+        Object sel = localeBox.getSelectedItem();
+        if (sel instanceof MPComboBoxModelItem) {
+            return ((MPComboBoxModelItem) sel).getId();
+        }
+        return FirstStartSetup.defaultLocaleForLanguage(germanSelected, systemLocale);
+    }
+
+    private void reloadLocaleChoices(String targetLocaleId) {
+        updatingSelectors = true;
+        try {
+            java.util.Locale labelLocale = germanSelected ? java.util.Locale.GERMAN : java.util.Locale.ENGLISH;
+            localeBox.setModel(LanguageManager.getLocalesAsComboBoxModel(labelLocale));
+            selectLocaleItem(localeBox, targetLocaleId, germanSelected);
+        } finally {
+            updatingSelectors = false;
+        }
+    }
+
+    static void selectLocaleItem(JComboBox<MPComboBoxModelItem> box, String localeId, boolean germanFallback) {
+        if (box.getItemCount() == 0) {
+            return;
+        }
+        if (localeId != null && !localeId.trim().isEmpty()) {
+            String want = localeId.trim();
+            for (int i = 0; i < box.getItemCount(); i++) {
+                MPComboBoxModelItem item = box.getItemAt(i);
+                if (item != null && want.equalsIgnoreCase(item.getId())) {
+                    box.setSelectedIndex(i);
+                    return;
+                }
+            }
+        }
+        String fallback = germanFallback ? "de_DE" : "en_GB";
+        for (int i = 0; i < box.getItemCount(); i++) {
+            MPComboBoxModelItem item = box.getItemAt(i);
+            if (item != null && fallback.equalsIgnoreCase(item.getId())) {
+                box.setSelectedIndex(i);
+                return;
+            }
+        }
+        box.setSelectedIndex(0);
+    }
+
+    static String countryCodeOfLocale(String localeId, java.util.Locale fallbackLocale) {
+        if (localeId != null && !localeId.trim().isEmpty()) {
+            String[] parts = localeId.trim().replace('-', '_').split("_");
+            if (parts.length > 1 && parts[1].length() == 2) {
+                return parts[1].toUpperCase(java.util.Locale.ROOT);
+            }
+        }
+        if (fallbackLocale != null && fallbackLocale.getCountry().length() == 2) {
+            return fallbackLocale.getCountry().toUpperCase(java.util.Locale.ROOT);
+        }
+        return "DE";
+    }
+
+    private void refreshLocalizedControls() {
+        updatingSelectors = true;
+        try {
+            int selectedType = Math.max(0, type.getSelectedIndex());
+            type.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[]{
+                t(Messages.FIRSTSTART_TYPE_MYSQL),
+                t(Messages.FIRSTSTART_TYPE_POSTGRES),
+                t(Messages.FIRSTSTART_TYPE_DERBY),
+                t(Messages.FIRSTSTART_TYPE_OTHER)}));
+            type.setSelectedIndex(Math.min(selectedType, type.getItemCount() - 1));
+        } finally {
+            updatingSelectors = false;
+        }
+        shared.setText(t(Messages.FIRSTSTART_SHARED));
+        existing.setText(t(Messages.FIRSTSTART_EXISTING));
+        updates.setText("<html>" + t(Messages.FIRSTSTART_UPDATES) + "</html>");
+        importLink.setText(t(Messages.FIRSTSTART_IMPORT132));
+        importRemove.setText(t(Messages.FIRSTSTART_IMPORT132_REMOVE));
+        start.setText(t(Messages.FIRSTSTART_NEXT));
+        smallBusiness.setText("<html>" + t(Messages.FIRSTSTART_SMALLBUSINESS) + "</html>");
+        fEinvoiceAuto.setText(t(Messages.FIRSTSTART_F_EINVOICE_AUTO));
+        fBackupOnExit.setText(t(Messages.FIRSTSTART_F_BACKUP_ON_EXIT));
+        Messages[] stepMsgs = {
+            Messages.FIRSTSTART_CONNECTING,
+            Messages.FIRSTSTART_CREATING,
+            Messages.FIRSTSTART_COUNTRIES,
+            Messages.FIRSTSTART_LANGUAGES,
+            Messages.FIRSTSTART_TEMPLATES,
+            Messages.FIRSTSTART_IMPORT132_STEP,
+            Messages.FIRSTSTART_LAUNCH};
+        for (int i = 0; i < steps.length; i++) {
+            steps[i].setText(t(stepMsgs[i]));
+        }
+    }
+
+    private void rebuildPages() {
+        content.removeAll();
+        content.add(form(), "form");
+        content.add(company(), "company");
+        content.add(folders(), "folders");
+        content.add(progress(), "progress");
+        pages.show(content, "form");
+        choose(onServer);
+        getRootPane().setDefaultButton(start);
+        if (isShowing()) {
+            Dimension pref = getPreferredSize();
+            if (pref.height > getHeight()) {
+                setSize(getWidth(), Math.min(pref.height, ModernTheme.px(760)));
+            }
+            validate();
+            repaint();
+        }
     }
 
     // ---------------------------------------------------------------- form
@@ -258,23 +449,41 @@ public final class FirstStart extends JFrame {
         p.setBorder(ModernTheme.padding(26, 30));
 
         JPanel head = column();
-        JLabel title = new JLabel(tr(Messages.FIRSTSTART_TITLE));
+        JLabel title = new JLabel(t(Messages.FIRSTSTART_TITLE));
         title.setFont(ModernTheme.font(11, Font.BOLD));
         head.add(title);
         head.add(Box.createVerticalStrut(ModernTheme.px(6)));
-        head.add(text(tr(Messages.FIRSTSTART_INTRO)));
+        head.add(text(t(Messages.FIRSTSTART_INTRO)));
         p.add(head, BorderLayout.NORTH);
 
         JPanel where = column();
-        JLabel q = new JLabel(tr(Messages.FIRSTSTART_WHERE));
+        Card langCard = new Card(null) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        langCard.flat();
+        langCard.row(
+                Card.field(t(Messages.USERS_LANGUAGE), languageBox, 1),
+                Card.field(t(Messages.USERS_LOCALE), localeBox, 2));
+        langCard.setAlignmentX(LEFT_ALIGNMENT);
+        where.add(langCard);
+        where.add(Box.createVerticalStrut(ModernTheme.px(10)));
+
+        JLabel q = new JLabel(t(Messages.FIRSTSTART_WHERE));
         q.setFont(ModernTheme.font(1, Font.BOLD));
         where.add(q);
         where.add(Box.createVerticalStrut(ModernTheme.px(8)));
+        local = new Tile(t(Messages.FIRSTSTART_LOCAL), "");
+        server = new Tile(t(Messages.FIRSTSTART_SERVER), t(Messages.FIRSTSTART_SERVER_HINT));
         ButtonGroup g = new ButtonGroup();
         g.add(local.radio);
         g.add(server.radio);
 
-        JButton change = ModernTheme.actionButton(new JButton(tr(Messages.FIRSTSTART_CHANGE)), null);
+        JButton change = ModernTheme.actionButton(new JButton(t(Messages.FIRSTSTART_CHANGE)), null);
         change.addActionListener(e -> chooseFolder());
         JPanel folderRow = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
         folderRow.setOpaque(false);
@@ -289,11 +498,6 @@ public final class FirstStart extends JFrame {
         JPanel importRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         importRow.setOpaque(false);
         importLabel.setForeground(ModernTheme.muted());
-        importLink.addActionListener(e -> chooseImport());
-        importRemove.addActionListener(e -> {
-            importFrom = null;
-            showImport();
-        });
         importRow.add(importLink);
         importRow.add(importLabel);
         importRow.add(Box.createHorizontalStrut(ModernTheme.px(8)));
@@ -303,15 +507,16 @@ public final class FirstStart extends JFrame {
         where.add(local);
         where.add(Box.createVerticalStrut(ModernTheme.px(8)));
 
+        serverCard = new Card(null);
         serverCard.flat();
-        serverCard.row(Card.field(tr(Messages.FIRSTSTART_TYPE), type, 1), Card.field(tr(Messages.FIRSTSTART_ADDRESS), address, 2));
-        serverCard.row(Card.field(tr(Messages.FIRSTSTART_DBNAME), dbname), Card.field(tr(Messages.FIRSTSTART_PREFIX), prefix));
-        serverCard.row(Card.field(tr(Messages.FIRSTSTART_USER), user), Card.field(tr(Messages.FIRSTSTART_PASSWORD), password));
+        serverCard.row(Card.field(t(Messages.FIRSTSTART_TYPE), type, 1), Card.field(t(Messages.FIRSTSTART_ADDRESS), address, 2));
+        serverCard.row(Card.field(t(Messages.FIRSTSTART_DBNAME), dbname), Card.field(t(Messages.FIRSTSTART_PREFIX), prefix));
+        serverCard.row(Card.field(t(Messages.FIRSTSTART_USER), user), Card.field(t(Messages.FIRSTSTART_PASSWORD), password));
         shared.setOpaque(false);
         existing.setOpaque(false);
         serverCard.addFull(shared);
         serverCard.addFull(existing);
-        JButton more = link(tr(Messages.FIRSTSTART_MORE));
+        JButton more = link(t(Messages.FIRSTSTART_MORE));
         more.addActionListener(e -> advanced());
         JPanel moreRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         moreRow.setOpaque(false);
@@ -319,7 +524,6 @@ public final class FirstStart extends JFrame {
         serverCard.addFull(moreRow);
         server.extra(serverCard);
         where.add(server);
-        type.addActionListener(e -> typeChanged());
         where.add(Box.createVerticalStrut(ModernTheme.px(12)));
         updates.setOpaque(false);
         updates.setFont(ModernTheme.font(-1, Font.PLAIN));
@@ -332,11 +536,10 @@ public final class FirstStart extends JFrame {
 
         JPanel foot = new JPanel(new BorderLayout(ModernTheme.px(16), 0));
         foot.setOpaque(false);
-        JTextArea auto = text(tr(Messages.FIRSTSTART_AUTO));
+        JTextArea auto = text(t(Messages.FIRSTSTART_AUTO));
         auto.setForeground(ModernTheme.muted());
         auto.setFont(ModernTheme.font(-1, Font.PLAIN));
         foot.add(auto, BorderLayout.CENTER);
-        start.addActionListener(e -> next());
         JPanel startRow = new JPanel(new GridBagLayout());
         startRow.setOpaque(false);
         startRow.add(start);
@@ -381,23 +584,21 @@ public final class FirstStart extends JFrame {
         smallBusiness.setOpaque(false);
         smallBusiness.setFont(ModernTheme.font(1, Font.BOLD));
         c.addFull(smallBusiness);
-        JTextArea hint = text(tr(Messages.FIRSTSTART_SMALLBUSINESS_HINT));
+        JTextArea hint = text(t(Messages.FIRSTSTART_SMALLBUSINESS_HINT));
         hint.setForeground(ModernTheme.muted());
         hint.setFont(ModernTheme.font(-1, Font.PLAIN));
         c.addFull(hint);
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_BUSINESS), cBusiness));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_FIRSTNAME), cFirstname), Card.field(tr(Messages.FIRSTSTART_C_NAME), cName));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_STREET), cStreet));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_ZIP), cZip, 1), Card.field(tr(Messages.FIRSTSTART_C_CITY), cCity, 2),
-                Card.field(tr(Messages.FIRSTSTART_C_COUNTRY), cCountry, 2));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_PHONE), cPhone), Card.field(tr(Messages.FIRSTSTART_C_EMAIL), cEmail));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_TAXNUMBER), cTaxnumber), Card.field(tr(Messages.FIRSTSTART_C_VATID), cVatid));
-        c.row(Card.field(tr(Messages.FIRSTSTART_C_IBAN), cIban, 2), Card.field(tr(Messages.FIRSTSTART_C_BIC), cBic, 1));
-        ModernTheme.roomyCombo(cCountry);
-        selectDefaultCountry();
-        PrimaryButton next = new PrimaryButton(tr(Messages.FIRSTSTART_NEXT), null);
+        c.row(Card.field(t(Messages.FIRSTSTART_C_BUSINESS), cBusiness));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_FIRSTNAME), cFirstname), Card.field(t(Messages.FIRSTSTART_C_NAME), cName));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_STREET), cStreet));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_ZIP), cZip, 1), Card.field(t(Messages.FIRSTSTART_C_CITY), cCity, 2),
+                Card.field(t(Messages.FIRSTSTART_C_COUNTRY), cCountry, 2));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_PHONE), cPhone), Card.field(t(Messages.FIRSTSTART_C_EMAIL), cEmail));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_TAXNUMBER), cTaxnumber), Card.field(t(Messages.FIRSTSTART_C_VATID), cVatid));
+        c.row(Card.field(t(Messages.FIRSTSTART_C_IBAN), cIban, 2), Card.field(t(Messages.FIRSTSTART_C_BIC), cBic, 1));
+        PrimaryButton next = new PrimaryButton(t(Messages.FIRSTSTART_NEXT), null);
         next.addActionListener(e -> show("folders"));
-        return page(tr(Messages.FIRSTSTART_COMPANY_TITLE), tr(Messages.FIRSTSTART_COMPANY_INTRO), c, "form", next);
+        return page(t(Messages.FIRSTSTART_COMPANY_TITLE), t(Messages.FIRSTSTART_COMPANY_INTRO), c, "form", next);
     }
 
     /**
@@ -445,23 +646,28 @@ public final class FirstStart extends JFrame {
     }
 
     /**
-     * The country of the system (Germany if unknown)
+     * Selects the country matching the given locale (Germany if unknown)
      */
-    private void selectDefaultCountry() {
-        String sys = java.util.Locale.getDefault().getCountry();
-        String fallback = null;
-        for (int i = 0; i < cCountry.getItemCount(); i++) {
-            String code = mpv5.utils.export.ZugpferdFile.toCountryCode(cCountry.getItemAt(i));
-            if (code.equals(sys)) {
-                cCountry.setSelectedIndex(i);
-                return;
+    private void selectCountryForLocale(String localeId) {
+        updatingSelectors = true;
+        try {
+            String target = countryCodeOfLocale(localeId, systemLocale);
+            String fallback = null;
+            for (int i = 0; i < cCountry.getItemCount(); i++) {
+                String code = mpv5.utils.export.ZugpferdFile.toCountryCode(cCountry.getItemAt(i));
+                if (code.equalsIgnoreCase(target)) {
+                    cCountry.setSelectedIndex(i);
+                    return;
+                }
+                if ("DE".equals(code)) {
+                    fallback = cCountry.getItemAt(i);
+                }
             }
-            if ("DE".equals(code)) {
-                fallback = cCountry.getItemAt(i);
+            if (fallback != null) {
+                cCountry.setSelectedItem(fallback);
             }
-        }
-        if (fallback != null) {
-            cCountry.setSelectedItem(fallback);
+        } finally {
+            updatingSelectors = false;
         }
     }
 
@@ -469,24 +675,24 @@ public final class FirstStart extends JFrame {
     private JPanel folders() {
         Card c = new Card(null);
         c.flat();
-        c.row(Card.field(tr(Messages.FIRSTSTART_F_DOCUMENTS), pathRow(fDocuments)));
-        c.row(Card.field(tr(Messages.FIRSTSTART_F_RECEIPTS), pathRow(fReceipts)));
-        c.row(Card.field(tr(Messages.FIRSTSTART_F_EINVOICE), pathRow(fEinvoice)));
+        c.row(Card.field(t(Messages.FIRSTSTART_F_DOCUMENTS), pathRow(fDocuments)));
+        c.row(Card.field(t(Messages.FIRSTSTART_F_RECEIPTS), pathRow(fReceipts)));
+        c.row(Card.field(t(Messages.FIRSTSTART_F_EINVOICE), pathRow(fEinvoice)));
         fEinvoiceAuto.setOpaque(false);
         c.addFull(fEinvoiceAuto);
-        c.row(Card.field(tr(Messages.FIRSTSTART_F_BACKUPS), pathRow(fBackups)));
+        c.row(Card.field(t(Messages.FIRSTSTART_F_BACKUPS), pathRow(fBackups)));
         fBackupOnExit.setOpaque(false);
         c.addFull(fBackupOnExit);
-        PrimaryButton go = new PrimaryButton(tr(Messages.FIRSTSTART_START), null);
+        PrimaryButton go = new PrimaryButton(t(Messages.FIRSTSTART_START), null);
         go.addActionListener(e -> go());
-        return page(tr(Messages.FIRSTSTART_FOLDERS_TITLE), tr(Messages.FIRSTSTART_FOLDERS_INTRO), c, null, go);
+        return page(t(Messages.FIRSTSTART_FOLDERS_TITLE), t(Messages.FIRSTSTART_FOLDERS_INTRO), c, null, go);
     }
 
     private JPanel pathRow(JTextField field) {
         JPanel row = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
         row.setOpaque(false);
         row.add(field, BorderLayout.CENTER);
-        JButton browse = ModernTheme.actionButton(new JButton(tr(Messages.FIRSTSTART_BROWSE)), null);
+        JButton browse = ModernTheme.actionButton(new JButton(t(Messages.FIRSTSTART_BROWSE)), null);
         browse.addActionListener(e -> {
             String t = field.getText().trim();
             File start = t.isEmpty() || t.contains("[") ? new File(System.getProperty("user.home")) : new File(t);
@@ -558,7 +764,7 @@ public final class FirstStart extends JFrame {
         scroll.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
         scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         p.add(scroll, BorderLayout.CENTER);
-        JButton b = ModernTheme.actionButton(new JButton(tr(Messages.FIRSTSTART_BACK)), null);
+        JButton b = ModernTheme.actionButton(new JButton(t(Messages.FIRSTSTART_BACK)), null);
         b.addActionListener(e -> {
             if (back != null) {
                 show(back);
@@ -582,6 +788,7 @@ public final class FirstStart extends JFrame {
     }
 
     private void choose(boolean onServer) {
+        this.onServer = onServer;
         local.setSelected(!onServer);
         server.setSelected(onServer);
         serverCard.setVisible(onServer);
@@ -624,11 +831,11 @@ public final class FirstStart extends JFrame {
 
     private void showFolder() {
         if (mpv5.db.common.ConnectionTypeHandler.DEVMODE) {
-            folderLabel.setText("<html>" + tr(Messages.FIRSTSTART_DEVMODE));
+            folderLabel.setText("<html>" + t(Messages.FIRSTSTART_DEVMODE));
             folderLabel.setToolTipText(null);
             return;
         }
-        folderLabel.setText(String.format(tr(Messages.FIRSTSTART_LOCAL_HINT), folder.getAbsolutePath()));
+        folderLabel.setText(String.format(t(Messages.FIRSTSTART_LOCAL_HINT), folder.getAbsolutePath()));
         folderLabel.setToolTipText(folder.getAbsolutePath());
     }
 
@@ -651,7 +858,7 @@ public final class FirstStart extends JFrame {
         importLabel.setVisible(importFrom != null);
         importRemove.setVisible(importFrom != null);
         if (importFrom != null) {
-            importLabel.setText(String.format(tr(Messages.FIRSTSTART_IMPORT132_FROM), importFrom.getAbsolutePath()));
+            importLabel.setText(String.format(t(Messages.FIRSTSTART_IMPORT132_FROM), importFrom.getAbsolutePath()));
             importLabel.setToolTipText(importFrom.getAbsolutePath());
         }
         if (isShowing()) {
@@ -672,7 +879,7 @@ public final class FirstStart extends JFrame {
         JPanel p = new JPanel(new BorderLayout(0, ModernTheme.px(18)));
         p.setOpaque(false);
         p.setBorder(ModernTheme.padding(30, 34));
-        JLabel title = new JLabel(tr(Messages.FIRSTSTART_WORKING));
+        JLabel title = new JLabel(t(Messages.FIRSTSTART_WORKING));
         title.setFont(ModernTheme.font(9, Font.BOLD));
         p.add(title, BorderLayout.NORTH);
 
@@ -692,8 +899,9 @@ public final class FirstStart extends JFrame {
         list.add(error);
         p.add(list, BorderLayout.CENTER);
 
+        errorButtons.removeAll();
         errorButtons.setOpaque(false);
-        JButton log = ModernTheme.actionButton(new JButton(tr(Messages.FIRSTSTART_LOG)), null);
+        JButton log = ModernTheme.actionButton(new JButton(t(Messages.FIRSTSTART_LOG)), null);
         log.addActionListener(e -> {
             try {
                 Desktop.getDesktop().open(YConsole.getLogfile());
@@ -701,7 +909,7 @@ public final class FirstStart extends JFrame {
                 Log.Debug(this, ex);
             }
         });
-        PrimaryButton back = new PrimaryButton(tr(Messages.FIRSTSTART_BACK), null);
+        PrimaryButton back = new PrimaryButton(t(Messages.FIRSTSTART_BACK), null);
         back.addActionListener(e -> {
             pages.show(content, "form");
             start.setEnabled(true);
@@ -745,6 +953,8 @@ public final class FirstStart extends JFrame {
         final File imp = server.isSelected() ? null : importFrom;
         //company and folders: not when only connecting to an existing database
         final boolean onlyConnect = s.onlyConnect;
+        final boolean chosenGerman = germanSelected;
+        final String chosenLocale = selectedLocaleId();
         final java.util.Map<String, String> companyInfo = onlyConnect || imp != null ? null : companyInfo();
         if (!onlyConnect) {
             applyFolders();
@@ -773,7 +983,7 @@ public final class FirstStart extends JFrame {
                     at(0);
                     DatabaseConnection conn = connect(s);
                     if (conn == null) {
-                        problem = tr(Messages.CONNECTION_FAILED);
+                        problem = t(Messages.CONNECTION_FAILED);
                         return false;
                     }
                     boolean exists;
@@ -783,7 +993,7 @@ public final class FirstStart extends JFrame {
                         exists = false;
                     }
                     if (s.onlyConnect && !exists) {
-                        problem = tr(Messages.FIRSTSTART_NO_YABS);
+                        problem = t(Messages.FIRSTSTART_NO_YABS);
                         return false;
                     }
                     boolean created = false;
@@ -792,7 +1002,7 @@ public final class FirstStart extends JFrame {
                         conn.setProgressbar(bar);
                         if (!(conn.runQueries(new DatabaseInstallation().getStructure())
                                 && conn.runQueries(new DatabaseInstallation().getInitialData()))) {
-                            problem = tr(Messages.CREATING_DATABASE_FAILED);
+                            problem = t(Messages.CREATING_DATABASE_FAILED);
                             return false;
                         }
                         created = true;
@@ -815,7 +1025,7 @@ public final class FirstStart extends JFrame {
                 } catch (Throwable e) {
                     Log.Debug(FirstStart.class, e);
                     if (problem == null) {
-                        problem = tr(Messages.CONNECTION_FAILED) + "\n" + e.getMessage();
+                        problem = t(Messages.CONNECTION_FAILED) + "\n" + e.getMessage();
                     }
                     return false;
                 }
@@ -857,12 +1067,15 @@ public final class FirstStart extends JFrame {
                 User before = User.getCurrentUser();
                 User._setUser(admin);
                 try {
-                    FirstStartSetup.prepare(admin, LanguageManager.isGermanUser(null), new FirstStartSetup.Progress() {
+                    String resolvedLocale = FirstStartSetup.resolveLocale(chosenGerman, chosenLocale, systemLocale);
+                    FirstStartSetup.prepare(admin, chosenGerman, resolvedLocale, new FirstStartSetup.Progress() {
                         @Override
                         public void step(FirstStartSetup.Step st) {
                             at(2 + st.ordinal());
                         }
                     }, companyInfo);
+                    java.util.Locale.setDefault(mpv5.utils.text.TypeConversion.stringToLocale(resolvedLocale));
+                    mpv5.utils.date.DateConverter.applyLocale();
                     //signed in as admin at the start
                     LocalSettings.setProperty(LocalSettings.LAST_USER, String.valueOf(admin.__getIDS()));
                     LocalSettings.setProperty(LocalSettings.LAST_USER_PW, admin.__getPassword());
@@ -915,7 +1128,7 @@ public final class FirstStart extends JFrame {
                         }
                     }
                     bar.setVisible(false);
-                    error.setText(tr(Messages.FIRSTSTART_FAILED) + "\n" + (problem == null ? tr(Messages.CONNECTION_FAILED) : problem));
+                    error.setText(t(Messages.FIRSTSTART_FAILED) + "\n" + (problem == null ? t(Messages.CONNECTION_FAILED) : problem));
                     error.setVisible(true);
                     errorButtons.setVisible(true);
                 }
@@ -932,9 +1145,9 @@ public final class FirstStart extends JFrame {
         report.setFont(new Font(Font.MONOSPACED, Font.PLAIN, report.getFont().getSize()));
         report.setCaretPosition(0);
         JPanel p = new JPanel(new BorderLayout(0, ModernTheme.px(10)));
-        p.add(text(String.format(tr(Messages.FIRSTSTART_IMPORT132_DONE), signedIn == null ? "admin" : signedIn[1])), BorderLayout.NORTH);
+        p.add(text(String.format(t(Messages.FIRSTSTART_IMPORT132_DONE), signedIn == null ? "admin" : signedIn[1])), BorderLayout.NORTH);
         p.add(new javax.swing.JScrollPane(report), BorderLayout.CENTER);
-        javax.swing.JOptionPane.showMessageDialog(this, p, tr(Messages.Y132_TITLE), javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        javax.swing.JOptionPane.showMessageDialog(this, p, t(Messages.Y132_TITLE), javax.swing.JOptionPane.INFORMATION_MESSAGE);
     }
 
     /**
@@ -976,6 +1189,10 @@ public final class FirstStart extends JFrame {
     // ---------------------------------------------------------------- texts
     private static java.util.Properties german;
 
+    private String t(Messages m) {
+        return tr(m, germanSelected);
+    }
+
     /**
      * Before there is a database (and a user) the texts come from the bundled
      * German language file on German systems, else from the default
@@ -984,7 +1201,11 @@ public final class FirstStart extends JFrame {
      * @return the text
      */
     static String tr(Messages m) {
-        if (LanguageManager.isGermanUser(null)) {
+        return tr(m, LanguageManager.isGermanUser(null));
+    }
+
+    static String tr(Messages m, boolean useGerman) {
+        if (useGerman) {
             synchronized (FirstStart.class) {
                 if (german == null) {
                     german = new java.util.Properties();
@@ -1003,7 +1224,7 @@ public final class FirstStart extends JFrame {
                 return s;
             }
         }
-        return m.toString();
+        return m.rawMessage();
     }
 
     // ---------------------------------------------------------------- parts
@@ -1141,6 +1362,10 @@ public final class FirstStart extends JFrame {
             add(mark, BorderLayout.WEST);
             add(label, BorderLayout.CENTER);
             set(TODO);
+        }
+
+        void setText(String text) {
+            label.setText(text);
         }
 
         void set(int s) {

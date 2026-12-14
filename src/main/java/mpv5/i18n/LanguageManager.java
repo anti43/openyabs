@@ -503,6 +503,15 @@ public class LanguageManager {
      * @return A comboBoxModel reflecting the available locales
      */
     public static DefaultComboBoxModel getLocalesAsComboBoxModel() {
+        return getLocalesAsComboBoxModel(Locale.getDefault());
+    }
+
+    /**
+     * @param displayLocale locale used to format the display names
+     * @return A comboBoxModel reflecting the available locales
+     */
+    public static DefaultComboBoxModel getLocalesAsComboBoxModel(Locale displayLocale) {
+        Locale labelLocale = displayLocale == null ? Locale.getDefault() : displayLocale;
         //only language + country: the country gives the currency (without it: the symbol \u00a4)
         java.util.Map<String, MPComboBoxModelItem> unique = new java.util.TreeMap<String, MPComboBoxModelItem>();
         for (Locale l : Locale.getAvailableLocales()) {
@@ -512,7 +521,7 @@ public class LanguageManager {
                 continue;
             }
             String id = language + "_" + country;
-            unique.put(id, new MPComboBoxModelItem(id, l.getDisplayName() + "  [" + id + "]"));
+            unique.put(id, new MPComboBoxModelItem(id, l.getDisplayName(labelLocale) + "  [" + id + "]"));
         }
         return new DefaultComboBoxModel(ArrayUtilities.sort(unique.values().toArray(new MPComboBoxModelItem[0])));
     }
@@ -1013,8 +1022,12 @@ public class LanguageManager {
     public static boolean checkAndReplaceLangFile(String langid) {
 
         try {
+            String currentLang = mpv5.db.objects.User.getCurrentUser().__getLanguage();
+            if (currentLang == null || currentLang.trim().isEmpty() || currentLang.startsWith("buildin")) {
+                return false;
+            }
             Object[] data = QueryHandler.instanceOf().clone(Context.getLanguage()).
-                    selectFirst("longname", new String[]{Context.SEARCH_NAME, mpv5.db.objects.User.getCurrentUser().__getLanguage(), "'"});
+                    selectFirst("longname", new String[]{Context.SEARCH_NAME, currentLang, "'"});
             if (data != null && data.length > 0) {
                 String previous = String.valueOf(data[0]).toLowerCase();
                 Log.Debug(LanguageManager.class, "previous: " + previous);

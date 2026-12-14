@@ -238,6 +238,53 @@ public final class FirstStartSetup {
      * template is the assigned invoice template.
      */
     public static void prepare(User admin, boolean german, Progress progress, java.util.Map<String, String> company) {
+        prepare(admin, german, null, progress, company);
+    }
+
+    /**
+     * Returns the default locale ID ({@code lang_COUNTRY}) matching the
+     * selected language, preserving the system region when it matches.
+     *
+     * @param german true for German, false for English
+     * @param systemDefault the system default locale, may be null
+     * @return a locale ID such as {@code de_DE}, {@code de_AT}, {@code en_GB}, or {@code en_US}
+     */
+    public static String defaultLocaleForLanguage(boolean german, java.util.Locale systemDefault) {
+        if (german) {
+            return systemDefault != null && "de".equals(systemDefault.getLanguage())
+                    ? User.defaultLocaleString(systemDefault)
+                    : "de_DE";
+        }
+        return systemDefault != null && !"de".equals(systemDefault.getLanguage())
+                ? User.defaultLocaleString(systemDefault)
+                : "en_GB";
+    }
+
+    /**
+     * Resolves the locale ID to store for a newly set up administrator.
+     *
+     * @param german true for German, false for English
+     * @param chosenLocale explicitly chosen locale ID (e.g. {@code de_AT}), or null/blank for default
+     * @param systemDefault the system default locale, may be null
+     * @return the resolved locale ID
+     */
+    public static String resolveLocale(boolean german, String chosenLocale, java.util.Locale systemDefault) {
+        if (chosenLocale != null && !chosenLocale.trim().isEmpty()) {
+            return chosenLocale.trim();
+        }
+        return defaultLocaleForLanguage(german, systemDefault);
+    }
+
+    /**
+     * Prepares a new database with explicit language and locale selection.
+     *
+     * @param admin the administrator of the new database
+     * @param german true for German, false for built-in English
+     * @param localeId explicit locale ID (e.g. {@code de_DE}, {@code en_US}), or null for the language default
+     * @param progress told before every step, may be null
+     * @param company the company info (keys without "companyinfo."), null or empty for none
+     */
+    public static void prepare(User admin, boolean german, String localeId, Progress progress, java.util.Map<String, String> company) {
         saveCompany(admin, company);
         //invoice numbers unique among invoices, credit notes, deposit and part payment invoices:
         //a prefix of their own (#212)
@@ -257,14 +304,14 @@ public final class FirstStartSetup {
         step(progress, Step.LANGUAGES);
         try {
             String de = importLanguage("DE");
-            java.util.Locale def = java.util.Locale.getDefault();
+            String resolvedLocale = resolveLocale(german, localeId, java.util.Locale.getDefault());
             if (german) {
                 admin.setLanguage(de);
-                admin.setLocale("de".equals(def.getLanguage()) ? User.defaultLocaleString(def) : "de_DE");
             } else {
-                admin.setLocale(!"de".equals(def.getLanguage()) ? User.defaultLocaleString(def) : "en_GB");
+                admin.setLanguage("buildin_en");
             }
-            //decided here, no automatic import at the first login
+            admin.setLocale(resolvedLocale);
+            //decided here, no automatic import at the first login or on future updates
             admin.getProperties().changeProperty("org.openyabs.languageproperty", "autoimportde", true);
             admin.saveProperties();
             admin.save(true);
