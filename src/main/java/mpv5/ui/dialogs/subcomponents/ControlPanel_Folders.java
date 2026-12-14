@@ -257,9 +257,9 @@ public class ControlPanel_Folders extends JPanel implements ControlApplet {
         String[][] examples = {
             {ExpenseReceipts.DEFAULT_DIR, Messages.FOLDERS_VARS_EX_RECEIPTS.toString()},
             {DatabaseBackup.DEFAULT_DIR, Messages.FOLDERS_VARS_EX_BACKUPS.toString()},
-            {"[HOME]/Documents/YaBS/[DBNAME]/[YEAR]", Messages.FOLDERS_VARS_EX_DOCUMENTS.toString()},
+            {"[HOME]/Documents/Openyabs/[DBNAME]/[YEAR]", Messages.FOLDERS_VARS_EX_DOCUMENTS.toString()},
             {"[HOME]/Backups/[DBNAME]/[YEAR]-[MONTH]", Messages.FOLDERS_VARS_EX_MONTHLY.toString()},
-            {"[HOME]/Nextcloud/YaBS/[YEAR]/[MONTH]", Messages.FOLDERS_VARS_EX_CLOUD.toString()},
+            {"[HOME]/Nextcloud/Openyabs/[YEAR]/[MONTH]", Messages.FOLDERS_VARS_EX_CLOUD.toString()},
             {"/mnt/nas/yabs/[DBNAME]/[YEAR]/[MONTH]/[DAY]", Messages.FOLDERS_VARS_EX_NAS.toString()}
         };
         StringBuilder h = new StringBuilder("<html><table cellpadding='2' cellspacing='0'>");
