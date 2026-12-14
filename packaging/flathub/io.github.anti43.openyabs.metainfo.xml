@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.anti43.openyabs</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>OpenYaBS</name>
+  <summary>Offline invoicing, e-invoices, and bookkeeping for freelancers and small businesses</summary>
+  <summary xml:lang="de">Offline-Rechnungsprogramm, E-Rechnung und Buchhaltung für Selbstständige und KMU</summary>
+
+  <developer id="io.github.anti43">
+    <name>Andreas Weber &amp; OpenYaBS Contributors</name>
+  </developer>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#d6e4ff</color>
+    <color type="primary" scheme_preference="dark">#1e3a5f</color>
+  </branding>
+
+  <description>
+    <p>
+      OpenYaBS (Yet another Business Software) is a free, open-source invoicing,
+      business management, and bookkeeping application designed for freelancers,
+      sole proprietors, and small businesses. Everything runs locally on your own
+      computer with no cloud, no user account, and no subscription required.
+    </p>
+    <p xml:lang="de">
+      OpenYaBS (Yet another Business Software) ist eine freie Open-Source-Software
+      für Rechnungsstellung, Auftragsverwaltung und Buchhaltung für Selbstständige,
+      Freiberufler und kleine Unternehmen. Alle Daten bleiben lokal auf Ihrem Rechner –
+      ohne Cloud, ohne Benutzerkonto und ohne Abo.
+    </p>
+    <ul>
+      <li>100% offline local storage using an embedded H2 database, with optional support for PostgreSQL, MySQL, and MariaDB servers</li>
+      <li xml:lang="de">100 % lokale Offline-Speicherung mit eingebetteter H2-Datenbank sowie optionaler Unterstützung für PostgreSQL-, MySQL- und MariaDB-Server</li>
+      <li>Complete document workflow: quotes, orders, order confirmations, delivery notes, invoices, part-payments, credit notes, and reminders</li>
+      <li xml:lang="de">Kompletter Beleg-Workflow: Angebote, Aufträge, Auftragsbestätigungen, Lieferscheine, Rechnungen, Abschlagsrechnungen, Gutschriften und Mahnungen</li>
+      <li>Standards-compliant E-Rechnung (XRechnung and ZUGFeRD / Factur-X according to EN 16931) with built-in pre-send validation</li>
+      <li xml:lang="de">Normgerechte E-Rechnung (XRechnung und ZUGFeRD / Factur-X nach EN 16931) mit integrierter Prüfung vor dem Versand</li>
+      <li>DATEV export (booking batches, master data, and XML document packages) and GoBD-oriented archiving and audit features</li>
+      <li xml:lang="de">DATEV-Export (Buchungsstapel, Stammdaten und Belegpakete) sowie GoBD-orientierte Archivierung und Prüfprotokolle</li>
+      <li>Customizable LibreOffice/OpenDocument (.odt/.ott) and PDF templates including EPC QR codes (GiroCode) and Code 39 barcodes</li>
+      <li xml:lang="de">Eigene LibreOffice-/OpenDocument- (.odt/.ott) und PDF-Vorlagen inklusive EPC-QR-Code (GiroCode) und Code-39-Barcode</li>
+      <li>Customer, supplier, manufacturer, product, inventory, expense receipt, and accounting journal management with built-in migration from Fakturama 2 and YaBS 1.3.2</li>
+      <li xml:lang="de">Verwaltung von Kunden, Lieferanten, Artikeln, Lager, Ausgabenbelegen und Buchungsjournal mit direkter Übernahme aus Fakturama 2 und YaBS 1.3.2</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.anti43.openyabs.desktop</launchable>
+
+  <url type="homepage">https://anti43.github.io/openyabs/</url>
+  <url type="bugtracker">https://github.com/anti43/openyabs/issues</url>
+  <url type="help">https://github.com/anti43/openyabs/wiki/Openyabs-documentation-(EN)</url>
+  <url type="vcs-browser">https://github.com/anti43/openyabs</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Invoice editor with customer details, dates, line items, and totals</caption>
+      <caption xml:lang="de">Rechnungseditor mit Kundendaten, Leistungsdatum, Positionen und Summen</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/anti43/openyabs/4d856464b33efa497dd7113e32bc602db8370f9e/docs/images/invoice.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Accounting journal with period filters, payment tracking, and VAT totals</caption>
+      <caption xml:lang="de">Buchungsjournal mit Zeitraumfilter, Zahlungsstatus und Umsatzsteuer-Summen</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/anti43/openyabs/4d856464b33efa497dd7113e32bc602db8370f9e/docs/images/journal.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Customer and supplier management with address book and tax settings</caption>
+      <caption xml:lang="de">Kunden- und Lieferantenverwaltung mit Adressbuch und Steuereinstellungen</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/anti43/openyabs/4d856464b33efa497dd7113e32bc602db8370f9e/docs/images/contact.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Product catalog with pricing, stock quantities, and supplier references</caption>
+      <caption xml:lang="de">Artikelverwaltung mit Preisen, Lagerbestand und Lieferantenangaben</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/anti43/openyabs/4d856464b33efa497dd7113e32bc602db8370f9e/docs/images/product.png</image>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Office</category>
+    <category>Finance</category>
+  </categories>
+
+  <keywords>
+    <keyword>invoice</keyword>
+    <keyword>invoicing</keyword>
+    <keyword>accounting</keyword>
+    <keyword>bookkeeping</keyword>
+    <keyword>xrechnung</keyword>
+    <keyword>zugferd</keyword>
+    <keyword>e-invoice</keyword>
+    <keyword>datev</keyword>
+    <keyword>h2</keyword>
+    <keyword xml:lang="de">Rechnung</keyword>
+    <keyword xml:lang="de">Buchhaltung</keyword>
+    <keyword xml:lang="de">E-Rechnung</keyword>
+    <keyword xml:lang="de">Steuer</keyword>
+    <keyword xml:lang="de">Angebote</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1" />
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <recommends>
+    <display_length compare="ge">768</display_length>
+  </recommends>
+
+  <releases>
+    <release version="2.0.34" date="2026-12-14">
+      <url type="details">https://github.com/anti43/openyabs/releases/tag/v2.0.34</url>
+      <description>
+        <p>Import OpenDocument text templates (.ott), prevent document loss when combining into invoices, and add an all-shown entries total to the journal simple filter.</p>
+      </description>
+    </release>
+    <release version="2.0.33" date="2026-12-11">
+      <url type="details">https://github.com/anti43/openyabs/releases/tag/v2.0.33</url>
+      <description>
+        <p>Add Journal simple filter mode, persistent table column layout and sorting, and column visibility menu.</p>
+      </description>
+    </release>
+    <release version="2.0.32" date="2026-12-10">
+      <url type="details">https://github.com/anti43/openyabs/releases/tag/v2.0.32</url>
+      <description>
+        <p>Reorganize settings UI, consolidate email and mail template settings, and improve keyboard navigation across panels.</p>
+      </description>
+    </release>
+  </releases>
+</component>

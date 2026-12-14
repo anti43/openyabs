@@ -1,0 +1,193 @@
+name: Linux Packaging (Flatpak & Snap)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Determine package version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)
+            IFS=. read -r major minor patch <<< "${latest:-2.0.-1}"
+            VERSION="${major}.${minor}.$((patch + 1))-dev.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Packaging version: $VERSION"
+
+      - name: Build distribution archive
+        run: ./gradlew --no-daemon distributionZip -PreleaseVersion="${{ steps.ver.outputs.version }}"
+
+      - name: Upload distribution archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: openyabs-dist-${{ github.run_number }}
+          path: build/distributions/openyabs-${{ steps.ver.outputs.version }}.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  flatpak:
+    needs: build-dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download distribution archive
+        uses: actions/download-artifact@v4
+        with:
+          name: openyabs-dist-${{ github.run_number }}
+          path: packaging/flathub
+
+      - name: Stage local archive for CI Flatpak build
+        run: |
+          mv "packaging/flathub/openyabs-${{ needs.build-dist.outputs.version }}.zip" \
+            packaging/flathub/openyabs-ci.zip
+
+      - name: Install Flatpak and validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak appstream desktop-file-utils
+
+      - name: Validate desktop entry and AppStream metainfo
+        run: |
+          desktop-file-validate packaging/flathub/io.github.anti43.openyabs.desktop
+          appstreamcli validate --pedantic --no-net packaging/flathub/io.github.anti43.openyabs.metainfo.xml
+
+      - name: Configure Flathub remote and org.flatpak.Builder
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.flatpak.Builder
+
+      - name: Lint Flathub manifest and metainfo
+        run: |
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest packaging/flathub/io.github.anti43.openyabs.yml
+          flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream packaging/flathub/io.github.anti43.openyabs.metainfo.xml
+
+      - name: Prepare CI manifest using built archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("packaging/flathub/io.github.anti43.openyabs.yml").read_text(encoding="utf-8")
+          lines = manifest.splitlines()
+          out = []
+          skip_checker = False
+          replaced_archive = False
+          replaced_sha = False
+          for line in lines:
+              if skip_checker:
+                  if line.startswith("          ") or not line.strip():
+                      continue
+                  skip_checker = False
+              if not replaced_archive and line.strip().startswith("url: https://github.com/anti43/openyabs/releases/download/"):
+                  indent = line[: len(line) - len(line.lstrip())]
+                  out.append(f"{indent}path: openyabs-ci.zip")
+                  replaced_archive = True
+                  continue
+              if replaced_archive and not replaced_sha and line.strip().startswith("sha256: "):
+                  replaced_sha = True
+                  continue
+              if line.strip() == "x-checker-data:":
+                  skip_checker = True
+                  continue
+              out.append(line)
+
+          if not replaced_archive:
+              raise SystemExit("Failed to rewrite release archive source in CI manifest")
+          Path("packaging/flathub/io.github.anti43.openyabs.ci.yml").write_text("\n".join(out) + "\n", encoding="utf-8")
+          PY
+
+      - name: Build Flatpak OSTree repository
+        run: |
+          flatpak run org.flatpak.Builder \
+            --force-clean \
+            --sandbox \
+            --user \
+            --install-deps-from=flathub \
+            --disable-rofiles-fuse \
+            --mirror-screenshots-url=https://dl.flathub.org/media \
+            --compose-url-policy=full \
+            --repo=repo \
+            builddir \
+            packaging/flathub/io.github.anti43.openyabs.ci.yml
+
+      - name: Lint built Flatpak repository
+        run: flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
+
+      - name: Export single-file Flatpak bundle
+        run: |
+          flatpak build-bundle repo \
+            "openyabs-${{ needs.build-dist.outputs.version }}.flatpak" \
+            io.github.anti43.openyabs \
+            --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
+
+      - name: Upload Flatpak bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openyabs-flatpak-${{ github.run_number }}
+          path: openyabs-${{ needs.build-dist.outputs.version }}.flatpak
+          if-no-files-found: error
+
+  snap:
+    needs: build-dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Snap desktop entry
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
+          sed 's|\${SNAP}|/snap/openyabs/current|g' snap/gui/openyabs.desktop > /tmp/openyabs.desktop
+          desktop-file-validate /tmp/openyabs.desktop
+          rm -f /tmp/openyabs.desktop
+
+      - name: Build Snap package
+        id: build-snap
+        uses: snapcore/action-build@v1
+
+      - name: Upload Snap package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openyabs-snap-${{ github.run_number }}
+          path: ${{ steps.build-snap.outputs.snap }}
+          if-no-files-found: error
+
+      # Ready to enable once `SNAPCRAFT_STORE_CREDENTIALS` is configured in repository secrets
+      # (generated via `snapcraft export-login --snaps=openyabs --acls=package_upload,package_release`):
+      # - name: Publish Snap package to Snap Store
+      #   uses: snapcore/action-publish@v1
+      #   env:
+      #     SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+      #   with:
+      #     snap: ${{ steps.build-snap.outputs.snap }}
+      #     release: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || 'edge' }}

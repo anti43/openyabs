@@ -1,0 +1,107 @@
+name: openyabs
+title: OpenYaBS
+adopt-info: openyabs
+base: core24
+license: GPL-3.0+
+grade: stable
+confinement: strict
+summary: Offline invoicing, e-invoices (XRechnung/ZUGFeRD), and bookkeeping
+description: |
+  OpenYaBS (Yet another Business Software) is a free, open-source invoicing,
+  business management, and bookkeeping application for freelancers and small
+  businesses. All data stays locally on your computer with an embedded H2
+  database (or optional PostgreSQL, MySQL, and MariaDB servers).
+
+  Features include quotes, orders, delivery notes, invoices, credit notes,
+  reminders, contacts, products, inventory, expense receipts, journal and VAT
+  summaries, standards-compliant E-Rechnung (XRechnung and ZUGFeRD / Factur-X
+  according to EN 16931), DATEV exports, GoBD-oriented archiving, EPC QR codes
+  (GiroCode), and customizable LibreOffice (.odt/.ott) templates.
+icon: snap/gui/openyabs.png
+source-code: https://github.com/anti43/openyabs
+website: https://anti43.github.io/openyabs/
+issues: https://github.com/anti43/openyabs/issues
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  openyabs:
+    command: bin/openyabs-launcher.sh
+    extensions:
+      - gnome
+    common-id: io.github.anti43.openyabs
+    environment:
+      JAVA_HOME: $SNAP/jre
+      PATH: $SNAP/jre/bin:$SNAP/bin:$PATH
+    plugs:
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+      - home
+      - removable-media
+      - network
+      - cups
+
+parts:
+  openyabs:
+    plugin: nil
+    source: .
+    build-packages:
+      - openjdk-21-jdk-headless
+      - ca-certificates
+      - ca-certificates-java
+      - git
+      - unzip
+    stage-packages:
+      - openjdk-21-jre
+      - fonts-dejavu-core
+      - fonts-liberation
+      - xdg-utils
+    override-build: |
+      set -euo pipefail
+      if tag=$(git describe --tags --exact-match --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null); then
+        VERSION="${tag#v}"
+      else
+        latest=$(git tag --list 'v*' 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)
+        if [ -n "$latest" ]; then
+          IFS=. read -r major minor patch <<< "$latest"
+          sha=$(git rev-parse --short HEAD 2>/dev/null || echo "dev")
+          VERSION="${major}.${minor}.$((patch + 1))-dev.${sha}"
+        else
+          VERSION="2.0.34"
+        fi
+      fi
+      VERSION="${VERSION:0:32}"
+      craftctl set version="$VERSION"
+
+      arch="$(dpkg --print-architecture)"
+      export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-${arch}"
+      export PATH="${JAVA_HOME}/bin:${PATH}"
+
+      chmod +x ./gradlew
+      ./gradlew --no-daemon distributionZip -PreleaseVersion="$VERSION"
+
+      mkdir -p "$CRAFT_PART_INSTALL/share/openyabs" "$CRAFT_PART_INSTALL/tmp-dist"
+      unzip -q "build/distributions/openyabs-${VERSION}.zip" -d "$CRAFT_PART_INSTALL/tmp-dist"
+      cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/openyabs.jar" "$CRAFT_PART_INSTALL/share/openyabs/"
+      cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/lib" "$CRAFT_PART_INSTALL/share/openyabs/"
+      cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/plugins" "$CRAFT_PART_INSTALL/share/openyabs/"
+      cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/ext" "$CRAFT_PART_INSTALL/share/openyabs/"
+      rm -rf "$CRAFT_PART_INSTALL/tmp-dist"
+
+      install -Dm755 packaging/flathub/openyabs-launcher.sh "$CRAFT_PART_INSTALL/bin/openyabs-launcher.sh"
+      install -Dm644 packaging/flathub/io.github.anti43.openyabs.metainfo.xml \
+        "$CRAFT_PART_INSTALL/share/metainfo/io.github.anti43.openyabs.metainfo.xml"
+    override-stage: |
+      craftctl default
+      arch="$(dpkg --print-architecture)"
+      ln -sfn "usr/lib/jvm/java-21-openjdk-${arch}" "$CRAFT_STAGE/jre"
+      # Replace dangling /etc/ssl/certs/java/cacerts symlink so HTTPS works in strict confinement
+      if [ -f /etc/ssl/certs/java/cacerts ]; then
+        rm -f "$CRAFT_STAGE/usr/lib/jvm/java-21-openjdk-${arch}/lib/security/cacerts"
+        install -Dm644 /etc/ssl/certs/java/cacerts \
+          "$CRAFT_STAGE/usr/lib/jvm/java-21-openjdk-${arch}/lib/security/cacerts"
+      fi
