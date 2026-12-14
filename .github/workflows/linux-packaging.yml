@@ -196,12 +196,10 @@ jobs:
           path: ${{ steps.build-snap.outputs.snap }}
           if-no-files-found: error
 
-      # Ready to enable once `SNAPCRAFT_STORE_CREDENTIALS` is configured in repository secrets
-      # (generated via `snapcraft export-login --snaps=openyabs --acls=package_upload,package_release`):
-      # - name: Publish Snap package to Snap Store
-      #   uses: snapcore/action-publish@v1
-      #   env:
-      #     SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-      #   with:
-      #     snap: ${{ steps.build-snap.outputs.snap }}
-      #     release: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || 'edge' }}
+      - name: Publish Snap package to Snap Store
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.build-snap.outputs.snap }}
+          release: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || 'edge' }}
