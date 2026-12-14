@@ -1010,6 +1010,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demodaten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demodaten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-Plugin/" class="md-nav__link">
         
   
@@ -1952,6 +1980,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Demo-data-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo data plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../GoBD-plugin-%28EN%29/" class="md-nav__link">
         
   
@@ -2163,7 +2219,7 @@
 <li><strong>PostgreSQL</strong> is supported (setup assistant › database server › PostgreSQL, <code>host:5432</code>); <strong>MySQL/MariaDB</strong> uses Connector/J 8.4.</li>
 <li><strong>New databases</strong> (H2, MySQL, PostgreSQL) are created in one step from <code>src/main/resources/db/schema.sql</code>, the neutral structure of the current version, converted per database by <code>SqlDialect</code> (identity columns, large objects, triggers); updates only run for older existing databases. A new update: add it to <code>DatabaseUpdater</code>, raise <code>Constants.DATABASE_VERSION</code>, run <code>./gradlew generateSchema</code>.</li>
 <li><strong>MySQL limits:</strong> search and trash bin need triggers – the user needs the <code>TRIGGER</code> privilege (with binary logging also <code>SUPER</code> or <code>log_bin_trust_function_creators = 1</code>); without them the update 1.1986 goes on with a warning and search/trash bin do not work. Existing MySQL databases get the triggers and a filled search index with update 1.1986; the old MySQL updates 1.1974–1.1982 (Derby syntax) were fixed.</li>
-<li><strong>New installations use H2</strong>, stored in <code>&lt;user home&gt;/.yabs/h2</code> (<code>&lt;name&gt;.mv.db</code>); Derby databases keep working. H2 runs the Derby schema and updates, converted (SMALLINT → BIGINT, Derby triggers via the Java trigger <code>H2Trigger</code>).</li>
+<li><strong>New installations use H2</strong>, stored in <code>&lt;user home&gt;/.yabs/h2</code> (<code>&lt;name&gt;.mv.db</code>) (under Snap: <code>~/snap/openyabs/common/openyabs/h2</code>, preserved across Snap refreshes); Derby databases keep working. H2 runs the Derby schema and updates, converted (SMALLINT → BIGINT, Derby triggers via the Java trigger <code>H2Trigger</code>).</li>
 <li><strong>Developer mode:</strong> <code>java -jar openyabs.jar -devmode</code> (or <code>-Dyabs.devmode=true</code>) – H2 in memory only, settings in a temporary folder (e.g. <code>/tmp/yabs-dev…</code>); nothing is kept, the setup assistant appears on every start. Start without <code>-devmode</code> for a real installation.</li>
 <li><strong>Connection Manager</strong> (<em>File › Connection Manager</em>): list of all databases, sign in and connect in one step (falls back to the previous one on failure), new database via the setup assistant without restart, add an existing H2/Derby database, rename, remove (only the entry).</li>
 <li><strong>Zip backup</strong> (<em>Control Panel › Database</em>): closes the database, zips it as <code>&lt;name&gt;-&lt;yyyyMMdd-HHmmss&gt;.zip</code> into a folder with variables (default <code>[APPDIR]/backups/[DBNAME]</code>), reconnects; keeps 3 by default; optionally at every exit. Restore unzips next to the zip and adds a new connection "Backup <timestamp>" – nothing is overwritten.</li>
