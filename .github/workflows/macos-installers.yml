@@ -1,0 +1,161 @@
+# Builds macOS installers (Apple silicon and Intel .dmg, unsigned) on demand
+# from an existing GitHub Release distribution zip and optionally attaches them
+# (plus updated SHA256SUMS) to that GitHub Release.
+name: macOS Installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build macOS DMGs for (default: latest published release)
+        required: false
+        type: string
+        default: ''
+      attach_to_release:
+        description: Upload built .dmg files and update SHA256SUMS on the GitHub Release
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Resolve target release tag
+        id: resolve
+        run: |
+          if [[ -n "$INPUT_TAG" ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag=$(gh release view --json tagName,isDraft,isPrerelease \
+              -q 'select(.isDraft == false and .isPrerelease == false) | .tagName')
+          fi
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Target tag '$tag' is not a vX.Y.Z release."
+            exit 1
+          fi
+          version="${tag#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Target release: $tag (version $version)"
+
+  dmg:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.tag }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download release distribution zip
+        run: |
+          mkdir -p build/distributions
+          gh release download "$TAG" \
+            -p "openyabs-$VERSION.zip" \
+            -D build/distributions
+
+      - name: Build macOS DMG installer
+        run: |
+          mkdir -p dist
+          src/packaging/build-installer.sh dmg "$VERSION"
+          cp build/installer/out/*.dmg dist/
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg-${{ matrix.os }}-${{ github.run_number }}
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  attach:
+    needs: [resolve, dmg]
+    if: ${{ inputs.attach_to_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: macos-dmg-*-${{ github.run_number }}
+          path: dist
+          merge-multiple: true
+
+      - name: Update SHA256SUMS and upload DMGs to release
+        shell: python
+        run: |
+          import hashlib
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          dist = Path("dist")
+          dmgs = sorted(dist.glob("*.dmg"))
+          if not dmgs:
+              raise SystemExit("No .dmg files found to attach")
+
+          existing_dir = Path("existing")
+          existing_dir.mkdir(exist_ok=True)
+          subprocess.check_call(
+              ["gh", "release", "download", tag, "-p", "SHA256SUMS", "-D", str(existing_dir)]
+          )
+
+          entries = {}
+          for line in (existing_dir / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+              stripped = line.strip()
+              if not stripped:
+                  continue
+              parts = stripped.split(None, 1)
+              if len(parts) != 2 or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                  raise SystemExit(f"Unexpected line in SHA256SUMS: {line!r}")
+              norm_name = re.sub(r"^\./", "", parts[1].lstrip("*"))
+              entries[norm_name] = f"{parts[0].lower()}  ./{norm_name}"
+
+          for dmg in dmgs:
+              digest = hashlib.sha256(dmg.read_bytes()).hexdigest()
+              entries[dmg.name] = f"{digest}  ./{dmg.name}"
+
+          sums_path = dist / "SHA256SUMS"
+          sums_path.write_text(
+              "\n".join(entries[k] for k in sorted(entries)) + "\n",
+              encoding="utf-8",
+          )
+
+          subprocess.check_call(
+              ["gh", "release", "upload", tag, *[str(p) for p in dmgs], str(sums_path), "--clobber"]
+          )
