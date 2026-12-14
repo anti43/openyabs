@@ -2454,7 +2454,11 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
         if (databaseObject == null || !(databaseObject instanceof DatabaseObject)) {
             return false;
         } else {
-            return (getContext().equals(((DatabaseObject) databaseObject).getContext()) && ids == ((DatabaseObject) databaseObject).__getIDS());
+            //by value: ids is an Integer, == compares the instances (equal only up to 127 or for the
+            //same cached object), so two loads of the same record were "different" (e.g. a customer
+            //got several invoices when combining documents, depending on the object cache)
+            return (getContext().equals(((DatabaseObject) databaseObject).getContext())
+                    && java.util.Objects.equals(ids, ((DatabaseObject) databaseObject).__getIDS()));
         }
     }
 
