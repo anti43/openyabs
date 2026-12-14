@@ -101,13 +101,9 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-      - name: Create annotated tag and publish release
+      - name: Create tag and publish release
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" "$GITHUB_SHA" -m "YaBS $VERSION"
-          git push origin "refs/tags/v$VERSION"
-          gh release create "v$VERSION" dist/* --verify-tag --draft \
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --draft \
             --title "YaBS $VERSION" --generate-notes
           gh release edit "v$VERSION" --draft=false --latest
 
