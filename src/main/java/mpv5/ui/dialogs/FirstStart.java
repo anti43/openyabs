@@ -501,18 +501,18 @@ public final class FirstStart extends JFrame {
     }
 
     /**
-     * &lt;home&gt;/Documents/YaBS (Dokumente on German systems), else
-     * &lt;home&gt;/YaBS
+     * &lt;home&gt;/Documents/Openyabs (Dokumente on German systems), else
+     * &lt;home&gt;/Openyabs
      */
     static File defaultDocumentsFolder() {
         File home = new File(System.getProperty("user.home"));
         for (String d : new String[]{"Documents", "Dokumente"}) {
             File f = new File(home, d);
             if (f.isDirectory()) {
-                return new File(f, "YaBS");
+                return new File(f, "Openyabs");
             }
         }
-        return new File(home, "YaBS");
+        return new File(home, "Openyabs");
     }
 
     /**
