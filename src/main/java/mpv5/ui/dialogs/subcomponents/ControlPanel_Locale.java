@@ -660,8 +660,12 @@ public class ControlPanel_Locale extends javax.swing.JPanel implements ControlAp
 
         String localestring = ((MPComboBoxModelItem) locales.getSelectedItem()).getId();
         String languagestring = ((MPComboBoxModelItem) languages.getSelectedItem()).getId();
-        mpv5.db.objects.User.getCurrentUser().setLocale(localestring);
-        mpv5.db.objects.User.getCurrentUser().setLanguage(languagestring);
+        User current = mpv5.db.objects.User.getCurrentUser();
+        current.setLocale(localestring);
+        current.setLanguage(languagestring);
+        //explicitly chosen by the user: never auto-switch language on system changes or updates
+        current.getProperties().changeProperty("org.openyabs.languageproperty", "autoimportde", true);
+        current.saveProperties();
         Locale.setDefault(TypeConversion.stringToLocale(localestring));
         mpv5.utils.date.DateConverter.applyLocale();
 
