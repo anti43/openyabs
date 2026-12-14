@@ -17,6 +17,7 @@ on:
       - 'wiki-temp/**'
       - '**.md'
       - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/macos-installers.yml'
       - '.github/workflows/release.yml'
       - '.github/workflows/release-plugins.yml'
   pull_request:
@@ -27,6 +28,7 @@ on:
       - 'wiki-temp/**'
       - '**.md'
       - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/macos-installers.yml'
       - '.github/workflows/release.yml'
       - '.github/workflows/release-plugins.yml'
   workflow_dispatch:
@@ -113,11 +115,6 @@ jobs:
           # jpackage of Java 21 needs WiX Toolset 3
           - os: windows-2022
             types: msi
-          # macOS: Apple silicon and Intel (not signed)
-          - os: macos-15
-            types: dmg
-          - os: macos-15-intel
-            types: dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
