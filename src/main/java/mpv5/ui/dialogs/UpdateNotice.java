@@ -17,6 +17,7 @@
 package mpv5.ui.dialogs;
 
 import java.awt.Component;
+import java.io.File;
 import java.net.URI;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -38,8 +39,79 @@ public final class UpdateNotice {
      * Local setting: the version the user chose to skip
      */
     public static final String SKIPPED = "updateskipped";
+    static final String DEFAULT_SNAP_NAME = "openyabs";
+    static final String DEFAULT_FLATPAK_ID = "io.github.anti43.openyabs";
+
+    enum InstallChannel {
+        STANDARD,
+        SNAP,
+        FLATPAK
+    }
 
     private UpdateNotice() {
+    }
+
+    static InstallChannel detectChannel() {
+        return detectChannel(
+                System.getenv("SNAP"),
+                System.getenv("FLATPAK_ID"),
+                new File("/.flatpak-info").isFile());
+    }
+
+    static InstallChannel detectChannel(String snapEnv, String flatpakId, boolean flatpakInfoExists) {
+        if (snapEnv != null && !snapEnv.trim().isEmpty()) {
+            return InstallChannel.SNAP;
+        }
+        if ((flatpakId != null && !flatpakId.trim().isEmpty()) || flatpakInfoExists) {
+            return InstallChannel.FLATPAK;
+        }
+        return InstallChannel.STANDARD;
+    }
+
+    static String packageIdentifier(InstallChannel channel) {
+        return packageIdentifier(
+                channel,
+                System.getenv("SNAP_INSTANCE_NAME"),
+                System.getenv("SNAP_NAME"),
+                System.getenv("FLATPAK_ID"));
+    }
+
+    static String packageIdentifier(InstallChannel channel, String snapInstanceName, String snapName, String flatpakId) {
+        if (channel == InstallChannel.SNAP) {
+            if (snapInstanceName != null && !snapInstanceName.trim().isEmpty()) {
+                return snapInstanceName.trim();
+            }
+            if (snapName != null && !snapName.trim().isEmpty()) {
+                return snapName.trim();
+            }
+            return DEFAULT_SNAP_NAME;
+        }
+        if (channel == InstallChannel.FLATPAK) {
+            if (flatpakId != null && !flatpakId.trim().isEmpty()) {
+                return flatpakId.trim();
+            }
+            return DEFAULT_FLATPAK_ID;
+        }
+        return "";
+    }
+
+    static String updateMessage(String availableVersion, String currentVersion, InstallChannel channel, String packageId) {
+        switch (channel) {
+            case SNAP:
+                String snapPkg = (packageId != null && !packageId.trim().isEmpty()) ? packageId.trim() : DEFAULT_SNAP_NAME;
+                return String.format(Messages.UPDATE_FOUND_SNAP.toString(), availableVersion, currentVersion, snapPkg);
+            case FLATPAK:
+                String flatpakPkg = (packageId != null && !packageId.trim().isEmpty()) ? packageId.trim() : DEFAULT_FLATPAK_ID;
+                return String.format(Messages.UPDATE_FOUND_FLATPAK.toString(), availableVersion, currentVersion, flatpakPkg);
+            default:
+                return String.format(Messages.UPDATE_FOUND.toString(), availableVersion, currentVersion);
+        }
+    }
+
+    static String openButtonLabel(InstallChannel channel) {
+        return channel == InstallChannel.STANDARD
+                ? Messages.UPDATE_OPEN.toString()
+                : Messages.UPDATE_OPEN_NOTES.toString();
     }
 
     /**
@@ -117,8 +189,9 @@ public final class UpdateNotice {
     }
 
     private static void show(Component parent, UpdateCheck.Release r, boolean asked) {
-        String text = String.format(Messages.UPDATE_FOUND.toString(), r.version, VersionInfo.number());
-        String open = Messages.UPDATE_OPEN.toString();
+        InstallChannel channel = detectChannel();
+        String text = updateMessage(r.version, VersionInfo.number(), channel, packageIdentifier(channel));
+        String open = openButtonLabel(channel);
         String later = Messages.UPDATE_LATER.toString();
         String skip = Messages.UPDATE_SKIP.toString();
         Object[] options = asked ? new Object[]{open, later} : new Object[]{open, skip, later};
