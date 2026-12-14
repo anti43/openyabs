@@ -72,7 +72,7 @@ jobs:
       - name: Install Flatpak and validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak appstream desktop-file-utils
+          sudo apt-get install -y --no-install-recommends flatpak appstream desktop-file-utils dbus
 
       - name: Validate desktop entry and AppStream metainfo
         run: |
@@ -90,8 +90,8 @@ jobs:
 
       - name: Lint Flathub manifest and metainfo
         run: |
-          flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest packaging/flathub/io.github.anti43.openyabs.yml
-          flatpak run --command=flatpak-builder-lint org.flatpak.Builder appstream packaging/flathub/io.github.anti43.openyabs.metainfo.xml
+          flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder manifest packaging/flathub/io.github.anti43.openyabs.yml
+          flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder appstream packaging/flathub/io.github.anti43.openyabs.metainfo.xml
 
       - name: Prepare CI manifest using built archive
         run: |
@@ -129,7 +129,7 @@ jobs:
 
       - name: Build Flatpak OSTree repository
         run: |
-          flatpak run org.flatpak.Builder \
+          dbus-run-session -- flatpak run --user --env=FLATPAK_USER_DIR="$HOME/.local/share/flatpak" org.flatpak.Builder \
             --force-clean \
             --sandbox \
             --user \
@@ -141,7 +141,7 @@ jobs:
             packaging/flathub/io.github.anti43.openyabs.ci.yml
 
       - name: Lint built Flatpak repository
-        run: flatpak run --command=flatpak-builder-lint org.flatpak.Builder repo repo
+        run: flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder repo repo
 
       - name: Export single-file Flatpak bundle
         run: |
@@ -158,12 +158,24 @@ jobs:
           if-no-files-found: error
 
   snap:
+    needs: build-dist
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Download distribution archive
+        uses: actions/download-artifact@v4
+        with:
+          name: openyabs-dist-${{ github.run_number }}
+          path: build/distributions
+
+      - name: Stage prebuilt archive for Snap build
+        run: |
+          mv "build/distributions/openyabs-${{ needs.build-dist.outputs.version }}.zip" \
+            build/distributions/openyabs-ci.zip
 
       - name: Validate Snap desktop entry
         run: |
