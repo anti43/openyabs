@@ -110,3 +110,10 @@ jobs:
           gh release create "v$VERSION" dist/* --verify-tag --draft \
             --title "YaBS $VERSION" --generate-notes
           gh release edit "v$VERSION" --draft=false --latest
+
+  linux-packaging:
+    needs: [version, release]
+    uses: ./.github/workflows/linux-packaging.yml
+    with:
+      release-version: ${{ needs.version.outputs.version }}
+    secrets: inherit
