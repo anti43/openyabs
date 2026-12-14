@@ -1,15 +1,32 @@
 # Builds YaBS, runs the tests and publishes the distribution zip
 # (openyabs.jar, lib/, start scripts) and installers with their own Java
 # runtime (.deb, .rpm, .msi, .dmg; src/packaging/build-installer.sh):
-# Published as workflow artifacts (Actions > run > Artifacts); installers
-# not for pull requests. GitHub releases are published only by release.yml.
+# Published as workflow artifacts (Actions > run > Artifacts); installers are
+# built only for releases, version tags, and manual runs. GitHub releases are
+# published only by release.yml.
 name: Build
 
 on:
   push:
     branches: [master]
     tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+      - 'packaging/**'
+      - 'snap/**'
+      - 'wiki-temp/**'
+      - '**.md'
+      - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/release-plugins.yml'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'packaging/**'
+      - 'snap/**'
+      - 'wiki-temp/**'
+      - '**.md'
+      - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/release-plugins.yml'
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -81,8 +98,8 @@ jobs:
 
   installers:
     needs: build
-    # not for pull requests (slow); for master, version tags and manual runs
-    if: github.event_name != 'pull_request'
+    # only for releases, version tags and manual runs (skip on PRs and regular master pushes)
+    if: github.event_name == 'workflow_call' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     strategy:
       fail-fast: false
       matrix:
