@@ -111,10 +111,11 @@ class FirstStartLanguagePersistenceTest {
             assertFalse("buildin_en".equals(reloaded.__getLanguage()));
             assertEquals("de_AT", reloaded.__getLocale());
 
-            // Simulate OS changing to French + app version update refreshing German pack
+            // Simulate OS changing to French + app version updates refreshing German pack (even within the same second)
             Locale.setDefault(Locale.FRANCE);
             System.setProperty("user.language", "fr");
             assertFalse(LanguageManager.importGermanIfGerman(reloaded));
+            assertTrue(LanguageManager.checkAndReplaceLangFiles());
             assertTrue(LanguageManager.checkAndReplaceLangFiles());
 
             DatabaseObject.clearCache(Context.getUser());
