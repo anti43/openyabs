@@ -17,6 +17,7 @@ on:
       - 'wiki-temp/**'
       - '**.md'
       - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/release.yml'
       - '.github/workflows/release-plugins.yml'
   pull_request:
     paths-ignore:
@@ -26,6 +27,7 @@ on:
       - 'wiki-temp/**'
       - '**.md'
       - '.github/workflows/linux-packaging.yml'
+      - '.github/workflows/release.yml'
       - '.github/workflows/release-plugins.yml'
   workflow_dispatch:
   workflow_call:
