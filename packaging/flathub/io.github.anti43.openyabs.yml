@@ -1,0 +1,68 @@
+id: io.github.anti43.openyabs
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.openjdk21
+command: openyabs
+
+finish-args:
+  # OpenJDK 21 Swing renders over X11/XWayland; do not combine --socket=x11 with --socket=wayland
+  # (rejected by flatpak-builder-lint) and do not switch to fallback-x11 (hides X11 on Wayland
+  # desktops, causing AWT HeadlessException)
+  - --socket=x11
+  # Shared memory for X11 rendering performance (required whenever --socket=x11 is set)
+  - --share=ipc
+  # Outgoing SMTP email, optional PostgreSQL/MySQL/MariaDB server databases, and plugin catalog updates
+  - --share=network
+  # Direct printing of invoices, quotes, and reports
+  - --socket=cups
+  # Default YaBS document export folder (~/Documents/YaBS), PDFs, ZUGFeRD/XRechnung XMLs, and DATEV exports
+  - --filesystem=xdg-documents
+  # Importing incoming e-invoices, .odt/.ott templates, and CSV/Fakturama migration files
+  - --filesystem=xdg-download
+  - --env=PATH=/app/jre/bin:/app/bin:/usr/bin
+  - --env=JAVA_HOME=/app/jre
+
+modules:
+  - name: openjdk
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/openjdk21/install.sh
+
+  - name: openyabs
+    buildsystem: simple
+    build-commands:
+      - install -d /app/share/openyabs
+      - install -Dm644 app-dist/openyabs.jar /app/share/openyabs/openyabs.jar
+      - cp -a app-dist/lib /app/share/openyabs/lib
+      - cp -a app-dist/plugins /app/share/openyabs/plugins
+      - cp -a app-dist/ext /app/share/openyabs/ext
+      - install -Dm755 openyabs-launcher.sh /app/bin/openyabs
+      - install -Dm644 io.github.anti43.openyabs.desktop /app/share/applications/io.github.anti43.openyabs.desktop
+      - install -Dm644 io.github.anti43.openyabs.metainfo.xml /app/share/metainfo/io.github.anti43.openyabs.metainfo.xml
+      - install -Dm644 icons/128x128/io.github.anti43.openyabs.png /app/share/icons/hicolor/128x128/apps/io.github.anti43.openyabs.png
+      - install -Dm644 icons/256x256/io.github.anti43.openyabs.png /app/share/icons/hicolor/256x256/apps/io.github.anti43.openyabs.png
+    sources:
+      - type: archive
+        url: https://github.com/anti43/openyabs/releases/download/v2.0.34/openyabs-2.0.34.zip
+        sha256: b97ef50de10fb6e3a2e90537cfa78b1b8239b97da15cbbdd5933cacb96d512e0
+        dest: app-dist
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/anti43/openyabs/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name | test("^openyabs-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip$")) | .browser_download_url
+          is-main-source: true
+      - type: file
+        path: openyabs-launcher.sh
+      - type: file
+        path: io.github.anti43.openyabs.desktop
+      - type: file
+        path: io.github.anti43.openyabs.metainfo.xml
+      - type: file
+        path: icons/128x128/io.github.anti43.openyabs.png
+        dest: icons/128x128
+      - type: file
+        path: icons/256x256/io.github.anti43.openyabs.png
+        dest: icons/256x256

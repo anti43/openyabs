@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenYaBS
+GenericName=Invoicing & Accounting Software
+GenericName[de]=Rechnungs- und Buchhaltungsprogramm
+Comment=Manage quotes, orders, invoices, e-invoices, contacts, and bookkeeping offline
+Comment[de]=Angebote, Aufträge, Rechnungen, E-Rechnungen, Kontakte und Buchhaltung offline verwalten
+Exec=openyabs
+Icon=${SNAP}/meta/gui/openyabs.png
+Terminal=false
+Categories=Office;Finance;
+Keywords=invoice;accounting;finance;xrechnung;zugferd;datev;bookkeeping;quotes;erp;
+Keywords[de]=Rechnung;Buchhaltung;Finanzen;E-Rechnung;XRechnung;ZUGFeRD;DATEV;Angebote;Lieferschein;
+StartupNotify=true
+StartupWMClass=mpv5-Main
