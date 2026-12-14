@@ -77,15 +77,20 @@ parts:
       VERSION="${VERSION:0:32}"
       craftctl set version="$VERSION"
 
-      arch="$(dpkg --print-architecture)"
-      export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-${arch}"
-      export PATH="${JAVA_HOME}/bin:${PATH}"
-
-      chmod +x ./gradlew
-      ./gradlew --no-daemon distributionZip -PreleaseVersion="$VERSION"
-
       mkdir -p "$CRAFT_PART_INSTALL/share/openyabs" "$CRAFT_PART_INSTALL/tmp-dist"
-      unzip -q "build/distributions/openyabs-${VERSION}.zip" -d "$CRAFT_PART_INSTALL/tmp-dist"
+      if [ -f "build/distributions/openyabs-ci.zip" ]; then
+        DIST_ZIP="build/distributions/openyabs-ci.zip"
+      else
+        arch="$(dpkg --print-architecture)"
+        export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-${arch}"
+        export PATH="${JAVA_HOME}/bin:${PATH}"
+
+        chmod +x ./gradlew
+        ./gradlew --no-daemon distributionZip -PreleaseVersion="$VERSION"
+        DIST_ZIP="build/distributions/openyabs-${VERSION}.zip"
+      fi
+
+      unzip -q "$DIST_ZIP" -d "$CRAFT_PART_INSTALL/tmp-dist"
       cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/openyabs.jar" "$CRAFT_PART_INSTALL/share/openyabs/"
       cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/lib" "$CRAFT_PART_INSTALL/share/openyabs/"
       cp -a "$CRAFT_PART_INSTALL/tmp-dist/openyabs/plugins" "$CRAFT_PART_INSTALL/share/openyabs/"
