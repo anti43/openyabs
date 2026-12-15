@@ -22,6 +22,7 @@ import static org.openyabs.gobd.GobdUtil.fmtDec;
 import static org.openyabs.gobd.GobdUtil.str;
 import static org.openyabs.gobd.GobdUtil.trunc;
 
+import java.awt.GraphicsEnvironment;
 import java.io.File;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -32,12 +33,16 @@ import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,15 +60,20 @@ import mpv5.db.objects.Revenue;
 import mpv5.db.objects.SubItem;
 import mpv5.db.objects.User;
 import mpv5.handler.Activity;
+import mpv5.handler.FormatHandler;
+import mpv5.handler.Payments;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
+import mpv5.plugin.api.PrivacyContributor;
 import mpv5.ui.panels.ChangeNotApprovedException;
+import mpv5.utils.export.EInvoiceValidator;
 
 /**
- * The GoBD rules: the database tables of the plugin, the audit log, the
- * finalizing (Festschreibung) of invoices with the SHA-256 hash chain,
- * cancellation invoices, the import of e-invoices as income and the guard
- * that blocks changes of finalized records
+ * The GoBD and Euro-Compliance rules: database tables of the plugin,
+ * immutable audit log, EN 16931 pre-flight and archiving, finalizing
+ * (Festschreibung) of invoices with SHA-256 hash chaining, payment-aware
+ * cancellation invoices, income/expense locking, retention enforcement, and
+ * write/delete protection.
  */
 public final class Gobd {
 
@@ -75,10 +85,15 @@ public final class Gobd {
     public static final List<Integer> ITEM_TYPES = Arrays.asList(Item.TYPE_INVOICE, Item.TYPE_CREDIT, Item.TYPE_DEPOSIT, Item.TYPE_PART_PAYMENT);
     static final String S_ARCHIVE = "gobd.archivePath";
     static final String S_AUTOLOCK = "gobd.autoLockOnExport";
+    static final String S_COUNTRY = "gobd.country";
+    static final String S_RETENTION_YEARS = "gobd.retentionYears";
+    static final String S_EURO_EN16931 = "gobd.euroEn16931CrossBorder";
+    static final String S_STRICT_EN16931_ALL = "gobd.strictEn16931All";
+    static final String S_EURO_FORMAT = "gobd.euroFormat";
 
     final ExtensionContext yabs;
     /**
-     * The files (PDF, ZUGFeRD, XRechnung) last created for a document
+     * The files (PDF, ZUGFeRD, XRechnung, UBL) last created for a document
      */
     final Map<Long, Path> lastGeneratedFiles = new ConcurrentHashMap<Long, Path>();
     /**
@@ -87,6 +102,7 @@ public final class Gobd {
     final Map<String, String> masterDataBeforeSave = new ConcurrentHashMap<String, String>();
     final Set<Integer> finalizingIds = Collections.synchronizedSet(new HashSet<Integer>());
     volatile boolean creatingStorno = false;
+    volatile String lastError;
     /**
      * The inventory seal (records that existed before the plugin or were
      * changed without it)
@@ -96,6 +112,75 @@ public final class Gobd {
     Gobd(ExtensionContext yabs) {
         this.yabs = yabs;
         this.inventory = new Inventory(this);
+    }
+
+    String tr(String key, Object... args) {
+        return GobdI18n.tr(yabs, key, args);
+    }
+
+    String setting(String key, String fallback) {
+        try {
+            if (yabs != null && yabs.settings() != null) {
+                String v = yabs.settings().get(key, fallback);
+                if (v != null && !v.isBlank()) {
+                    return v;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    boolean boolSetting(String key, boolean fallback) {
+        try {
+            if (yabs != null && yabs.settings() != null) {
+                return yabs.settings().getBoolean(key, fallback);
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    String countryCode() {
+        return RetentionPolicy.normalizeCountry(setting(S_COUNTRY, EuroCompliance.sellerCountry()));
+    }
+
+    int retentionYears() {
+        int def = RetentionPolicy.defaultYearsForCountry(countryCode());
+        return RetentionPolicy.parseYears(setting(S_RETENTION_YEARS, String.valueOf(def)), def);
+    }
+
+    boolean euroEn16931CrossBorder() {
+        return boolSetting(S_EURO_EN16931, true);
+    }
+
+    boolean strictEn16931All() {
+        return boolSetting(S_STRICT_EN16931_ALL, false);
+    }
+
+    EuroCompliance.EuroFormat euroFormat() {
+        return EuroCompliance.EuroFormat.fromSetting(setting(S_EURO_FORMAT, "ZUGFERD"));
+    }
+
+    boolean isBuyerRefRequired() {
+        EuroCompliance.EuroFormat fmt = euroFormat();
+        return fmt == EuroCompliance.EuroFormat.XRECHNUNG || fmt == EuroCompliance.EuroFormat.PEPPOL_UBL;
+    }
+
+    boolean requiresEuroEn16931(Item doc) {
+        if (doc == null) {
+            return false;
+        }
+        if (strictEn16931All()) {
+            return true;
+        }
+        if (!euroEn16931CrossBorder()) {
+            return false;
+        }
+        String seller = EuroCompliance.sellerCountry();
+        String buyer = EuroCompliance.buyerCountry(doc);
+        return !seller.isEmpty() && !buyer.isEmpty() && !seller.equalsIgnoreCase(buyer)
+                && EuroCompliance.isEuCountry(seller) && EuroCompliance.isEuCountry(buyer);
     }
 
     /**
@@ -222,6 +307,7 @@ public final class Gobd {
     }
 
     void error(String msg) {
+        this.lastError = msg;
         yabs.error(msg);
     }
 
@@ -899,7 +985,7 @@ public final class Gobd {
         }
     }
 
-    static List<String> validateMandatoryFields(Item doc) {
+    List<String> validateMandatoryFields(Item doc) {
         return validateMandatoryFields(doc, true);
     }
 
@@ -917,36 +1003,36 @@ public final class Gobd {
         return doc.__getDatetodo() != null ? doc.__getDatetodo() : doc.__getDateadded();
     }
 
-    static List<String> validateMandatoryFields(Item doc, boolean withNumber) {
+    List<String> validateMandatoryFields(Item doc, boolean withNumber) {
         List<String> errors = new ArrayList<String>();
         String num = str(doc.__getCnumber()).trim();
         if (withNumber && GobdUtil.isDraftNumber(num)) {
-            errors.add("Endgueltige fortlaufende Rechnungsnummer fehlt (aktuell: '" + num + "')");
+            errors.add(tr("mandatory.draftNumber", num));
         }
         if (doc.__getDateadded() == null) {
-            errors.add("Ausstellungsdatum fehlt");
+            errors.add(tr("mandatory.issueDate"));
         }
         //the service date (datetodo); empty means the document date (core, #208)
         if (serviceDate(doc) == null) {
-            errors.add("Leistungs-/Lieferdatum fehlt");
+            errors.add(tr("mandatory.serviceDate"));
         }
         if (doc.__getContactsids() <= 0) {
-            errors.add("Leistungsempfaenger/Kontakt fehlt");
+            errors.add(tr("mandatory.customer"));
         } else {
             try {
                 Contact c = (Contact) DatabaseObject.getObject(Context.getContact(), doc.__getContactsids());
                 if (c != null && (blank(c.__getStreet()) || blank(c.__getCity()))) {
-                    errors.add("Vollstaendige Anschrift (Strasse/Ort) des Leistungsempfaengers fehlt");
+                    errors.add(tr("mandatory.customerAddress"));
                 }
             } catch (Exception ignored) {
                 //no contact
             }
         }
         if (doc.__getNetvalue() == null || doc.getGrossAmount() == null) {
-            errors.add("Entgelt / Bruttobetrag fehlt");
+            errors.add(tr("mandatory.amounts"));
         }
         if (subItems(doc).isEmpty()) {
-            errors.add("Mindestens eine Rechnungsposition ist erforderlich");
+            errors.add(tr("mandatory.positions"));
         }
         return errors;
     }
@@ -968,11 +1054,16 @@ public final class Gobd {
     /**
      * Archives the e-invoice / PDF just created for the document, else renders
      * one from the template, and only as a last resort writes an XML snapshot
-     * of its data
+     * of its data. When Eurozone EN 16931 is required, strictly produces and
+     * validates EN 16931 Factur-X/ZUGFeRD, XRechnung CII or Peppol UBL 2.1
+     * without falling back to unvalidated PDFs or proprietary XML.
      */
     private Archived archiveArtifact(Item doc, int year, String safeDocNum, String customerSnap) throws Exception {
         Path yearDir = archiveRoot().resolve(String.valueOf(year));
         Files.createDirectories(yearDir);
+        if (requiresEuroEn16931(doc)) {
+            return archiveStrictEuroArtifact(doc, yearDir, safeDocNum);
+        }
         Path recent = lastGeneratedFiles.get((long) doc.__getIDS());
         boolean recentMismatch = false;
         if (recent != null && Files.exists(recent)) {
@@ -991,14 +1082,12 @@ public final class Gobd {
         Archived rendered = renderArchiveArtifact(doc, yearDir, safeDocNum);
         if (rendered != null) {
             if (recentMismatch) {
-                status("GoBD: Die zuletzt erzeugte Datei " + recent.getFileName() + " zeigt nicht die Belegnummer " + doc.__getCnumber()
-                        + " - archiviert wird eine neu erzeugte " + rendered.format + "-Datei.");
+                status(tr("status.draftFileRemembered", recent.getFileName(), doc.__getCnumber()));
             }
             return rendered;
         }
         if (recentMismatch) {
-            status("GoBD: Die zuletzt erzeugte Datei " + recent.getFileName() + " zeigt nicht die Belegnummer " + doc.__getCnumber()
-                    + " - archiviert wird stattdessen der Datensatz als XML.");
+            status(tr("status.draftFileRemembered", recent.getFileName(), doc.__getCnumber()));
         }
         Path target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
         BigDecimal net = doc.getNetAfterDiscount();
@@ -1030,6 +1119,130 @@ public final class Gobd {
         byte[] bytes = xml.toString().getBytes(StandardCharsets.UTF_8);
         Files.write(target, bytes, StandardOpenOption.CREATE_NEW);
         return new Archived(target, bytes, "GOBD_XML");
+    }
+
+    private Archived archiveStrictEuroArtifact(Item doc, Path yearDir, String safeDocNum) throws Exception {
+        EuroCompliance.EuroFormat fmt = euroFormat();
+        Path target = null;
+        Path basePdfPath = null;
+        try {
+            if (fmt == EuroCompliance.EuroFormat.PEPPOL_UBL) {
+                org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
+                target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
+                EuroCompliance.writeUbl21(inv, target);
+            } else if (fmt == EuroCompliance.EuroFormat.XRECHNUNG) {
+                org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.XRECHNUNG);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
+                target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
+                mpv5.utils.export.ZugpferdFile.writeXml(inv, target.toFile());
+            } else {
+                mpv5.db.objects.Template tpl = mpv5.handler.TemplateHandler.loadTemplate((long) doc.templateGroupIds(), doc.__getInttype());
+                if (tpl == null) {
+                    throw new GobdException(tr("error.archiveFailed", safeDocNum, "Missing invoice template for PDF/A-3"));
+                }
+                mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(tpl, doc);
+                basePdfPath = Files.createTempFile("gobd-base-", ".pdf");
+                export.setTargetFile(basePdfPath.toFile());
+                export.setEmbedAllFonts(true);
+                export.setDraft(true);
+                Exception failure = export.waitFor();
+                if (failure != null || !Files.isRegularFile(basePdfPath) || Files.size(basePdfPath) == 0) {
+                    throw new GobdException(tr("error.archiveFailed", safeDocNum,
+                            failure != null ? failure.getMessage() : "Empty base PDF"));
+                }
+                org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
+                target = GobdUtil.uniquePath(yearDir, safeDocNum, "pdf");
+                mpv5.utils.export.ZugpferdFile.writePdf(inv, basePdfPath.toFile(), target.toFile());
+            }
+            if (target == null || !Files.isRegularFile(target) || Files.size(target) == 0) {
+                throw new GobdException(tr("error.archiveFailed", safeDocNum, "No output artifact written"));
+            }
+            EInvoiceValidator.Result v = EuroCompliance.validateArtifact(target);
+            if (!v.isValid()) {
+                Files.deleteIfExists(target);
+                String errs = v.getErrors() == null ? "" : String.join("\n", v.getErrors());
+                throw new GobdException(tr("preflight.en16931ArtifactFailed", errs));
+            }
+            return new Archived(target, Files.readAllBytes(target), fmt.artifactFormat());
+        } catch (GobdException ge) {
+            throw ge;
+        } catch (Exception ex) {
+            if (target != null) {
+                try {
+                    Files.deleteIfExists(target);
+                } catch (Exception ignored) {
+                }
+            }
+            throw new GobdException(tr("error.archiveFailed", safeDocNum, ex.getMessage() != null ? ex.getMessage() : ex.toString()), ex);
+        } finally {
+            if (basePdfPath != null) {
+                try {
+                    Files.deleteIfExists(basePdfPath);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    void appendSha256Sum(int year, String fileName, String fileSha) {
+        if (blank(fileName) || blank(fileSha)) {
+            return;
+        }
+        int boundedYear = Math.max(1900, Math.min(9999, year));
+        try {
+            Path root = archiveRoot().toAbsolutePath().normalize();
+            Path yearDir = root.resolve(String.valueOf(boundedYear)).normalize();
+            if (!yearDir.startsWith(root)) {
+                return;
+            }
+            Path sums = yearDir.resolve("SHA256SUMS").normalize();
+            if (!sums.startsWith(yearDir)) {
+                return;
+            }
+            if (Files.exists(sums)) {
+                sums.toFile().setWritable(true);
+            }
+            String safeEntryName = GobdUtil.safeFileName(fileName);
+            String entry = fileSha.trim().toLowerCase(Locale.ROOT) + "  " + safeEntryName + "\n";
+            Files.write(sums, entry.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, "GoBD: SHA256SUMS append skipped: " + e.getMessage());
+        }
+    }
+
+    private void hashDocumentAttachments(long docId, String docNumber) {
+        if (docId <= 0) {
+            return;
+        }
+        try {
+            for (Object[] r : rows("SELECT fi.cname, fi.filename, f.data FROM filestoitems fi LEFT JOIN files f ON f.cname = fi.filename WHERE fi.itemsids = " + docId)) {
+                String attName = blank(str(r[0])) ? str(r[1]) : str(r[0]);
+                byte[] bytes = extractBytes(r[2]);
+                if (bytes != null && bytes.length > 0) {
+                    String sha = GobdUtil.sha256(bytes);
+                    logAudit("INVOICE_ATTACHMENT", docId, "ATTACHMENT_HASHED", null, attName, sha,
+                            tr("audit.msg.attachmentHashed", attName, docId, docNumber, sha));
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, "GoBD: attachment hashing skipped: " + e.getMessage());
+        }
+    }
+
+    private static byte[] extractBytes(Object data) {
+        if (data instanceof byte[] b) {
+            return b;
+        }
+        if (data instanceof java.sql.Blob blob) {
+            try {
+                int len = (int) blob.length();
+                return blob.getBytes(1, len);
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
     }
 
     /**
@@ -1148,8 +1361,9 @@ public final class Gobd {
     }
 
     /**
-     * Finalizes (festschreiben) an invoice: final number, status finished,
-     * archived file, snapshots, hash chain, audit log
+     * Finalizes (festschreiben) an invoice: EN 16931 pre-flight (when enabled),
+     * final number, status finished, archived file, snapshots, hash chain,
+     * SHA256SUMS, attachment hashes, audit log, and atomic cancellation linking.
      *
      * @param doc
      * @param cancelsDocId the invoice a cancellation invoice cancels, or null
@@ -1162,6 +1376,7 @@ public final class Gobd {
         if (!finalizingIds.add(doc.__getIDS())) {
             return false;
         }
+        lastError = null;
         final long docId = doc.__getIDS();
         String oldNumber = doc.__getCnumber();
         int oldStatus = doc.__getIntstatus();
@@ -1171,15 +1386,33 @@ public final class Gobd {
         boolean committed = false;
         try {
             if (lockRecord(docId) != null) {
-                status("GoBD: Beleg " + doc.__getCnumber() + " ist bereits festgeschrieben.");
+                status(tr("error.alreadyFinalized", doc.__getCnumber()));
                 return false;
             }
             //check first: a failed check uses up no number
             List<String> problems = validateMandatoryFields(doc, false);
             if (!problems.isEmpty()) {
-                error("GoBD-Festschreibung abgebrochen:\n- " + String.join("\n- ", problems));
+                error(tr("error.finalizeAborted", String.join("\n- ", problems)));
                 return false;
             }
+            if (requiresEuroEn16931(doc)) {
+                EuroCompliance.PreFlightResult pre = EuroCompliance.preFlightCheck(yabs, doc, isBuyerRefRequired());
+                if (!pre.valid) {
+                    error(pre.formattedMessage(yabs, doc));
+                    return false;
+                }
+            }
+            Long effectiveCancels = cancelsDocId;
+            if (effectiveCancels == null && doc.__getInttype() == Item.TYPE_CREDIT) {
+                Long linkedTarget = cancellationTargetId(doc.__getIDS());
+                if (linkedTarget != null) {
+                    Object[] targetLock = lockRecord(linkedTarget);
+                    if (targetLock != null && "FINALIZED".equals(str(targetLock[2]))) {
+                        effectiveCancels = linkedTarget;
+                    }
+                }
+            }
+            final Long cancelsTargetId = effectiveCancels;
             //the year of the invoice (issue date), not of the day of finalizing
             int year = GobdUtil.yearOf(doc.__getDateadded());
             if (GobdUtil.isDraftNumber(doc.__getCnumber())) {
@@ -1189,16 +1422,16 @@ public final class Gobd {
             //status finished and end date (without an own save)
             mpv5.handler.ItemService.ensureFinishedAndEndDate(doc, false);
             if (!doc.save(true)) {
-                throw new GobdException("Der Beleg konnte nicht gespeichert werden.");
+                throw new GobdException(tr("error.saveFailed", doc.__getCnumber()));
             }
             problems = validateMandatoryFields(doc, true);
             if (!problems.isEmpty()) {
-                throw new GobdException("Pflichtangaben fehlen:\n- " + String.join("\n- ", problems));
+                throw new GobdException(tr("error.finalizeAborted", String.join("\n- ", problems)));
             }
             //what is frozen: the invoice as it is in the database now
             final String core = itemCoreInDb(docId);
             if (core == null) {
-                throw new GobdException("Der Beleg konnte nicht aus der Datenbank gelesen werden.");
+                throw new GobdException(tr("error.readFailed", doc.__getCnumber()));
             }
             final String positions = positionsCoreInDb(docId);
             final String number = doc.__getCnumber();
@@ -1218,7 +1451,7 @@ public final class Gobd {
             final String user = trunc(currentUser(), 100);
             String hash = addLink(c -> {
                 if (Db.first(c, "SELECT document_id FROM gobd_document_lock WHERE document_id = ?", docId) != null) {
-                    throw new GobdException("Beleg " + number + " wurde gleichzeitig an anderer Stelle festgeschrieben.");
+                    throw new GobdException(tr("error.concurrentFinalize", number));
                 }
                 Object[] same = Db.first(c, "SELECT document_id FROM gobd_document_lock WHERE document_number = ?", number);
                 if (same != null) {
@@ -1226,27 +1459,33 @@ public final class Gobd {
                 }
                 Object[] end = chainEnd(c, "gobd_document_lock", "sha256_hash");
                 String prev = (String) end[1];
-                String record = documentRecord(end[0], docId, number, at, user, a.format, fileSha, cancelsDocId, core, positions);
+                String record = documentRecord(end[0], docId, number, at, user, a.format, fileSha, cancelsTargetId, core, positions);
                 String h = GobdUtil.recordHash(record, prev);
                 Db.update(c, "INSERT INTO gobd_document_lock (document_id, chain_seq, document_number, status, finalized_at, finalized_by,"
                         + " customer_snapshot, positions_snapshot, archive_path, artifact_format, sha256_hash, prev_sha256_hash, cancels_document_id,"
                         + " hash_version, file_sha256, record_data) VALUES (?, ?, ?, 'FINALIZED', ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?)",
-                        docId, end[0], number, at, user, customerSnap, positionsSnap, a.path.toString(), a.format, h, prev, cancelsDocId,
+                        docId, end[0], number, at, user, customerSnap, positionsSnap, a.path.toString(), a.format, h, prev, cancelsTargetId,
                         fileSha, record);
-                logAudit(c, "INVOICE", docId, "FINALIZED", "STATUS=DRAFT", "STATUS=FINALIZED | SNAPSHOT=" + customerSnap, h,
-                        "Festgeschrieben: " + number + " (" + a.format + ")");
+                String auditMsg = cancelsTargetId != null
+                        ? tr("audit.msg.cancelled", number, cancelsTargetId)
+                        : tr("audit.msg.finalized", number, a.format);
+                logAudit(c, "INVOICE", docId, "FINALIZED", "STATUS=DRAFT", "STATUS=FINALIZED | SNAPSHOT=" + customerSnap, h, auditMsg);
                 return h;
             });
             committed = true;
             GobdUtil.makeReadOnly(a.path);
+            appendSha256Sum(year, a.path.getFileName().toString(), fileSha);
+            hashDocumentAttachments(docId, number);
             lastGeneratedFiles.remove(docId);
+            if (cancelsTargetId != null && cancelsTargetId > 0) {
+                markOriginalCancelled(cancelsTargetId, number);
+            }
             yabs.refreshView(doc);
-            notifyQuiet("GoBD-Festschreibung erfolgreich:\nBeleg: " + number + " (" + a.format + ")\nSHA-256: "
-                    + hash.substring(0, 16) + "...\nArchiv: " + a.path.getFileName(), doc);
+            notifyQuiet(tr("notify.finalizeSuccess", number, a.format, hash.substring(0, 16), a.path.getFileName()), doc);
             return true;
         } catch (Exception e) {
             Log.Debug(Gobd.class, e);
-            error("GoBD-Festschreibung fehlgeschlagen:\n" + e.getMessage());
+            error(tr("error.finalizeFailed", e.getMessage()));
             return false;
         } finally {
             if (!committed) {
@@ -1256,11 +1495,52 @@ public final class Gobd {
         }
     }
 
+    private void markOriginalCancelled(long originalId, String stornoNumber) {
+        Object[] origLock = lockRecord(originalId);
+        if (origLock == null || !"FINALIZED".equals(str(origLock[2]))) {
+            return;
+        }
+        u("UPDATE gobd_document_lock SET status = 'CANCELLED' WHERE document_id = ?", originalId);
+        boolean prev = creatingStorno;
+        creatingStorno = true;
+        try {
+            DatabaseObject dbo = DatabaseObject.getObject(Context.getInvoice(), (int) originalId, false);
+            if (dbo instanceof Item origItem) {
+                if (origItem.__getIntstatus() != Item.STATUS_CANCELLED) {
+                    origItem.setIntstatus(Item.STATUS_CANCELLED);
+                    origItem.save(true);
+                }
+                yabs.refreshView(origItem);
+                logAudit("INVOICE", originalId, "CANCELLED", "STATUS=FINALIZED", "STATUS=CANCELLED BY " + stornoNumber,
+                        str(origLock[9]), tr("audit.msg.cancelLinked", stornoNumber));
+                notifyQuiet(tr("views.stornoCancelledOriginal", origItem.__getCnumber(), stornoNumber), origItem);
+            }
+        } catch (Exception ignored) {
+            //Lock row is already updated to CANCELLED
+        } finally {
+            creatingStorno = prev;
+        }
+    }
+
+    Long cancellationTargetId(int creditDocId) {
+        if (creditDocId <= 0) {
+            return null;
+        }
+        Object[] row = q1("SELECT old_value FROM gobd_audit_log"
+                + " WHERE entity_type = 'STORNO_DRAFT' AND entity_id = ? AND action = 'STORNO_DRAFT_CREATED'"
+                + " ORDER BY id DESC" + limitOne(), (long) creditDocId);
+        if (row == null) {
+            return null;
+        }
+        long targetId = GobdUtil.toLong(row[0], -1);
+        return targetId > 0 ? targetId : null;
+    }
+
     /**
      * Finalizes a GoBD-relevant invoice automatically once it transitions to
      * {@link Item#STATUS_PAID}, provided auto-locking is active, positions exist,
-     * and all § 14 UStG mandatory fields are complete (missing fields are logged
-     * quietly rather than raising blocking dialogs during payment workflows).
+     * and all § 14 UStG / cross-border EN 16931 mandatory fields are complete
+     * (missing fields are logged quietly rather than raising blocking dialogs).
      */
     void autoFinalizeIfPaid(int docId, int docType) {
         if (docId <= 0 || creatingStorno || finalizingIds.contains(docId) || lockRecord(docId) != null) {
@@ -1282,8 +1562,8 @@ public final class Gobd {
                 || isMovedToTrash(fresh)) {
             return;
         }
-        if (!yabs.settings().getBoolean(S_AUTOLOCK, true)) {
-            status("GoBD: Beleg " + fresh.__getCnumber() + " wurde als Bezahlt gespeichert, ist aber noch nicht festgeschrieben. Bitte manuell festschreiben.");
+        if (!boolSetting(S_AUTOLOCK, true)) {
+            status(tr("status.paidManualHint", fresh.__getCnumber()));
             return;
         }
         if (subItems(fresh).isEmpty()) {
@@ -1291,22 +1571,29 @@ public final class Gobd {
         }
         List<String> problems = validateMandatoryFields(fresh, false);
         if (!problems.isEmpty()) {
-            status("GoBD: Beleg " + fresh.__getCnumber() + " ist bezahlt, konnte aber nicht automatisch festgeschrieben werden (" + String.join("; ", problems) + ").");
+            status(tr("status.paidAutoSkipped", fresh.__getCnumber(), String.join("; ", problems)));
             return;
+        }
+        if (requiresEuroEn16931(fresh)) {
+            EuroCompliance.PreFlightResult pre = EuroCompliance.preFlightCheck(yabs, fresh, isBuyerRefRequired());
+            if (!pre.valid) {
+                status(tr("status.paidAutoSkipped", fresh.__getCnumber(), String.join("; ", pre.errors)));
+                return;
+            }
         }
         String docNum = str(fresh.__getCnumber()).trim();
         if (!GobdUtil.isDraftNumber(docNum)) {
             Object[] taken = q1("SELECT document_id FROM gobd_document_lock WHERE document_number = ? AND document_id <> ?",
                     docNum, (long) docId);
             if (taken != null) {
-                status("GoBD: Beleg " + fresh.__getCnumber() + " ist bezahlt, konnte aber nicht automatisch festgeschrieben werden (Belegnummer bereits vergeben).");
+                status(tr("status.paidAutoSkipped", fresh.__getCnumber(), tr("error.duplicateNumber", docNum, taken[0])));
                 return;
             }
         }
         finalizeDocument(fresh, null);
     }
 
-    static final class BatchFinalizeResult {
+    final class BatchFinalizeResult {
 
         final int finalized;
         final int skipped;
@@ -1320,17 +1607,15 @@ public final class Gobd {
 
         String summary() {
             StringBuilder sb = new StringBuilder();
-            sb.append("GoBD-Nachfestschreibung abgeschlossen:\n");
-            sb.append("- Festgeschrieben: ").append(finalized).append("\n");
-            sb.append("- Übersprungen: ").append(skipped);
+            sb.append(tr("overview.finalizePaidSummary", finalized, skipped));
             if (!skippedDetails.isEmpty()) {
-                sb.append("\n\nÜbersprungene Belege:\n");
+                sb.append(tr("overview.finalizePaidSkippedHeader"));
                 int limit = Math.min(skippedDetails.size(), 15);
                 for (int i = 0; i < limit; i++) {
                     sb.append("• ").append(skippedDetails.get(i)).append("\n");
                 }
                 if (skippedDetails.size() > limit) {
-                    sb.append("... und ").append(skippedDetails.size() - limit).append(" weitere.");
+                    sb.append(tr("overview.finalizePaidMore", skippedDetails.size() - limit));
                 }
             }
             return sb.toString();
@@ -1353,9 +1638,7 @@ public final class Gobd {
 
     /**
      * Batch-finalizes all unfinalized settled (FINISHED or PAID) legacy
-     * invoices whose § 14 UStG mandatory fields and unique numbers are valid.
-     * Incomplete or conflicting records are skipped with details instead of
-     * showing blocking error dialogs.
+     * invoices whose § 14 UStG and EN 16931 fields and unique numbers are valid.
      */
     BatchFinalizeResult finalizeUnfinalizedSettledInvoices() {
         String types = ITEM_TYPES.stream().map(String::valueOf).collect(Collectors.joining(", "));
@@ -1383,7 +1666,7 @@ public final class Gobd {
                 DatabaseObject dbo = DatabaseObject.getObject(mpv5.handler.ItemService.contextOf(docType), docId, false);
                 if (!(dbo instanceof Item)) {
                     skipped++;
-                    skippedDetails.add(label + ": Beleg konnte nicht geladen werden.");
+                    skippedDetails.add(label + ": " + tr("error.readFailed", label));
                     continue;
                 }
                 doc = (Item) dbo;
@@ -1401,13 +1684,21 @@ public final class Gobd {
                 skippedDetails.add(label + ": " + String.join("; ", problems));
                 continue;
             }
+            if (requiresEuroEn16931(doc)) {
+                EuroCompliance.PreFlightResult pre = EuroCompliance.preFlightCheck(yabs, doc, isBuyerRefRequired());
+                if (!pre.valid) {
+                    skipped++;
+                    skippedDetails.add(label + ": " + String.join("; ", pre.errors));
+                    continue;
+                }
+            }
             String docNum = str(doc.__getCnumber()).trim();
             if (!GobdUtil.isDraftNumber(docNum)) {
                 Object[] taken = q1("SELECT document_id FROM gobd_document_lock WHERE document_number = ? AND document_id <> ?",
                         docNum, (long) docId);
                 if (taken != null) {
                     skipped++;
-                    skippedDetails.add(label + ": Belegnummer " + docNum + " ist bereits für ID " + taken[0] + " vergeben.");
+                    skippedDetails.add(label + ": " + tr("error.duplicateNumber", docNum, taken[0]));
                     continue;
                 }
             }
@@ -1415,7 +1706,7 @@ public final class Gobd {
                 finalized++;
             } else {
                 skipped++;
-                skippedDetails.add(label + ": Festschreibung fehlgeschlagen (siehe Meldung/Protokoll).");
+                skippedDetails.add(label + ": " + tr("error.finalizeFailed", "-"));
             }
         }
         return new BatchFinalizeResult(finalized, skipped, skippedDetails);
@@ -1426,11 +1717,8 @@ public final class Gobd {
      * @param otherId the finalized document with this number
      * @return why a document with a number already locked is not finalized
      */
-    static String duplicateNumberMessage(String number, long otherId) {
-        return "Die Nummer " + number + " ist bereits für einen anderen festgeschriebenen Beleg (ID " + otherId + ") vergeben."
-                + " Rechnungen, Gutschriften, Anzahlungs- und Abschlagsrechnungen brauchen Nummern, die unter allen eindeutig sind"
-                + ". Bitte vergeben Sie dem Beleg eine eigene Nummer (Nummer ändern) und legen Sie in"
-                + " Systemsteuerung › Formate je Belegart ein eigenes Präfix fest (z. B. RE-, GS-, AZ-, AR-).";
+    String duplicateNumberMessage(String number, long otherId) {
+        return tr("error.duplicateNumber", number, otherId);
     }
 
     /**
@@ -1460,11 +1748,47 @@ public final class Gobd {
         }
     }
 
+    boolean isPaidOrPartiallyPaid(Item doc) {
+        if (doc == null || doc.__getIDS() <= 0) {
+            return false;
+        }
+        if (doc.__getIntstatus() == Item.STATUS_PAID) {
+            return true;
+        }
+        try {
+            return Payments.hasPayments(doc);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    void openDocumentTab(Item doc) {
+        if (doc == null || doc.__getIDS() <= 0 || GraphicsEnvironment.isHeadless()) {
+            return;
+        }
+        try {
+            if (yabs != null) {
+                yabs.ui(() -> {
+                    try {
+                        mpv5.YabsViewProxy.instance().addOrShowTab(doc);
+                    } catch (Throwable ignored) {
+                    }
+                });
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
-     * Cancels a finalized invoice with a finalized cancellation invoice
+     * Cancels a finalized invoice with a cancellation credit note.
+     * For paid or partially paid invoices, creates an editable credit note draft
+     * in {@link Item#STATUS_IN_PROGRESS} and opens its tab while leaving the
+     * original invoice uncancelled until the draft is finalized. For unpaid
+     * invoices, creates and finalizes the cancellation credit note immediately
+     * and opens its tab.
      *
      * @param original
-     * @return true if cancelled
+     * @return true if draft created/opened or immediately finalized
      */
     boolean stornoDocument(Item original) {
         if (original == null) {
@@ -1472,22 +1796,36 @@ public final class Gobd {
         }
         Object[] origLock = lockRecord(original.__getIDS());
         if (origLock == null || "CANCELLED".equals(str(origLock[2]))) {
-            error("Dieser Beleg wurde bereits storniert oder ist nicht festgeschrieben.");
+            error(tr("error.alreadyCancelled", original.__getCnumber()));
             return false;
         }
+        Object[] existingDraft = q1("SELECT i.ids FROM items i"
+                + " INNER JOIN gobd_audit_log a ON a.entity_type = 'STORNO_DRAFT' AND a.entity_id = i.ids AND a.action = 'STORNO_DRAFT_CREATED'"
+                + " LEFT JOIN gobd_document_lock l ON l.document_id = i.ids"
+                + " WHERE i.inttype = ? AND COALESCE(i.invisible, 0) = 0 AND a.old_value = ? AND l.document_id IS NULL"
+                + " ORDER BY i.ids DESC" + limitOne(), Item.TYPE_CREDIT, String.valueOf(original.__getIDS()));
+        if (existingDraft != null) {
+            try {
+                DatabaseObject dbo = DatabaseObject.getObject(Context.getCredit(), GobdUtil.toInt(existingDraft[0], -1), false);
+                if (dbo instanceof Item draft) {
+                    openDocumentTab(draft);
+                    notifyQuiet(tr("views.stornoDraftExists", draft.__getCnumber(), original.__getCnumber()), draft);
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        boolean paidOrPartial = isPaidOrPartiallyPaid(original);
         creatingStorno = true;
         try {
-            //a new record of the credit notes (the context comes with it)
             Item storno = (Item) DatabaseObject.getObject(Context.getCredit());
             storno.setContactsids(original.__getContactsids());
             storno.setAccountsids(original.__getAccountsids());
             storno.setGroupsids(original.__getGroupsids());
             storno.setInttype(Item.TYPE_CREDIT);
+            storno.setIntstatus(paidOrPartial ? Item.STATUS_IN_PROGRESS : Item.STATUS_FINISHED);
             storno.setDateadded(new Date());
             storno.setDatetodo(original.__getDatetodo() != null ? original.__getDatetodo() : new Date());
-            //the number after the date: the format may use [YEAR] ... of the record.
-            //Saving a new record takes the number of its format handler (ensureUniqueness),
-            //for a credit note the next credit note number: here the cancellation number.
             final String stornoNumber = nextCancellationNumber(storno);
             storno.setCnumber(stornoNumber);
             storno.defineFormatHandler(new mpv5.handler.FormatHandler(storno) {
@@ -1496,19 +1834,15 @@ public final class Gobd {
                     return stornoNumber;
                 }
             });
-            //a credit note is a reduction by its type: the amounts as in the invoice (positive). Negative
-            //amounts were counted twice negative (the journal showed the cancellation as receivable, the
-            //e-invoice credit note had negative amounts)
             storno.setNetvalue(nz(original.__getNetvalue()));
             storno.setTaxvalue(nz(original.__getTaxvalue()));
             storno.setDiscountvalue(nz(original.__getDiscountvalue()));
             storno.setDiscountGrosvalue(nz(original.__getDiscountGrosvalue()));
-            storno.setDescription("Stornorechnung zu Rechnung Nr. " + original.__getCnumber());
-            //the cancelled invoice: on the document and in the e-invoice (BT-25 / BT-26)
+            storno.setDescription(String.format(mpv5.globals.Messages.ITEM_CANCELLATION_OF.toString(), original.__getCnumber()));
             storno.setRefinvoiceids(original.__getIDS());
             storno.save(true);
             if (storno.__getIDS() <= 0) {
-                error("Stornorechnung konnte nicht in der Datenbank gespeichert werden.");
+                error(tr("error.stornoCreateFailed", original.__getCnumber()));
                 return false;
             }
             for (SubItem line : subItems(original)) {
@@ -1528,18 +1862,17 @@ public final class Gobd {
                 rev.setGroupsids(storno.__getGroupsids());
                 rev.save();
             }
-            if (finalizeDocument(storno, (long) original.__getIDS())) {
-                u("UPDATE gobd_document_lock SET status = 'CANCELLED' WHERE document_id = ?", original.__getIDS());
-                try {
-                    original.setIntstatus(Item.STATUS_CANCELLED);
-                    original.save(true);
-                } catch (Exception ignored) {
-                    //the lock says cancelled
-                }
+            if (paidOrPartial) {
+                logAudit("STORNO_DRAFT", storno.__getIDS(), "STORNO_DRAFT_CREATED",
+                        String.valueOf(original.__getIDS()), "STATUS=IN_PROGRESS | DOC=" + storno.__getCnumber(),
+                        str(origLock[9]), tr("audit.msg.stornoDraftCreated", storno.__getCnumber(), original.__getCnumber()));
                 yabs.refreshView(original);
-                logAudit("INVOICE", original.__getIDS(), "CANCELLED", "STATUS=FINALIZED", "STATUS=CANCELLED BY " + storno.__getCnumber(),
-                        str(origLock[9]), "Storniert durch Stornobeleg " + storno.__getCnumber());
-                notifyQuiet("Beleg " + original.__getCnumber() + " storniert durch " + storno.__getCnumber() + ".", original);
+                openDocumentTab(storno);
+                notifyQuiet(tr("views.stornoDraftCreated", storno.__getCnumber(), original.__getCnumber()), storno);
+                return true;
+            }
+            if (finalizeDocument(storno, (long) original.__getIDS())) {
+                openDocumentTab(storno);
                 return true;
             }
             return false;
@@ -1564,14 +1897,15 @@ public final class Gobd {
                 + " LEFT JOIN gobd_document_lock g ON i.ids = g.document_id WHERE g.document_id IS NULL AND i.inttype IN (" + types + ") ORDER BY i.ids DESC";
         Object[][] r = rows(sql);
         if (r.length == 0) {
-            popup(onlyLocked ? "Keine festgeschriebenen Rechnungen vorhanden." : "Keine offenen (unfestgeschriebenen) Rechnungen vorhanden.");
+            popup(onlyLocked ? tr("dialog.noneLocked") : tr("dialog.noneOpen"));
             return null;
         }
         String[] choices = new String[r.length];
         for (int i = 0; i < r.length; i++) {
             choices[i] = r[i][0] + " | " + r[i][1] + " (" + fmtDec(r[i][2]) + " EUR)";
         }
-        String selected = (String) JOptionPane.showInputDialog(null, "Bitte Beleg auswaehlen:", title, JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
+        String selected = (String) JOptionPane.showInputDialog(null, tr("dialog.selectInvoicePrompt"), title,
+                JOptionPane.PLAIN_MESSAGE, null, choices, choices[0]);
         if (blank(selected)) {
             return null;
         }
@@ -1610,7 +1944,7 @@ public final class Gobd {
         } catch (Exception e) {
             Log.Debug(Gobd.class, e);
             if (!silent) {
-                error("GoBD: Beleg konnte nicht mit der Einnahme verknuepft werden:\n" + e.getMessage());
+                error(tr("error.incomeLinkFailed", e.getMessage()));
             }
             return null;
         }
@@ -1662,7 +1996,7 @@ public final class Gobd {
         final String docNum = blank(rev.__getCnumber()) ? "#" + revId : rev.__getCnumber();
         Object[] db = row("SELECT cnumber, dateadded, accountsids, netvalue, taxpercentvalue, brutvalue, description FROM revenues WHERE ids = " + revId);
         if (db == null) {
-            throw new GobdException("Die Einnahme konnte nicht aus der Datenbank gelesen werden.");
+            throw new GobdException(tr("error.incomeReadFailed"));
         }
         final String core = moneyCoreOfRow(db);
         final String finSnap = revenueSnapshot(rev);
@@ -1690,7 +2024,7 @@ public final class Gobd {
                     + " VALUES (?, ?, ?, 'LOCKED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?)",
                     revId, end[0], docNum, at, user, origName, archivePath, size, fmt, sha, h, prev, trunc(finSnap, 2000), record);
             logAudit(c, "REVENUE", revId, "INCOME_LOCKED", null, finSnap, sha,
-                    "Einnahme " + docNum + " (" + fmt + ") mit Beleg " + origName + " festgeschrieben.");
+                    tr("audit.msg.incomeLocked", docNum, fmt, origName));
             return h;
         });
         if (linked == null) {
@@ -1698,12 +2032,11 @@ public final class Gobd {
         }
         chainReceipts(Receipts.REVENUE);
         yabs.refreshView(rev);
-        String text = "GoBD: Einnahme " + docNum + " festgeschrieben (" + fmt + ", SHA-256: " + sha.substring(0, Math.min(16, sha.length())) + "...)";
+        String text = tr("notify.incomeLocked", docNum, fmt, sha.substring(0, Math.min(16, sha.length())));
         if (silent) {
             status(text);
         } else {
-            notifyQuiet(text + ("RECEIPT_FILE".equals(fmt)
-                    ? "\n(Hinweis: Einfacher Beleg - Werte koennen nicht automatisch auf rechnerische Richtigkeit geprueft werden.)" : ""), rev);
+            notifyQuiet(text + ("RECEIPT_FILE".equals(fmt) ? tr("notify.incomeLockedPlainReceipt") : ""), rev);
         }
         return true;
     }
@@ -1801,9 +2134,46 @@ public final class Gobd {
         } catch (RuntimeException e) {
             //fail closed: what can not be checked is not changed
             Log.Debug(Gobd.class, e);
-            error("GoBD-Schutz: Die Aenderung wurde nicht gespeichert, weil die GoBD-Pruefung fehlschlug:\n" + e.getMessage());
+            error(tr("error.checkWriteFailed", e.getMessage()));
             return false;
         }
+    }
+
+    private static LocalDate parseDateVal(Object o) {
+        if (o instanceof Date d) {
+            return RetentionPolicy.toLocalDate(d);
+        }
+        String s = fmtDate(o);
+        if (s != null && s.length() >= 10) {
+            try {
+                return LocalDate.parse(s.substring(0, 10));
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    private LocalDate toLocalDate(Object primary, Object fallback) {
+        LocalDate d = parseDateVal(primary);
+        return d != null ? d : parseDateVal(fallback);
+    }
+
+    private LocalDate invoiceDateForRetention(long docId, Object[] lock, Item doc) {
+        LocalDate d = doc != null ? RetentionPolicy.toLocalDate(doc.__getDateadded()) : null;
+        if (d == null && docId > 0) {
+            Object[] row = q1("SELECT dateadded FROM items WHERE ids = ?", docId);
+            if (row != null) {
+                d = parseDateVal(row[0]);
+            }
+        }
+        if (d == null && lock != null) {
+            d = parseDateVal(lock[3]);
+        }
+        return d;
+    }
+
+    private boolean isInvoiceRetentionExpired(long docId, Object[] lock) {
+        return !RetentionPolicy.isRetained(invoiceDateForRetention(docId, lock, null), retentionYears(), LocalDate.now());
     }
 
     private boolean checkWrite(DatabaseObject obj, boolean isDelete) {
@@ -1819,9 +2189,12 @@ public final class Gobd {
             if (sub.__getItemsids() > 0) {
                 Object[] lock = lockRecord(sub.__getItemsids());
                 if (lock != null) {
+                    if (isDelete && isInvoiceRetentionExpired(sub.__getItemsids(), lock)) {
+                        return true;
+                    }
                     logAudit("SUBITEM", sub.__getIDS(), isDelete ? "BLOCKED_DELETE" : "BLOCKED_EDIT", str(lock[6]), sub.__getDescription(), str(lock[9]),
-                            "Positionsaenderung an festgeschriebenem Beleg " + lock[1] + " verhindert.");
-                    error("GoBD-Schutz: Position gehoert zu festgeschriebenem Beleg " + lock[1] + " und ist gesperrt.");
+                            tr("audit.msg.blockedSubitem", lock[1]));
+                    error(tr("error.blockSubitemEdit", lock[1]));
                     return false;
                 }
             }
@@ -1840,12 +2213,23 @@ public final class Gobd {
 
     private boolean checkInvoice(Item doc, Object[] lock, boolean isDelete) {
         String hash = str(lock[9]);
-        if (isDelete || isMovedToTrash(doc)) {
-            logAudit("INVOICE", doc.__getIDS(), "BLOCKED_DELETE", str(lock[5]), "Delete/Trash=true", hash,
-                    "Loesch- oder Papierkorb-Versuch an festgeschriebenem Beleg " + lock[1] + ".");
-            error("GoBD-Loeschschutz:\nBeleg " + lock[1] + " ist festgeschrieben und darf weder geloescht noch in den Papierkorb verschoben werden!\n"
-                    + "Bitte erstellen Sie stattdessen eine Stornorechnung.");
-            return false;
+        boolean deletedMarker = str(doc.__getCnumber()).startsWith(FormatHandler.DELETED_IDENTIFIER);
+        if (isDelete || isMovedToTrash(doc) || deletedMarker) {
+            int yrs = retentionYears();
+            LocalDate docDate = invoiceDateForRetention(doc.__getIDS(), lock, doc);
+            LocalDate until = RetentionPolicy.retentionUntil(docDate, yrs);
+            String untilStr = until != null ? until.toString() : "-";
+            if (RetentionPolicy.isRetained(docDate, yrs, LocalDate.now())) {
+                logAudit("INVOICE", doc.__getIDS(), "BLOCKED_DELETE", str(lock[5]), "Delete/Trash=true", hash,
+                        tr("audit.msg.blockedDelete", "INVOICE", lock[1], untilStr));
+                error(tr("error.deleteBlockedInvoice", lock[1], untilStr));
+                return false;
+            }
+            if (isDelete || isMovedToTrash(doc)) {
+                logAudit("INVOICE", doc.__getIDS(), "RETENTION_EXPIRED_DELETED", str(lock[5]),
+                        "retentionUntil=" + untilStr, hash, tr("audit.msg.retentionExpiredDelete", "INVOICE", lock[1], untilStr));
+            }
+            return true;
         }
         Object[] db = row("SELECT " + ITEM_CORE_COLUMNS + ", intstatus, intreminders FROM items WHERE ids = " + doc.__getIDS());
         if (db != null) {
@@ -1861,30 +2245,28 @@ public final class Gobd {
                 int newReminders = doc.__getIntreminders();
                 if (newStatus == Item.STATUS_CANCELLED && oldStatus != Item.STATUS_CANCELLED && !creatingStorno) {
                     logAudit("INVOICE", doc.__getIDS(), "BLOCKED_MANUAL_CANCEL", "intstatus=" + oldStatus, "intstatus=" + newStatus, hash,
-                            "Manuelles Stornieren ohne Stornorechnung verboten.");
-                    error("GoBD-Schutz: Ein festgeschriebener Beleg darf nicht einfach auf 'Storniert' gesetzt werden.\n"
-                            + "Bitte nutzen Sie 'Plugins > GoBD: Beleg stornieren (Stornorechnung)'.");
+                            tr("audit.msg.blockedManualCancel", lock[1]));
+                    error(tr("error.blockManualCancel"));
                     return false;
                 }
                 if (oldStatus != newStatus) {
                     String o = Item.getStatusString(oldStatus);
                     String n = Item.getStatusString(newStatus);
                     logAudit("INVOICE", doc.__getIDS(), "PAYMENT_STATUS_CHANGED", "status=" + oldStatus + "(" + o + ")", "status=" + newStatus + "(" + n + ")",
-                            hash, "Zahlungsstatus fuer Beleg " + lock[1] + " protokolliert.");
-                    status("GoBD-Audit: Status fuer Beleg " + lock[1] + " protokolliert (" + o + " -> " + n + ").");
+                            hash, tr("status.paymentStatusLogged", lock[1], o, n));
+                    status(tr("status.paymentStatusLogged", lock[1], o, n));
                 }
                 if (oldReminders != newReminders) {
                     logAudit("INVOICE", doc.__getIDS(), "DUNNING_CHANGED", "intreminders=" + oldReminders, "intreminders=" + newReminders, hash,
-                            "Mahnstufe fuer Beleg " + lock[1] + " protokolliert.");
-                    status("GoBD-Audit: Mahnstufe fuer Beleg " + lock[1] + " protokolliert (" + oldReminders + " -> " + newReminders + ").");
+                            tr("status.dunningLogged", lock[1], oldReminders, newReminders));
+                    status(tr("status.dunningLogged", lock[1], oldReminders, newReminders));
                 }
                 return true;
             }
         }
         logAudit("INVOICE", doc.__getIDS(), "BLOCKED_EDIT", str(lock[5]), financialCore(doc), hash,
-                "Unzulaessige Aenderung steuerrelevanter Felder an Beleg " + lock[1] + ".");
-        error("GoBD-Schutz:\nBeleg " + lock[1] + " ist festgeschrieben! Betraege, Steuern, Datum, Positionen und Empfaenger duerfen nicht mehr geaendert werden.\n"
-                + "(Hinweis: Nur Zahlungsstatus-/Mahnstufen-Aenderungen werden protokolliert.)");
+                tr("audit.msg.blockedWrite", "INVOICE", lock[1], "CORE"));
+        error(tr("error.writeBlockedInvoice", lock[1]));
         return false;
     }
 
@@ -1898,11 +2280,19 @@ public final class Gobd {
         String docNum = incLock != null ? str(incLock[2]) : (blank(rev.__getCnumber()) ? "#" + rev.__getIDS() : rev.__getCnumber());
         String lockInfo = incLock != null ? str(incLock[13]) : "Receipts=" + receipts.length;
         if (isDelete || isMovedToTrash(rev)) {
-            logAudit("REVENUE", rev.__getIDS(), "BLOCKED_DELETE", lockInfo, "Delete/Trash=true", lockHash,
-                    "Loesch- oder Papierkorb-Versuch an GoBD-gesperrter Einnahme " + docNum + ".");
-            error("GoBD-Loeschschutz:\nEinnahme " + docNum + " ist durch einen archivierten Originalbeleg festgeschrieben"
-                    + " und darf weder geloescht noch in den Papierkorb verschoben werden!");
-            return false;
+            int yrs = retentionYears();
+            LocalDate docDate = toLocalDate(rev.__getDateadded(), incLock != null ? incLock[3] : null);
+            LocalDate until = RetentionPolicy.retentionUntil(docDate, yrs);
+            String untilStr = until != null ? until.toString() : "-";
+            if (RetentionPolicy.isRetained(docDate, yrs, LocalDate.now())) {
+                logAudit("REVENUE", rev.__getIDS(), "BLOCKED_DELETE", lockInfo, "Delete/Trash=true", lockHash,
+                        tr("audit.msg.blockedDelete", "REVENUE", docNum, untilStr));
+                error(tr("error.deleteBlockedRetentionIncome", docNum, untilStr));
+                return false;
+            }
+            logAudit("REVENUE", rev.__getIDS(), "RETENTION_EXPIRED_DELETED", lockInfo, "retentionUntil=" + untilStr, lockHash,
+                    tr("audit.msg.retentionExpiredDelete", "REVENUE", docNum, untilStr));
+            return true;
         }
         //revenues have no ispaid column: paid is status 4 (Item.STATUS_PAID)
         Object[] db = row("SELECT cnumber, dateadded, accountsids, netvalue, taxpercentvalue, brutvalue, description, status, dateend"
@@ -1917,15 +2307,14 @@ public final class Gobd {
             if (oldStatus != newStatus || !oldEnd.equals(newEnd) || oldPaid != newPaid) {
                 logAudit("REVENUE", rev.__getIDS(), "INCOME_PAYMENT_STATUS_CHANGED", "status=" + oldStatus + "|ispaid=" + oldPaid + "|dateend=" + oldEnd,
                         "status=" + newStatus + "|ispaid=" + newPaid + "|dateend=" + newEnd, lockHash,
-                        "Zahlungsstatus/Zahlungsdatum fuer Einnahme " + docNum + " protokolliert.");
-                status("GoBD-Audit: Zahlungsstatus fuer Einnahme " + docNum + " protokolliert.");
+                        tr("status.incomePaymentLogged", docNum));
+                status(tr("status.incomePaymentLogged", docNum));
             }
             return true;
         }
         logAudit("REVENUE", rev.__getIDS(), "BLOCKED_EDIT", lockInfo, revenueSnapshot(rev), lockHash,
-                "Unzulaessige Aenderung steuerrelevanter Felder an Einnahme " + docNum + ".");
-        error("GoBD-Schutz:\nEinnahme " + docNum + " ist festgeschrieben! Betraege, Steuersatz, Leistungsdatum, Konto, Nummer und Beschreibung"
-                + " duerfen nicht mehr geaendert werden.\n(Hinweis: Nur Zahlungsstatus und Zahlungsdatum bleiben aenderbar.)");
+                tr("audit.msg.blockedWrite", "REVENUE", docNum, "CORE"));
+        error(tr("error.writeBlockedRevenue", docNum));
         return false;
     }
 
@@ -1937,10 +2326,19 @@ public final class Gobd {
         String hash = str(receipts[0][1]);
         String name = blank(exp.__getCnumber()) ? "#" + exp.__getIDS() : exp.__getCnumber();
         if (isDelete || isMovedToTrash(exp)) {
-            logAudit("EXPENSE", exp.__getIDS(), "BLOCKED_DELETE", "Receipts=" + receipts.length, "Delete/Trash=true", hash,
-                    "Loeschung einer Ausgabe mit archivierten Belegen verhindert.");
-            error("GoBD-Schutz:\nAusgabe #" + exp.__getIDS() + " besitzt " + receipts.length + " archivierte Eingangsbelege und darf nicht geloescht werden!");
-            return false;
+            int yrs = retentionYears();
+            LocalDate docDate = RetentionPolicy.toLocalDate(exp.__getDateadded());
+            LocalDate until = RetentionPolicy.retentionUntil(docDate, yrs);
+            String untilStr = until != null ? until.toString() : "-";
+            if (RetentionPolicy.isRetained(docDate, yrs, LocalDate.now())) {
+                logAudit("EXPENSE", exp.__getIDS(), "BLOCKED_DELETE", "Receipts=" + receipts.length, "Delete/Trash=true", hash,
+                        tr("audit.msg.blockedDelete", "EXPENSE", name, untilStr));
+                error(tr("error.deleteBlockedRetentionExpense", name, receipts.length, untilStr));
+                return false;
+            }
+            logAudit("EXPENSE", exp.__getIDS(), "RETENTION_EXPIRED_DELETED", "Receipts=" + receipts.length,
+                    "retentionUntil=" + untilStr, hash, tr("audit.msg.retentionExpiredDelete", "EXPENSE", name, untilStr));
+            return true;
         }
         Object[] db = row("SELECT cnumber, dateadded, accountsids, netvalue, taxpercentvalue, brutvalue, description, ispaid, dateend FROM expenses WHERE ids = " + exp.__getIDS());
         if (db == null) {
@@ -1955,15 +2353,13 @@ public final class Gobd {
             String newEnd = fmtDate(exp.__getDateend());
             if (oldPaid != newPaid || !oldEnd.equals(newEnd)) {
                 logAudit("EXPENSE", exp.__getIDS(), "EXPENSE_PAYMENT_STATUS_CHANGED", "ispaid=" + oldPaid + "|dateend=" + oldEnd,
-                        "ispaid=" + newPaid + "|dateend=" + newEnd, hash, "Zahlungsstatus/Zahlungsdatum fuer Ausgabe " + name + " protokolliert.");
-                status("GoBD-Audit: Zahlungsstatus fuer Ausgabe " + name + " protokolliert.");
+                        "ispaid=" + newPaid + "|dateend=" + newEnd, hash, tr("status.expensePaymentLogged", name));
+                status(tr("status.expensePaymentLogged", name));
             }
             return true;
         }
-        logAudit("EXPENSE", exp.__getIDS(), "BLOCKED_EDIT", dbCore, newCore, hash, "Unzulaessige Aenderung steuerrelevanter Felder an Ausgabe " + name + ".");
-        error("GoBD-Schutz:\nAusgabe " + name + " ist mit " + receipts.length + " archivierten Originalbeleg(en) verknuepft und festgeschrieben!\n"
-                + "Betraege, Steuersatz, Belegdatum, Konto, Nummer und Beschreibung duerfen nicht mehr geaendert werden.\n"
-                + "(Hinweis: Nur Zahlungsstatus und Zahlungsdatum bleiben aenderbar.)");
+        logAudit("EXPENSE", exp.__getIDS(), "BLOCKED_EDIT", dbCore, newCore, hash, tr("audit.msg.blockedWrite", "EXPENSE", name, "CORE"));
+        error(tr("error.writeBlockedExpense", name, receipts.length));
         return false;
     }
 
@@ -1989,13 +2385,14 @@ public final class Gobd {
                     String newSnap = contactSnapshot(c);
                     if (oldSnap != null && !oldSnap.equals(newSnap)) {
                         try {
-                            logAudit("CONTACT", c.__getIDS(), "MASTERDATA_CHANGED", oldSnap, newSnap, null, "Kundenstammdaten geaendert (" + c.__getCname() + ")");
+                            logAudit("CONTACT", c.__getIDS(), "MASTERDATA_CHANGED", oldSnap, newSnap, null,
+                                    tr("status.masterDataLogged", c.__getCname()));
                         } catch (RuntimeException e) {
                             Log.Debug(Gobd.class, e);
-                            error("GoBD-Schutz: Die Stammdaten-Aenderung konnte nicht protokolliert werden:\n" + e.getMessage());
+                            error(tr("error.masterDataAuditFailed", e.getMessage()));
                             throw veto(obj);
                         }
-                        status("GoBD: Stammdaten-Aenderung protokolliert (" + c.__getCname() + ").");
+                        status(tr("status.masterDataLogged", c.__getCname()));
                     }
                 }
                 return obj;
@@ -2006,10 +2403,11 @@ public final class Gobd {
                 if (obj instanceof Item && isTaxRelevant(obj) && obj.__getIDS() > 0) {
                     Item doc = (Item) obj;
                     try {
-                        logAudit("INVOICE", doc.__getIDS(), "DRAFT_CREATED", null, "Cnumber=" + doc.__getCnumber(), null, "Entwurf angelegt: " + doc.__getCnumber());
+                        logAudit("INVOICE", doc.__getIDS(), "DRAFT_CREATED", null, "Cnumber=" + doc.__getCnumber(), null,
+                                tr("audit.msg.draftCreated", doc.__getCnumber()));
                     } catch (RuntimeException e) {
                         Log.Debug(Gobd.class, e);
-                        error("GoBD-Audit-Log konnte nicht geschrieben werden:\n" + e.getMessage());
+                        error(tr("error.auditLogWriteFailed", e.getMessage()));
                     }
                 }
                 return obj;
@@ -2129,8 +2527,7 @@ public final class Gobd {
                 if (it.__getIDS() > 0 && isGobdItemType(it.__getInttype()) && !GobdUtil.isDraftNumber(it.__getCnumber())
                         && EInvoice.mentionsNumber(entry.file.toPath(), str(it.__getCnumber())) && lockRecord(it.__getIDS()) == null) {
                     lastGeneratedFiles.put((long) it.__getIDS(), entry.file.toPath());
-                    status("Belegdatei erstellt (" + entry.file.getName() + "). Beleg " + it.__getCnumber()
-                            + " jetzt ueber 'Plugins > GoBD: Beleg festschreiben' sichern.");
+                    status(tr("status.draftFileRemembered", entry.file.getName(), it.__getCnumber()));
                 }
             }
             return;
@@ -2143,17 +2540,14 @@ public final class Gobd {
             return;
         }
         if (lockRecord(doc.__getIDS()) == null) {
-            if (yabs.settings().getBoolean(S_AUTOLOCK, true)) {
-                if (requiresEInvoice(doc) && !isEInvoiceFile(entry.file.toPath())) {
-                    //the customer gets e-invoices: not finalized with a plain PDF
-                    //a plain PDF (e.g. a copy, a printout without the e-invoice): the e-invoice is the document
-                    status("GoBD: " + doc.__getCnumber() + " noch nicht festgeschrieben - der Kunde erhaelt E-Rechnungen,"
-                            + " festgeschrieben wird mit der E-Rechnung (\"E-Rechnung\", \"Drucken\" oder aus der Vorschau).");
+            if (boolSetting(S_AUTOLOCK, true)) {
+                if ((requiresEInvoice(doc) || requiresEuroEn16931(doc)) && !isEInvoiceFile(entry.file.toPath())) {
+                    status(tr("status.requiresEInvoiceHint", doc.__getCnumber()));
                     return;
                 }
                 finalizeDocument(doc, null);
             } else {
-                status("Belegdatei erstellt (" + entry.file.getName() + "). Jetzt ueber 'Plugins > GoBD: Beleg festschreiben' sichern.");
+                status(tr("status.draftFileRemembered", entry.file.getName(), doc.__getCnumber()));
             }
         }
     }
@@ -2246,6 +2640,81 @@ public final class Gobd {
     }
 
     /**
+     * Participates in OpenYaBS GDPR / retention checks ({@link mpv5.handler.Privacy}):
+     * prevents deletion of a contact that has locked documents or revenues within
+     * their configured statutory retention period, exports locked metadata under Art. 15/20,
+     * and logs permanent deletions after retention expiry.
+     */
+    PrivacyContributor privacyContributor() {
+        return new PrivacyContributor() {
+            @Override
+            public Date retentionUntil(Contact contact) {
+                if (contact == null || contact.__getIDS() <= 0) {
+                    return null;
+                }
+                int yrs = retentionYears();
+                LocalDate maxUntil = null;
+                Object[][] invRows = rows("SELECT i.dateadded, l.finalized_at FROM gobd_document_lock l"
+                        + " LEFT JOIN items i ON i.ids = l.document_id WHERE i.contactsids = " + contact.__getIDS());
+                for (Object[] r : invRows) {
+                    LocalDate d = toLocalDate(r[0], r[1]);
+                    LocalDate u = RetentionPolicy.retentionUntil(d, yrs);
+                    if (u != null && (maxUntil == null || u.isAfter(maxUntil))) {
+                        maxUntil = u;
+                    }
+                }
+                Object[][] incRows = rows("SELECT r.dateadded, l.imported_at FROM gobd_income_lock l"
+                        + " JOIN revenues r ON r.ids = l.revenue_id WHERE r.contactsids = " + contact.__getIDS());
+                for (Object[] r : incRows) {
+                    LocalDate d = toLocalDate(r[0], r[1]);
+                    LocalDate u = RetentionPolicy.retentionUntil(d, yrs);
+                    if (u != null && (maxUntil == null || u.isAfter(maxUntil))) {
+                        maxUntil = u;
+                    }
+                }
+                return maxUntil == null ? null : Date.from(maxUntil.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            }
+
+            @Override
+            public Map<String, String> exportData(Contact contact) {
+                if (contact == null || contact.__getIDS() <= 0) {
+                    return Collections.emptyMap();
+                }
+                int yrs = retentionYears();
+                StringBuilder sb = new StringBuilder();
+                Object[][] invRows = rows("SELECT l.document_id, l.document_number, l.status, i.dateadded, l.finalized_at, l.sha256_hash"
+                        + " FROM gobd_document_lock l LEFT JOIN items i ON i.ids = l.document_id"
+                        + " WHERE i.contactsids = " + contact.__getIDS() + " ORDER BY l.chain_seq ASC");
+                for (Object[] r : invRows) {
+                    LocalDate until = RetentionPolicy.retentionUntil(toLocalDate(r[3], r[4]), yrs);
+                    sb.append("INVOICE #").append(r[0]).append(" | ").append(str(r[1])).append(" | ").append(str(r[2]))
+                            .append(" | Date=").append(fmtDate(r[3]))
+                            .append(" | RetainedUntil=").append(until)
+                            .append(" | SHA256=").append(str(r[5])).append("\n");
+                }
+                if (sb.length() == 0) {
+                    return Collections.emptyMap();
+                }
+                Map<String, String> out = new LinkedHashMap<>();
+                out.put("gobd_locked_documents.txt", sb.toString());
+                return out;
+            }
+
+            @Override
+            public void onDeleteFinally(Contact contact) {
+                if (contact == null || contact.__getIDS() <= 0) {
+                    return;
+                }
+                try {
+                    logAudit("CONTACT", contact.__getIDS(), "PRIVACY_CONTACT_DELETED", null,
+                            "ID=" + contact.__getIDS(), null, tr("audit.msg.privacyContactDeleted", contact.__getIDS()));
+                } catch (Exception ignored) {
+                }
+            }
+        };
+    }
+
+    /**
      * @return the lock of a finalized invoice, null for other records
      */
     private Object[] lockOf(DatabaseObject record) {
@@ -2268,10 +2737,10 @@ public final class Gobd {
         List<String> changed = new ArrayList<String>();
         String core = itemCoreInDb(docId);
         if (core == null || !GobdUtil.recordValue(core).equals(GobdUtil.recordField(record, "core"))) {
-            changed.add("Belegdaten");
+            changed.add(tr("audit.diff.header"));
         }
         if (!GobdUtil.recordValue(positionsCoreInDb(docId)).equals(GobdUtil.recordField(record, "positions"))) {
-            changed.add("Positionen");
+            changed.add(tr("audit.diff.positions"));
         }
         return changed.isEmpty() ? null : String.join(", ", changed);
     }
@@ -2284,12 +2753,12 @@ public final class Gobd {
      */
     void openArchived(String archivePath) {
         if (blank(archivePath)) {
-            error("GoBD-Pruefung: Zu diesem Datensatz ist kein archivierter Originalbeleg hinterlegt!");
+            error(tr("error.noArchiveFile"));
             return;
         }
         File f = new File(archivePath.trim());
         if (!f.exists()) {
-            error("Archivdatei nicht gefunden:\n" + archivePath);
+            error(tr("error.archiveFileMissing", archivePath));
             return;
         }
         yabs.openFile(f);
@@ -2306,18 +2775,21 @@ public final class Gobd {
                 + " ORDER BY id DESC" + limitOne());
         String before;
         if (last == null) {
-            before = "Erster Start des Plugins.";
+            before = "Initial start.";
         } else if ("PLUGIN_STARTED".equals(str(last[0]))) {
-            before = "Die vorige Sitzung (Start " + GobdUtil.fmtTimestamp(last[1]) + ") endete ohne Stopp des Plugins (Absturz oder Abbruch).";
+            before = "Previous session (" + GobdUtil.fmtTimestamp(last[1]) + ") ended without clean stop.";
         } else {
-            before = "Zuletzt gestoppt am " + GobdUtil.fmtTimestamp(last[1]) + ".";
+            before = "Last stopped at " + GobdUtil.fmtTimestamp(last[1]) + ".";
         }
         String settings = String.join(" | ",
                 "VERSION=" + version,
                 "ARCHIVE=" + archiveRoot(),
-                "AUTOLOCK_ON_EXPORT=" + yabs.settings().getBoolean(S_AUTOLOCK, true));
+                "AUTOLOCK_ON_EXPORT=" + boolSetting(S_AUTOLOCK, true),
+                "COUNTRY=" + countryCode(),
+                "RETENTION_YEARS=" + retentionYears(),
+                "EURO_FORMAT=" + euroFormat().name());
         logAudit("PLUGIN", 0L, "PLUGIN_STARTED", "STATE=STOPPED", "STATE=RUNNING | " + settings, null,
-                "GoBD-Konformitaets-Plugin gestartet oder aktiviert. " + before);
+                tr("audit.msg.pluginStarted", countryCode(), retentionYears(), euroFormat().name(), before));
     }
 
     /**
@@ -2325,7 +2797,8 @@ public final class Gobd {
      */
     void stop() {
         try {
-            logAudit("PLUGIN", 0L, "PLUGIN_STOPPED", "STATE=RUNNING", "STATE=STOPPED", null, "GoBD-Konformitaets-Plugin wurde gestoppt oder deaktiviert.");
+            logAudit("PLUGIN", 0L, "PLUGIN_STOPPED", "STATE=RUNNING", "STATE=STOPPED", null,
+                    tr("audit.msg.pluginStopped"));
         } catch (Exception ignored) {
             //no database
         }

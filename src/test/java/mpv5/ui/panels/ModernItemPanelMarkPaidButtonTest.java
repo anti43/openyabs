@@ -88,12 +88,7 @@ class ModernItemPanelMarkPaidButtonTest {
             return null;
         });
 
-        assertTrue(onEdt(btn::isVisible), "button should remain visible when paid");
-        assertFalse(onEdt(btn::isEnabled), "button should be inactive once paid");
-        assertEquals(Messages.STATUS_PAID.toString(), onEdt(btn::getText));
-        Color paidColor = onEdt(btn::getBackground);
-        assertTrue(paidColor.getGreen() > paidColor.getRed() && paidColor.getGreen() > paidColor.getBlue(),
-                "paid button should be green, was: " + paidColor);
+        assertFalse(onEdt(btn::isVisible), "button should be hidden once paid");
 
         Item reloaded = (Item) DatabaseObject.getObject(Context.getInvoice(), invoice.__getIDS());
         assertEquals(Item.STATUS_PAID, reloaded.__getIntstatus(), "invoice should be saved as paid in DB");

@@ -31,35 +31,40 @@ import java.awt.event.MouseEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import mpv5.ui.modern.ModernTheme;
 
 /**
- * The Z1 auditor view (read only, § 147 Abs. 6 AO) and the settings page
+ * The Z1 auditor view (read only, § 147 Abs. 6 AO), SAF-T / Z3 period export,
+ * and the Euro-Compliance & GoBD settings page.
  */
 final class Pages {
 
-    private static final String ALL_YEARS = "Alle Jahre";
     private final Gobd g;
 
     Pages(Gobd g) {
@@ -93,7 +98,7 @@ final class Pages {
                 if (v >= 0 && archiveCol >= 0) {
                     Object p = getModel().getValueAt(convertRowIndexToModel(v), archiveCol);
                     if (p != null && !p.toString().trim().isEmpty()) {
-                        return "Doppelklick oeffnet Originalbeleg: " + p;
+                        return g.tr("pages.tooltip.dblClick", p);
                     }
                 }
                 return super.getToolTipText(e);
@@ -123,7 +128,7 @@ final class Pages {
     private void openSelected(JTable t, int archiveCol) {
         int v = t.getSelectedRow();
         if (v < 0) {
-            g.popup("Bitte markieren Sie zuerst eine Zeile mit verknuepftem Originalbeleg.");
+            g.popup(g.tr("pages.popup.selectRow"));
             return;
         }
         g.openArchived(str(t.getModel().getValueAt(t.convertRowIndexToModel(v), archiveCol)));
@@ -139,56 +144,110 @@ final class Pages {
             try {
                 return audit.exportAuditLogText();
             } catch (Exception e) {
-                throw new IllegalStateException("Audit-Log-Export fehlgeschlagen: " + e.getMessage(), e);
+                throw new IllegalStateException(g.tr("error.exportFailed", e.getMessage()), e);
             }
         }, file -> {
             try {
                 g.logAudit("EXPORT", 0L, "AUDIT_LOG_EXPORTED", null, file.getFileName().toString(), null,
-                        "Audit-Log vollstaendig als Textdatei exportiert: " + file);
+                        g.tr("audit.check.auditLogExported", file));
             } catch (RuntimeException e) {
-                g.error("Audit-Log exportiert, aber der Export konnte nicht protokolliert werden:\n" + e.getMessage());
+                g.error(g.tr("error.auditExportLogFailed", e.getMessage()));
             }
-            g.status("GoBD: Audit-Log als Textdatei geschrieben: " + file);
+            g.status(g.tr("audit.check.auditLogExported", file));
             g.yabs.openFile(file.toFile());
         });
     }
 
     /**
      * @return the Z1 auditor view: invoices, income, expenses with receipts,
-     * audit log, per year
+     * audit log, per year or custom SAF-T / Z3 period
      */
     JComponent auditorView() {
-        //inside the card of the overview: no frame, no title of its own (the tabs count)
+        final String allYears = g.tr("pages.allYears");
         JPanel root = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
         root.setOpaque(false);
-        JComboBox<String> yearCombo = new JComboBox<String>(new String[]{ALL_YEARS});
+        JComboBox<String> yearCombo = new JComboBox<String>(new String[]{allYears});
         ModernTheme.roomyCombo(yearCombo);
-        JButton openSel = new JButton("Originalbeleg öffnen");
-        openSel.setToolTipText("Öffnet den Originalbeleg der markierten Zeile (auch per Doppelklick)");
-        JButton auditText = new JButton("Audit-Log als Textdatei");
-        auditText.setToolTipText("Vollständiges Audit-Log (alle Jahre, mit Hash-Kette und Prüfergebnis) als UTF-8-Textdatei öffnen");
+        int curYear = LocalDate.now().getYear();
+        JTextField fromField = new JTextField(curYear + "-01-01", 9);
+        JTextField toField = new JTextField(curYear + "-12-31", 9);
+        JButton exportZipBtn = new JButton(g.tr("pages.auditor.exportZip"));
+        JButton openSel = new JButton(g.tr("pages.auditor.openOrig"));
+        openSel.setToolTipText(g.tr("pages.auditor.openOrigTip"));
+        JButton auditText = new JButton(g.tr("pages.auditor.auditText"));
+        auditText.setToolTipText(g.tr("pages.auditor.auditTextTip"));
         auditText.addActionListener(e -> exportAuditLog());
+
+        exportZipBtn.addActionListener(e -> {
+            String fTxt = fromField.getText().trim();
+            String tTxt = toField.getText().trim();
+            LocalDate fromDate;
+            LocalDate toDate;
+            try {
+                fromDate = LocalDate.parse(fTxt);
+                toDate = LocalDate.parse(tTxt);
+            } catch (Exception ex) {
+                g.error(g.tr("dialog.exportZ3.invalidDate", fTxt, tTxt));
+                return;
+            }
+            if (fromDate.isAfter(toDate)) {
+                g.error(g.tr("dialog.exportZ3.invalidDate", fromDate.toString(), toDate.toString()));
+                return;
+            }
+            Audit audit = new Audit(g);
+            exportZipBtn.setEnabled(false);
+            g.yabs.background(() -> {
+                try {
+                    return audit.exportAuditArchive(fromDate, toDate);
+                } catch (Exception ex) {
+                    g.yabs.ui(() -> exportZipBtn.setEnabled(true));
+                    throw new IllegalStateException(g.tr("error.exportFailed", ex.getMessage()), ex);
+                }
+            }, zip -> {
+                exportZipBtn.setEnabled(true);
+                g.logAudit("EXPORT", toDate.getYear(), "Z3_EXPORTED", fromDate + ".." + toDate, zip.getFileName().toString(), null,
+                        g.tr("audit.msg.z3Exported", zip.getFileName()));
+                g.popup(g.tr("pages.export.success", zip));
+                g.yabs.openFile(zip.getParent().toFile());
+            });
+        });
+
         JPanel top = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
         top.setOpaque(false);
         JPanel period = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
         period.setOpaque(false);
-        period.add(ModernTheme.fieldLabel("Prüfungszeitraum"));
+        period.add(ModernTheme.fieldLabel(g.tr("pages.auditor.period")));
         period.add(yearCombo);
+        period.add(ModernTheme.fieldLabel(g.tr("pages.auditor.from")));
+        period.add(fromField);
+        period.add(ModernTheme.fieldLabel(g.tr("pages.auditor.to")));
+        period.add(toField);
         top.add(period, BorderLayout.WEST);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         controls.setOpaque(false);
+        controls.add(exportZipBtn);
         controls.add(openSel);
         controls.add(auditText);
         top.add(controls, BorderLayout.EAST);
 
-        DefaultTableModel inv = model("ID", "Belegnummer", "Status", "Festgeschrieben am", "Benutzer", "Format", "SHA-256 Hash", "Storno-Bezug", "Archivpfad");
-        DefaultTableModel inc = model("Einnahme-ID", "Belegnummer", "Status", "Importiert am", "Benutzer", "Originaldatei", "Format", "Datei-SHA-256", "Ketten-Hash", "Archivpfad");
-        DefaultTableModel exp = model("Ausgabe-ID", "Belegnummer", "Beschreibung", "Datum", "Brutto (EUR)", "Belegstatus", "Originaldatei", "SHA-256", "Archivpfad");
-        DefaultTableModel aud = model("ID", "Zeitstempel", "Benutzer", "Objekttyp", "Objekt-ID", "Aktion", "Alter Wert", "Neuer Wert", "Details");
+        DefaultTableModel inv = model(g.tr("pages.col.id"), g.tr("pages.col.docNum"), g.tr("pages.col.status"),
+                g.tr("pages.col.finalizedAt"), g.tr("pages.col.user"), g.tr("pages.col.format"),
+                g.tr("pages.col.sha256"), g.tr("pages.col.stornoRef"), g.tr("pages.col.archivePath"));
+        DefaultTableModel inc = model(g.tr("pages.col.revId"), g.tr("pages.col.docNum"), g.tr("pages.col.status"),
+                g.tr("pages.col.importedAt"), g.tr("pages.col.user"), g.tr("pages.col.origFile"),
+                g.tr("pages.col.format"), g.tr("pages.col.fileSha"), g.tr("pages.col.chainHash"), g.tr("pages.col.archivePath"));
+        DefaultTableModel exp = model(g.tr("pages.col.expId"), g.tr("pages.col.docNum"), g.tr("pages.col.description"),
+                g.tr("pages.col.date"), g.tr("pages.col.grossEur"), g.tr("pages.col.receiptStatus"),
+                g.tr("pages.col.origFile"), g.tr("pages.col.sha256"), g.tr("pages.col.archivePath"));
+        DefaultTableModel aud = model(g.tr("pages.col.id"), g.tr("pages.col.timestamp"), g.tr("pages.col.user"),
+                g.tr("pages.col.entityType"), g.tr("pages.col.entityId"), g.tr("pages.col.action"),
+                g.tr("pages.col.oldValue"), g.tr("pages.col.newValue"), g.tr("pages.col.details"));
         JTable invT = table(inv, 8);
         JTable incT = table(inc, 9);
         JTable expT = table(exp, 8);
         JTable audT = table(aud, -1);
+        final String missingLabel = g.tr("pages.auditor.receiptMissing");
+        final String okLabel = g.tr("pages.auditor.receiptOk");
         //missing receipts (GoBD Rz. 61-64, no booking without receipt) stand out
         expT.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             private static final long serialVersionUID = 1L;
@@ -197,8 +256,7 @@ final class Pages {
             public Component getTableCellRendererComponent(JTable tbl, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 Component c = super.getTableCellRendererComponent(tbl, value, isSelected, hasFocus, row, column);
                 if (!isSelected) {
-                    //only the missing ones are marked (amber), the others stay as every table
-                    boolean missing = str(tbl.getModel().getValueAt(tbl.convertRowIndexToModel(row), 5)).contains("Fehlt");
+                    boolean missing = str(tbl.getModel().getValueAt(tbl.convertRowIndexToModel(row), 5)).equals(missingLabel);
                     boolean dark = ModernTheme.isDark();
                     c.setBackground(missing ? (dark ? new Color(80, 60, 20) : new Color(254, 243, 199)) : tbl.getBackground());
                     c.setForeground(missing ? (dark ? new Color(253, 211, 130) : new Color(146, 64, 14)) : tbl.getForeground());
@@ -207,10 +265,10 @@ final class Pages {
             }
         });
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Ausgangsrechnungen & Stornos", scroll(invT));
-        tabs.addTab("Einnahmen (E-Rechnungen)", scroll(incT));
-        tabs.addTab("Ausgaben & Eingangsbelege", scroll(expT));
-        tabs.addTab("Audit-Protokoll", scroll(audT));
+        tabs.addTab(g.tr("pages.auditor.tab.invoices"), scroll(invT));
+        tabs.addTab(g.tr("pages.auditor.tab.income"), scroll(incT));
+        tabs.addTab(g.tr("pages.auditor.tab.expenses"), scroll(expT));
+        tabs.addTab(g.tr("pages.auditor.tab.audit"), scroll(audT));
         tabs.addChangeListener(e -> openSel.setEnabled(tabs.getSelectedIndex() <= 2));
         openSel.addActionListener(e -> {
             int i = tabs.getSelectedIndex();
@@ -226,18 +284,16 @@ final class Pages {
         final boolean[] updatingYears = {false};
         Runnable reload = () -> {
             String selectedYear = str(yearCombo.getSelectedItem()).trim();
-            boolean byYear = !selectedYear.isEmpty() && !selectedYear.equals(ALL_YEARS);
+            boolean byYear = !selectedYear.isEmpty() && !selectedYear.equals(allYears);
             java.util.List<Object[]> invList = new java.util.ArrayList<Object[]>(java.util.Arrays.asList(
                     g.rows("SELECT document_id, document_number, status, finalized_at, finalized_by, artifact_format, sha256_hash,"
                             + " cancels_document_id, archive_path, finalized_at FROM gobd_document_lock ORDER BY COALESCE(chain_seq, document_id) DESC, finalized_at DESC")));
-            //invoices only covered by the inventory seal (existing before the plugin): no document lock, but part of the records
-            //sealed; they belong to the year of the invoice (r[9]), the seal date is shown
             for (Object[] s : g.rows("SELECT s.entity_id, i.cnumber, s.sealed_in, z.sealed_at, z.sealed_by, s.record_hash, i.dateadded"
                     + " FROM gobd_seal_state s JOIN items i ON i.ids = s.entity_id LEFT JOIN gobd_seal z ON z.chain_seq = s.sealed_in"
                     + " WHERE s.entity_type = 'INVOICE' AND s.sealed_in IS NOT NULL"
                     + " AND NOT EXISTS (SELECT 1 FROM gobd_document_lock l WHERE l.document_id = s.entity_id)"
                     + " ORDER BY s.entity_id DESC")) {
-                invList.add(new Object[]{s[0], s[1], "Bestand (versiegelt #" + s[2] + ")", s[3], s[4], "", str(s[5]).trim(), "", "",
+                invList.add(new Object[]{s[0], s[1], g.tr("pages.auditor.sealedStatus", s[2]), s[3], s[4], "", str(s[5]).trim(), "", "",
                     s[6] != null ? s[6] : s[3]});
             }
             Object[][] invRows = invList.toArray(new Object[0][]);
@@ -269,14 +325,14 @@ final class Pages {
             updatingYears[0] = true;
             try {
                 yearCombo.removeAllItems();
-                yearCombo.addItem(ALL_YEARS);
+                yearCombo.addItem(allYears);
                 for (String y : years) {
                     yearCombo.addItem(y);
                 }
                 if (byYear && years.contains(selectedYear)) {
                     yearCombo.setSelectedItem(selectedYear);
                 } else {
-                    yearCombo.setSelectedItem(ALL_YEARS);
+                    yearCombo.setSelectedItem(allYears);
                     byYear = false;
                 }
             } finally {
@@ -305,7 +361,7 @@ final class Pages {
                     if (!has) {
                         missing++;
                     }
-                    exp.addRow(new Object[]{r[0], str(r[1]), str(r[2]), fmtDate(r[3]), fmtDec(r[4]), has ? "Archiviert" : "Fehlt",
+                    exp.addRow(new Object[]{r[0], str(r[1]), str(r[2]), fmtDate(r[3]), fmtDec(r[4]), has ? okLabel : missingLabel,
                         orig, str(r[6]).trim(), arch});
                 }
             }
@@ -315,13 +371,19 @@ final class Pages {
                     aud.addRow(new Object[]{r[0], r[1], r[2], r[3], r[4], r[5], str(r[6]), str(r[7]), str(r[8])});
                 }
             }
-            tabs.setTitleAt(0, "Ausgangsrechnungen & Stornos (" + inv.getRowCount() + ")");
-            tabs.setTitleAt(1, "Einnahmen (E-Rechnungen) (" + inc.getRowCount() + ")");
-            tabs.setTitleAt(2, "Ausgaben & Eingangsbelege (" + exp.getRowCount() + (missing > 0 ? " · " + missing + " ohne Beleg" : "") + ")");
-            tabs.setTitleAt(3, "Audit-Protokoll (" + aud.getRowCount() + ")");
+            tabs.setTitleAt(0, g.tr("pages.auditor.tab.invoices") + " (" + inv.getRowCount() + ")");
+            tabs.setTitleAt(1, g.tr("pages.auditor.tab.income") + " (" + inc.getRowCount() + ")");
+            tabs.setTitleAt(2, g.tr("pages.auditor.tab.expenses") + " (" + exp.getRowCount()
+                    + (missing > 0 ? g.tr("pages.auditor.missingReceiptsHint", missing) : "") + ")");
+            tabs.setTitleAt(3, g.tr("pages.auditor.tab.audit") + " (" + aud.getRowCount() + ")");
         };
         yearCombo.addActionListener(e -> {
             if (!updatingYears[0]) {
+                String y = str(yearCombo.getSelectedItem()).trim();
+                if (GobdUtil.isInteger(y)) {
+                    fromField.setText(y + "-01-01");
+                    toField.setText(y + "-12-31");
+                }
                 reload.run();
             }
         });
@@ -333,9 +395,9 @@ final class Pages {
 
     // ---------------------------------------------------------------- settings
     /**
-     * A folder field with "..." and "Speichern"
+     * A folder field with "..." and "Save"
      */
-    private static JPanel folderRow(JTextField field, String chooserTitle, Consumer<String> save, Component parent) {
+    private JPanel folderRow(JTextField field, String chooserTitle, Consumer<String> save, Component parent) {
         JPanel row = new JPanel(new BorderLayout(6, 0));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.add(field, BorderLayout.CENTER);
@@ -351,7 +413,7 @@ final class Pages {
                 save.accept(chooser.getSelectedFile().getAbsolutePath());
             }
         });
-        JButton saveB = new JButton("Speichern");
+        JButton saveB = new JButton(g.tr("pages.settings.saveBtn"));
         saveB.addActionListener(e -> save.accept(field.getText()));
         buttons.add(browse);
         buttons.add(saveB);
@@ -360,52 +422,147 @@ final class Pages {
         return row;
     }
 
-    private static JLabel label(String text, int top) {
-        JLabel l = new JLabel(text);
-        l.setAlignmentX(Component.LEFT_ALIGNMENT);
-        l.setBorder(BorderFactory.createEmptyBorder(top, 0, 4, 0));
-        return l;
-    }
-
     /**
-     * @return the settings: automatic finalizing, archive folder, watch folder
-     * for the income import
+     * @return the settings: Euro-Compliance (EN 16931 &amp; retention policy),
+     * automatic finalizing, archive folder, and inventory baseline seal
      */
     JComponent settingsPage() {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        JCheckBox autoLock = new JCheckBox("Rechnungen beim Export (PDF / ZUGFeRD / XRechnung) und bei Zahlung (\u201eBezahlt\u201c) automatisch festschreiben (GoBD-Standard)",
+        JComboBox<String> countryCombo = new JComboBox<>(RetentionPolicy.supportedCountries().toArray(new String[0]));
+        countryCombo.setSelectedItem(g.countryCode());
+        ModernTheme.roomyCombo(countryCombo);
+        countryCombo.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                String label = RetentionPolicy.countryDisplayLabel(g.yabs, str(value));
+                return super.getListCellRendererComponent(list, label, index, isSelected, cellHasFocus);
+            }
+        });
+
+        JSpinner retentionSpinner = new JSpinner(new SpinnerNumberModel(
+                g.retentionYears(), RetentionPolicy.MIN_YEARS, RetentionPolicy.MAX_YEARS, 1));
+        JCheckBox euroEn16931 = new JCheckBox(g.tr("pages.settings.euroEn16931"), g.euroEn16931CrossBorder());
+        euroEn16931.setOpaque(false);
+        JCheckBox strictAll = new JCheckBox(g.tr("pages.settings.strictAll"), g.strictEn16931All());
+        strictAll.setOpaque(false);
+
+        JComboBox<EuroCompliance.EuroFormat> formatCombo = new JComboBox<>(EuroCompliance.EuroFormat.values());
+        formatCombo.setSelectedItem(g.euroFormat());
+        ModernTheme.roomyCombo(formatCombo);
+        formatCombo.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                String label = value instanceof EuroCompliance.EuroFormat ef ? ef.displayLabel(g.yabs) : str(value);
+                return super.getListCellRendererComponent(list, label, index, isSelected, cellHasFocus);
+            }
+        });
+
+        final boolean[] syncingRetention = {false};
+        Runnable notifySaved = () -> {
+            String code = str(countryCombo.getSelectedItem());
+            int yrs = ((Number) retentionSpinner.getValue()).intValue();
+            Object fmtObj = formatCombo.getSelectedItem();
+            String fmtName = fmtObj instanceof EuroCompliance.EuroFormat ef ? ef.settingValue() : str(fmtObj);
+            g.status(g.tr("pages.settings.saved", code, yrs, fmtName));
+        };
+
+        countryCombo.addActionListener(e -> {
+            String code = RetentionPolicy.normalizeCountry(str(countryCombo.getSelectedItem()));
+            int defYrs = RetentionPolicy.defaultYearsForCountry(code);
+            g.yabs.settings().set(Gobd.S_COUNTRY, code);
+            g.yabs.settings().set(Gobd.S_RETENTION_YEARS, String.valueOf(defYrs));
+            syncingRetention[0] = true;
+            try {
+                retentionSpinner.setValue(defYrs);
+            } finally {
+                syncingRetention[0] = false;
+            }
+            notifySaved.run();
+        });
+        retentionSpinner.addChangeListener(e -> {
+            if (!syncingRetention[0]) {
+                int yrs = RetentionPolicy.clampYears(((Number) retentionSpinner.getValue()).intValue());
+                g.yabs.settings().set(Gobd.S_RETENTION_YEARS, String.valueOf(yrs));
+                notifySaved.run();
+            }
+        });
+        euroEn16931.addActionListener(e -> {
+            g.yabs.settings().setBoolean(Gobd.S_EURO_EN16931, euroEn16931.isSelected());
+            notifySaved.run();
+        });
+        strictAll.addActionListener(e -> {
+            g.yabs.settings().setBoolean(Gobd.S_STRICT_EN16931_ALL, strictAll.isSelected());
+            notifySaved.run();
+        });
+        formatCombo.addActionListener(e -> {
+            Object sel = formatCombo.getSelectedItem();
+            if (sel instanceof EuroCompliance.EuroFormat ef) {
+                g.yabs.settings().set(Gobd.S_EURO_FORMAT, ef.settingValue());
+                notifySaved.run();
+            }
+        });
+
+        JLabel countryNote = new JLabel(g.tr("pages.settings.countryNote"));
+        countryNote.setFont(ModernTheme.font(-1, Font.PLAIN));
+        countryNote.setForeground(ModernTheme.muted());
+
+        JCheckBox autoLock = new JCheckBox(g.tr("pages.settings.autoLock"),
                 g.yabs.settings().getBoolean(Gobd.S_AUTOLOCK, true));
         autoLock.setAlignmentX(Component.LEFT_ALIGNMENT);
+        autoLock.setOpaque(false);
         autoLock.addActionListener(e -> {
             g.yabs.settings().setBoolean(Gobd.S_AUTOLOCK, autoLock.isSelected());
-            g.status("GoBD-Einstellung gespeichert.");
+            notifySaved.run();
         });
 
         JTextField archive = new JTextField(g.archiveRoot().toAbsolutePath().toString(), 30);
-        JPanel archiveRow = folderRow(archive, "GoBD-Archivordner auswaehlen", s -> {
+        JPanel archiveRow = folderRow(archive, g.tr("pages.settings.browseTitle"), s -> {
             try {
                 Path p = Paths.get(s.trim()).toAbsolutePath();
                 Files.createDirectories(p);
                 g.yabs.settings().set(Gobd.S_ARCHIVE, p.toString());
                 archive.setText(p.toString());
-                g.logAudit("SETTINGS", 0L, "ARCHIVE_PATH_CHANGED", null, p.toString(), null, "GoBD-Archivordner geaendert");
-                g.popup("GoBD-Archivordner gespeichert:\n" + p);
+                g.logAudit("SETTINGS", 0L, "ARCHIVE_PATH_CHANGED", null, p.toString(), null, "GoBD archive path changed");
+                g.popup(g.tr("pages.settings.archiveSaved", p));
             } catch (Exception ex) {
-                g.error("Ungueltiger oder nicht beschreibbarer Ordnerpfad:\n" + ex.getMessage());
+                g.error(g.tr("pages.settings.archiveInvalid", ex.getMessage()));
             }
         }, panel);
+        archiveRow.setOpaque(false);
+        for (java.awt.Component c : archiveRow.getComponents()) {
+            if (c instanceof JPanel) {
+                ((JPanel) c).setOpaque(false);
+            }
+        }
 
+        mpv5.ui.modern.SetupPage page = new mpv5.ui.modern.SetupPage(
+                g.tr("settings.title"),
+                g.tr("settings.desc"));
+        page.card(new mpv5.ui.modern.Card(g.tr("pages.settings.card.compliance"))
+                .row(mpv5.ui.modern.Card.field(g.tr("pages.settings.country"), countryCombo, 1.3),
+                        mpv5.ui.modern.Card.field(g.tr("pages.settings.retentionYears"), retentionSpinner, 0.7))
+                .addFull(countryNote)
+                .addFull(euroEn16931)
+                .addFull(strictAll)
+                .row(mpv5.ui.modern.Card.field(g.tr("pages.settings.euroFormat"), formatCombo)));
+        page.card(new mpv5.ui.modern.Card(g.tr("pages.settings.card.lockArchive"))
+                .addFull(autoLock)
+                .section(g.tr("pages.settings.archiveLabel"))
+                .addFull(archiveRow));
 
-        JButton sealBtn = new JButton("Bestand jetzt versiegeln");
-        sealBtn.setToolTipText("Versiegelt alle steuerrelevanten Datensaetze (Hash je Datensatz, Hash-Kette der Versiegelungen)");
-        sealBtn.addActionListener(e -> g.yabs.background(() -> {
+        JButton sealPrimary = new mpv5.ui.modern.PrimaryButton(g.tr("pages.settings.sealNowBtn"), null);
+        sealPrimary.setToolTipText(g.tr("pages.settings.sealDesc"));
+        sealPrimary.addActionListener(e -> g.yabs.background(() -> {
             try {
                 return g.inventory.seal("MANUAL");
             } catch (Exception ex) {
-                throw new IllegalStateException("GoBD-Bestandsversiegelung fehlgeschlagen: " + ex.getMessage(), ex);
+                throw new IllegalStateException(g.tr("error.sealFailed", ex.getMessage()), ex);
             }
         }, r -> {
             if (r.suspicious()) {
@@ -414,34 +571,8 @@ final class Pages {
                 g.popup(r.message());
             }
         }));
-        JPanel sealRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        sealRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        sealRow.add(sealBtn);
-        sealRow.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-
-        mpv5.ui.modern.SetupPage page = new mpv5.ui.modern.SetupPage("GoBD-Setup",
-                "Revisionssichere Buchf\u00fchrung: automatisches Festschreiben, Archivordner und Bestandsversiegelung. \u00c4nderungen werden sofort gespeichert.");
-        autoLock.setOpaque(false);
-        archiveRow.setOpaque(false);
-        for (java.awt.Component c : archiveRow.getComponents()) {
-            if (c instanceof JPanel) {
-                ((JPanel) c).setOpaque(false);
-            }
-        }
-        page.card(new mpv5.ui.modern.Card("Festschreiben & Archiv")
-                .addFull(autoLock)
-                .section("Revisionssicherer GoBD-Archivordner")
-                .addFull(archiveRow));
-        JButton sealPrimary = new mpv5.ui.modern.PrimaryButton("Jetzt versiegeln", null);
-        for (java.awt.event.ActionListener l : sealBtn.getActionListeners()) {
-            sealPrimary.addActionListener(l);
-        }
-        page.action("Bestandsversiegelung", sealPrimary, "Bestand jetzt versiegeln",
-                "Versiegelt alle steuerrelevanten Datens\u00e4tze (Hash je Datensatz, Hash-Kette der Versiegelungen).");
-        //e-invoices (expenses and income) are imported by YaBS: import buttons, drag and drop and
-        //the e-invoice folder (settings > folders); the plugin locks the records with their receipts
-        page.note("E-Rechnungen (Ausgaben und Einnahmen) importiert YaBS: Import-Schaltfl\u00e4chen, Drag & Drop und der"
-                + " E-Rechnungs-Ordner (Einstellungen > Ordner). Das Plugin schreibt die Buchungen mit ihrem Beleg fest.");
+        page.action(g.tr("pages.settings.sealCard"), sealPrimary, g.tr("pages.settings.sealBtn"), g.tr("pages.settings.sealDesc"));
+        page.note(g.tr("pages.settings.incomeNote"));
         return page.build(null);
     }
 }

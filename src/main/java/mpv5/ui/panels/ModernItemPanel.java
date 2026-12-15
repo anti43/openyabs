@@ -824,9 +824,10 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     }
 
     /**
-     * Shows the "Mark as paid" button on payable documents (invoices, deposits,
-     * part payments, credit notes) unless cancelled; turns green, labeled
-     * "Paid" and inactive once paid.
+     * Shows the "Mark as paid" quick-action button on unpaid, non-cancelled
+     * payable documents (invoices, deposits, part payments, credit notes) and
+     * hides it once paid so the Paid status is not duplicated next to the
+     * status field.
      */
     private void updateMarkPaidButton() {
         int t = inttype_;
@@ -842,12 +843,11 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (currentStatus < 0 && dataOwner != null) {
             currentStatus = dataOwner.__getIntstatus();
         }
-        boolean visible = payable && currentStatus != Item.STATUS_CANCELLED;
+        boolean visible = payable && currentStatus != Item.STATUS_CANCELLED && currentStatus != Item.STATUS_PAID;
         markPaidButton.setVisible(visible);
         if (visible) {
-            boolean paid = currentStatus == Item.STATUS_PAID;
             boolean canMarkPaid = dataOwner == null || !dataOwner.isReadOnly();
-            markPaidButton.setPaid(paid, canMarkPaid);
+            markPaidButton.setPaid(false, canMarkPaid);
         }
         if (tb != null) {
             tb.revalidate();
@@ -2705,10 +2705,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     // </editor-fold>
 
     /**
-     * Command-bar button to mark a payable document as paid: uses the same
-     * layout, height, font and padding as the other command-bar buttons, in
-     * light orange while unpaid and turning green, labeled "Paid" and inactive
-     * once paid.
+     * Command-bar quick-action button to mark an unpaid, non-cancelled payable
+     * document as paid; uses the same layout, height, font and padding as the
+     * other command-bar buttons in light orange while unpaid and hides once paid.
      */
     private static final class MarkPaidButton extends JButton {
 

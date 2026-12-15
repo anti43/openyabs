@@ -28,6 +28,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -39,10 +40,9 @@ import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.modern.PrimaryButton;
 
 /**
- * The GoBD overview (Plugins › GoBD: Übersicht), laid out as the desk of
- * YaBS: title and actions, tiles with the state of the protection
- * (finalized, sealed inventory, unprotected, last seal), the read-only Z1
- * auditor view and a card with the checks and the Z3 export.
+ * The Euro-Compliance &amp; GoBD overview dashboard: title and actions, KPI tiles
+ * (finalized, sealed inventory, unprotected, retention policy, last seal),
+ * read-only Z1 auditor view, verification/SAF-T export card, and standards card.
  */
 final class Overview {
 
@@ -66,18 +66,27 @@ final class Overview {
     private final Actions actions;
     private final JPanel root = new JPanel(new BorderLayout(ModernTheme.px(12), ModernTheme.px(12)));
     private final JLabel dateLabel = new JLabel(" ");
-    private final Tile locked = new Tile("Festgeschrieben", GREEN);
-    private final Tile sealed = new Tile("Bestand versiegelt", null);
-    private final Tile open = new Tile("Ungesichert", AMBER);
-    private final Tile lastSeal = new Tile("Letzte Versiegelung", null);
-    private final JButton finalizeSettledBtn = new JButton("Altbelege festschreiben");
-    private final Card auditorCard = new Card("Prüferansicht (Z1, nur lesend)");
+    private final Tile locked;
+    private final Tile sealed;
+    private final Tile open;
+    private final Tile policy;
+    private final Tile lastSeal;
+    private final JButton finalizeSettledBtn;
+    private final Card auditorCard;
     private final JPanel auditorHost = new JPanel(new BorderLayout());
+    private final JLabel standardsLabel = new JLabel();
 
     Overview(Gobd g, Pages pages, Actions actions) {
         this.g = g;
         this.pages = pages;
         this.actions = actions;
+        this.locked = new Tile(g.tr("overview.kpi.finalized"), GREEN);
+        this.sealed = new Tile(g.tr("overview.kpi.sealed"), null);
+        this.open = new Tile(g.tr("overview.kpi.open"), AMBER);
+        this.policy = new Tile(g.tr("overview.kpi.retentionPolicy"), null);
+        this.lastSeal = new Tile(g.tr("overview.kpi.lastSeal"), null);
+        this.finalizeSettledBtn = new JButton(g.tr("overview.finalizePaid"));
+        this.auditorCard = new Card(g.tr("overview.auditorCardTitle"));
     }
 
     /**
@@ -96,7 +105,7 @@ final class Overview {
     }
 
     private JComponent header() {
-        JLabel title = new JLabel("GoBD");
+        JLabel title = new JLabel(g.tr("overview.title"));
         title.setFont(ModernTheme.font(9, Font.BOLD));
         dateLabel.setForeground(ModernTheme.muted());
         JPanel left = new JPanel();
@@ -105,10 +114,8 @@ final class Overview {
         left.add(title);
         left.add(dateLabel);
 
-        PrimaryButton seal = new PrimaryButton("Bestand versiegeln", null);
-        seal.setToolTipText("<html>Versiegelt alle steuerrelevanten Datensätze, die nicht festgeschrieben sind – Rechnungen aus der Zeit"
-                + " vor dem Plugin,<br>Einnahmen, Ausgaben, Belege (Hash je Datensatz, Hash-Kette der Versiegelungen) – und meldet,"
-                + " was ohne das Plugin geändert wurde.</html>");
+        PrimaryButton seal = new PrimaryButton(g.tr("overview.sealBtn"), null);
+        seal.setToolTipText(g.tr("overview.sealTip"));
         seal.addActionListener(e -> {
             seal.setEnabled(false);
             g.yabs.background(() -> {
@@ -116,7 +123,7 @@ final class Overview {
                     return g.inventory.seal("MANUAL");
                 } catch (Exception ex) {
                     g.yabs.ui(() -> seal.setEnabled(true));
-                    throw new IllegalStateException("GoBD-Bestandsversiegelung fehlgeschlagen: " + ex.getMessage(), ex);
+                    throw new IllegalStateException(g.tr("error.sealFailed", ex.getMessage()), ex);
                 }
             }, r -> {
                 seal.setEnabled(true);
@@ -128,7 +135,7 @@ final class Overview {
                 }
             });
         });
-        finalizeSettledBtn.setToolTipText("Schreibt alle bezahlten und abgeschlossenen Ausgangsbelege ohne GoBD-Festschreibung nachträglich fest (inkl. Archivierung & Hash-Kette).");
+        finalizeSettledBtn.setToolTipText(g.tr("overview.finalizePaidTip"));
         finalizeSettledBtn.addActionListener(e -> {
             long pending = g.countUnfinalizedSettledInvoices();
             if (pending <= 0) {
@@ -136,10 +143,8 @@ final class Overview {
                 return;
             }
             int ok = JOptionPane.showConfirmDialog(root,
-                    "Es wurden " + pending + " bezahlte/abgeschlossene Ausgangsbelege ohne GoBD-Festschreibung gefunden.\n"
-                    + "Sollen diese jetzt nach GoBD festgeschrieben und archiviert werden?\n"
-                    + "(Belege mit fehlenden Pflichtangaben werden übersprungen und am Ende aufgelistet.)",
-                    "Altbelege festschreiben", JOptionPane.YES_NO_OPTION);
+                    g.tr("overview.finalizePaidPrompt", pending),
+                    g.tr("overview.finalizePaidTitle"), JOptionPane.YES_NO_OPTION);
             if (ok != JOptionPane.YES_OPTION) {
                 return;
             }
@@ -149,17 +154,17 @@ final class Overview {
                     return g.finalizeUnfinalizedSettledInvoices();
                 } catch (Exception ex) {
                     g.yabs.ui(() -> finalizeSettledBtn.setEnabled(true));
-                    throw new IllegalStateException("GoBD-Nachfestschreibung fehlgeschlagen: " + ex.getMessage(), ex);
+                    throw new IllegalStateException(g.tr("error.finalizeFailed", ex.getMessage()), ex);
                 }
             }, res -> {
                 refresh();
                 g.popup(res.summary());
             });
         });
-        JButton reload = new JButton("Aktualisieren");
+        JButton reload = new JButton(g.tr("overview.refresh"));
         reload.addActionListener(e -> refresh());
-        JButton settings = new JButton("Einstellungen");
-        settings.setToolTipText("Automatisches Festschreiben beim Export, Archivordner");
+        JButton settings = new JButton(g.tr("overview.settingsBtn"));
+        settings.setToolTipText(g.tr("overview.settingsTip"));
         settings.setEnabled(actions.openSettings != null);
         settings.addActionListener(e -> actions.openSettings.run());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
@@ -179,6 +184,7 @@ final class Overview {
         tiles.add(locked);
         tiles.add(sealed);
         tiles.add(open);
+        tiles.add(policy);
         tiles.add(lastSeal);
 
         JPanel p = new JPanel(new BorderLayout(0, ModernTheme.px(12)));
@@ -189,18 +195,30 @@ final class Overview {
     }
 
     /**
-     * The checks and the export, each with what it does
+     * Checks, exports, and implemented compliance standards card in the sidebar.
      */
     private JComponent checks() {
-        Card c = new Card("Prüfungen & Export");
-        c.addFull(action("Archiv-Integrität prüfen", "Archivdateien, Hash-Ketten der Rechnungen, Einnahmen, Versiegelungen und"
-                + " des Audit-Logs", actions.checkArchive));
-        c.addFull(action("Eingangsbelege prüfen", "Belege zu Ausgaben und Einnahmen gegen Datenbank, Hash-Kette und SHA256SUMS",
-                actions.checkReceipts));
-        c.addFull(action("Betriebsprüfer-Export (Z3)", "IDEA-Paket eines Jahres: index.xml, DTD, CSVs und Originalbelege",
-                actions.exportZ3));
-        c.setPreferredSize(new Dimension(ModernTheme.px(270), c.getPreferredSize().height));
-        return c;
+        JPanel east = new JPanel();
+        east.setOpaque(false);
+        east.setLayout(new BoxLayout(east, BoxLayout.Y_AXIS));
+
+        Card c = new Card(g.tr("overview.checksCardTitle"));
+        c.addFull(action(g.tr("overview.checkNow"), g.tr("overview.checkNow.desc"), actions.checkArchive));
+        c.addFull(action(g.tr("overview.checkReceipts"), g.tr("overview.checkReceipts.desc"), actions.checkReceipts));
+        c.addFull(action(g.tr("overview.exportAuditor"), g.tr("overview.exportAuditor.desc"), actions.exportZ3));
+        c.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+
+        standardsLabel.setFont(ModernTheme.font(-1, Font.PLAIN));
+        standardsLabel.setForeground(ModernTheme.muted());
+        Card stdCard = new Card(g.tr("overview.standards.title"));
+        stdCard.addFull(standardsLabel);
+        stdCard.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+
+        east.add(c);
+        east.add(Box.createVerticalStrut(ModernTheme.px(10)));
+        east.add(stdCard);
+        east.setPreferredSize(new Dimension(ModernTheme.px(290), east.getPreferredSize().height));
+        return east;
     }
 
     private static JComponent action(String text, String what, Runnable run) {
@@ -225,37 +243,41 @@ final class Overview {
      * The numbers and the auditor view again
      */
     void refresh() {
-        dateLabel.setText("Revisionssichere Buchführung · Stand " + new SimpleDateFormat("dd.MM.yyyy HH:mm").format(new Date()));
+        dateLabel.setText(g.tr("overview.subtitle", new SimpleDateFormat("dd.MM.yyyy HH:mm").format(new Date())));
         String types = Gobd.ITEM_TYPES.stream().map(String::valueOf).collect(Collectors.joining(", "));
         long all = count("SELECT COUNT(*) FROM items WHERE COALESCE(invisible, 0) = 0 AND inttype IN (" + types + ")");
         long l = count("SELECT COUNT(*) FROM gobd_document_lock");
         long s = count("SELECT COUNT(*) FROM gobd_seal_state s WHERE s.entity_type = 'INVOICE' AND s.sealed_in IS NOT NULL"
                 + " AND NOT EXISTS (SELECT 1 FROM gobd_document_lock l WHERE l.document_id = s.entity_id)");
         long o = Math.max(0, all - l - s);
-        locked.setToolTipText("Festgeschrieben: unveränderbar, mit Originaldatei im Archiv und SHA-256-Hash-Kette");
-        sealed.setToolTipText("Rechnungen ohne Festschreibung, z. B. aus der Zeit vor dem Plugin: mit Hash je Datensatz versiegelt");
-        open.setToolTipText("Weder festgeschrieben noch versiegelt: Entwürfe, noch nicht exportierte oder ohne Plugin angelegte Rechnungen."
-                + " Mit „Bestand versiegeln“ sichern oder festschreiben.");
-        locked.set(String.valueOf(l), "von " + all + " Ausgangsbelegen");
-        sealed.set(String.valueOf(s), "Altbestand ohne Festschreibung");
-        open.set(String.valueOf(o), o == 0 ? "alle Ausgangsbelege gesichert" : "Entwürfe oder neu");
+        locked.setToolTipText(g.tr("views.banner.lockedDetails", g.euroFormat().settingValue(), "SHA-256"));
+        sealed.setToolTipText(g.tr("overview.sealTip"));
+        open.setToolTipText(g.tr("overview.kpi.openSome"));
+        locked.set(String.valueOf(l), g.tr("overview.kpi.finalizedOf", all));
+        sealed.set(String.valueOf(s), g.tr("overview.kpi.sealedDetail"));
+        open.set(String.valueOf(o), o == 0 ? g.tr("overview.kpi.openZero") : g.tr("overview.kpi.openSome"));
         open.color(o == 0 ? GREEN : AMBER);
+        int yrs = g.retentionYears();
+        policy.set(g.tr("overview.kpi.retentionValue", g.countryCode(), yrs),
+                g.tr("overview.kpi.euroFormat", g.euroFormat().settingValue()));
+        standardsLabel.setText(g.tr("overview.standards.body", yrs));
+
         long pendingFinalize = g.countUnfinalizedSettledInvoices();
         finalizeSettledBtn.setText(pendingFinalize > 0
-                ? "Altbelege festschreiben (" + pendingFinalize + ")"
-                : "Altbelege festschreiben");
+                ? g.tr("overview.finalizePaidCount", pendingFinalize)
+                : g.tr("overview.finalizePaid"));
         finalizeSettledBtn.setEnabled(pendingFinalize > 0);
         Object[][] last = g.rows("SELECT chain_seq, sealed_at, reason, records, new_records, changed_records, deleted_records"
                 + " FROM gobd_seal ORDER BY chain_seq DESC");
         if (last == null || last.length == 0) {
-            lastSeal.set("–", "noch keine Versiegelung");
+            lastSeal.set("–", g.tr("overview.kpi.noSeal"));
             lastSeal.color(AMBER);
         } else {
             Object[] r = last[0];
             long changes = num(r[5]) + num(r[6]);
             String at = GobdUtil.fmtTimestamp(r[1]);
-            lastSeal.set(day(at), "#" + str(r[0]) + " " + reason(str(r[2])) + " · " + num(r[3]) + " Datensätze"
-                    + (changes > 0 ? " · " + changes + " ohne Plugin geändert/gelöscht" : ""));
+            String changedStr = changes > 0 ? g.tr("overview.kpi.sealChanged", changes) : "";
+            lastSeal.set(day(at), g.tr("overview.kpi.sealDetail", str(r[0]), reason(str(r[2])), num(r[3]), changedStr));
             lastSeal.color(changes > 0 ? RED : null);
         }
         auditorHost.removeAll();
@@ -275,14 +297,14 @@ final class Overview {
         return ts;
     }
 
-    private static String reason(String r) {
+    private String reason(String r) {
         switch (r.trim()) {
             case "MANUAL":
-                return "von Hand";
+                return g.tr("overview.sealReason.manual");
             case "FIRST_ACTIVATION":
-                return "erste Aktivierung";
+                return g.tr("overview.sealReason.first");
             case "START":
-                return "beim Start";
+                return g.tr("overview.sealReason.start");
             default:
                 return r.trim();
         }
