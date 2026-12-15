@@ -143,6 +143,7 @@ public enum Messages {
     LIST_COL_NUMBER("Number"),
     ITEM_SAVE_TITLE("Save changes"),
     ITEM_SAVE_DONE("%s is already marked as \"%s\". Save the changes anyway?"),
+    ITEM_STATUS_LOCKED("Invoice is in status \"%s\" and can no longer be modified (change status first)."),
     ITEM_SAVE_CONFIRM("Save the changes to %s?"),
     DONE("Task finished successfully."),
     PROCESSING("Processing: "),

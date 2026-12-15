@@ -213,7 +213,7 @@ public class ModernCommandBar extends JPanel {
         copyBanner.setVisible(original != null);
         //a copy not saved yet can not be deleted
         if (delete != null) {
-            delete.setEnabled(editable && !view.isContentLocked() && original == null);
+            delete.setEnabled(editable && !view.isContentLocked() && !view.isStatusLocked() && original == null);
         }
         if (original != null) {
             copyText.setText("<html>" + String.format(Messages.COPY_PENDING.toString(),
@@ -749,6 +749,7 @@ public class ModernCommandBar extends JPanel {
     public void setEditable(boolean on) {
         editable = on;
         boolean contentLocked = view.isContentLocked();
+        boolean statusLocked = view.isStatusLocked();
         DatabaseObject owner = view.getDataOwner();
         mpv5.db.common.Context ctx = owner != null ? owner.getContext() : null;
         boolean canSave = ctx == null
@@ -758,9 +759,9 @@ public class ModernCommandBar extends JPanel {
         boolean canCreateOrDelete = ctx == null
                 || mpv5.usermanagement.MPSecurityManager.check(ctx, mpv5.usermanagement.MPSecurityManager.CREATE_OR_DELETE);
         save.setEnabled(on && canSave);
-        delete.setEnabled(on && canCreateOrDelete && !contentLocked && !RecordActions.isPendingCopy(view));
+        delete.setEnabled(on && canCreateOrDelete && !contentLocked && !statusLocked && !RecordActions.isPendingCopy(view));
         saveAsNewItem.setEnabled(canCreateOrDelete);
-        lock.setEnabled(on && canSave && !contentLocked && !DatabaseObject.isAutoLockEnabled());
+        lock.setEnabled(on && canSave && !contentLocked && !statusLocked && !DatabaseObject.isAutoLockEnabled());
     }
 
     /**

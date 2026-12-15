@@ -32,6 +32,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import mpv5.ui.modern.Card;
 import mpv5.ui.modern.ModernTheme;
@@ -69,6 +70,7 @@ final class Overview {
     private final Tile sealed = new Tile("Bestand versiegelt", null);
     private final Tile open = new Tile("Ungesichert", AMBER);
     private final Tile lastSeal = new Tile("Letzte Versiegelung", null);
+    private final JButton finalizeSettledBtn = new JButton("Altbelege festschreiben");
     private final Card auditorCard = new Card("Prüferansicht (Z1, nur lesend)");
     private final JPanel auditorHost = new JPanel(new BorderLayout());
 
@@ -126,6 +128,34 @@ final class Overview {
                 }
             });
         });
+        finalizeSettledBtn.setToolTipText("Schreibt alle bezahlten und abgeschlossenen Ausgangsbelege ohne GoBD-Festschreibung nachträglich fest (inkl. Archivierung & Hash-Kette).");
+        finalizeSettledBtn.addActionListener(e -> {
+            long pending = g.countUnfinalizedSettledInvoices();
+            if (pending <= 0) {
+                refresh();
+                return;
+            }
+            int ok = JOptionPane.showConfirmDialog(root,
+                    "Es wurden " + pending + " bezahlte/abgeschlossene Ausgangsbelege ohne GoBD-Festschreibung gefunden.\n"
+                    + "Sollen diese jetzt nach GoBD festgeschrieben und archiviert werden?\n"
+                    + "(Belege mit fehlenden Pflichtangaben werden übersprungen und am Ende aufgelistet.)",
+                    "Altbelege festschreiben", JOptionPane.YES_NO_OPTION);
+            if (ok != JOptionPane.YES_OPTION) {
+                return;
+            }
+            finalizeSettledBtn.setEnabled(false);
+            g.yabs.background(() -> {
+                try {
+                    return g.finalizeUnfinalizedSettledInvoices();
+                } catch (Exception ex) {
+                    g.yabs.ui(() -> finalizeSettledBtn.setEnabled(true));
+                    throw new IllegalStateException("GoBD-Nachfestschreibung fehlgeschlagen: " + ex.getMessage(), ex);
+                }
+            }, res -> {
+                refresh();
+                g.popup(res.summary());
+            });
+        });
         JButton reload = new JButton("Aktualisieren");
         reload.addActionListener(e -> refresh());
         JButton settings = new JButton("Einstellungen");
@@ -135,6 +165,7 @@ final class Overview {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         buttons.setOpaque(false);
         buttons.add(seal);
+        buttons.add(finalizeSettledBtn);
         buttons.add(reload);
         buttons.add(settings);
 
@@ -209,6 +240,11 @@ final class Overview {
         sealed.set(String.valueOf(s), "Altbestand ohne Festschreibung");
         open.set(String.valueOf(o), o == 0 ? "alle Ausgangsbelege gesichert" : "Entwürfe oder neu");
         open.color(o == 0 ? GREEN : AMBER);
+        long pendingFinalize = g.countUnfinalizedSettledInvoices();
+        finalizeSettledBtn.setText(pendingFinalize > 0
+                ? "Altbelege festschreiben (" + pendingFinalize + ")"
+                : "Altbelege festschreiben");
+        finalizeSettledBtn.setEnabled(pendingFinalize > 0);
         Object[][] last = g.rows("SELECT chain_seq, sealed_at, reason, records, new_records, changed_records, deleted_records"
                 + " FROM gobd_seal ORDER BY chain_seq DESC");
         if (last == null || last.length == 0) {
