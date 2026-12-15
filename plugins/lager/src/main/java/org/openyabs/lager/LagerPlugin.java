@@ -50,7 +50,7 @@ public final class LagerPlugin implements YabsExtension {
 
     @Override
     public String name() {
-        return ctx != null ? ctx.tr("plugin.name") : "Lager";
+        return ctx != null ? ctx.tr("plugin.name") : "Warehouse";
     }
 
     @Override
