@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>YaBS – Free Open-Source Invoicing, E-Invoice (XRechnung/ZUGFeRD) &amp; CRM</title>
-  <meta name="description" content="Free offline desktop invoicing, XRechnung &amp; ZUGFeRD e-invoicing, CRM, inventory, and bookkeeping for freelancers and small businesses on Windows, Linux, and macOS.">
+  <meta name="description" content="Free offline desktop invoicing, XRechnung &amp; ZUGFeRD e-invoicing, CRM, inventory, and bookkeeping — single-PC, multi-user (MySQL/PostgreSQL), and multi-company — for Windows, Linux, and macOS.">
   <link rel="icon" href="https://raw.githubusercontent.com/anti43/openyabs/master/src/main/resources/images/icon2_128.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -500,6 +500,12 @@
       padding-bottom: 0.55rem;
       border-bottom: 1px solid var(--border);
     }
+    .doc-section > h3 {
+      font-size: 1.03rem;
+      font-weight: 700;
+      margin: 1.25rem 0 0.5rem;
+      color: var(--text);
+    }
     .doc-section p { margin-bottom: 0.95rem; color: var(--text); font-size: 0.95rem; }
     .doc-section ul { margin-left: 1.35rem; margin-bottom: 0.95rem; }
     .doc-section li { margin-bottom: 0.42rem; font-size: 0.94rem; }
@@ -783,6 +789,7 @@
             <li><a href="#installation">Download &amp; Install</a></li>
             <li><a href="#fakturama">Fakturama 2 Import</a></li>
             <li><a href="#features">Features Matrix</a></li>
+            <li><a href="#multiuser">Multi-User &amp; Multi-Company</a></li>
             <li><a href="#einvoicing">E-Invoicing (EN 16931)</a></li>
             <li><a href="#gobd">GoBD Compliance</a></li>
             <li><a href="#pos">POS Cash Register</a></li>
@@ -805,6 +812,7 @@
           <span>✓ Windows · Linux · macOS</span> ·
           <span>✓ XRechnung &amp; ZUGFeRD (EN 16931)</span> ·
           <span>✓ 100% Offline &amp; GDPR-Friendly</span> ·
+          <a href="#multiuser">Multi-User &amp; Multi-Company</a> ·
           <a href="#gobd">GoBD Audit Plugin</a> ·
           <a href="#fakturama">1-Click Fakturama 2 Import</a>
         </div>
@@ -953,7 +961,7 @@
         <div class="highlights-grid">
           <div class="highlight-item">
             <h3>100% Local &amp; Private</h3>
-            <p>Embedded H2 database on your computer or your own office PostgreSQL / MySQL / MariaDB server. No cloud, no telemetry, no account, GDPR-compliant by design.</p>
+            <p>Embedded H2 database on your computer or your own office PostgreSQL / MySQL / MariaDB server — for <a href="#multiuser">single users, teams, and multiple companies</a>. No cloud, no telemetry, no account, GDPR-compliant by design.</p>
           </div>
           <div class="highlight-item">
             <h3>Validated E-Invoicing</h3>
@@ -1071,9 +1079,55 @@ yabs.bat        # Windows</code></pre>
               <tr><td><strong>Templates &amp; Output</strong></td><td>LibreOffice/OpenOffice ODT &amp; PDF templates, direct SMTP email delivery, batch printing, EPC GiroCode payment QR codes.</td></tr>
               <tr><td><strong>Products &amp; Stock</strong></td><td>Goods &amp; services, purchase/sales margin calculator, staggered prices, images, barcode stock-in / stock-out / stocktaking.</td></tr>
               <tr><td><strong>Finances &amp; Exports</strong></td><td>Exact decimal arithmetic, multi-rate VAT breakdown, discounts, cash discount (Skonto), SEPA direct debit (<code>pain.008</code>), DATEV export plugin.</td></tr>
+              <tr><td><strong>Multi-User &amp; Multi-Company</strong></td><td>Shared MySQL / MariaDB or PostgreSQL server, 5 permission roles, automatic &amp; manual record locking, and unlimited separate company databases (multi-mandant) via the <a href="#multiuser">Connection Manager</a>.</td></tr>
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section id="multiuser" class="doc-section">
+        <h2>Multi-User Teams &amp; Multi-Company (Multi-Mandant)</h2>
+        <p>YaBS scales smoothly from a single desktop PC to multi-user office teams and multiple separate companies (multi-mandant) — with zero per-seat fees and full control over where each database lives.</p>
+        <div class="highlights-grid">
+          <div class="highlight-item">
+            <h3>Multi-User on a Shared Server</h3>
+            <p>Connect multiple workstations simultaneously to a central MySQL, MariaDB, or PostgreSQL database server in your office network or VPN — with role-based permissions and concurrent-edit locking.</p>
+          </div>
+          <div class="highlight-item">
+            <h3>Multi-Company via Connection Manager</h3>
+            <p>Keep multiple companies, clubs, or client books strictly separated in individual databases and switch between them live via <strong>File › Database connections …</strong> without restarting YaBS.</p>
+          </div>
+        </div>
+
+        <h3>Multi-User Capabilities &amp; Record Locking</h3>
+        <ul>
+          <li><strong>Central SQL database servers:</strong> Use <strong>MySQL</strong> (8+), <strong>MariaDB</strong> (11+), or <strong>PostgreSQL</strong> on your own server via the setup assistant (<em>On a database server</em>, ports <code>3306</code> / <code>5432</code>) for simultaneous team access, while single-PC setups run zero-config on embedded <strong>H2</strong>.</li>
+          <li><strong>User accounts &amp; 5 permission roles:</strong> Manage unlimited users under <strong>Settings … › Users</strong> with fine-grained roles: <em>Administrator</em> (includes user &amp; settings management), <em>User</em> (create, edit, delete), <em>Editor</em> (edit, no delete), <em>Export</em> (view &amp; export), and <em>Read only</em>. Switch workstation accounts quickly via <strong>File › Switch user …</strong>.</li>
+          <li><strong>Auto-Lock &amp; manual record locking:</strong> Enable automatic record locking under <strong>Settings … › Local Options</strong> (<em>Enable automatic data lock</em>) so opening a contact, invoice, or product for editing locks it against concurrent changes while list views and searches stay fast and unlocked. Records can also be locked or unlocked manually from the toolbar. If another user holds a lock, YaBS shows who owns it, prevents accidental overwrites on save, and releases locks automatically on tab close, record switch, database switch, or sign-out (across MySQL, MariaDB, PostgreSQL, H2, and Derby).</li>
+        </ul>
+
+        <h3>Multi-Company (Multi-Mandant) via the Connection Manager</h3>
+        <ul>
+          <li><strong>Strictly isolated databases per company:</strong> Open <strong>File › Database connections …</strong> (<em>Connections</em>) to manage any number of separate YaBS databases — each with its own company master data, number sequences, contacts, invoices, products, templates, users, GoBD hash chains, and backups.</li>
+          <li><strong>Live switching without restart:</strong> Pick a connection and sign in (with optional <em>Remember the user</em>) to switch companies on the fly. Open record locks are released cleanly, caches and views reset, plugins restart for the target database, and if connecting fails YaBS safely stays on the previous database.</li>
+          <li><strong>Mix local &amp; server connections freely:</strong> Manage local H2 or Derby folders alongside office MySQL / MariaDB / PostgreSQL servers in one list.</li>
+          <li><strong>Complete connection lifecycle in one dialog:</strong> Create a fresh company via <strong>New database …</strong> (launches the setup assistant without restarting), register an existing local or server database via <strong>Add existing …</strong> (with connection test, without modifying files), migrate legacy data via <strong>Import from YaBS 1.3.2 …</strong>, <strong>Rename</strong> or <strong>Remove</strong> entries (files on disk stay untouched), and choose under <strong>At start open</strong> whether YaBS opens <em>the database used last</em> or always a fixed default company.</li>
+          <li><strong>Non-destructive ZIP backups:</strong> Local H2 databases can be backed up as ZIP archives under <strong>Settings … › Database</strong>; restoring unpacks alongside the archive and registers a separate connection so active company data is never overwritten.</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Scenario</th><th>Recommended Setup in YaBS</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Single freelancer / sole proprietor</strong></td><td>Embedded H2 database on your PC (zero setup, automatic ZIP backups).</td></tr>
+              <tr><td><strong>Small office / multi-user team</strong></td><td>Shared MySQL / MariaDB or PostgreSQL server + user roles + Auto-Lock / manual record lock.</td></tr>
+              <tr><td><strong>Multiple companies / side business / club (multi-mandant)</strong></td><td>One separate database per entity in <strong>File › Database connections …</strong> (local H2 and/or SQL server), live switching with per-database login.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size: 0.875rem; color: var(--text-muted);">Detailed setup &amp; backup guide: <a href="https://anti43.github.io/openyabs/wiki/Database-(EN)">Database, MySQL/PostgreSQL &amp; Connection Manager (EN)</a>.</p>
       </section>
 
       <section id="einvoicing" class="doc-section">
@@ -1147,7 +1201,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         <h2>Wiki Documentation</h2>
         <ul>
           <li><a href="https://anti43.github.io/openyabs/wiki/Openyabs-documentation-(EN)">Documentation Overview (English)</a> · <a href="https://anti43.github.io/openyabs/wiki/Notes-and-changes-(EN)">Notes and recent changes</a></li>
-          <li><a href="https://anti43.github.io/openyabs/wiki/Database-(EN)">Database: H2 &amp; Derby, Connection Manager, zip backup and restore</a></li>
+          <li><a href="https://anti43.github.io/openyabs/wiki/Database-(EN)">Database: H2, Derby, MySQL/MariaDB &amp; PostgreSQL, Connection Manager (multi-company), zip backup and restore</a></li>
           <li><a href="https://anti43.github.io/openyabs/wiki/Templates-(EN)">Templates: demo templates and all template placeholders</a></li>
           <li><a href="https://anti43.github.io/openyabs/wiki/GoBD-plugin-(EN)">GoBD compliance plugin: finalizing, hash chains, Z1/Z3 auditor access</a></li>
           <li><a href="https://anti43.github.io/openyabs/wiki/DATEV-export-(EN)">DATEV export plugin: EXTF posting batch (SKR03/SKR04), master data &amp; XML Belegtransfer</a></li>
@@ -1201,6 +1255,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         <li><a href="#installation">Download &amp; Installation</a></li>
         <li><a href="#fakturama">Umstieg von Fakturama 2</a></li>
         <li><a href="#features">Funktionsübersicht</a></li>
+        <li><a href="#multiuser">Mehrbenutzer &amp; Mandanten</a></li>
         <li><a href="#einvoicing">E-Rechnung (EN 16931)</a></li>
         <li><a href="#gobd">GoBD-Plugin</a></li>
         <li><a href="#pos">Kassenmodul (POS)</a></li>
@@ -1222,6 +1277,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         <span>✓ Windows · Linux · macOS</span> ·
         <span>✓ XRechnung &amp; ZUGFeRD (EN 16931)</span> ·
         <span>✓ 100 % lokal &amp; DSGVO-freundlich</span> ·
+        <a href="#multiuser">Mehrbenutzer &amp; Mandantenfähigkeit</a> ·
         <a href="#gobd">GoBD-Plugin</a> ·
         <a href="#fakturama">Fakturama-2-Direktimport</a>
       </div>
@@ -1370,7 +1426,7 @@ plugin.onInvoiceCreated { invoice -&gt;
       <div class="highlights-grid">
         <div class="highlight-item">
           <h3>100 % lokal &amp; datenschutzkonform</h3>
-          <p>Lokale H2-Datenbank auf Ihrem PC oder eigener PostgreSQL-/MySQL-/MariaDB-Server im Büro. Keine Cloud, keine Telemetrie, kein Benutzerkonto – DSGVO-freundlich ab Werk.</p>
+          <p>Lokale H2-Datenbank auf Ihrem PC oder eigener PostgreSQL-/MySQL-/MariaDB-Server im Büro – für <a href="#multiuser">Einzelplätze, Teams und mehrere Mandanten</a>. Keine Cloud, keine Telemetrie, kein Konto – DSGVO-freundlich ab Werk.</p>
         </div>
         <div class="highlight-item">
           <h3>Geprüfte E-Rechnung ab Werk</h3>
@@ -1488,9 +1544,55 @@ yabs.bat        # Windows</code></pre>
             <tr><td><strong>Vorlagen &amp; Ausgabe</strong></td><td>LibreOffice-/OpenOffice-ODT- &amp; PDF-Vorlagen, direkter SMTP-Mailversand, Sammeldruck, GiroCode-EPC-QR-Code.</td></tr>
             <tr><td><strong>Artikel &amp; Lager</strong></td><td>Artikel &amp; Leistungen, Margenkalkulation, Staffelpreise, Bilder, Barcode-Wareneingang / Warenausgang / Inventur.</td></tr>
             <tr><td><strong>Finanzen &amp; Exporte</strong></td><td>Exakte Dezimalarithmetik, MwSt.-Aufschlüsselung, Rabatte, Skonto, SEPA-Lastschrift (<code>pain.008</code>), DATEV-Export-Plugin.</td></tr>
+            <tr><td><strong>Mehrbenutzer &amp; Mandanten</strong></td><td>Zentraler MySQL-/MariaDB- oder PostgreSQL-Server, 5 Benutzerrollen, automatische &amp; manuelle Datensatzsperre sowie beliebig viele getrennte Mandanten-Datenbanken über den <a href="#multiuser">Verbindungs-Manager</a>.</td></tr>
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section id="multiuser" class="doc-section">
+      <h2>Mehrbenutzerbetrieb &amp; Mandantenfähigkeit</h2>
+      <p>YaBS wächst mit Ihrem Betrieb: vom Einzelplatz auf dem eigenen PC über Mehrbenutzer-Teams im Büronetzwerk bis hin zur Verwaltung mehrerer getrennter Firmen oder Mandanten – ohne Platzlizenzen und mit voller Datenhoheit.</p>
+      <div class="highlights-grid">
+        <div class="highlight-item">
+          <h3>Mehrbenutzerbetrieb im Netzwerk</h3>
+          <p>Verbinden Sie beliebig viele Arbeitsplätze gleichzeitig mit einem gemeinsamen MySQL-, MariaDB- oder PostgreSQL-Datenbankserver im Büro oder per VPN – mit Benutzerrollen und Datensatzsperre.</p>
+        </div>
+        <div class="highlight-item">
+          <h3>Mandantenfähigkeit über den Verbindungs-Manager</h3>
+          <p>Verwalten Sie mehrere Firmen, Vereine oder Geschäftsbereiche strikt getrennt in eigenen Datenbanken und wechseln Sie im laufenden Betrieb über <strong>Datei › Datenbankverbindungen …</strong> ohne Neustart.</p>
+        </div>
+      </div>
+
+      <h3>Mehrbenutzerfunktionen &amp; Datensatzsperre</h3>
+      <ul>
+        <li><strong>Zentrale SQL-Datenbankserver:</strong> Nutzen Sie <strong>MySQL</strong> (ab 8.x), <strong>MariaDB</strong> (ab 11.x) oder <strong>PostgreSQL</strong> auf einem eigenen Server (Einrichtungsassistent › <em>Auf einem Datenbank-Server</em>, Ports <code>3306</code> / <code>5432</code>) für gleichzeitigen Team-Zugriff, während Einzelplätze ohne Einrichtung mit der eingebetteten <strong>H2</strong>-Datenbank arbeiten.</li>
+        <li><strong>Benutzerkonten &amp; 5 Berechtigungsrollen:</strong> Verwalten Sie beliebig viele Benutzer unter <strong>Einstellungen … › Benutzer</strong> mit abgestuften Rechten: <em>Administrator</em> (inkl. Benutzer- &amp; Einstellungsverwaltung), <em>Benutzer</em> (anlegen, bearbeiten, löschen), <em>Bearbeiter</em> (bearbeiten, nicht löschen), <em>Export</em> (ansehen und exportieren) und <em>Nur lesen</em>. Schneller Benutzerwechsel am Arbeitsplatz über <strong>Datei › Benutzer wechseln …</strong>.</li>
+        <li><strong>Auto-Lock &amp; manuelle Datensatzsperre:</strong> Aktivieren Sie die automatische Sperre unter <strong>Einstellungen … › Lokale Optionen</strong> (<em>Automatische Sperre von Daten</em>), damit geöffnete Kontakte, Rechnungen oder Artikel beim Bearbeiten für andere Benutzer gesperrt werden – Listen und Suchen bleiben dabei schnell und ungesperrt. Einzelne Datensätze lassen sich zudem manuell in der Werkzeugleiste sperren und entsperren. Ist ein Datensatz belegt, zeigt YaBS an, welcher Benutzer ihn gesperrt hat, verhindert versehentliches Überschreiben beim Speichern und gibt Sperren beim Schließen des Tabs, Datensatz- oder Datenbankwechsel sowie beim Abmelden automatisch frei (auf MySQL, MariaDB, PostgreSQL, H2 und Derby).</li>
+      </ul>
+
+      <h3>Mandantenfähigkeit über den Verbindungs-Manager</h3>
+      <ul>
+        <li><strong>Strikte Datentrennung je Mandant:</strong> Über <strong>Datei › Datenbankverbindungen …</strong> (<em>Verbindungen</em>) verwalten Sie beliebig viele eigene YaBS-Datenbanken – jede mit eigenen Firmendaten, Nummernkreisen, Kontakten, Rechnungen, Artikeln, Vorlagen, Benutzern, GoBD-Hash-Ketten und Datensicherungen.</li>
+        <li><strong>Wechsel im laufenden Betrieb:</strong> Verbindung wählen, mit dem jeweiligen Benutzerkonto anmelden (optional <em>Benutzer merken</em>) und sofort wechseln – offene Datensatzsperren werden sauber freigegeben, Caches und Ansichten zurückgesetzt und Plugins für den neuen Mandanten gestartet; bei Verbindungsfehlern bleibt die bisherige Datenbank aktiv.</li>
+        <li><strong>Lokale und Server-Datenbanken kombiniert:</strong> Verwalten Sie lokale H2- oder Derby-Ordner sowie zentrale MySQL-/MariaDB-/PostgreSQL-Server gemeinsam in derselben Verbindungsliste.</li>
+        <li><strong>Komplette Verwaltung in einem Dialog:</strong> Neue Mandanten per <strong>Neue Datenbank …</strong> (startet den Einrichtungsassistenten ohne Neustart), bestehende Datenbanken per <strong>Vorhandene hinzufügen …</strong> (mit Verbindungstest, ohne Daten zu verändern), Übernahme alter Daten per <strong>Aus YaBS 1.3.2 importieren …</strong>, Einträge <strong>Umbenennen</strong> oder <strong>Entfernen</strong> (Datenbankdateien bleiben erhalten) sowie Startverhalten unter <strong>Beim Start öffnen</strong> (<em>die zuletzt benutzte Datenbank</em> oder ein fester Standard-Mandant).</li>
+        <li><strong>Sichere Zip-Backups je Mandant:</strong> Lokale H2-Datenbanken lassen sich unter <strong>Einstellungen … › Datenbank</strong> als Zip-Archiv sichern; die Wiederherstellung entpackt neben dem Archiv und legt eine eigene Verbindung an, sodass bestehende Mandantendaten nie überschrieben werden.</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Einsatzszenario</th><th>Empfohlene Einrichtung in YaBS</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Selbstständige &amp; Einzelplatz</strong></td><td>Eingebettete H2-Datenbank lokal auf dem PC (ohne Server-Einrichtung, automatische Zip-Sicherung).</td></tr>
+            <tr><td><strong>Kleines Büro / Team im Netzwerk</strong></td><td>Gemeinsamer MySQL-/MariaDB- oder PostgreSQL-Server + Benutzerrollen + Auto-Lock / manuelle Datensatzsperre.</td></tr>
+            <tr><td><strong>Mehrere Firmen, Nebengewerbe oder Vereine (Mandanten)</strong></td><td>Je eine eigene Datenbank unter <strong>Datei › Datenbankverbindungen …</strong> (lokal als H2 und/oder auf einem SQL-Server), Live-Wechsel mit eigener Anmeldung.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size: 0.875rem; color: var(--text-muted);">Ausführliche Einrichtung &amp; Datensicherung: <a href="https://anti43.github.io/openyabs/wiki/Datenbank">Datenbank, MySQL/PostgreSQL &amp; Verbindungs-Manager (DE)</a>.</p>
     </section>
 
     <section id="einvoicing" class="doc-section">
@@ -1564,7 +1666,7 @@ plugin.onInvoiceCreated { invoice -&gt;
       <h2>Wiki-Dokumentation</h2>
       <ul>
         <li><a href="https://anti43.github.io/openyabs/wiki/Openyabs-Dokumentation-(DE)">Dokumentations-Übersicht (Deutsch)</a> · <a href="https://anti43.github.io/openyabs/wiki/Hinweise-und-Neuerungen">Hinweise und Neuerungen</a> · <a href="https://anti43.github.io/openyabs/wiki/YaBS-Beschreibung">Ausführliche Beschreibung</a></li>
-        <li><a href="https://anti43.github.io/openyabs/wiki/Datenbank">Datenbank: H2 &amp; Derby, Verbindungs-Manager, Zip-Sicherung</a></li>
+        <li><a href="https://anti43.github.io/openyabs/wiki/Datenbank">Datenbank: H2, Derby, MySQL/MariaDB &amp; PostgreSQL, Verbindungs-Manager (Mandanten), Zip-Sicherung</a></li>
         <li><a href="https://anti43.github.io/openyabs/wiki/Vorlagen">Vorlagen: Demo-Vorlagen und alle Vorlagenfelder</a></li>
         <li><a href="https://anti43.github.io/openyabs/wiki/E-Rechnung">E-Rechnung: XRechnung und ZUGFeRD</a></li>
         <li><a href="https://anti43.github.io/openyabs/wiki/GoBD-Plugin">GoBD-Plugin: Festschreibung, Hash-Ketten, Z1-/Z3-Prüferzugriff</a></li>
@@ -1612,7 +1714,7 @@ plugin.onInvoiceCreated { invoice -&gt;
           sidebar: sidebarEl.innerHTML,
           main: mainEl.innerHTML,
           title: 'YaBS – Free Open-Source Invoicing, E-Invoice (XRechnung/ZUGFeRD) & CRM',
-          description: 'Free offline desktop invoicing, XRechnung & ZUGFeRD e-invoicing, CRM, inventory, and bookkeeping for freelancers and small businesses on Windows, Linux, and macOS.',
+          description: 'Free offline desktop invoicing, XRechnung & ZUGFeRD e-invoicing, CRM, inventory, and bookkeeping — single-PC, multi-user (MySQL/PostgreSQL), and multi-company — for Windows, Linux, and macOS.',
           download: '⬇ Download',
           searchPlaceholder: 'Search documentation…',
           copyLabel: 'Copy',
@@ -1623,7 +1725,7 @@ plugin.onInvoiceCreated { invoice -&gt;
           sidebar: document.getElementById('tpl-de-sidebar').innerHTML,
           main: document.getElementById('tpl-de-main').innerHTML,
           title: 'YaBS – Kostenloses Rechnungsprogramm, E-Rechnung (XRechnung/ZUGFeRD) & CRM',
-          description: 'Kostenlose Open-Source-Rechnungssoftware mit XRechnung, ZUGFeRD, Kundenverwaltung, Lager und Buchungsjournal – 100 % lokal für Windows, Linux und macOS.',
+          description: 'Kostenlose Open-Source-Rechnungssoftware mit XRechnung, ZUGFeRD, Kundenverwaltung, Lager, Buchungsjournal, Mehrbenutzer- & Mandantenfähigkeit – 100 % lokal für Windows, Linux und macOS.',
           download: '⬇ Herunterladen',
           searchPlaceholder: 'Dokumentation durchsuchen…',
           copyLabel: 'Kopieren',
