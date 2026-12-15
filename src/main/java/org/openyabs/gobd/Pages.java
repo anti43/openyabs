@@ -555,6 +555,10 @@ final class Pages {
                 .addFull(autoLock)
                 .section(g.tr("pages.settings.archiveLabel"))
                 .addFull(archiveRow));
+        if (Gobd.serverDatabase()) {
+            //several YaBS on one database: one archive for all
+            page.note(g.tr("pages.settings.sharedArchive"));
+        }
 
         JButton sealPrimary = new mpv5.ui.modern.PrimaryButton(g.tr("pages.settings.sealNowBtn"), null);
         sealPrimary.setToolTipText(g.tr("pages.settings.sealDesc"));
