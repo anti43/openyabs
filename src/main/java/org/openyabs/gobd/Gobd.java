@@ -339,6 +339,23 @@ public final class Gobd {
      * @return the archive folder (settings, else the data folder of the
      * plugin), created on demand
      */
+    /**
+     * @return true if the database is a server (MySQL, PostgreSQL ...), which
+     * several YaBS can use: the archive must then be a shared folder
+     */
+    static boolean serverDatabase() {
+        return !mpv5.db.common.ConnectionTypeHandler.isEmbedded();
+    }
+
+    /**
+     * @return true if the archive folder was set on this computer (the
+     * setting is stored per computer)
+     */
+    boolean archiveConfigured() {
+        String v = yabs.settings().get(S_ARCHIVE, null);
+        return v != null && !v.trim().isEmpty();
+    }
+
     Path archiveRoot() {
         String fallback = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().toString();
         Path p = Paths.get(yabs.settings().get(S_ARCHIVE, fallback).trim());
@@ -1387,6 +1404,17 @@ public final class Gobd {
         try {
             if (lockRecord(docId) != null) {
                 status(tr("error.alreadyFinalized", doc.__getCnumber()));
+                return false;
+            }
+            //a record opened for editing elsewhere (record lock): only the lock holder finalizes
+            mpv5.db.common.DatabaseObjectLock.Holder holder = mpv5.db.common.DatabaseObjectLock.lockedByOther(doc);
+            if (holder != null) {
+                error(tr("error.lockedByOther", doc.__getCnumber(), holder.display()));
+                return false;
+            }
+            //several YaBS on one database: the archive folder must be set up on this computer
+            if (serverDatabase() && !archiveConfigured()) {
+                error(tr("error.archiveSetupRequired"));
                 return false;
             }
             //check first: a failed check uses up no number
