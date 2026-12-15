@@ -127,7 +127,7 @@ public final class UnterwegsServer {
         Connection conn = UnterwegsStore.connection();
         int user = UnterwegsStore.userOf(conn, token(e));
         if (user <= 0) {
-            json(e, 401, error("Zugang ungültig oder gesperrt / access invalid or revoked"));
+            json(e, 401, error("Access invalid or revoked"));
             return;
         }
         if (action.equals("me")) {

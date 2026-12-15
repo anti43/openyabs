@@ -1,4 +1,4 @@
-// YaBS unterwegs: shared code of the pages (page "app.js" in the database)
+// YaBS on the go (unterwegs): shared code of the pages (page "app.js" in the database)
 (function () {
   // the token comes once in the link of the QR code (#t=...) and is kept on the phone
   var m = location.hash.match(/t=([A-Za-z0-9_-]+)/);
@@ -12,6 +12,7 @@ var TOKEN = localStorage.getItem('yabs_token') || '';
 
 var TEXT = {
   de: {
+    title: 'YaBS unterwegs', denied: 'Zugang ung\u00fcltig oder gesperrt. Bitte den QR-Code in YaBS neu scannen.',
     nouser: 'Kein Zugang auf diesem Gerät. Bitte den QR-Code in YaBS scannen.',
     saved: 'Gespeichert.', back: 'Menü', lager: 'Lager', zeit: 'Projektzeiten',
     search: 'Artikel suchen (Nr., EAN, Name)', location: 'Lagerort', order: 'Auftrag (optional)', none: '– kein Auftrag –',
@@ -21,6 +22,7 @@ var TEXT = {
     stock: 'Bestand', noAction: 'Diese Funktion ist in YaBS nicht eingerichtet (Plugin fehlt?).', forget: 'Zugang auf diesem Gerät löschen'
   },
   en: {
+    title: 'YaBS on the go', denied: 'Access invalid or revoked. Please scan the QR code in YaBS again.',
     nouser: 'No access on this device. Please scan the QR code in YaBS.',
     saved: 'Saved.', back: 'Menu', lager: 'Warehouse', zeit: 'Project times',
     search: 'Search product (no., EAN, name)', location: 'Location', order: 'Order (optional)', none: '– no order –',
@@ -30,7 +32,7 @@ var TEXT = {
     stock: 'Stock', noAction: 'This function is not set up in YaBS (plugin missing?).', forget: 'Remove access from this device'
   }
 };
-var L = TEXT[(navigator.language || 'de').slice(0, 2)] || TEXT.en;
+var L = TEXT[(navigator.language || 'en').slice(0, 2)] || TEXT.en;
 
 function t(key) { return L[key] || key; }
 
@@ -49,6 +51,7 @@ function api(action, values) {
     body: new URLSearchParams(values || {})
   }).then(function (r) {
     return r.json().then(function (j) {
+      if (r.status === 401) { throw new Error(t('denied')); }
       if (r.status === 404 && !j.rows) { throw new Error(t('noAction')); }
       if (!r.ok) { throw new Error(j.error || ('HTTP ' + r.status)); }
       return j;
