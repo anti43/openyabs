@@ -26,7 +26,9 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.File;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -158,24 +160,46 @@ final class Views {
         }
     }
 
+    private static DatabaseObject loadItem(long id) {
+        if (id <= 0) {
+            return null;
+        }
+        try {
+            DatabaseObject other = DatabaseObject.getObject(Context.getInvoice(), (int) id);
+            if (other instanceof Item) {
+                Context actual = mpv5.handler.ItemService.contextOf(((Item) other).__getInttype());
+                if (!actual.equals(other.getContext())) {
+                    other = DatabaseObject.getObject(actual, (int) id);
+                }
+            }
+            return other;
+        } catch (Exception e) {
+            //missing
+            return null;
+        }
+    }
+
+    /**
+     * A button that opens another invoice or credit note in a YaBS tab
+     */
+    private JButton openTabButton(String label, long id, String tooltip) {
+        JButton b = button(label, () -> {
+            DatabaseObject other = loadItem(id);
+            if (other != null) {
+                mpv5.YabsViewProxy.instance().addOrShowTab(other);
+            }
+        });
+        b.setToolTipText(tooltip);
+        return b;
+    }
+
     /**
      * A button for another finalized document: its archived file, else the
      * record
      */
     private JButton openDocumentButton(String label, long id, String archivePath, String stamp, String tooltip) {
         JButton b = button(label, () -> {
-            DatabaseObject other = null;
-            try {
-                other = DatabaseObject.getObject(Context.getInvoice(), (int) id);
-                if (other instanceof Item) {
-                    Context actual = mpv5.handler.ItemService.contextOf(((Item) other).__getInttype());
-                    if (!actual.equals(other.getContext())) {
-                        other = DatabaseObject.getObject(actual, (int) id);
-                    }
-                }
-            } catch (Exception e) {
-                //missing
-            }
+            DatabaseObject other = loadItem(id);
             if (!blank(archivePath)) {
                 showArchived(other, archivePath, stamp);
             } else if (other != null) {
@@ -336,6 +360,7 @@ final class Views {
             if (cancelsId != null) {
                 Object[] origLock = g.lockRecord(cancelsId);
                 String origNum = origLock != null && !blank(str(origLock[1])) ? str(origLock[1]) : "#" + cancelsId;
+                JButton openOrigTab = openTabButton(g.tr("views.openCancelledTabBtn"), cancelsId, origNum);
                 JButton finalizeStorno = button(g.tr("views.finalizeStornoBtn"), () -> {
                     if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(panel)) {
                         return;
@@ -347,7 +372,7 @@ final class Views {
                 });
                 finalizeStorno.setToolTipText(g.tr("views.finalizeTooltip"));
                 panel.setPluginBanner(banner(g.tr("views.banner.draftStorno", origNum),
-                        true, BLUE_BG, BLUE_FG, BLUE_LINE, 5, finalizeStorno));
+                        true, BLUE_BG, BLUE_FG, BLUE_LINE, 5, openOrigTab, finalizeStorno));
                 return;
             }
             JPanel b = banner(g.tr("views.banner.draftNormal"),
@@ -381,25 +406,12 @@ final class Views {
         String retentionStr = until != null ? until.toString() : "-";
 
         JButton open = cancelled ? openStamped(doc, path) : openButton(path);
-        //a cancelled invoice: its cancellation (credit note); a cancellation: the invoice it cancels
-        JButton related = null;
-        if (cancelled) {
-            Object[] st = g.q1("SELECT document_id, document_number, archive_path FROM gobd_document_lock WHERE cancels_document_id = ?",
-                    (long) doc.__getIDS());
-            if (st != null) {
-                related = openDocumentButton(g.tr("views.openStornoBtn"), ((Number) st[0]).longValue(), str(st[2]), null,
-                        str(st[1]));
-            }
-        } else if (lock[11] instanceof Number && ((Number) lock[11]).longValue() > 0) {
-            Object[] orig = g.lockRecord(((Number) lock[11]).longValue());
-            if (orig != null) {
-                related = openDocumentButton(g.tr("views.openCancelledBtn"), ((Number) lock[11]).longValue(), str(orig[7]),
-                        g.tr("badge.cancelled"), str(orig[1]));
-            }
-        }
         String text = g.tr(cancelled ? "views.banner.cancelledFull" : "views.banner.finalized",
                 germanTime(lock[3]), str(lock[4]), retentionStr);
         String details = g.tr("views.banner.lockedDetails", format, shortHash(sha));
+
+        List<JComponent> actions = new ArrayList<>();
+        actions.add(open);
         if (!cancelled && doc.__getInttype() != Item.TYPE_CREDIT) {
             JButton storno = button(g.tr("views.stornoBtn"), () -> {
                 String prompt = g.isPaidOrPartiallyPaid(doc)
@@ -413,12 +425,30 @@ final class Views {
                 }
             });
             storno.setToolTipText(g.tr("views.stornoTooltip"));
-            panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, open, storno), details));
-        } else if (related != null) {
-            panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, open, related), details));
-        } else {
-            panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, open), details));
+            actions.add(storno);
+        } else if (cancelled) {
+            Object[] st = g.q1("SELECT document_id, document_number, archive_path FROM gobd_document_lock WHERE cancels_document_id = ?",
+                    (long) doc.__getIDS());
+            if (st != null && st[0] instanceof Number) {
+                long stId = ((Number) st[0]).longValue();
+                String stNum = str(st[1]);
+                String stPath = str(st[2]);
+                if (!blank(stPath)) {
+                    actions.add(openDocumentButton(g.tr("views.openStornoBtn"), stId, stPath, null, stNum));
+                }
+                actions.add(openTabButton(g.tr("views.openStornoTabBtn"), stId, stNum));
+            }
+        } else if (lock[11] instanceof Number && ((Number) lock[11]).longValue() > 0) {
+            long origId = ((Number) lock[11]).longValue();
+            Object[] orig = g.lockRecord(origId);
+            String origNum = orig != null && !blank(str(orig[1])) ? str(orig[1]) : "#" + origId;
+            String origPath = orig != null ? str(orig[7]) : "";
+            if (!blank(origPath)) {
+                actions.add(openDocumentButton(g.tr("views.openCancelledBtn"), origId, origPath, g.tr("badge.cancelled"), origNum));
+            }
+            actions.add(openTabButton(g.tr("views.openCancelledTabBtn"), origId, origNum));
         }
+        panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, actions.toArray(new JComponent[0])), details));
     }
 
     /**
