@@ -230,6 +230,15 @@ public final class GobdUtil {
         return (b == null ? BigDecimal.ZERO : b).setScale(6, RoundingMode.HALF_UP).toPlainString();
     }
 
+    /**
+     * @param num a numeric value or string
+     * @return parsed BigDecimal, or {@link BigDecimal#ZERO} if null/non-numeric
+     */
+    public static BigDecimal dec(Object num) {
+        BigDecimal b = decimal(num);
+        return b == null ? BigDecimal.ZERO : b;
+    }
+
     private static BigDecimal decimal(Object num) {
         if (num == null) {
             return null;

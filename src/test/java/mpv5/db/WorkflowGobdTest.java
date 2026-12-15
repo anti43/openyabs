@@ -10,6 +10,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import mpv5.db.common.DatabaseConnection;
+import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.QueryHandler;
 import mpv5.db.objects.Item;
 import org.junit.jupiter.api.Test;

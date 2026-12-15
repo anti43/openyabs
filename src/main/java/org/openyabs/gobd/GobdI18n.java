@@ -43,8 +43,8 @@ public final class GobdI18n {
             return;
         }
         try {
-            ctx.addTranslationBundle(LANG_EN, EN);
-            ctx.addTranslationBundle(LANG_DE, DE);
+            ctx.addTranslations(LANG_EN, EN);
+            ctx.addTranslations(LANG_DE, DE);
         } catch (Throwable ignored) {
             // Stubbed or mock ExtensionContext in isolated unit tests may ignore bundles.
         }

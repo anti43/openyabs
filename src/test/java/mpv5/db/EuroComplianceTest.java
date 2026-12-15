@@ -122,6 +122,7 @@ class EuroComplianceTest {
         icTax.setExemptioncode("VATEX-EU-IC");
         icTax.setExemptionnote("Innergemeinschaftliche Lieferung / Intra-Community Supply");
         icTax.setDateadded(new Date());
+        icTax.setGroupsids(1);
         assertTrue(icTax.save(true));
 
         // 2. Cross-border DE -> FR ZUGFeRD / Factur-X PDF/A-3 archival + EInvoiceValidator + SHA256SUMS tamper check
@@ -300,7 +301,7 @@ class EuroComplianceTest {
         c.setCity(city);
         c.setCountry(country);
         if (vatId != null) {
-            c.setTaxnumber(vatId);
+            c.settaxnumber(vatId);
         }
         c.setMailaddress(email);
         c.setisCustomer(true);
