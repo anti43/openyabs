@@ -1,0 +1,197 @@
+From 1deef079ae9e3036e3e8c53c042ef4a7cd806d3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 21:43:55 +0000
+Subject: [PATCH 3/3] Add YaBS on the go plugin pages (YaBS unterwegs / YaBS on
+ the go)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Openyabs-Dokumentation-(DE).md |  1 +
+ Openyabs-documentation-(EN).md |  1 +
+ Plugins-(EN).md                |  1 +
+ Plugins.md                     |  1 +
+ YaBS-on-the-go-plugin-(EN).md  | 49 ++++++++++++++++++++++++++++++++++
+ YaBS-unterwegs-Plugin.md       | 49 ++++++++++++++++++++++++++++++++++
+ _Sidebar.md                    |  2 ++
+ 7 files changed, 104 insertions(+)
+ create mode 100644 YaBS-on-the-go-plugin-(EN).md
+ create mode 100644 YaBS-unterwegs-Plugin.md
+
+diff --git a/Openyabs-Dokumentation-(DE).md b/Openyabs-Dokumentation-(DE).md
+index 4ff2625..1e9a033 100644
+--- a/Openyabs-Dokumentation-(DE).md
++++ b/Openyabs-Dokumentation-(DE).md
+@@ -57,6 +57,7 @@ Skripte und Plugins
+   - [Lager-Plugin (Lagerorte, Buchungen je Auftrag)](Lager-Plugin)
+   - [Projektzeiten-Plugin (Projekte, Mitarbeiter, Stunden)](Projektzeiten-Plugin)
+   - [Vereinsverwaltung-Plugin (e.V., SEPA, Spenden, 4 Sphären)](Vereinsverwaltung-Plugin)
++  - [YaBS unterwegs (Handy-Zugriff per QR-Code)](YaBS-unterwegs-Plugin)
+   - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben (Groovy und Java)](Plugins-schreiben)
+ - [Skripte (Skriptmanager)](Skripte)
+diff --git a/Openyabs-documentation-(EN).md b/Openyabs-documentation-(EN).md
+index 1405928..1e4db41 100644
+--- a/Openyabs-documentation-(EN).md
++++ b/Openyabs-documentation-(EN).md
+@@ -42,5 +42,6 @@ Scripts and plugins
+     - [Step by step with screenshots](Short-term-employment-step-by-step-(EN))
+   - [Skilled trades plugin (sites, § 35a/§ 13b/§ 48b, VOB/B, GAEB, DATANORM)](Skilled-trades-plugin-(EN))
+   - [Warehouse plugin (storage locations, bookings per order)](Warehouse-plugin-(EN))
++  - [YaBS on the go (phone access by QR code)](YaBS-on-the-go-plugin-(EN))
+ - [Writing plugins (Groovy and Java)](Writing-plugins-(EN))
+ - [Scripts (Script manager)](Scripts-(EN))
+diff --git a/Plugins-(EN).md b/Plugins-(EN).md
+index dc86c30..3931cc7 100644
+--- a/Plugins-(EN).md
++++ b/Plugins-(EN).md
+@@ -18,6 +18,7 @@ OpenYaBS keeps country-specific and industry-specific requirements strictly outs
+ | [Short-term employment plugin](Short-term-employment-plugin-(EN)) | `openyabs-kurzfristige-beschaeftigung.jar` | German short-term employment: 70-day limit, minimum wage, flat tax, U1/U2/U3, payslip, time sheet, GoBD archive, hand-over to SV-Meldeportal, ELSTER and DATEV |
+ | [Skilled trades plugin](Skilled-trades-plugin-(EN)) | `handwerk.jar` | Construction sites, § 35a/§ 14b/§ 13b/§ 48b compliance, VOB/B & BGB retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets |
+ | [Warehouse plugin](Warehouse-plugin-(EN)) | `warehouse.jar` | Storage locations (warehouse, vans), stock movements with user and order, stock per location, taking the material booked out into the invoice |
++| [YaBS on the go](YaBS-on-the-go-plugin-(EN)) | `onthego.jar` | Access from the phone (book material, enter hours): pages from the database, sign-in by QR code, behind nginx |
+ 
+ ## Installing a Plugin
+ 
+diff --git a/Plugins.md b/Plugins.md
+index b8e10f4..265ee0e 100644
+--- a/Plugins.md
++++ b/Plugins.md
+@@ -18,6 +18,7 @@ OpenYaBS hält länderspezifische und branchenspezifische Anforderungen bewusst
+ | [Lager-Plugin](Lager-Plugin) | `warehouse.jar` | Lagerorte (Halle, Fahrzeuge), Lagerbuchungen mit Benutzer und Auftrag, Bestand je Lagerort, entnommenes Material in die Rechnung übernehmen |
+ | [Projektzeiten-Plugin](Projektzeiten-Plugin) | `projecttime.jar` | Projekte mit zugewiesenen Mitarbeitern, Stunden je Projekt und Tag, Übernahme in die Rechnung (keine Arbeitszeiterfassung) |
+ | [Vereinsverwaltung-Plugin (e.V.)](Vereinsverwaltung-Plugin) | `verein.jar` | Mitgliederverwaltung, jährlicher SEPA-Beitragslauf, BMF-Zuwendungsbestätigungen (§ 10b EStG) und 4-Sphären-Auswertung (Stand 2026) |
++| [YaBS unterwegs](YaBS-unterwegs-Plugin) | `onthego.jar` | Zugriff vom Handy (Material buchen, Stunden eintragen): Seiten aus der Datenbank, Anmeldung per QR-Code, hinter nginx |
+ | [ScriptOnSavePlugin](ScriptOnSavePlugin) | – | Ausführen eigener Skripte beim Speichern von Datensätzen |
+ 
+ ## Installation eines Plugins
+diff --git a/YaBS-on-the-go-plugin-(EN).md b/YaBS-on-the-go-plugin-(EN).md
+new file mode 100644
+index 0000000..65e0b24
+--- /dev/null
++++ b/YaBS-on-the-go-plugin-(EN).md
+@@ -0,0 +1,49 @@
++# YaBS on the go (`onthego.jar`)
++
++Deutsch: [YaBS unterwegs](YaBS-unterwegs-Plugin) · Overview: [Plugins (EN)](Plugins-(EN))
++
++**YaBS on the go** brings YaBS to the phone: employees book material ([warehouse plugin](Warehouse-plugin-(EN))) and enter hours ([project times plugin](Project-times-plugin-(EN))) in the browser, without an app. They sign in once with a **QR code**.
++
++## How it works
++
++- A small **web server in YaBS** (as for the [cash register](Cash-register-and-TSE-(EN))) listens only locally, by default on `127.0.0.1:8090`.
++- A **proxy** in front of it (nginx, Caddy …) provides HTTPS and the external address, e.g. `https://yabs.my-business.com`.
++- The **pages come from the database** (table `otg_pages`) and can be changed or added there.
++- The pages can only run the **actions** in the database (table `otg_actions`, SQL with named parameters), never SQL of their own. `:user_id` is always the user of the access, never a value of the page.
++- **Access by token**: in YaBS you create an access for a user, shown as a QR code. The link carries the token after `#`, so it does not go into server logs, and the phone's browser keeps it afterwards. The database stores only its hash; an access can be **revoked** at any time.
++
++YaBS has to be running (e.g. on the office PC or a small server with YaBS).
++
++## Setup
++
++1. **Plugins › YaBS on the go: setup**.
++2. Enter the **external address** (as the phone reaches it, e.g. `https://yabs.my-business.com`), address and port of the web server, **Start** (and *Start with YaBS* if wanted).
++3. Set up the proxy (below).
++4. **Create access (QR code)**: choose the user, a label (e.g. "Max's phone"), scan the QR code with the phone. The code is shown only once.
++
++The shipped pages and actions are set up on start, those for the warehouse and project times only if these plugins are installed. **Reload shipped pages and actions** replaces your own changes to them.
++
++## nginx
++
++```nginx
++server {
++    listen 443 ssl;
++    server_name yabs.my-business.com;
++    ssl_certificate     /etc/letsencrypt/live/yabs.my-business.com/fullchain.pem;
++    ssl_certificate_key /etc/letsencrypt/live/yabs.my-business.com/privkey.pem;
++
++    location / {
++        proxy_pass http://127.0.0.1:8090;
++    }
++}
++```
++
++If nginx runs on another computer than YaBS, enter the network address of the YaBS computer in YaBS (instead of `127.0.0.1`) and open the port only for the nginx computer. Make it reachable from outside only over HTTPS.
++
++## Own pages and actions
++
++- Page: a row in `otg_pages` (`name`, `content`), served at `/p/<name>`. `app.js` (sign-in, `api(action, values)`) and `app.css` can be included.
++- Action: a row in `otg_actions` (`name`, `sql_text`). Parameters `:name` come from the page, plus `:user_id`, `:today` and `:nextid_<table>` (the next free id). Several statements with `;` at the end of a line. A SELECT returns at most 200 rows.
++- Call from the page: `api('time_mine').then(j => j.rows)`.
++
++Whoever creates actions can do anything in the database with them, so create actions deliberately and only expose data employees may see.
+diff --git a/YaBS-unterwegs-Plugin.md b/YaBS-unterwegs-Plugin.md
+new file mode 100644
+index 0000000..a0ac233
+--- /dev/null
++++ b/YaBS-unterwegs-Plugin.md
+@@ -0,0 +1,49 @@
++# YaBS unterwegs (`onthego.jar`)
++
++English: [YaBS on the go (EN)](YaBS-on-the-go-plugin-(EN)) · Übersicht: [Plugins](Plugins)
++
++**YaBS unterwegs** bringt YaBS aufs Handy: Mitarbeiter buchen Material ([Lager-Plugin](Lager-Plugin)) und tragen Stunden ein ([Projektzeiten-Plugin](Projektzeiten-Plugin)) – im Browser, ohne App. Angemeldet wird einmal per **QR-Code**.
++
++## So funktioniert es
++
++- Ein kleiner **Webserver in YaBS** (wie bei der [Kasse](Kasse-und-TSE)) lauscht nur lokal, standardmäßig auf `127.0.0.1:8090`.
++- Davor steht ein **Proxy** (nginx, Caddy …): Er stellt HTTPS und die externe Adresse bereit, z. B. `https://yabs.mein-betrieb.de`.
++- Die **Seiten kommen aus der Datenbank** (Tabelle `otg_pages`) und lassen sich dort anpassen oder ergänzen.
++- Die Seiten dürfen nur die **Aktionen** aus der Datenbank ausführen (Tabelle `otg_actions`, SQL mit benannten Parametern) – nie eigenes SQL. `:user_id` ist immer der Benutzer des Zugangs, nicht ein Wert der Seite.
++- **Zugang per Token**: In YaBS wird für einen Benutzer ein Zugang angelegt und als QR-Code gezeigt. Der Link enthält das Token hinter `#`, es geht also nicht in Server-Logs und bleibt danach im Browser des Handys. In der Datenbank liegt nur sein Hash; ein Zugang lässt sich jederzeit **sperren**.
++
++YaBS muss dafür laufen (z. B. auf dem Büro-PC oder einem kleinen Server mit YaBS).
++
++## Einrichten
++
++1. **Plugins › YaBS unterwegs: einrichten**.
++2. **Externe Adresse** (so wie das Handy sie erreicht, z. B. `https://yabs.mein-betrieb.de`), Adresse und Port des Webservers eintragen, **Starten** (und ggf. *Mit YaBS starten*).
++3. Proxy einrichten (unten).
++4. **Zugang anlegen (QR-Code)**: Benutzer wählen, Bezeichnung (z. B. „Handy Max“), QR-Code mit dem Handy scannen. Der Code wird nur einmal angezeigt.
++
++Die mitgelieferten Seiten und Aktionen werden beim Start eingerichtet, die für Lager und Projektzeiten nur, wenn diese Plugins installiert sind. **Mitgelieferte Seiten und Aktionen neu laden** ersetzt eigene Änderungen daran.
++
++## nginx
++
++```nginx
++server {
++    listen 443 ssl;
++    server_name yabs.mein-betrieb.de;
++    ssl_certificate     /etc/letsencrypt/live/yabs.mein-betrieb.de/fullchain.pem;
++    ssl_certificate_key /etc/letsencrypt/live/yabs.mein-betrieb.de/privkey.pem;
++
++    location / {
++        proxy_pass http://127.0.0.1:8090;
++    }
++}
++```
++
++Läuft nginx auf einem anderen Rechner als YaBS, in YaBS als Adresse die Netzwerkadresse des YaBS-Rechners eintragen (statt `127.0.0.1`) und den Port nur für den nginx-Rechner freigeben. Von außen nur über HTTPS erreichbar machen.
++
++## Eigene Seiten und Aktionen
++
++- Seite: Zeile in `otg_pages` (`name`, `content`), erreichbar unter `/p/<name>`. `app.js` (Anmeldung, `api(aktion, werte)`) und `app.css` können eingebunden werden.
++- Aktion: Zeile in `otg_actions` (`name`, `sql_text`). Parameter `:name` kommen aus der Seite, dazu `:user_id`, `:today` und `:nextid_<tabelle>` (nächste freie ID). Mehrere Anweisungen mit `;` am Zeilenende. Eine SELECT-Abfrage liefert höchstens 200 Zeilen.
++- Aufruf aus der Seite: `api('time_mine').then(j => j.rows)`.
++
++Wer Aktionen anlegt, kann damit alles in der Datenbank tun – Aktionen deshalb nur bewusst anlegen und nur Daten freigeben, die Mitarbeiter sehen dürfen.
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 83fa11e..7e1006b 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -38,6 +38,7 @@
+ - [Lager-Plugin](Lager-Plugin)
+ - [Projektzeiten-Plugin](Projektzeiten-Plugin)
+ - [Vereinsverwaltung-Plugin](Vereinsverwaltung-Plugin)
++- [YaBS unterwegs](YaBS-unterwegs-Plugin)
+ - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben](Plugins-schreiben)
+ 
+@@ -72,4 +73,5 @@
+   - [Step by step](Short-term-employment-step-by-step-(EN))
+ - [Skilled trades plugin](Skilled-trades-plugin-(EN))
+ - [Warehouse plugin](Warehouse-plugin-(EN))
++- [YaBS on the go](YaBS-on-the-go-plugin-(EN))
+ - [Writing plugins](Writing-plugins-(EN))
+-- 
+2.43.0
+
