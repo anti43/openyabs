@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.unterwegs;
+package org.openyabs.onthego;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -47,17 +47,17 @@ import javax.swing.table.DefaultTableModel;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.plugin.api.PluginSettings;
-import org.openyabs.unterwegs.UnterwegsStore.Token;
+import org.openyabs.onthego.OnTheGoStore.Token;
 
 /**
- * Setup of YaBS unterwegs: address and port, start and stop, the accesses of
+ * Setup of YaBS on the go: address and port, start and stop, the accesses of
  * the users (with their QR code), and reloading the shipped pages.
  */
-final class UnterwegsUi extends JPanel {
+final class OnTheGoUi extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private final ExtensionContext yabs;
-    private final UnterwegsPlugin plugin;
+    private final OnTheGoPlugin plugin;
     private final JTextField url = new JTextField(28);
     private final JTextField host = new JTextField(10);
     private final JTextField port = new JTextField(5);
@@ -68,16 +68,16 @@ final class UnterwegsUi extends JPanel {
     private final List<Token> shown = new ArrayList<Token>();
     private final JTable table;
 
-    UnterwegsUi(ExtensionContext yabs, UnterwegsPlugin plugin) {
+    OnTheGoUi(ExtensionContext yabs, OnTheGoPlugin plugin) {
         super(new BorderLayout(4, 4));
         this.yabs = yabs;
         this.plugin = plugin;
         PluginSettings s = yabs.settings();
-        url.setText(s.get(UnterwegsPlugin.URL, "https://"));
-        host.setText(s.get(UnterwegsPlugin.HOST, "127.0.0.1"));
-        port.setText(s.get(UnterwegsPlugin.PORT, "8090"));
+        url.setText(s.get(OnTheGoPlugin.URL, "https://"));
+        host.setText(s.get(OnTheGoPlugin.HOST, "127.0.0.1"));
+        port.setText(s.get(OnTheGoPlugin.PORT, "8090"));
         autostart.setText(yabs.tr("f.autostart"));
-        autostart.setSelected(s.getBoolean(UnterwegsPlugin.AUTOSTART, false));
+        autostart.setSelected(s.getBoolean(OnTheGoPlugin.AUTOSTART, false));
 
         JPanel server = new JPanel(new GridLayout(0, 1));
         server.setBorder(BorderFactory.createTitledBorder(yabs.tr("t.server")));
@@ -137,7 +137,7 @@ final class UnterwegsUi extends JPanel {
         tokens.setRowCount(0);
         shown.clear();
         try {
-            for (Token t : UnterwegsStore.tokens(UnterwegsStore.connection())) {
+            for (Token t : OnTheGoStore.tokens(OnTheGoStore.connection())) {
                 shown.add(t);
                 tokens.addRow(new Object[]{t.userName, t.label, t.created, t.revoked ? yabs.tr("yes") : ""});
             }
@@ -154,10 +154,10 @@ final class UnterwegsUi extends JPanel {
             yabs.popup(yabs.tr("err.port"));
             return;
         }
-        s.set(UnterwegsPlugin.URL, url.getText().trim());
-        s.set(UnterwegsPlugin.HOST, host.getText().trim());
-        s.set(UnterwegsPlugin.PORT, port.getText().trim());
-        s.setBoolean(UnterwegsPlugin.AUTOSTART, autostart.isSelected());
+        s.set(OnTheGoPlugin.URL, url.getText().trim());
+        s.set(OnTheGoPlugin.HOST, host.getText().trim());
+        s.set(OnTheGoPlugin.PORT, port.getText().trim());
+        s.setBoolean(OnTheGoPlugin.AUTOSTART, autostart.isSelected());
         yabs.notify(yabs.tr("saved"));
     }
 
@@ -183,7 +183,7 @@ final class UnterwegsUi extends JPanel {
             return;
         }
         try {
-            Connection conn = UnterwegsStore.connection();
+            Connection conn = OnTheGoStore.connection();
             JComboBox<Object[]> users = new JComboBox<Object[]>();
             try (Statement st = conn.createStatement();
                     ResultSet rs = st.executeQuery("SELECT ids, cname FROM users ORDER BY cname")) {
@@ -203,7 +203,7 @@ final class UnterwegsUi extends JPanel {
                 return;
             }
             Object[] u = (Object[]) users.getSelectedItem();
-            String token = UnterwegsStore.createToken(conn, (Integer) u[0], label.getText().trim());
+            String token = OnTheGoStore.createToken(conn, (Integer) u[0], label.getText().trim());
             String link = base + "/p/index#t=" + token;
             JTextField linkField = new JTextField(link);
             linkField.setEditable(false);
@@ -225,7 +225,7 @@ final class UnterwegsUi extends JPanel {
             return;
         }
         try {
-            UnterwegsStore.revoke(UnterwegsStore.connection(), shown.get(row).id);
+            OnTheGoStore.revoke(OnTheGoStore.connection(), shown.get(row).id);
             refresh();
         } catch (Exception e) {
             yabs.error(e.getMessage());
@@ -238,7 +238,7 @@ final class UnterwegsUi extends JPanel {
             return;
         }
         try {
-            int n = UnterwegsStore.install(UnterwegsStore.connection(), true);
+            int n = OnTheGoStore.install(OnTheGoStore.connection(), true);
             yabs.notify(yabs.tr("pagesReloaded", n));
         } catch (Exception e) {
             Log.Debug(this, e);

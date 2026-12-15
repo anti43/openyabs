@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.unterwegs;
+package org.openyabs.onthego;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
 import mpv5.logging.Log;
 
 /**
- * The web server of YaBS unterwegs. It only answers on a local port: put a
+ * The web server of YaBS on the go. It only answers on a local port: put a
  * proxy (nginx, Caddy ...) in front of it for HTTPS and the external address.
  * <ul>
  * <li>{@code GET /p/<name>}: a page from the database (no sign-in, pages hold
@@ -46,14 +46,14 @@ import mpv5.logging.Log;
  * </ul>
  * Requests are handled one after the other.
  */
-public final class UnterwegsServer {
+public final class OnTheGoServer {
 
     private static final int MAX_BODY = 64 * 1024;
     private final String host;
     private final int port;
     private HttpServer server;
 
-    public UnterwegsServer(String host, int port) {
+    public OnTheGoServer(String host, int port) {
         this.host = host == null || host.trim().isEmpty() ? "127.0.0.1" : host.trim();
         this.port = port;
     }
@@ -68,7 +68,7 @@ public final class UnterwegsServer {
         server = HttpServer.create(new InetSocketAddress(host, port), 0);
         server.createContext("/", this::handle);
         server.setExecutor(Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "unterwegs-server");
+            Thread t = new Thread(r, "onthego-server");
             t.setDaemon(true);
             return t;
         }));
@@ -108,7 +108,7 @@ public final class UnterwegsServer {
     }
 
     private void page(HttpExchange e, String name) throws Exception {
-        String content = UnterwegsStore.validName(name) ? UnterwegsStore.page(UnterwegsStore.connection(), name) : null;
+        String content = OnTheGoStore.validName(name) ? OnTheGoStore.page(OnTheGoStore.connection(), name) : null;
         if (content == null) {
             send(e, 404, "text/plain", "Not found");
             return;
@@ -124,22 +124,22 @@ public final class UnterwegsServer {
             json(e, 405, error("POST only"));
             return;
         }
-        Connection conn = UnterwegsStore.connection();
-        int user = UnterwegsStore.userOf(conn, token(e));
+        Connection conn = OnTheGoStore.connection();
+        int user = OnTheGoStore.userOf(conn, token(e));
         if (user <= 0) {
             json(e, 401, error("Access invalid or revoked"));
             return;
         }
         if (action.equals("me")) {
-            json(e, 200, "{\"user\":" + q(UnterwegsStore.userName(conn, user)) + "}");
+            json(e, 200, "{\"user\":" + q(OnTheGoStore.userName(conn, user)) + "}");
             return;
         }
-        String sql = UnterwegsStore.validName(action) ? UnterwegsStore.action(conn, action) : null;
+        String sql = OnTheGoStore.validName(action) ? OnTheGoStore.action(conn, action) : null;
         if (sql == null) {
             json(e, 404, error("Unknown action " + action));
             return;
         }
-        UnterwegsStore.Result r = UnterwegsStore.run(conn, sql, user, form(e));
+        OnTheGoStore.Result r = OnTheGoStore.run(conn, sql, user, form(e));
         json(e, 200, "{\"rows\":" + json(r.rows) + ",\"updated\":" + r.updated + "}");
     }
 

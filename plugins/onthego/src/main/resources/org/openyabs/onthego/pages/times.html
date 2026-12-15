@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header><a href="index" data-t="back"></a><b data-t="zeit"></b><span id="user"></span></header>
+<header><a href="index" data-t="back"></a><b data-t="times"></b><span id="user"></span></header>
 <main>
   <div id="msg"></div>
   <div class="card">
@@ -27,12 +27,12 @@
   $('date').value = new Date().toISOString().slice(0, 10);
 
   function mine() {
-    api('zeit_mine').then(function (j) { table($('mine'), j.rows, ['work_date', 'project', 'hours', 'activity']); }).catch(fail);
+    api('time_mine').then(function (j) { table($('mine'), j.rows, ['work_date', 'project', 'hours', 'activity']); }).catch(fail);
   }
 
   $('add').onclick = function () {
     var hours = $('hours').value.replace(',', '.').trim();
-    api('zeit_add', { project: $('project').value, date: $('date').value, hours: hours, activity: $('activity').value })
+    api('time_add', { project: $('project').value, date: $('date').value, hours: hours, activity: $('activity').value })
       .then(function (j) {
         if (!j.updated) { throw new Error('?'); }
         msg(t('saved'), true);
@@ -42,7 +42,7 @@
   };
 
   start(function () {
-    api('zeit_projects').then(function (j) { options($('project'), j.rows, 'id', function (r) { return r.name; }); }).catch(fail);
+    api('time_projects').then(function (j) { options($('project'), j.rows, 'id', function (r) { return r.name; }); }).catch(fail);
     mine();
   });
 </script>

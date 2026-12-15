@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.unterwegs;
+package org.openyabs.onthego;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,9 +42,9 @@ import java.util.regex.Pattern;
 import mpv5.db.common.DatabaseConnection;
 
 /**
- * The tables of YaBS unterwegs: the web pages ({@code ug_pages}), the actions
- * the pages may run ({@code ug_actions}) and the access tokens of the users
- * ({@code ug_tokens}).
+ * The tables of YaBS on the go: the web pages ({@code otg_pages}), the actions
+ * the pages may run ({@code otg_actions}) and the access tokens of the users
+ * ({@code otg_tokens}).
  * <p>
  * An action is SQL with named parameters ({@code :name}). The values come from
  * the request, except {@code :user_id} (the user of the token),
@@ -52,7 +52,7 @@ import mpv5.db.common.DatabaseConnection;
  * the table). Several statements are separated by a {@code ;} at the end of a
  * line. The pages can only run these actions, never their own SQL.
  */
-public final class UnterwegsStore {
+public final class OnTheGoStore {
 
     /**
      * The most rows an action returns
@@ -62,7 +62,7 @@ public final class UnterwegsStore {
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private UnterwegsStore() {
+    private OnTheGoStore() {
     }
 
     public static final class Token {
@@ -106,17 +106,17 @@ public final class UnterwegsStore {
     // ------------------------------------------------------------ schema
     public static void initSchema(Connection conn) throws SQLException {
         //long text: CLOB (H2, Derby), TEXT (MySQL, PostgreSQL)
-        String ddl = "CREATE TABLE ug_pages (name VARCHAR(64) NOT NULL PRIMARY KEY, content %s)";
+        String ddl = "CREATE TABLE otg_pages (name VARCHAR(64) NOT NULL PRIMARY KEY, content %s)";
         try {
             createTable(conn, String.format(ddl, "CLOB"));
         } catch (SQLException e) {
             createTable(conn, String.format(ddl, "TEXT"));
         }
-        createTable(conn, "CREATE TABLE ug_actions ("
+        createTable(conn, "CREATE TABLE otg_actions ("
                 + "name VARCHAR(64) NOT NULL PRIMARY KEY, "
                 + "sql_text VARCHAR(4000) NOT NULL"
                 + ")");
-        createTable(conn, "CREATE TABLE ug_tokens ("
+        createTable(conn, "CREATE TABLE otg_tokens ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "user_id INTEGER NOT NULL, "
                 + "token_hash VARCHAR(64) NOT NULL, "
@@ -168,7 +168,7 @@ public final class UnterwegsStore {
      * @return the page, null if there is none
      */
     public static String page(Connection conn, String name) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT content FROM ug_pages WHERE name = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT content FROM otg_pages WHERE name = ?")) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getString(1) : null;
@@ -177,8 +177,8 @@ public final class UnterwegsStore {
     }
 
     public static void putPage(Connection conn, String name, String content) throws SQLException {
-        delete(conn, "ug_pages", name);
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO ug_pages (name, content) VALUES (?, ?)")) {
+        delete(conn, "otg_pages", name);
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO otg_pages (name, content) VALUES (?, ?)")) {
             ps.setString(1, name);
             ps.setString(2, content);
             ps.executeUpdate();
@@ -189,7 +189,7 @@ public final class UnterwegsStore {
      * @return the SQL of the action, null if there is none
      */
     public static String action(Connection conn, String name) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT sql_text FROM ug_actions WHERE name = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT sql_text FROM otg_actions WHERE name = ?")) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getString(1) : null;
@@ -198,8 +198,8 @@ public final class UnterwegsStore {
     }
 
     public static void putAction(Connection conn, String name, String sql) throws SQLException {
-        delete(conn, "ug_actions", name);
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO ug_actions (name, sql_text) VALUES (?, ?)")) {
+        delete(conn, "otg_actions", name);
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO otg_actions (name, sql_text) VALUES (?, ?)")) {
             ps.setString(1, name);
             ps.setString(2, sql.trim());
             ps.executeUpdate();
@@ -219,7 +219,7 @@ public final class UnterwegsStore {
      * {@code -- needs: <table>} it is only set up if the table exists (the
      * table of another plugin).
      */
-    public static final String[] PAGES = {"index", "lager", "zeit", "app.js", "app.css"};
+    public static final String[] PAGES = {"index", "warehouse", "times", "app.js", "app.css"};
 
     /**
      * Sets up the shipped pages and actions
@@ -276,7 +276,7 @@ public final class UnterwegsStore {
     }
 
     static String resource(String path) throws IOException {
-        try (InputStream in = UnterwegsStore.class.getResourceAsStream("/org/openyabs/unterwegs/" + path)) {
+        try (InputStream in = OnTheGoStore.class.getResourceAsStream("/org/openyabs/onthego/" + path)) {
             if (in == null) {
                 throw new IOException("Missing resource " + path);
             }
@@ -386,9 +386,9 @@ public final class UnterwegsStore {
         byte[] b = new byte[24];
         RANDOM.nextBytes(b);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO ug_tokens "
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO otg_tokens "
                 + "(id, user_id, token_hash, label, created, revoked) VALUES (?, ?, ?, ?, ?, 0)")) {
-            ps.setInt(1, nextId(conn, "ug_tokens"));
+            ps.setInt(1, nextId(conn, "otg_tokens"));
             ps.setInt(2, userId);
             ps.setString(3, hash(token));
             ps.setString(4, label == null ? "" : label);
@@ -406,7 +406,7 @@ public final class UnterwegsStore {
             return 0;
         }
         try (PreparedStatement ps = conn.prepareStatement(
-                "SELECT user_id FROM ug_tokens WHERE token_hash = ? AND revoked = 0")) {
+                "SELECT user_id FROM otg_tokens WHERE token_hash = ? AND revoked = 0")) {
             ps.setString(1, hash(token.trim()));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
@@ -418,7 +418,7 @@ public final class UnterwegsStore {
         List<Token> list = new ArrayList<Token>();
         try (Statement st = conn.createStatement();
                 ResultSet rs = st.executeQuery("SELECT t.id, t.user_id, u.cname, t.label, t.created, t.revoked "
-                        + "FROM ug_tokens t LEFT JOIN users u ON u.ids = t.user_id ORDER BY t.id DESC")) {
+                        + "FROM otg_tokens t LEFT JOIN users u ON u.ids = t.user_id ORDER BY t.id DESC")) {
             while (rs.next()) {
                 Token t = new Token();
                 t.id = rs.getInt(1);
@@ -434,7 +434,7 @@ public final class UnterwegsStore {
     }
 
     public static void revoke(Connection conn, int tokenId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE ug_tokens SET revoked = 1 WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE otg_tokens SET revoked = 1 WHERE id = ?")) {
             ps.setInt(1, tokenId);
             ps.executeUpdate();
         }

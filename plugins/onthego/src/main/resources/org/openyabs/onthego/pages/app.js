@@ -1,4 +1,4 @@
-// YaBS on the go (unterwegs): shared code of the pages (page "app.js" in the database)
+// YaBS on the go: shared code of the pages (page "app.js" in the database)
 (function () {
   // the token comes once in the link of the QR code (#t=...) and is kept on the phone
   var m = location.hash.match(/t=([A-Za-z0-9_-]+)/);
@@ -14,7 +14,7 @@ var TEXT = {
   de: {
     title: 'YaBS unterwegs', denied: 'Zugang ung\u00fcltig oder gesperrt. Bitte den QR-Code in YaBS neu scannen.',
     nouser: 'Kein Zugang auf diesem Gerät. Bitte den QR-Code in YaBS scannen.',
-    saved: 'Gespeichert.', back: 'Menü', lager: 'Lager', zeit: 'Projektzeiten',
+    saved: 'Gespeichert.', back: 'Menü', warehouse: 'Lager', times: 'Projektzeiten',
     search: 'Artikel suchen (Nr., EAN, Name)', location: 'Lagerort', order: 'Auftrag (optional)', none: '– kein Auftrag –',
     qty: 'Menge', note: 'Notiz', out: 'Entnehmen', in: 'Zugang buchen', mine: 'Meine letzten Buchungen',
     project: 'Projekt', date: 'Datum', hours: 'Stunden', activity: 'Tätigkeit', add: 'Eintragen',
@@ -24,7 +24,7 @@ var TEXT = {
   en: {
     title: 'YaBS on the go', denied: 'Access invalid or revoked. Please scan the QR code in YaBS again.',
     nouser: 'No access on this device. Please scan the QR code in YaBS.',
-    saved: 'Saved.', back: 'Menu', lager: 'Warehouse', zeit: 'Project times',
+    saved: 'Saved.', back: 'Menu', warehouse: 'Warehouse', times: 'Project times',
     search: 'Search product (no., EAN, name)', location: 'Location', order: 'Order (optional)', none: '– no order –',
     qty: 'Quantity', note: 'Note', out: 'Withdraw', in: 'Book in', mine: 'My last bookings',
     project: 'Project', date: 'Date', hours: 'Hours', activity: 'Activity', add: 'Add',

@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.unterwegs;
+package org.openyabs.onthego;
 
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
@@ -22,21 +22,21 @@ import mpv5.plugin.api.PluginSettings;
 import mpv5.plugin.api.YabsExtension;
 
 /**
- * YaBS unterwegs: access to YaBS from the phone. A small web server serves
+ * YaBS on the go: access to YaBS from the phone. A small web server serves
  * pages from the database and runs the actions defined in the database (no
  * other SQL) for users who signed in by scanning a QR code with their access
  * token. A proxy (nginx ...) in front of it provides HTTPS and the external
  * address.
  */
-public final class UnterwegsPlugin implements YabsExtension {
+public final class OnTheGoPlugin implements YabsExtension {
 
-    public static final String ID = "org.openyabs.unterwegs";
+    public static final String ID = "org.openyabs.onthego";
     static final String HOST = "host";
     static final String PORT = "port";
     static final String URL = "url";
     static final String AUTOSTART = "autostart";
     private ExtensionContext ctx;
-    private UnterwegsServer server;
+    private OnTheGoServer server;
 
     @Override
     public String id() {
@@ -67,14 +67,14 @@ public final class UnterwegsPlugin implements YabsExtension {
     @Override
     public void start(final ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
-        ClassLoader cl = UnterwegsPlugin.class.getClassLoader();
-        yabs.addTranslationBundle("en", "/org/openyabs/unterwegs/i18n/messages_en.properties", cl);
-        yabs.addTranslationBundle("de", "/org/openyabs/unterwegs/i18n/messages_de.properties", cl);
-        if (UnterwegsStore.hasDatabase()) {
-            UnterwegsStore.initSchema(UnterwegsStore.connection());
-            UnterwegsStore.install(UnterwegsStore.connection(), false);
+        ClassLoader cl = OnTheGoPlugin.class.getClassLoader();
+        yabs.addTranslationBundle("en", "/org/openyabs/onthego/i18n/messages_en.properties", cl);
+        yabs.addTranslationBundle("de", "/org/openyabs/onthego/i18n/messages_de.properties", cl);
+        if (OnTheGoStore.hasDatabase()) {
+            OnTheGoStore.initSchema(OnTheGoStore.connection());
+            OnTheGoStore.install(OnTheGoStore.connection(), false);
         }
-        yabs.addSetup(yabs.tr("cmd.setup"), yabs.tr("tab.title"), yabs.tr("cmd.setup.desc"), () -> new UnterwegsUi(yabs, this));
+        yabs.addSetup(yabs.tr("cmd.setup"), yabs.tr("tab.title"), yabs.tr("cmd.setup.desc"), () -> new OnTheGoUi(yabs, this));
         if (yabs.settings().getBoolean(AUTOSTART, false)) {
             try {
                 startServer();
@@ -94,8 +94,8 @@ public final class UnterwegsPlugin implements YabsExtension {
         stopServer();
         PluginSettings s = ctx.settings();
         //actions of plugins started after this one
-        UnterwegsStore.install(UnterwegsStore.connection(), false);
-        server = new UnterwegsServer(s.get(HOST, "127.0.0.1"), Integer.parseInt(s.get(PORT, "8090").trim()));
+        OnTheGoStore.install(OnTheGoStore.connection(), false);
+        server = new OnTheGoServer(s.get(HOST, "127.0.0.1"), Integer.parseInt(s.get(PORT, "8090").trim()));
         server.start();
     }
 
