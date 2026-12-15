@@ -67,6 +67,27 @@ public class Wizard extends javax.swing.JDialog implements WizardMaster {
         level = 0;
     }
 
+    private Runnable onCancel;
+
+    /**
+     * Cancel and closing the window run this (after the wizard is closed)
+     * instead of exiting a standalone wizard
+     *
+     * @param r what to do on cancel
+     */
+    public void setOnCancel(Runnable r) {
+        onCancel = r;
+        setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                if (cancel.isEnabled()) {
+                    cancelActionPerformed(null);
+                }
+            }
+        });
+    }
+
     public void showWiz() {
         back.setEnabled(false);
         content.add(contentlist.get(level), BorderLayout.CENTER);
@@ -199,7 +220,12 @@ public class Wizard extends javax.swing.JDialog implements WizardMaster {
     }// </editor-fold>//GEN-END:initComponents
 
     private void cancelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cancelActionPerformed
-        if (!standalone) {
+        if (onCancel != null) {
+            Runnable r = onCancel;
+            onCancel = null;
+            this.dispose();
+            r.run();
+        } else if (!standalone) {
             this.dispose();
         } else {
             System.exit(1);

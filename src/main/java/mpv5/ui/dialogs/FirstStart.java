@@ -872,6 +872,12 @@ public final class FirstStart extends JFrame {
         //and disposing an owner disposes the windows it owns too
         dispose();
         Wizard w = new Wizard(true);
+        //cancel goes back to this dialog instead of exiting YaBS
+        w.setOnCancel(() -> {
+            FirstStart f = new FirstStart(forConnId, whenDone, whenCancelled);
+            f.setVisible(true);
+            f.toFront();
+        });
         w.addPanel(new wizard_DBSettings_1(w, forConnId));
         w.showWiz();
     }
