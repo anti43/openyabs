@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.lager;
+package org.openyabs.warehouse;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -28,19 +28,19 @@ import java.util.List;
 import mpv5.db.common.DatabaseConnection;
 
 /**
- * The tables of the warehouse plugin: storage locations ({@code lager_locations})
- * and stock movements ({@code lager_moves}). Every movement is one row with a
+ * The tables of the warehouse plugin: storage locations ({@code warehouse_locations})
+ * and stock movements ({@code warehouse_moves}). Every movement is one row with a
  * signed quantity, so the stock of a location is the sum of its rows. Bookings
  * in and out also change the stock of the product ({@code products.stockvalue}),
  * transfers between locations do not.
  */
-public final class LagerStore {
+public final class WarehouseStore {
 
     public static final String IN = "IN";
     public static final String OUT = "OUT";
     public static final String TRANSFER = "TRANSFER";
 
-    private LagerStore() {
+    private WarehouseStore() {
     }
 
     /**
@@ -117,11 +117,11 @@ public final class LagerStore {
      * start (in the language of the user)
      */
     public static void initSchema(Connection conn, String defaultLocation) throws SQLException {
-        createTable(conn, "CREATE TABLE lager_locations ("
+        createTable(conn, "CREATE TABLE warehouse_locations ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "name VARCHAR(128) NOT NULL"
                 + ")");
-        createTable(conn, "CREATE TABLE lager_moves ("
+        createTable(conn, "CREATE TABLE warehouse_moves ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "product_id INTEGER NOT NULL, "
                 + "location_id INTEGER NOT NULL, "
@@ -163,7 +163,7 @@ public final class LagerStore {
     public static List<Location> locations(Connection conn) throws SQLException {
         List<Location> list = new ArrayList<Location>();
         try (Statement st = conn.createStatement();
-                ResultSet rs = st.executeQuery("SELECT id, name FROM lager_locations ORDER BY name")) {
+                ResultSet rs = st.executeQuery("SELECT id, name FROM warehouse_locations ORDER BY name")) {
             while (rs.next()) {
                 Location l = new Location();
                 l.id = rs.getInt(1);
@@ -175,8 +175,8 @@ public final class LagerStore {
     }
 
     public static int addLocation(Connection conn, String name) throws SQLException {
-        int id = nextId(conn, "lager_locations");
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO lager_locations (id, name) VALUES (?, ?)")) {
+        int id = nextId(conn, "warehouse_locations");
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO warehouse_locations (id, name) VALUES (?, ?)")) {
             ps.setInt(1, id);
             ps.setString(2, name.trim());
             ps.executeUpdate();
@@ -185,7 +185,7 @@ public final class LagerStore {
     }
 
     public static void renameLocation(Connection conn, int id, String name) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE lager_locations SET name = ? WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE warehouse_locations SET name = ? WHERE id = ?")) {
             ps.setString(1, name.trim());
             ps.setInt(2, id);
             ps.executeUpdate();
@@ -231,10 +231,10 @@ public final class LagerStore {
 
     private static void insertMove(Connection conn, int productId, int locationId, BigDecimal quantity, String kind,
             int userId, int itemId, String note) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO lager_moves "
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO warehouse_moves "
                 + "(id, product_id, location_id, quantity, kind, user_id, item_id, move_date, note, billed) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)")) {
-            ps.setInt(1, nextId(conn, "lager_moves"));
+            ps.setInt(1, nextId(conn, "warehouse_moves"));
             ps.setInt(2, productId);
             ps.setInt(3, locationId);
             ps.setBigDecimal(4, quantity);
@@ -250,9 +250,9 @@ public final class LagerStore {
     // ------------------------------------------------------------ lists
     private static final String MOVE_SELECT = "SELECT m.id, m.product_id, m.location_id, m.quantity, m.kind, m.user_id, "
             + "m.item_id, m.move_date, m.note, m.billed, p.cnumber, p.cname, l.name, u.cname, i.cnumber "
-            + "FROM lager_moves m "
+            + "FROM warehouse_moves m "
             + "LEFT JOIN products p ON p.ids = m.product_id "
-            + "LEFT JOIN lager_locations l ON l.id = m.location_id "
+            + "LEFT JOIN warehouse_locations l ON l.id = m.location_id "
             + "LEFT JOIN users u ON u.ids = m.user_id "
             + "LEFT JOIN items i ON i.ids = m.item_id ";
 
@@ -303,7 +303,7 @@ public final class LagerStore {
     }
 
     public static void markBilled(Connection conn, int moveId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE lager_moves SET billed = 1 WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE warehouse_moves SET billed = 1 WHERE id = ?")) {
             ps.setInt(1, moveId);
             ps.executeUpdate();
         }
@@ -336,9 +336,9 @@ public final class LagerStore {
         List<Stock> list = new ArrayList<Stock>();
         try (Statement st = conn.createStatement();
                 ResultSet rs = st.executeQuery("SELECT m.product_id, p.cnumber, p.cname, l.name, SUM(m.quantity) "
-                        + "FROM lager_moves m "
+                        + "FROM warehouse_moves m "
                         + "LEFT JOIN products p ON p.ids = m.product_id "
-                        + "LEFT JOIN lager_locations l ON l.id = m.location_id "
+                        + "LEFT JOIN warehouse_locations l ON l.id = m.location_id "
                         + "GROUP BY m.product_id, p.cnumber, p.cname, l.name "
                         + "ORDER BY p.cnumber, l.name")) {
             while (rs.next()) {

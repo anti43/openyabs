@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.lager;
+package org.openyabs.warehouse;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -42,15 +42,15 @@ import mpv5.handler.StockService;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.utils.numberformat.FormatNumber;
-import org.openyabs.lager.LagerStore.Location;
-import org.openyabs.lager.LagerStore.Move;
-import org.openyabs.lager.LagerStore.Stock;
+import org.openyabs.warehouse.WarehouseStore.Location;
+import org.openyabs.warehouse.WarehouseStore.Move;
+import org.openyabs.warehouse.WarehouseStore.Stock;
 
 /**
  * The tab of the warehouse: a booking line on top, the movements and the
  * stock per location below.
  */
-final class LagerUi extends JPanel {
+final class WarehouseUi extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private final ExtensionContext yabs;
@@ -64,7 +64,7 @@ final class LagerUi extends JPanel {
     private final DefaultTableModel moves;
     private final DefaultTableModel stock;
 
-    LagerUi(ExtensionContext yabs) {
+    WarehouseUi(ExtensionContext yabs) {
         super(new BorderLayout(4, 4));
         this.yabs = yabs;
         kind.addItem(yabs.tr("kind.OUT"));
@@ -133,11 +133,11 @@ final class LagerUi extends JPanel {
 
     private void reload() {
         try {
-            Connection conn = LagerStore.connection();
+            Connection conn = WarehouseStore.connection();
             Object selLoc = location.getSelectedItem();
             location.removeAllItems();
             target.removeAllItems();
-            for (Location l : LagerStore.locations(conn)) {
+            for (Location l : WarehouseStore.locations(conn)) {
                 location.addItem(l);
                 target.addItem(l);
                 if (selLoc instanceof Location && ((Location) selLoc).id == l.id) {
@@ -145,13 +145,13 @@ final class LagerUi extends JPanel {
                 }
             }
             moves.setRowCount(0);
-            for (Move m : LagerStore.moves(conn, 0, 500)) {
+            for (Move m : WarehouseStore.moves(conn, 0, 500)) {
                 moves.addRow(new Object[]{m.date, m.productNumber, m.productName, m.locationName,
                     FormatNumber.formatDezimal(m.quantity), yabs.tr("kind." + m.kind), m.userName,
                     m.itemNumber, m.note, m.billed ? yabs.tr("yes") : ""});
             }
             stock.setRowCount(0);
-            for (Stock s : LagerStore.stock(conn)) {
+            for (Stock s : WarehouseStore.stock(conn)) {
                 stock.addRow(new Object[]{s.productNumber, s.productName, s.locationName,
                     FormatNumber.formatDezimal(s.quantity)});
             }
@@ -177,7 +177,7 @@ final class LagerUi extends JPanel {
             return;
         }
         try {
-            Connection conn = LagerStore.connection();
+            Connection conn = WarehouseStore.connection();
             int user = User.getCurrentUser().__getIDS();
             if (kind.getSelectedIndex() == 2) {
                 Location to = (Location) target.getSelectedItem();
@@ -185,15 +185,15 @@ final class LagerUi extends JPanel {
                     yabs.popup(yabs.tr("err.target"));
                     return;
                 }
-                LagerStore.transfer(conn, p.__getIDS(), loc.id, to.id, q, user, note.getText());
+                WarehouseStore.transfer(conn, p.__getIDS(), loc.id, to.id, q, user, note.getText());
             } else {
-                int itemId = LagerStore.findItem(conn, order.getText());
+                int itemId = WarehouseStore.findItem(conn, order.getText());
                 if (!order.getText().trim().isEmpty() && itemId == 0) {
                     yabs.popup(yabs.tr("err.order", order.getText()));
                     return;
                 }
-                LagerStore.book(conn, p.__getIDS(), loc.id, q,
-                        kind.getSelectedIndex() == 0 ? LagerStore.OUT : LagerStore.IN, user, itemId, note.getText());
+                WarehouseStore.book(conn, p.__getIDS(), loc.id, q,
+                        kind.getSelectedIndex() == 0 ? WarehouseStore.OUT : WarehouseStore.IN, user, itemId, note.getText());
                 //the stock of the product was changed in the database: read it again next time
                 DatabaseObject.uncacheObject(Context.getProduct(), p.__getIDS());
             }
@@ -214,7 +214,7 @@ final class LagerUi extends JPanel {
             return;
         }
         try {
-            LagerStore.addLocation(LagerStore.connection(), name);
+            WarehouseStore.addLocation(WarehouseStore.connection(), name);
             reload();
         } catch (Exception e) {
             yabs.error(e.getMessage());
@@ -231,7 +231,7 @@ final class LagerUi extends JPanel {
             return;
         }
         try {
-            LagerStore.renameLocation(LagerStore.connection(), loc.id, name);
+            WarehouseStore.renameLocation(WarehouseStore.connection(), loc.id, name);
             reload();
         } catch (Exception e) {
             yabs.error(e.getMessage());
