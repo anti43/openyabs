@@ -850,6 +850,7 @@ abstract class AppOnDatabase {
                 assertTrue(m.lock(), "lockable again");
             }
             mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(alice);
+            asOtherClient(bob);
             mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(bob);
             assertEquals(0, locks(null));
         } finally {
@@ -862,6 +863,8 @@ abstract class AppOnDatabase {
      * Another program instance with this user: its own (empty) object cache
      */
     private static void asOtherClient(User u) {
+        //each user acts as its own program (locks belong to a program)
+        mpv5.db.common.DatabaseObjectLock.useInstanceId("test-" + u.__getIDS());
         User._setUser(u);
         DatabaseObject.clearCache();
     }
