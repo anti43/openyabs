@@ -200,10 +200,35 @@ class EuroComplianceTest {
         assertEquals(Item.STATUS_IN_PROGRESS, stornoDraft.__getIntstatus());
         assertEquals(1, count("gobd_audit_log WHERE entity_type = 'STORNO_DRAFT' AND entity_id = " + stornoDraft.__getIDS() + " AND action = 'STORNO_DRAFT_CREATED'"));
 
+        Object views = newViews(gobdImpl);
+        List<String> draftBtns = bannerButtons(views, stornoDraft);
+        assertTrue(draftBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openCancelledTabBtn")),
+                "Storno draft banner must expose Open Invoice in Tab button: " + draftBtns);
+        assertTrue(draftBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.finalizeStornoBtn")),
+                "Storno draft banner must expose Finalize button: " + draftBtns);
+
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, stornoDraft, null),
                 () -> "Finalizing storno draft with null cancelsDocId must auto-link and cancel original: " + safeField(gobdImpl, "lastError"));
         assertEquals("CANCELLED", String.valueOf(one("SELECT status FROM gobd_document_lock WHERE document_id = " + invPaid.__getIDS())));
         assertEquals(1, count("gobd_document_lock WHERE document_id = " + stornoDraft.__getIDS() + " AND cancels_document_id = " + invPaid.__getIDS()));
+
+        Item stornoFinal = (Item) DatabaseObject.getObject(Context.getCredit(), stornoDraft.__getIDS());
+        List<String> stornoBtns = bannerButtons(views, stornoFinal);
+        assertTrue(stornoBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openArchiveBtn")),
+                "Finalized storno banner must expose Open Archived File button: " + stornoBtns);
+        assertTrue(stornoBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openCancelledBtn")),
+                "Finalized storno banner must expose Cancelled Invoice (PDF) button: " + stornoBtns);
+        assertTrue(stornoBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openCancelledTabBtn")),
+                "Finalized storno banner must expose Open Invoice in Tab button: " + stornoBtns);
+
+        Item cancelledOrig = (Item) DatabaseObject.getObject(Context.getInvoice(), invPaid.__getIDS());
+        List<String> origBtns = bannerButtons(views, cancelledOrig);
+        assertTrue(origBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openArchiveBtn")),
+                "Cancelled original banner must expose Open Archived File button: " + origBtns);
+        assertTrue(origBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openStornoBtn")),
+                "Cancelled original banner must expose Cancellation (PDF) button: " + origBtns);
+        assertTrue(origBtns.contains(org.openyabs.gobd.GobdI18n.tr(ctx, "views.openStornoTabBtn")),
+                "Cancelled original banner must expose Open Cancellation in Tab button: " + origBtns);
 
         // 5. Configurable retention: block active delete, allow delete after 5y expiry, verify Privacy.check
         assertFalse(Popup.silently(() -> invUnpaid.delete()), "Locked recent invoice must be blocked from deletion");
@@ -417,5 +442,51 @@ class EuroComplianceTest {
         Constructor<?> c = Class.forName("org.openyabs.gobd.Audit").getDeclaredConstructor(g.getClass());
         c.setAccessible(true);
         return c.newInstance(g);
+    }
+
+    private static Object newViews(Object g) throws Exception {
+        Constructor<?> c = Class.forName("org.openyabs.gobd.Views").getDeclaredConstructor(g.getClass());
+        c.setAccessible(true);
+        return c.newInstance(g);
+    }
+
+    private static List<String> bannerButtons(Object views, Item doc) throws Exception {
+        Method decorate = views.getClass().getDeclaredMethod("decorate", mpv5.ui.panels.DataPanel.class);
+        decorate.setAccessible(true);
+        java.util.concurrent.atomic.AtomicReference<javax.swing.JComponent> bannerRef = new java.util.concurrent.atomic.AtomicReference<>();
+        mpv5.ui.panels.DataPanel proxy = (mpv5.ui.panels.DataPanel) java.lang.reflect.Proxy.newProxyInstance(
+                mpv5.ui.panels.DataPanel.class.getClassLoader(),
+                new Class<?>[]{mpv5.ui.panels.DataPanel.class},
+                (p, m, args) -> {
+                    String n = m.getName();
+                    if ("getDataOwner".equals(n)) {
+                        return doc;
+                    }
+                    if ("setPluginBanner".equals(n) && args != null && args.length == 1) {
+                        bannerRef.set((javax.swing.JComponent) args[0]);
+                        return null;
+                    }
+                    if (m.getReturnType() == boolean.class) {
+                        return Boolean.FALSE;
+                    }
+                    return null;
+                });
+        EInvoiceRoundTripTest.onEdt(() -> {
+            decorate.invoke(views, proxy);
+            return null;
+        });
+        List<String> labels = new java.util.ArrayList<>();
+        collectButtonLabels(bannerRef.get(), labels);
+        return labels;
+    }
+
+    private static void collectButtonLabels(java.awt.Component comp, List<String> out) {
+        if (comp instanceof javax.swing.JButton btn) {
+            out.add(btn.getText());
+        } else if (comp instanceof java.awt.Container container) {
+            for (java.awt.Component child : container.getComponents()) {
+                collectButtonLabels(child, out);
+            }
+        }
     }
 }
