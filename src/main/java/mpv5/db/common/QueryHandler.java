@@ -1534,6 +1534,23 @@ public class QueryHandler implements Cloneable {
     }
     private static PreparedStatement psHistory;
 
+    private static final String IDENT_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_";
+
+    private static String sanitizeIdentifier(String raw, String fallback) {
+        if (raw == null || raw.isEmpty()) {
+            return fallback;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            int idx = IDENT_CHARS.indexOf(raw.charAt(i));
+            if (idx < 0) {
+                return fallback;
+            }
+            sb.append(IDENT_CHARS.charAt(idx));
+        }
+        return sb.toString();
+    }
+
     /**
      * @return the configured table prefix, or "" if none is set (null, empty,
      * the text "null") or if it is not a plain SQL identifier (letters,
@@ -1545,20 +1562,22 @@ public class QueryHandler implements Cloneable {
             return "";
         }
         p = p.trim();
-        if (p.isEmpty() || p.equalsIgnoreCase("null") || !p.matches("[A-Za-z0-9_]+")) {
+        if (p.isEmpty() || p.equalsIgnoreCase("null")) {
             return "";
         }
-        return p;
+        return sanitizeIdentifier(p, "");
     }
 
     /**
      * @return the table of the record locks, with the table prefix
      */
     static String lockTable() {
-        String t = Context.getLock().getDbIdentity();
-        if (t == null || !t.matches("[A-Za-z0-9_]+")) {
-            t = Context.IDENTITY_LOCK;
-        }
+        String t = sanitizeIdentifier(Context.getLock().getDbIdentity(), Context.IDENTITY_LOCK);
+        return validPrefix() + t;
+    }
+
+    private static String userTable() {
+        String t = sanitizeIdentifier(Context.getUser().getDbIdentity(), Context.IDENTITY_USERS);
         return validPrefix() + t;
     }
 
@@ -1703,7 +1722,7 @@ public class QueryHandler implements Cloneable {
             ensureOpen();
             try (PreparedStatement ps = sqlConn.prepareStatement(
                     "SELECT l.usersids, u.cname FROM " + lockTable() + " l LEFT JOIN "
-                    + validPrefix() + Context.getUser().getDbIdentity() + " u ON u.ids = l.usersids"
+                    + userTable() + " u ON u.ids = l.usersids"
                     + " WHERE l.cname = ? AND l.rowid = ? ORDER BY l.ids")) {
                 ps.setString(1, context.getDbIdentity());
                 ps.setLong(2, id);

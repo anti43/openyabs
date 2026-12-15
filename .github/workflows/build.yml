@@ -98,6 +98,7 @@ jobs:
         with:
           name: test-reports-${{ github.run_number }}
           path: build/reports/tests/
+          if-no-files-found: ignore
 
   # the database tests on MySQL and MariaDB servers (record locks, a new installation),
   # which the build job skips (no server there)
