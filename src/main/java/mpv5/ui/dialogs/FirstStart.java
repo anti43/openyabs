@@ -868,10 +868,12 @@ public final class FirstStart extends JFrame {
     }
 
     private void advanced() {
+        //close this window first: the wizard takes the active window as its owner,
+        //and disposing an owner disposes the windows it owns too
+        dispose();
         Wizard w = new Wizard(true);
         w.addPanel(new wizard_DBSettings_1(w, forConnId));
         w.showWiz();
-        dispose();
     }
 
     // ---------------------------------------------------------------- progress
