@@ -872,4 +872,122 @@ class ExtensionManagerTest {
         assertTrue(view.lastPopulate);
         org.junit.jupiter.api.Assertions.assertSame(reloaded500, view.owner);
     }
+
+    @Test
+    void builtInSystemPluginsHaveExpectedOrderAndDefaults() throws Exception {
+        List<String> lines = null;
+        java.util.Enumeration<java.net.URL> urls = ExtensionManager.class.getClassLoader()
+                .getResources("META-INF/services/mpv5.plugin.api.YabsExtension");
+        while (urls.hasMoreElements()) {
+            try (java.io.InputStream in = urls.nextElement().openStream()) {
+                List<String> candidate = new ArrayList<String>();
+                for (String raw : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    String trimmed = raw.trim();
+                    if (!trimmed.isEmpty() && !trimmed.startsWith("#")) {
+                        candidate.add(trimmed);
+                    }
+                }
+                if (candidate.contains(mpv5.plugin.builtin.ActivityJournal.class.getName())) {
+                    lines = candidate;
+                    break;
+                }
+            }
+        }
+        assertNotNull(lines, "Built-in YabsExtension services file not found on classpath");
+        assertEquals(java.util.Arrays.asList(
+                mpv5.plugin.builtin.ActivityJournal.class.getName(),
+                mpv5.plugin.builtin.UpdateManager.class.getName(),
+                org.openyabs.gobd.GobdCompliance.class.getName(),
+                mpv5.plugin.builtin.CashRegister.class.getName()), lines);
+        assertTrue(new mpv5.plugin.builtin.ActivityJournal().enabledByDefault());
+        assertTrue(new mpv5.plugin.builtin.UpdateManager().enabledByDefault());
+        assertFalse(new org.openyabs.gobd.GobdCompliance().enabledByDefault());
+        assertFalse(new mpv5.plugin.builtin.CashRegister().enabledByDefault());
+    }
+
+    @Test
+    void defaultDisabledPluginStartsDisabledAndRemembersEnable(@TempDir Path tmp) {
+        final int[] starts = {0};
+        java.util.function.Supplier<YabsExtension> factory = () -> new YabsExtension() {
+            @Override public String id() { return "test.defaultoff"; }
+            @Override public String name() { return "Default Off"; }
+            @Override public boolean enabledByDefault() { return false; }
+            @Override public void start(ExtensionContext ctx) {
+                starts[0]++;
+                ctx.addCommand("Run off", "", () -> {});
+            }
+        };
+
+        ExtensionManager m1 = new ExtensionManager(tmp.toFile(), new TestHost());
+        ExtensionManager.Installed i1 = m1.register(factory.get());
+        assertEquals(ExtensionManager.State.DISABLED, i1.getState());
+        m1.startAll();
+        assertEquals(ExtensionManager.State.DISABLED, i1.getState());
+        assertEquals(0, starts[0]);
+        assertTrue(m1.commands().isEmpty());
+
+        m1.setEnabled(i1, true);
+        assertEquals(ExtensionManager.State.RUNNING, i1.getState());
+        assertEquals(1, starts[0]);
+        assertEquals(1, m1.commands().size());
+
+        ExtensionManager m2 = new ExtensionManager(tmp.toFile(), new TestHost());
+        ExtensionManager.Installed i2 = m2.register(factory.get());
+        assertEquals(ExtensionManager.State.STOPPED, i2.getState());
+        m2.startAll();
+        assertEquals(ExtensionManager.State.RUNNING, i2.getState());
+        assertEquals(2, starts[0]);
+
+        m2.setEnabled(i2, false);
+        assertEquals(ExtensionManager.State.DISABLED, i2.getState());
+        assertTrue(m2.commands().isEmpty());
+
+        ExtensionManager m3 = new ExtensionManager(tmp.toFile(), new TestHost());
+        ExtensionManager.Installed i3 = m3.register(factory.get());
+        assertEquals(ExtensionManager.State.DISABLED, i3.getState());
+        m3.startAll();
+        assertEquals(ExtensionManager.State.DISABLED, i3.getState());
+        assertEquals(2, starts[0]);
+    }
+
+    @Test
+    void legacyGobdJarMigratesBuiltInToEnabledUnlessDisabled(@TempDir Path tmp) throws Exception {
+        File plugins1 = tmp.resolve("plugins1").toFile();
+        plugins1.mkdirs();
+        File legacyJar1 = new File(plugins1, "gobd-compliance.jar");
+        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(legacyJar1))) {
+            out.putNextEntry(new JarEntry("META-INF/services/" + YabsExtension.class.getName()));
+            out.write((org.openyabs.gobd.GobdCompliance.class.getName() + "\n").getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        ExtensionManager m1 = new ExtensionManager(plugins1, new TestHost());
+        m1.discover();
+        ExtensionManager.Installed gobd1 = m1.find(org.openyabs.gobd.GobdCompliance.ID);
+        assertNotNull(gobd1);
+        assertTrue(gobd1.isBuiltIn());
+        assertEquals(ExtensionManager.State.STOPPED, gobd1.getState(), "Legacy gobd jar should migrate built-in GoBD to enabled");
+
+        // Even after removing the legacy jar, persisted enabled state keeps GoBD enabled
+        assertTrue(legacyJar1.delete());
+        ExtensionManager m1Reloaded = new ExtensionManager(plugins1, new TestHost());
+        m1Reloaded.discover();
+        assertEquals(ExtensionManager.State.STOPPED, m1Reloaded.find(org.openyabs.gobd.GobdCompliance.ID).getState());
+
+        // If the user explicitly disabled GoBD, migration respects the disabled flag
+        File plugins2 = tmp.resolve("plugins2").toFile();
+        plugins2.mkdirs();
+        Files.write(new File(plugins2, "plugins.properties").toPath(),
+                ("disabled=" + org.openyabs.gobd.GobdCompliance.ID + "\n").getBytes(StandardCharsets.UTF_8));
+        File legacyJar2 = new File(plugins2, "gobd-compliance.jar");
+        try (JarOutputStream out = new JarOutputStream(new FileOutputStream(legacyJar2))) {
+            out.putNextEntry(new JarEntry("META-INF/services/" + YabsExtension.class.getName()));
+            out.write((org.openyabs.gobd.GobdCompliance.class.getName() + "\n").getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        ExtensionManager m2 = new ExtensionManager(plugins2, new TestHost());
+        m2.discover();
+        ExtensionManager.Installed gobd2 = m2.find(org.openyabs.gobd.GobdCompliance.ID);
+        assertNotNull(gobd2);
+        assertEquals(ExtensionManager.State.DISABLED, gobd2.getState());
+    }
 }

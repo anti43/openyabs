@@ -259,15 +259,19 @@ public class GobdPluginTest {
 
     @Test
     public void thePluginIsFoundAsService() throws Exception {
-        //YaBS itself has a services file too (its built-in plugins): look at all of them
+        //YaBS lists its built-in plugins in META-INF/services/mpv5.plugin.api.YabsExtension
         boolean listed = false;
         java.util.Enumeration<java.net.URL> files = GobdCompliance.class.getClassLoader().getResources("META-INF/services/mpv5.plugin.api.YabsExtension");
         while (files.hasMoreElements()) {
             try (InputStream in = files.nextElement().openStream()) {
-                listed |= new String(in.readAllBytes(), StandardCharsets.UTF_8).trim().equals(GobdCompliance.class.getName());
+                for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
+                    if (line.trim().equals(GobdCompliance.class.getName())) {
+                        listed = true;
+                    }
+                }
             }
         }
-        assertTrue(listed, "plugins/gobd/src/main/resources/META-INF/services lists only " + GobdCompliance.class.getName());
+        assertTrue(listed, "META-INF/services lists " + GobdCompliance.class.getName());
         boolean found = false;
         for (YabsExtension e : ServiceLoader.load(YabsExtension.class)) {
             found |= e instanceof GobdCompliance;
@@ -277,6 +281,7 @@ public class GobdPluginTest {
         //the id of the Groovy version: settings and archive folder stay
         assertEquals("groovy.gobd-compliance", g.id());
         assertEquals("2.0.10", g.minYabsVersion());
+        assertFalse(g.enabledByDefault());
     }
 
     /**

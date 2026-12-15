@@ -73,6 +73,11 @@ public final class CashRegister implements YabsExtension {
     }
 
     @Override
+    public boolean enabledByDefault() {
+        return false;
+    }
+
+    @Override
     public void start(ExtensionContext ctx) {
         this.ctx = ctx;
         ctx.addCommand(Messages.POS_OPEN.toString(), Messages.POS_DESCRIPTION.toString(), () -> {

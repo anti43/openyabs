@@ -1935,6 +1935,7 @@ public enum Messages {
     PLUGINS_NEW_GROOVY_NAME("Name of the new plugin:"),
     PLUGINS_NONE("No plugins yet"),
     PLUGINS_BUILTIN("built into YaBS"),
+    PLUGINS_SYSTEM("System plugins"),
     PLUGINS_CONTRIBUTIONS("%d additions"),
     PLUGINS_ENABLE("Enable"),
     PLUGINS_DISABLE("Disable"),
