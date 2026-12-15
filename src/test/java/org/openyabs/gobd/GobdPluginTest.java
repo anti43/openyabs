@@ -591,4 +591,60 @@ public class GobdPluginTest {
             }
         }
     }
+
+    @Test
+    public void i18nBundlesAreCompleteAndContainAllStandards() throws Exception {
+        java.util.Map<String, String> en = GobdI18n.bundle(GobdI18n.LANG_EN);
+        java.util.Map<String, String> de = GobdI18n.bundle(GobdI18n.LANG_DE);
+        assertFalse(en.isEmpty(), "English bundle must load");
+        assertEquals(en.keySet(), de.keySet(), "EN and DE bundles must define the exact same keys");
+        for (String key : en.keySet()) {
+            assertFalse(en.get(key).isBlank(), "EN key blank: " + key);
+            assertFalse(de.get(key).isBlank(), "DE key blank: " + key);
+        }
+        // Fallback to English for unsupported languages
+        assertEquals(en.get("plugin.name"), GobdI18n.trForLocale("fr", "plugin.name"));
+        assertEquals(de.get("plugin.name"), GobdI18n.trForLocale("de_AT", "plugin.name"));
+
+        // Verify all 7 standards & national caveats appear in DE/EN descriptions and README.md
+        String descEn = en.get("plugin.description");
+        String descDe = de.get("plugin.description");
+        String readme;
+        try (InputStream in = GobdCompliance.class.getResourceAsStream("/org/openyabs/gobd/README.md")) {
+            assertNotNull(in, "Plugin README.md must be packaged on classpath");
+            readme = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        String activeDesc = new GobdCompliance().description();
+        for (String required : new String[]{
+            "EN 16931", "Factur-X", "ZUGFeRD", "XRechnung", "GoBD", "ISO 15489", "ISO 19005", "SAF-T",
+            "SDI", "PPF", "TSE", "RKSV"
+        }) {
+            assertTrue(descEn.contains(required), "EN description missing: " + required);
+            assertTrue(descDe.contains(required), "DE description missing: " + required);
+            assertTrue(readme.contains(required), "README.md missing: " + required);
+            assertTrue(activeDesc.contains(required), "Plugin description() missing: " + required);
+        }
+    }
+
+    @Test
+    public void retentionPolicyPresetsAndCalendarYearEnd() {
+        assertEquals(10, RetentionPolicy.defaultYearsForCountry("DE"));
+        assertEquals(10, RetentionPolicy.defaultYearsForCountry("AT"));
+        assertEquals(10, RetentionPolicy.defaultYearsForCountry("FR"));
+        assertEquals(10, RetentionPolicy.defaultYearsForCountry("IT"));
+        assertEquals(7, RetentionPolicy.defaultYearsForCountry("NL"));
+        assertEquals(6, RetentionPolicy.defaultYearsForCountry("ES"));
+        assertEquals(6, RetentionPolicy.defaultYearsForCountry("IE"));
+        assertEquals(6, RetentionPolicy.defaultYearsForCountry("FI"));
+        assertEquals(7, RetentionPolicy.defaultYearsForCountry("EE"));
+
+        assertEquals(5, RetentionPolicy.clampYears(1));
+        assertEquals(10, RetentionPolicy.clampYears(99));
+
+        java.time.LocalDate docDate = java.time.LocalDate.of(2020, 3, 15);
+        java.time.LocalDate until = RetentionPolicy.retentionUntil(docDate, 6);
+        assertEquals(java.time.LocalDate.of(2026, 12, 31), until);
+        assertTrue(RetentionPolicy.isRetained(docDate, 6, java.time.LocalDate.of(2026, 12, 31)));
+        assertFalse(RetentionPolicy.isRetained(docDate, 6, java.time.LocalDate.of(2027, 1, 1)));
+    }
 }

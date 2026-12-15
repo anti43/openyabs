@@ -256,6 +256,7 @@ final class Inventory {
      */
     static final class Result {
 
+        final Gobd owner;
         long seq;
         long records;
         int added;
@@ -265,19 +266,29 @@ final class Inventory {
         Timestamp withoutPluginSince;
         String sealHash;
 
+        Result(Gobd owner) {
+            this.owner = owner;
+        }
+
         String message() {
-            StringBuilder b = new StringBuilder("GoBD-Bestandsversiegelung #" + seq + " (" + reason + "): " + records + " Datensaetze, "
-                    + added + " neu versiegelt");
-            if (!changed.isEmpty() || !deleted.isEmpty()) {
-                b.append("; ohne das Plugin GEAENDERT: ").append(changed.size()).append(", GELOESCHT: ").append(deleted.size())
-                        .append(withoutPluginSince == null ? "" : " (seit " + GobdUtil.fmtTimestamp(withoutPluginSince) + ")")
-                        .append(". Alter und neuer Inhalt stehen im Audit-Log.");
-                List<String> all = new ArrayList<String>(changed);
-                all.addAll(deleted);
-                b.append("\n- ").append(String.join("\n- ", all.subList(0, Math.min(all.size(), 20))));
-                if (all.size() > 20) {
-                    b.append("\n- ... (").append(all.size() - 20).append(" weitere)");
-                }
+            if (changed.isEmpty() && deleted.isEmpty()) {
+                return owner != null
+                        ? owner.tr("inventory.seal.ok", seq, reason, records, added)
+                        : GobdI18n.tr(null, "inventory.seal.ok", seq, reason, records, added);
+            }
+            StringBuilder b = new StringBuilder(owner != null
+                    ? owner.tr("inventory.seal.suspicious", seq, reason, changed.size(), deleted.size())
+                    : GobdI18n.tr(null, "inventory.seal.suspicious", seq, reason, changed.size(), deleted.size()));
+            if (withoutPluginSince != null) {
+                b.append(" (").append(GobdUtil.fmtTimestamp(withoutPluginSince)).append(")");
+            }
+            List<String> all = new ArrayList<String>(changed);
+            all.addAll(deleted);
+            b.append("\n- ").append(String.join("\n- ", all.subList(0, Math.min(all.size(), 20))));
+            if (all.size() > 20) {
+                b.append("\n- ").append(owner != null
+                        ? owner.tr("inventory.seal.more", all.size() - 20)
+                        : GobdI18n.tr(null, "inventory.seal.more", all.size() - 20));
             }
             return b.toString();
         }
@@ -319,7 +330,7 @@ final class Inventory {
         final String user = trunc(Gobd.currentUser(), 100);
         final Timestamp at = Gobd.nowSeconds();
         return Gobd.addLink(c -> {
-            Result res = new Result();
+            Result res = new Result(g);
             res.reason = reason;
             res.withoutPluginSince = since;
             Object[] end = Gobd.chainEnd(c, "gobd_seal", "seal_hash");
@@ -347,14 +358,14 @@ final class Inventory {
                     history(c, seq, at, user, type, id, "DELETED_WITHOUT_PLUGIN", oldHash, null, str(st[1]), null);
                     Gobd.logAudit(c, type, id, "DELETED_WITHOUT_PLUGIN", trunc(str(st[1]), 2000), null, oldHash,
                             "Ohne das GoBD-Plugin geloescht (festgestellt bei Versiegelung #" + seq + ").");
-                    res.deleted.add(type + " #" + id + " geloescht");
+                    res.deleted.add(g.tr("inventory.seal.deletedWithoutPlugin", type, id));
                 } else {
                     Db.update(c, "UPDATE gobd_seal_state SET record_hash = ?, core = ?, updated_at = ?, sealed_in = COALESCE(sealed_in, ?)"
                             + " WHERE entity_type = ? AND entity_id = ?", newHash, core, at, seq, type, id);
                     history(c, seq, at, user, type, id, "CHANGED_WITHOUT_PLUGIN", oldHash, newHash, str(st[1]), core);
                     Gobd.logAudit(c, type, id, "CHANGED_WITHOUT_PLUGIN", trunc(str(st[1]), 2000), trunc(core, 2000), newHash,
                             "Ohne das GoBD-Plugin geaendert (festgestellt bei Versiegelung #" + seq + "); alter Inhalt in gobd_seal_item.");
-                    res.changed.add(type + " #" + id + " geaendert: " + Audit.diff(str(st[1]), core));
+                    res.changed.add(g.tr("inventory.seal.changedWithoutPlugin", type, id, Audit.diff(str(st[1]), core)));
                 }
             }
             //a hash over the whole state

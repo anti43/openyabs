@@ -10,6 +10,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import mpv5.db.common.DatabaseConnection;
+import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.QueryHandler;
 import mpv5.db.objects.Item;
 import org.junit.jupiter.api.Test;
@@ -150,8 +151,18 @@ class WorkflowGobdTest {
         sql("UPDATE gobd_audit_log SET action = '" + entry[1] + "' WHERE id = " + entry[0]);
         assertEquals(List.of(), auditLogErrors(audit));
 
-        //--- a correction is a cancellation invoice, finalized as well
+        //--- a correction on a paid invoice creates an editable cancellation draft first,
+        // leaving the original finalized until the cancellation draft itself is finalized
         assertEquals(Boolean.TRUE, call(g, "stornoDocument", new Class<?>[]{Item.class}, invoice));
+        assertEquals("FINALIZED", String.valueOf(rows("SELECT status FROM gobd_document_lock WHERE document_id = " + invoice.__getIDS())[0][0]),
+                "paid original stays FINALIZED until storno draft is finalized");
+        Object[][] draftRows = rows("SELECT ids, intstatus FROM items WHERE inttype = " + Item.TYPE_CREDIT
+                + " AND refinvoiceids = " + invoice.__getIDS() + " ORDER BY ids DESC");
+        assertTrue(draftRows.length >= 1, "storno draft created");
+        assertEquals(Item.STATUS_IN_PROGRESS, ((Number) draftRows[0][1]).intValue(), "paid storno starts in progress");
+        Item stornoDraft = (Item) DatabaseObject.getObject(mpv5.db.common.Context.getCredit(), ((Number) draftRows[0][0]).intValue());
+        assertEquals(Boolean.TRUE, call(g, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, stornoDraft, null));
+
         Object[][] storno = rows("SELECT document_id, status FROM gobd_document_lock WHERE cancels_document_id = " + invoice.__getIDS());
         assertEquals(1, storno.length, "the cancellation invoice is finalized");
         assertEquals("CANCELLED", String.valueOf(rows("SELECT status FROM gobd_document_lock WHERE document_id = " + invoice.__getIDS())[0][0]));
