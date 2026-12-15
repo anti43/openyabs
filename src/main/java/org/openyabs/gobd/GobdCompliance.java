@@ -54,7 +54,7 @@ public final class GobdCompliance implements YabsExtension {
 
     @Override
     public String name() {
-        return "GoBD-Konformitaet";
+        return "GoBD-Konformit\u00e4t";
     }
 
     @Override
@@ -79,6 +79,11 @@ public final class GobdCompliance implements YabsExtension {
     }
 
     @Override
+    public boolean enabledByDefault() {
+        return false;
+    }
+
+    @Override
     public void start(ExtensionContext yabs) throws Exception {
         if (!hasDatabase()) {
             //YaBS starts the plugins after login; without a database (tests, tools) the plugin stays inactive
@@ -99,7 +104,7 @@ public final class GobdCompliance implements YabsExtension {
         yabs.addLockedDocumentProvider(g.lockedDocuments());
 
         //the settings: under Settings › Plugins and from the overview (the menu keeps the three steps)
-        yabs.addSettingsPage("GoBD-Konformitaet",
+        yabs.addSettingsPage("GoBD-Konformit\u00e4t",
                 "Einstellungen fuer automatische Beleg-Festschreibung, GoBD-Archivpfad und Bestandsversiegelung",
                 pages::settingsPage);
 

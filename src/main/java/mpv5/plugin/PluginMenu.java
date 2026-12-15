@@ -16,6 +16,9 @@
  */
 package mpv5.plugin;
 
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -23,8 +26,8 @@ import mpv5.globals.Messages;
 import mpv5.ui.panels.MPControlPanel;
 
 /**
- * The menu "Plugins": the commands of the running plugins and the plugin
- * manager
+ * The menu "Plugins": the commands of the running plugins, 1-click toggles for
+ * built-in system plugins, and the plugin manager
  */
 public final class PluginMenu {
 
@@ -57,34 +60,76 @@ public final class PluginMenu {
         if (menu == null) {
             return;
         }
-        menu.removeAll();
+        populate(menu, ExtensionManager.instance());
+    }
+
+    static void populate(JMenu target, ExtensionManager manager) {
+        if (target == null || manager == null) {
+            return;
+        }
+        target.removeAll();
         String plugin = null;
-        for (ExtensionManager.Command c : ExtensionManager.instance().commands()) {
+        for (ExtensionManager.Command c : manager.commands()) {
             if (!c.plugin.equals(plugin)) {
                 if (plugin != null) {
-                    menu.addSeparator();
+                    target.addSeparator();
                 }
                 plugin = c.plugin;
                 JMenuItem h = new JMenuItem(c.plugin);
                 h.setEnabled(false);
-                menu.add(h);
+                target.add(h);
             }
             JMenuItem i = new JMenuItem("   " + c.title);
             if (!c.description.isEmpty()) {
                 i.setToolTipText(c.description);
             }
             i.addActionListener(e -> c.action.run());
-            menu.add(i);
+            target.add(i);
         }
-        if (plugin == null) {
+        List<ExtensionManager.Installed> builtIn = new ArrayList<ExtensionManager.Installed>();
+        for (ExtensionManager.Installed inst : manager.list()) {
+            if (inst.isBuiltIn()) {
+                builtIn.add(inst);
+            }
+        }
+        if (plugin == null && builtIn.isEmpty()) {
             JMenuItem none = new JMenuItem(Messages.PLUGINS_NO_COMMANDS.toString());
             none.setEnabled(false);
-            menu.add(none);
+            target.add(none);
         }
-        menu.addSeparator();
+        if (!builtIn.isEmpty()) {
+            if (plugin != null) {
+                target.addSeparator();
+            }
+            JMenuItem header = new JMenuItem(Messages.PLUGINS_SYSTEM.toString());
+            header.setEnabled(false);
+            target.add(header);
+            for (final ExtensionManager.Installed inst : builtIn) {
+                boolean running = inst.getState() == ExtensionManager.State.RUNNING;
+                final JCheckBoxMenuItem toggle = new JCheckBoxMenuItem(ExtensionManager.name(inst), running);
+                toggle.setName("systemPlugin:" + inst.id());
+                String tip = "";
+                try {
+                    String desc = inst.extension.description();
+                    if (desc != null) {
+                        tip = desc.trim();
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (inst.getState() == ExtensionManager.State.FAILED && inst.getError() != null) {
+                    tip = tip.isEmpty() ? inst.getError() : tip + " (" + inst.getError() + ")";
+                }
+                if (!tip.isEmpty()) {
+                    toggle.setToolTipText(tip);
+                }
+                toggle.addActionListener(e -> manager.setEnabled(inst, toggle.isSelected()));
+                target.add(toggle);
+            }
+        }
+        target.addSeparator();
         JMenuItem manage = new JMenuItem(Messages.PLUGINS_MANAGE.toString() + " \u2026");
         manage.addActionListener(e -> openManager());
-        menu.add(manage);
+        target.add(manage);
     }
 
     /**

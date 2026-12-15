@@ -319,7 +319,15 @@ public final class ExtensionManager {
         if (f.getName().toLowerCase().endsWith(".groovy")) {
             List<Installed> l = new ArrayList<Installed>();
             try {
-                Installed i = add(new GroovyExtension(f), f, null);
+                GroovyExtension g = new GroovyExtension(f);
+                if (!replacing) {
+                    Installed existing = find(g.id());
+                    if (existing != null && existing.isBuiltIn()) {
+                        migrateBuiltIn(existing);
+                        return l;
+                    }
+                }
+                Installed i = add(g, f, null);
                 if (i != null) {
                     l.add(i);
                 }
@@ -338,6 +346,9 @@ public final class ExtensionManager {
      * @return the plugins found in the jar
      */
     public synchronized List<Installed> loadJar(File jar) {
+        if (!replacing) {
+            migrateBuiltInFromJar(jar);
+        }
         List<Installed> found = new ArrayList<Installed>();
         URLClassLoader loader = null;
         try {
@@ -358,6 +369,65 @@ public final class ExtensionManager {
             close(loader);
         }
         return found;
+    }
+
+    private void migrateBuiltInFromJar(File jar) {
+        String entryName = "META-INF/services/" + YabsExtension.class.getName();
+        try (java.util.jar.JarFile jf = new java.util.jar.JarFile(jar)) {
+            java.util.jar.JarEntry entry = jf.getJarEntry(entryName);
+            if (entry == null) {
+                return;
+            }
+            try (java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(jf.getInputStream(entry), java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    int hash = line.indexOf('#');
+                    String cls = (hash >= 0 ? line.substring(0, hash) : line).trim();
+                    if (cls.isEmpty()) {
+                        continue;
+                    }
+                    for (Installed existing : installed) {
+                        if (existing.isBuiltIn() && existing.extension.getClass().getName().equals(cls)) {
+                            migrateBuiltIn(existing);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.Debug(ExtensionManager.class, t);
+        }
+    }
+
+    private void migrateBuiltIn(Installed existing) {
+        Set<String> d = disabled();
+        if (d.contains(existing.id())) {
+            return;
+        }
+        Set<String> en = enabled();
+        if (!en.contains(existing.id())) {
+            en.add(existing.id());
+            saveState(d, en);
+        }
+        if (existing.state == State.DISABLED) {
+            existing.state = State.STOPPED;
+        }
+    }
+
+    private boolean isDisabledByConfig(YabsExtension e, String id) {
+        if (disabled().contains(id)) {
+            return true;
+        }
+        if (enabled().contains(id)) {
+            return false;
+        }
+        boolean defaultEnabled = true;
+        try {
+            defaultEnabled = e.enabledByDefault();
+        } catch (Throwable t) {
+            Log.Debug(ExtensionManager.class, t);
+        }
+        return !defaultEnabled;
     }
 
     /**
@@ -393,7 +463,7 @@ public final class ExtensionManager {
             return null;
         }
         Installed i = new Installed(e, jar, loader);
-        if (disabled().contains(id)) {
+        if (isDisabledByConfig(e, id)) {
             i.state = State.DISABLED;
         }
         installed.add(i);
@@ -760,9 +830,11 @@ public final class ExtensionManager {
      */
     public void setEnabled(Installed i, boolean enabled) {
         Set<String> d = disabled();
+        Set<String> en = enabled();
         if (enabled) {
             d.remove(i.id());
-            saveDisabled(d);
+            en.add(i.id());
+            saveState(d, en);
             if (i.state == State.DISABLED || i.state == State.FAILED) {
                 i.state = State.STOPPED;
             }
@@ -770,8 +842,9 @@ public final class ExtensionManager {
         } else {
             stop(i);
             i.state = State.DISABLED;
+            en.remove(i.id());
             d.add(i.id());
-            saveDisabled(d);
+            saveState(d, en);
             fireChanged();
         }
     }
@@ -1494,9 +1567,17 @@ public final class ExtensionManager {
     }
 
     private Set<String> disabled() {
+        return idSet("disabled");
+    }
+
+    private Set<String> enabled() {
+        return idSet("enabled");
+    }
+
+    private Set<String> idSet(String key) {
         Properties p = load(stateFile());
         Set<String> s = new LinkedHashSet<String>();
-        for (String x : p.getProperty("disabled", "").split(",")) {
+        for (String x : p.getProperty(key, "").split(",")) {
             if (!x.trim().isEmpty()) {
                 s.add(x.trim());
             }
@@ -1504,9 +1585,10 @@ public final class ExtensionManager {
         return s;
     }
 
-    private void saveDisabled(Set<String> d) {
+    private void saveState(Set<String> disabled, Set<String> enabled) {
         Properties p = load(stateFile());
-        p.setProperty("disabled", String.join(",", d));
+        p.setProperty("disabled", String.join(",", disabled));
+        p.setProperty("enabled", String.join(",", enabled));
         store(p, stateFile());
     }
 
