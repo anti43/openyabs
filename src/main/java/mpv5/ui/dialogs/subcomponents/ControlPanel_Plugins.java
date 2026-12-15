@@ -283,15 +283,20 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
             }
             availableSource.setVisible(false);
         } else {
-            if (catalog.plugins.isEmpty()) {
+            int shown = 0;
+            for (Available a : catalog.plugins) {
+                Installed inst = installedById.get(a.id);
+                if (inst != null && inst.isBuiltIn()) {
+                    continue;
+                }
+                availableList.add(availableRow(a, inst));
+                availableList.add(Box.createVerticalStrut(ModernTheme.px(8)));
+                shown++;
+            }
+            if (shown == 0) {
                 JLabel none = new JLabel(Messages.PLUGINS_AVAILABLE_NONE.toString());
                 none.setForeground(ModernTheme.muted());
                 availableList.add(none);
-            } else {
-                for (Available a : catalog.plugins) {
-                    availableList.add(availableRow(a, installedById.get(a.id)));
-                    availableList.add(Box.createVerticalStrut(ModernTheme.px(8)));
-                }
             }
             availableSource.setText(String.format(Messages.PLUGINS_AVAILABLE_SOURCE.toString(), catalog.yabsVersion));
             availableSource.setVisible(true);

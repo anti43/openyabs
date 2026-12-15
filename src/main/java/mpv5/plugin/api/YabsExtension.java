@@ -95,6 +95,17 @@ public interface YabsExtension {
     }
 
     /**
+     * Whether this plugin should be enabled on first discovery when no explicit
+     * user preference exists in {@code plugins.properties}. Optional built-in
+     * system plugins override this to return {@code false}.
+     *
+     * @return {@code true} to enable by default, {@code false} to start disabled
+     */
+    default boolean enabledByDefault() {
+        return true;
+    }
+
+    /**
      * Where YaBS looks for new versions of this plugin: a GitHub repository
      * as "owner/repository" (e.g. "example/yabs-hello"). Its latest release
      * (no pre-release) must be tagged with the version ("1.2.0" or "v1.2.0")
