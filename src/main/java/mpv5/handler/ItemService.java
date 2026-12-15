@@ -274,11 +274,14 @@ public final class ItemService {
     }
 
     /**
-     * Ensures an invoice has status "finished" (abgeschlossen) and end date is set.
-     * If end date is empty or older than the service date (datetodo / dateadded),
-     * it is updated to the due date (if calculable and not before worked-on) or the worked-on date.
-     * The method is idempotent: if nothing needs to change, nothing is saved,
-     * so already finalized (locked) documents are not written again.
+     * Ensures an invoice has status "finished" (abgeschlossen) if it is still
+     * in an open status, and ensures the end date is set. Already-settled
+     * statuses ({@link Item#STATUS_PAID} and {@link Item#STATUS_CANCELLED})
+     * are preserved. If end date is empty or older than the service date
+     * (datetodo / dateadded), it is updated to the due date (if calculable
+     * and not before worked-on) or the worked-on date. The method is
+     * idempotent: if nothing needs to change, nothing is saved, so already
+     * finalized (locked) documents are not written again.
      *
      * @param item the item to finalize
      * @param save false if the caller saves the item itself
@@ -289,7 +292,10 @@ public final class ItemService {
             return false;
         }
         boolean changed = false;
-        if (item.__getIntstatus() != Item.STATUS_FINISHED) {
+        int currentStatus = item.__getIntstatus();
+        if (currentStatus != Item.STATUS_FINISHED
+                && currentStatus != Item.STATUS_PAID
+                && currentStatus != Item.STATUS_CANCELLED) {
             item.setIntstatus(Item.STATUS_FINISHED);
             changed = true;
         }

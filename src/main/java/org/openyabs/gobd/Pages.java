@@ -376,7 +376,7 @@ final class Pages {
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        JCheckBox autoLock = new JCheckBox("Rechnungen beim Export (PDF / ZUGFeRD / XRechnung) automatisch festschreiben (GoBD-Standard)",
+        JCheckBox autoLock = new JCheckBox("Rechnungen beim Export (PDF / ZUGFeRD / XRechnung) und bei Zahlung (\u201eBezahlt\u201c) automatisch festschreiben (GoBD-Standard)",
                 g.yabs.settings().getBoolean(Gobd.S_AUTOLOCK, true));
         autoLock.setAlignmentX(Component.LEFT_ALIGNMENT);
         autoLock.addActionListener(e -> {

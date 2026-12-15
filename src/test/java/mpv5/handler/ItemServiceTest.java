@@ -82,4 +82,48 @@ class ItemServiceTest {
         assertEquals(Item.STATUS_FINISHED, item.__getIntstatus());
         assertEquals(futureEnd, item.__getDateend());
     }
+
+    @Test
+    void ensureFinishedAndEndDatePreservesPaidAndCancelledStatus() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(2026, java.util.Calendar.NOVEMBER, 1, 10, 0, 0);
+        Date workedOn = cal.getTime();
+        cal.set(2026, java.util.Calendar.NOVEMBER, 10, 10, 0, 0);
+        Date endDate = cal.getTime();
+
+        for (int type : new int[]{Item.TYPE_INVOICE, Item.TYPE_DEPOSIT, Item.TYPE_PART_PAYMENT, Item.TYPE_CREDIT}) {
+            Item paid = new Item();
+            paid.setInttype(type);
+            paid.setIntstatus(Item.STATUS_PAID);
+            paid.setDatetodo(workedOn);
+            paid.setDateend(endDate);
+            assertTrue(ItemService.ensureFinishedAndEndDate(paid, false));
+            assertEquals(Item.STATUS_PAID, paid.__getIntstatus(), "paid status preserved for type " + type);
+            assertEquals(endDate, paid.__getDateend(), "paid end date preserved for type " + type);
+
+            Item paidWithoutEnd = new Item();
+            paidWithoutEnd.setInttype(type);
+            paidWithoutEnd.setIntstatus(Item.STATUS_PAID);
+            paidWithoutEnd.setDatetodo(workedOn);
+            paidWithoutEnd.setDateend(null);
+            assertTrue(ItemService.ensureFinishedAndEndDate(paidWithoutEnd, false));
+            assertEquals(Item.STATUS_PAID, paidWithoutEnd.__getIntstatus(), "paid status preserved without end date for type " + type);
+            assertEquals(workedOn, paidWithoutEnd.__getDateend(), "missing end date populated for type " + type);
+
+            Item cancelled = new Item();
+            cancelled.setInttype(type);
+            cancelled.setIntstatus(Item.STATUS_CANCELLED);
+            cancelled.setDatetodo(workedOn);
+            cancelled.setDateend(endDate);
+            assertTrue(ItemService.ensureFinishedAndEndDate(cancelled, false));
+            assertEquals(Item.STATUS_CANCELLED, cancelled.__getIntstatus(), "cancelled status preserved for type " + type);
+        }
+
+        Item inProgress = new Item();
+        inProgress.setInttype(Item.TYPE_INVOICE);
+        inProgress.setIntstatus(Item.STATUS_IN_PROGRESS);
+        inProgress.setDatetodo(workedOn);
+        assertTrue(ItemService.ensureFinishedAndEndDate(inProgress, false));
+        assertEquals(Item.STATUS_FINISHED, inProgress.__getIntstatus());
+    }
 }

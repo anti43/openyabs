@@ -301,27 +301,40 @@ final class Views {
         }
         Object[] lock = g.lockRecord(doc.__getIDS());
         if (lock == null) {
-            //a saved draft
             panel.setContentLocked(false);
+            int st = doc.__getIntstatus();
+            boolean settled = st == Item.STATUS_PAID || st == Item.STATUS_FINISHED || st == Item.STATUS_CANCELLED;
+            JButton finalizeNow = button("Jetzt festschreiben", () -> {
+                if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(panel)) {
+                    return;
+                }
+                DatabaseObject current = panel.getDataOwner();
+                if (current instanceof Item) {
+                    g.finalizeDocument((Item) current, null);
+                }
+            });
+            if (settled) {
+                String statusName = Item.getStatusString(st);
+                panel.setPluginBadge(badge("NICHT FESTGESCHRIEBEN", AMBER_BG, AMBER_FG, AMBER_LINE,
+                        "Dieser Beleg ist im Status \u201e" + statusName + "\u201c, aber noch nicht nach GoBD festgeschrieben."));
+                String hint = "Beleg ist im Status \u201e" + statusName + "\u201c, aber noch nicht nach GoBD festgeschrieben."
+                        + (st == Item.STATUS_PAID || st == Item.STATUS_CANCELLED
+                                ? " Zum Bearbeiten ggf. erst den Status \u00e4ndern."
+                                : "");
+                panel.setPluginBanner(banner(hint, true, AMBER_BG, AMBER_FG, AMBER_LINE, 5, finalizeNow));
+                return;
+            }
+            //a saved draft
             JLabel draft = new JLabel("ENTWURF");
             draft.setOpaque(true);
             draft.setBackground(ModernTheme.accentSoft());
             draft.setForeground(ModernTheme.accent());
             draft.setFont(ModernTheme.font(0, Font.BOLD));
             draft.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(2), ModernTheme.px(8), ModernTheme.px(2), ModernTheme.px(8)));
-            draft.setToolTipText("Dieser Beleg ist noch nicht nach GoBD festgeschrieben und wird beim Export automatisch gesichert.");
+            draft.setToolTipText("Dieser Beleg ist noch nicht nach GoBD festgeschrieben und wird beim Export oder bei Zahlung automatisch gesichert.");
             panel.setPluginBadge(draft);
-            JPanel b = banner("Entwurf: wird beim Ausstellen (PDF, E-Rechnung, Drucken) automatisch festgeschrieben.",
-                    false, ModernTheme.accentSoft(), ModernTheme.foreground(), ModernTheme.border(), 5,
-                    button("Jetzt festschreiben", () -> {
-                        if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(panel)) {
-                            return;
-                        }
-                        DatabaseObject current = panel.getDataOwner();
-                        if (current instanceof Item) {
-                            g.finalizeDocument((Item) current, null);
-                        }
-                    }));
+            JPanel b = banner("Entwurf: wird beim Ausstellen (PDF, E-Rechnung, Drucken) oder bei Zahlung automatisch festgeschrieben.",
+                    false, ModernTheme.accentSoft(), ModernTheme.foreground(), ModernTheme.border(), 5, finalizeNow);
             panel.setPluginBanner(b);
             return;
         }
