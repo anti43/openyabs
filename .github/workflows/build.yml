@@ -140,6 +140,10 @@ jobs:
             --tests 'mpv5.db.RecordLockOnMySQLTest' \
             --tests 'mpv5.db.AppOnMySQLTest'
 
+      - name: Show failed tests
+        if: failure()
+        run: grep -l -E '<(failure|error)' build/test-results/test/*.xml | xargs -r cat | head -c 200000
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
