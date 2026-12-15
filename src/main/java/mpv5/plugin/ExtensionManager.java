@@ -149,8 +149,17 @@ public final class ExtensionManager {
         public final String title;
         public final String description;
         public final Runnable action;
+        /**
+         * true: the command opens the plugin's setup ({@code addSetup})
+         */
+        public final boolean setup;
 
         Command(String owner, String plugin, String title, String description, Runnable action) {
+            this(owner, plugin, title, description, action, false);
+        }
+
+        Command(String owner, String plugin, String title, String description, Runnable action, boolean setup) {
+            this.setup = setup;
             this.owner = owner;
             this.plugin = plugin;
             this.title = title;
@@ -172,8 +181,17 @@ public final class ExtensionManager {
         public final String title;
         public final String description;
         public final Supplier<JComponent> page;
+        /**
+         * true: the page is the plugin's setup ({@code addSetup})
+         */
+        public final boolean setup;
 
         Page(String owner, String title, String description, Supplier<JComponent> page) {
+            this(owner, title, description, page, false);
+        }
+
+        Page(String owner, String title, String description, Supplier<JComponent> page, boolean setup) {
+            this.setup = setup;
             this.owner = owner;
             this.title = title;
             this.description = description == null ? "" : description;
@@ -1550,7 +1568,7 @@ public final class ExtensionManager {
         }
     }
 
-    static String name(Installed i) {
+    public static String name(Installed i) {
         if (i == null) {
             return "";
         }
@@ -1648,14 +1666,15 @@ public final class ExtensionManager {
             String pageTitle = (title == null || title.trim().isEmpty()) ? name(plugin) : title.trim();
             String cmdTitle = (commandTitle == null || commandTitle.trim().isEmpty()) ? pageTitle + ": Setup" : commandTitle.trim();
             String tabTitle = pageTitle.toLowerCase(Locale.ROOT).contains("setup") ? pageTitle : pageTitle + " \u2013 Setup";
-            addSettingsPage(pageTitle, description, page);
+            pages.add(new Page(owner, pageTitle, description, page, true));
             Runnable open = () -> {
                 JComponent view = page.get();
                 if (view != null) {
                     openTab(tabTitle, view);
                 }
             };
-            addCommand(cmdTitle, description, open);
+            commands.add(new Command(owner, name(plugin), cmdTitle, description, guarded(open), true));
+            fireChanged();
             this.firstLoadSetup = guarded(open);
         }
 
