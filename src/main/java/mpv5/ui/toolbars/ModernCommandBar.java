@@ -172,6 +172,10 @@ public class ModernCommandBar extends JPanel {
      */
     private final java.util.List<javax.swing.JComponent> viewMoreItems = new java.util.ArrayList<javax.swing.JComponent>();
     private final JMenuItem lock;
+    /**
+     * the lock of the record shown (released when another record is shown)
+     */
+    private final RecordActions.LockTracker lockTracker = new RecordActions.LockTracker();
     private final JPopupMenu output = new JPopupMenu();
     private final JMenuItem mail;
     private boolean isFavourite;
@@ -336,10 +340,10 @@ public class ModernCommandBar extends JPanel {
         });
         lock = menuItem(text("MPV5View.jButton21.toolTipText"), null, null);
         lock.setEnabled(!DatabaseObject.isAutoLockEnabled());
+        //lock, or unlock a record locked by the current user
         lock.addActionListener(e -> {
-            if (RecordActions.lock(view)) {
-                lock.setEnabled(false);
-            }
+            RecordActions.toggleLock(view);
+            setEditable(editable);
         });
         JMenuItem keys = menuItem(Messages.KEYBOARD_SHORTCUTS.toString(), "/images/16/configure_shortcuts.png", HELP);
         keys.addActionListener(e -> mpv5.ui.dialogs.ShortcutsDialog.show(this));
@@ -413,6 +417,13 @@ public class ModernCommandBar extends JPanel {
                 updatePluginBanner();
             } else {
                 SwingUtilities.invokeLater(this::updatePluginBanner);
+            }
+        });
+        viewComponent.addPropertyChangeListener(RecordActions.PROPERTY_LOCK, e -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                setEditable(editable);
+            } else {
+                SwingUtilities.invokeLater(() -> setEditable(editable));
             }
         });
         viewComponent.addPropertyChangeListener(DataPanel.PROPERTY_CONTENT_LOCKED, e -> {
@@ -758,10 +769,17 @@ public class ModernCommandBar extends JPanel {
                         : mpv5.usermanagement.MPSecurityManager.check(ctx, mpv5.usermanagement.MPSecurityManager.CREATE_OR_DELETE));
         boolean canCreateOrDelete = ctx == null
                 || mpv5.usermanagement.MPSecurityManager.check(ctx, mpv5.usermanagement.MPSecurityManager.CREATE_OR_DELETE);
-        save.setEnabled(on && canSave);
-        delete.setEnabled(on && canCreateOrDelete && !contentLocked && !statusLocked && !RecordActions.isPendingCopy(view));
+        //another user holds the lock of the record: read-only (also without auto lock)
+        boolean conflict = !lockTracker.update(view);
+        boolean lockedByMe = owner != null && owner.isLockedByMe();
+        boolean free = on && !conflict;
+        save.setEnabled(free && canSave);
+        delete.setEnabled(free && canCreateOrDelete && !contentLocked && !statusLocked && !RecordActions.isPendingCopy(view));
         saveAsNewItem.setEnabled(canCreateOrDelete);
-        lock.setEnabled(on && canSave && !contentLocked && !statusLocked && !DatabaseObject.isAutoLockEnabled());
+        lock.setText(lockedByMe ? Messages.ACTION_UNLOCK.toString() : text("MPV5View.jButton21.toolTipText"));
+        //a record locked by another user can be locked again once the lock is gone
+        lock.setEnabled(owner != null && owner.isExisting() && (on || conflict) && canSave && !contentLocked && !statusLocked
+                && !DatabaseObject.isAutoLockEnabled());
     }
 
     /**

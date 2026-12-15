@@ -381,12 +381,19 @@ public final class RecordActions {
      */
     public static boolean lock(DataPanel view) {
         DatabaseObject dato = view.getDataOwner();
+        if (dato == null) {
+            return false;
+        }
         if (User.getCurrentUser().isDefault()) {
             Popup.notice(Messages.DEFAULT_USER);
         } else if (dato.isExisting()) {
-            if (dato.lock()) {
+            if (dato.isLockedByMe() || dato.lock()) {
                 Popup.notice(dato.toString() + Messages.LOCKED);
                 return true;
+            } else if (dato.hasLockConflict()) {
+                //another user holds the lock: read-only now
+                Popup.notice(String.format(Messages.LOCKED_BY_USER.toString(), dato.getLockHolder().display()));
+                fireLockChanged(view);
             } else {
                 Popup.notice(Messages.LOCK_FAILED);
             }
@@ -394,6 +401,159 @@ public final class RecordActions {
             Popup.notice(Messages.NOT_SAVED_YET);
         }
         return false;
+    }
+
+    /**
+     * Releases the lock of the current user on the record
+     *
+     * @param view
+     * @return true if the record is not locked by the current user any more
+     */
+    public static boolean unlock(DataPanel view) {
+        DatabaseObject dato = view.getDataOwner();
+        if (dato == null || !dato.isLockedByMe()) {
+            return true;
+        }
+        dato.release();
+        Popup.notice(dato.toString() + Messages.UNLOCKED);
+        fireLockChanged(view);
+        return !dato.isLockedByMe();
+    }
+
+    /**
+     * Locks the record, or releases the lock if the current user holds it
+     *
+     * @param view
+     * @return true if the record is locked by the current user now
+     */
+    public static boolean toggleLock(DataPanel view) {
+        DatabaseObject dato = view.getDataOwner();
+        if (dato != null && dato.isLockedByMe()) {
+            unlock(view);
+            return false;
+        }
+        boolean locked = lock(view);
+        fireLockChanged(view);
+        return locked;
+    }
+
+    /**
+     * Property of a view, fired when the lock of its record changed
+     */
+    public static final String PROPERTY_LOCK = "yabs.recordLock";
+
+    private static void fireLockChanged(DataPanel view) {
+        if (view instanceof javax.swing.JComponent) {
+            ((javax.swing.JComponent) view).putClientProperty(PROPERTY_LOCK, Long.valueOf(System.nanoTime()));
+        }
+    }
+
+    /**
+     * The view is closed (its tab removed): releases the lock of its record,
+     * unless another tab shows the same record
+     *
+     * @param view
+     * @param tabs the tabs of the view (may be null)
+     */
+    public static void releaseOnClose(DataPanel view, javax.swing.JTabbedPane tabs) {
+        try {
+            DatabaseObject dato = view == null ? null : view.getDataOwner();
+            if (dato == null || !dato.isLockedByMe()) {
+                return;
+            }
+            if (tabs != null) {
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    java.awt.Component c = tabs.getComponentAt(i);
+                    if (c instanceof javax.swing.JScrollPane) {
+                        c = ((javax.swing.JScrollPane) c).getViewport().getView();
+                    }
+                    if (c != view && c instanceof DataPanel && sameRecord(((DataPanel) c).getDataOwner(), dato)) {
+                        DatabaseObject other = ((DataPanel) c).getDataOwner();
+                        if (other == dato) {
+                            //the same object in another tab: it keeps the lock
+                            return;
+                        }
+                    }
+                }
+            }
+            dato.release();
+        } catch (Exception e) {
+            Log.Debug(RecordActions.class, e);
+        }
+    }
+
+    private static boolean sameRecord(DatabaseObject a, DatabaseObject b) {
+        return a != null && b != null && a.isExisting() && b.isExisting()
+                && a.getDbIdentity().equals(b.getDbIdentity()) && a.__getIDS().intValue() == b.__getIDS().intValue();
+    }
+
+    /**
+     * Follows the record shown by a view (for its toolbar): when the view
+     * shows another record, the lock of the former record is released and the
+     * new one is checked against the lock table (read-only if another user
+     * holds the lock; with auto lock it is locked for the current user)
+     */
+    public static final class LockTracker {
+
+        private DatabaseObject shown;
+        private String shownKey;
+
+        /**
+         * @param view
+         * @return false if the record shown is locked by another user
+         */
+        public synchronized boolean update(DataPanel view) {
+            DatabaseObject owner = view == null ? null : view.getDataOwner();
+            String key = keyOf(owner);
+            if (owner == shown && java.util.Objects.equals(key, shownKey)) {
+                return owner == null || !owner.hasLockConflict();
+            }
+            DatabaseObject former = shown;
+            shown = owner;
+            shownKey = key;
+            if (former != null && former != owner) {
+                //the view does not show the former record any more
+                releaseUnlessShown(former, view);
+            }
+            if (owner != null && key != null) {
+                owner.prepareForEditing();
+                return !owner.hasLockConflict();
+            }
+            return true;
+        }
+
+        private static void releaseUnlessShown(DatabaseObject former, DataPanel view) {
+            if (!former.isLockedByMe()) {
+                return;
+            }
+            javax.swing.JTabbedPane tabs = tabsOf(view);
+            if (tabs != null) {
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    java.awt.Component c = tabs.getComponentAt(i);
+                    if (c instanceof javax.swing.JScrollPane) {
+                        c = ((javax.swing.JScrollPane) c).getViewport().getView();
+                    }
+                    if (c instanceof DataPanel && ((DataPanel) c).getDataOwner() == former) {
+                        return;
+                    }
+                }
+            }
+            former.release();
+        }
+
+        private static javax.swing.JTabbedPane tabsOf(DataPanel view) {
+            if (view instanceof java.awt.Component) {
+                return (javax.swing.JTabbedPane) javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JTabbedPane.class, (java.awt.Component) view);
+            }
+            return null;
+        }
+
+        private static String keyOf(DatabaseObject o) {
+            if (o == null || !o.isExisting() || !Context.isLockable(o.getContext())) {
+                return null;
+            }
+            return o.getDbIdentity() + "@" + o.__getIDS();
+        }
     }
 
     /**

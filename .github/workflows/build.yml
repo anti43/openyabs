@@ -98,6 +98,53 @@ jobs:
         with:
           name: test-reports-${{ github.run_number }}
           path: build/reports/tests/
+
+  # the database tests on MySQL and MariaDB servers (record locks, a new installation),
+  # which the build job skips (no server there)
+  mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.4', 'mariadb:11.4']
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: yabs
+          MARIADB_ROOT_PASSWORD: yabs
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pyabs || mariadb-admin ping -h 127.0.0.1 -uroot -pyabs"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install fonts and virtual display
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation xvfb
+
+      - name: Database tests on ${{ matrix.image }}
+        env:
+          YABS_TEST_MYSQL: jdbc:mysql://127.0.0.1:3306/?user=root&password=yabs
+        run: |
+          xvfb-run -a ./gradlew --no-daemon test \
+            --tests 'mpv5.db.RecordLockOnMySQLTest' \
+            --tests 'mpv5.db.AppOnMySQLTest'
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-reports-mysql-${{ strategy.job-index }}-${{ github.run_number }}
+          path: build/reports/tests/
           if-no-files-found: ignore
 
   installers:

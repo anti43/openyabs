@@ -2,6 +2,7 @@ package mpv5.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -114,7 +115,13 @@ abstract class AppOnDatabase {
         }
     }
 
-    void newInstallationSaveAndLoad(String driver, String location, String dbname, String user, String password) throws Exception {
+    /**
+     * A new database like the first start assistant creates it, the admin
+     * signed in
+     *
+     * @return the admin
+     */
+    User installNewDatabase(String driver, String location, String dbname, String user, String password) throws Exception {
         if (System.getenv("YABS_TEST_DEBUG") != null) {
             mpv5.logging.Log.setLogLevel(mpv5.logging.Log.LOGLEVEL_DEBUG);
         }
@@ -128,17 +135,22 @@ abstract class AppOnDatabase {
         LocalSettings.setProperty(LocalSettings.DBPASSWORD, password);
         LocalSettings.setProperty(LocalSettings.CACHE_DIR, new File(dir, "cache").getPath());
         LocalSettings.save(0);
+        //like the first start assistant
+        DatabaseConnection conn = new DatabaseConnection();
+        assertTrue(conn.connect(driver, user, password, location, dbname, "", true));
+        assertTrue(conn.runQueries(new DatabaseInstallation().getStructure()));
+        assertTrue(conn.runQueries(new DatabaseInstallation().getInitialData()));
+        QueryHandler.instanceOf();//version check: nothing to update
+        Object[][] version = QueryHandler.instanceOf().clone("globalsettings").select("value", new String[]{"cname", "yabs_dbversion", "'"});
+        assertEquals(String.valueOf(mpv5.globals.Constants.DATABASE_VERSION), String.valueOf(version[0][0]).trim(), "created at the current version");
+        User admin = (User) DatabaseObject.getObject(Context.getUser(), "admin");
+        User._setUser(admin);
+        return admin;
+    }
+
+    void newInstallationSaveAndLoad(String driver, String location, String dbname, String user, String password) throws Exception {
         try {
-            //like the first start assistant
-            DatabaseConnection conn = new DatabaseConnection();
-            assertTrue(conn.connect(driver, user, password, location, dbname, "", true));
-            assertTrue(conn.runQueries(new DatabaseInstallation().getStructure()));
-            assertTrue(conn.runQueries(new DatabaseInstallation().getInitialData()));
-            QueryHandler.instanceOf();//version check: nothing to update
-            Object[][] version = QueryHandler.instanceOf().clone("globalsettings").select("value", new String[]{"cname", "yabs_dbversion", "'"});
-            assertEquals(String.valueOf(mpv5.globals.Constants.DATABASE_VERSION), String.valueOf(version[0][0]).trim(), "created at the current version");
-            User admin = (User) DatabaseObject.getObject(Context.getUser(), "admin");
-            User._setUser(admin);
+            User admin = installNewDatabase(driver, location, dbname, user, password);
             mpv5.handler.FirstStartSetup.prepare(admin, true, null);
 
             //the 18 demo templates and the small business invoice, saved with their dates (H2 TIMESTAMP
@@ -676,5 +688,220 @@ abstract class AppOnDatabase {
             r.next();
             assertEquals(0, r.getInt(1), "no data found is no error");
         }
+    }
+
+    /**
+     * Record locks between two users (one program instance plays both, each
+     * with its own object cache): auto lock, manual lock and unlock, a lock
+     * blocking open and save of another user also without auto lock, the
+     * lock after a lost connection and after {@link QueryHandler#restart()},
+     * and releasing all locks of a user
+     */
+    void recordLocking(String driver, String location, String dbname, String user, String password) throws Exception {
+        try {
+            User alice = installNewDatabase(driver, location, dbname, user, password);
+            assertTrue(DatabaseObject.isCachingEnabled(), "with the object cache");
+            User bob = new User();
+            bob.setCname("bob");
+            bob.setFullname("Bob");
+            bob.setPassword("test");
+            bob.setInthighestright(mpv5.usermanagement.MPSecurityManager.RIGHT_TO_CREATE_OR_DELETE);
+            bob.setGroupsids(1);
+            bob.setIsenabled(true);
+            assertTrue(bob.save(true));
+            int id = newContact("Locked GmbH");
+
+            //auto lock: opened for editing by alice, read-only for bob
+            DatabaseObject.setAutoLockEnabled(true);
+            try {
+                Contact a1 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+                assertTrue(a1.prepareForEditing());
+                assertTrue(a1.isLockedByMe());
+                assertEquals(alice.__getIDS().intValue(), mpv5.db.common.DatabaseObjectLock.holderOf(Context.getContact(), id).userId);
+                //lists and lookups do not lock
+                DatabaseObject.getObjects(Context.getContact());
+                DatabaseObject.getObject(Context.getCustomer(), id);
+                assertEquals(1, locks(null));
+                //the same record opened twice by alice: one lock
+                Contact a1b = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+                assertTrue(a1b.prepareForEditing());
+                assertTrue(a1b.isLockedByMe());
+
+                asOtherClient(bob);
+                Contact b1 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+                assertNotSame(a1, b1);
+                assertTrue(!b1.prepareForEditing(), "locked by alice");
+                assertTrue(b1.isReadOnly());
+                assertTrue(b1.hasLockConflict());
+                assertEquals("admin", b1.getLockHolder().display());
+                assertTrue(!b1.save(true), "no save of a locked record");
+                //the read-only object is not kept in the cache
+                assertNotSame(b1, DatabaseObject.getObject(Context.getContact(), id));
+                for (DatabaseObject o : DatabaseObject.getObjects(Context.getContact())) {
+                    assertNotSame(b1, o);
+                }
+
+                //alice closes one view: still locked; the second: released
+                asOtherClient(alice);
+                a1b.release();
+                assertEquals(1, locks(alice));
+                a1.release();
+                assertEquals(0, locks(null));
+                assertTrue(!a1.isLockedByMe());
+
+                //bob opens it again (also the object read-only before): editable and locked for bob
+                asOtherClient(bob);
+                Contact b2 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+                assertTrue(b2.prepareForEditing());
+                assertTrue(b2.isLockedByMe());
+                assertTrue(!b2.isReadOnly());
+                assertTrue(b1.prepareForEditing(), "the former read-only object is editable again");
+                assertTrue(!b1.isReadOnly());
+                b2.setCity("Bonn");
+                assertTrue(b2.save(true));
+                assertEquals(1, locks(bob));
+                b1.release();
+                b2.release();
+                assertEquals(0, locks(null));
+            } finally {
+                DatabaseObject.setAutoLockEnabled(false);
+            }
+
+            //manual lock without auto lock: blocks open and save of bob, unlock frees it
+            asOtherClient(alice);
+            Contact a2 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            assertTrue(a2.prepareForEditing());
+            assertTrue(!a2.isLockedByMe(), "no auto lock");
+            assertEquals(0, locks(null));
+            assertTrue(a2.lock());
+            assertTrue(a2.isLockedByMe());
+            assertTrue(a2.lock(), "locking again is fine");
+            assertEquals(1, locks(alice));
+
+            asOtherClient(bob);
+            Contact b3 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            assertTrue(!b3.lock(), "locked by alice");
+            assertTrue(b3.hasLockConflict());
+            Contact b4 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            assertTrue(!b4.prepareForEditing(), "opened by bob: read-only");
+            Contact b5 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            b5.setCity("Overwritten");
+            assertTrue(!b5.save(true), "save of bob blocked");
+            assertTrue(b5.hasLockConflict());
+            asOtherClient(alice);
+            assertEquals("Bonn", ((Contact) DatabaseObject.getObject(Context.getContact(), id)).__getCity());
+            a2.setCity("Köln");
+            assertTrue(a2.save(true), "the lock holder saves");
+
+            //unlock (the toggle of the toolbar) and lock again
+            a2.release();
+            assertTrue(!a2.isLockedByMe());
+            assertEquals(0, locks(null));
+            assertTrue(a2.lock());
+            a2.release();
+
+            asOtherClient(bob);
+            Contact b6 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            assertTrue(b6.prepareForEditing());
+            b6.setCity("Bonn");
+            assertTrue(b6.save(true), "unlocked: bob saves");
+            assertTrue(b3.lock(), "bob locks after the unlock");
+            assertEquals(1, locks(bob));
+            b3.release();
+
+            //a lost connection, a restarted handler: lock and unlock still work (no stale statement)
+            asOtherClient(alice);
+            DatabaseConnection.getConnector().getConnection().close();
+            Contact a3 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            DatabaseConnection.getConnector().getConnection().close();
+            assertTrue(a3.lock(), "lock after the connection was closed");
+            assertEquals(1, locks(alice));
+            DatabaseConnection.getConnector().getConnection().close();
+            a3.release();
+            assertEquals(0, locks(null));
+            QueryHandler.restart();
+            assertTrue(a3.lock(), "lock after restart");
+            assertEquals(1, locks(alice));
+            QueryHandler.restart();
+            assertTrue(!a3.isLockedByMe(), "restart forgets the locks of the former connection");
+            assertTrue(a3.lock(), "the own lock row is taken over");
+            a3.release();
+            assertEquals(0, locks(null));
+
+            //all locks of a user released at once (none skipped)
+            java.util.List<Contact> many = new java.util.ArrayList<>();
+            for (int i = 0; i < 7; i++) {
+                Contact m = (Contact) DatabaseObject.getObject(Context.getContact(), newContact("Many " + i));
+                assertTrue(m.lock());
+                many.add(m);
+            }
+            assertEquals(7, mpv5.db.common.DatabaseObjectLock.countLockedFor(alice));
+            asOtherClient(bob);
+            Contact b7 = (Contact) DatabaseObject.getObject(Context.getContact(), id);
+            assertTrue(b7.lock());
+            asOtherClient(alice);
+            assertEquals(7, locks(alice));
+            mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(alice);
+            assertEquals(0, mpv5.db.common.DatabaseObjectLock.countLockedFor(alice));
+            assertEquals(0, locks(alice));
+            assertEquals(1, locks(bob), "the lock of another user stays");
+            for (Contact m : many) {
+                assertTrue(!m.isLockedByMe());
+                assertTrue(m.lock(), "lockable again");
+            }
+            mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(alice);
+            mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(bob);
+            assertEquals(0, locks(null));
+        } finally {
+            DatabaseObject.setAutoLockEnabled(false);
+            DatabaseConnection.shutdown();
+        }
+    }
+
+    /**
+     * Another program instance with this user: its own (empty) object cache
+     */
+    private static void asOtherClient(User u) {
+        User._setUser(u);
+        DatabaseObject.clearCache();
+    }
+
+    private static int newContact(String name) {
+        Contact c = (Contact) DatabaseObject.getObject(Context.getContact());
+        c.setCname(name);
+        c.setisCustomer(true);
+        c.setDateadded(new Date());
+        assertTrue(c.save(true));
+        return c.__getIDS();
+    }
+
+    /**
+     * @param u null: all users
+     * @return the number of lock rows
+     */
+    private static int locks(User u) throws Exception {
+        Object[][] r = QueryHandler.getConnection().freeQuery("SELECT COUNT(*) FROM tablelock"
+                + (u == null ? "" : " WHERE usersids = " + u.__getIDS()), mpv5.usermanagement.MPSecurityManager.VIEW, null).getData();
+        return Integer.parseInt(String.valueOf(r[0][0]).trim());
+    }
+
+    /**
+     * @param env the variable with a JDBC URL (jdbc:mysql://host:port/?user=..&amp;password=..)
+     * @return host:port, user, password; null if the variable is not set
+     */
+    static String[] serverFromEnv(String env) {
+        String url = System.getenv(env);
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        java.net.URI u = java.net.URI.create(url.substring(5));
+        Map<String, String> q = new HashMap<String, String>();
+        for (String p : (u.getRawQuery() == null ? "" : u.getRawQuery()).split("&")) {
+            int i = p.indexOf('=');
+            if (i > 0) {
+                q.put(p.substring(0, i), java.net.URLDecoder.decode(p.substring(i + 1), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        return new String[]{u.getHost() + ":" + u.getPort(), q.getOrDefault("user", ""), q.getOrDefault("password", "")};
     }
 }

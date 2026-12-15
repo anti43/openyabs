@@ -482,6 +482,15 @@ public final class ConnectionManager extends JDialog {
         if (LocalSettings.getConnectionID() != id) {
             LocalSettings.save();
         }
+        //the record locks of this user in the database left behind
+        try {
+            if (DatabaseConnection.getConnector() != null && DatabaseConnection.getConnector().getConnection() != null) {
+                mpv5.db.common.DatabaseObjectLock.releaseAllObjectsFor(mpv5.db.objects.User.getCurrentUser());
+            }
+        } catch (Exception ex) {
+            mpv5.logging.Log.Debug(ConnectionManager.class, ex.getMessage());
+        }
+        mpv5.db.common.DatabaseObjectLock.forgetAll();
         LocalSettings.setConnectionID(id);
         LocalSettings.read();
         LocalSettings.apply();

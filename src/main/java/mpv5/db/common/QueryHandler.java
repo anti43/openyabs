@@ -116,6 +116,9 @@ public class QueryHandler implements Cloneable {
      */
     public static synchronized QueryHandler restart() {
         instance = null;
+        //the locks noted belong to the former connection; the lock statements are prepared
+        //per call on the current connection, nothing of them is cached
+        DatabaseObjectLock.forgetAll();
         DatabaseObject.clearCache();
         mpv5.handler.TemplateHandler.clearCache();
         mpv5.handler.FormatHandler.clearCache();
@@ -1378,8 +1381,6 @@ public class QueryHandler implements Cloneable {
     }
     private final Object uvppsLock = new Object();
     private final Object psHistoryLock = new Object();
-    private final Object psLockLock = new Object();
-    private final Object psUnLockLock = new Object();
     private final Object ivppsLock = new Object();
 
     /**
@@ -1534,57 +1535,277 @@ public class QueryHandler implements Cloneable {
     private static PreparedStatement psHistory;
 
     /**
-     * This is a special insert method for the Lock feature
+     * @return the configured table prefix, or "" if none is set (null, empty,
+     * the text "null") or if it is not a plain SQL identifier (letters,
+     * digits, underscore)
+     */
+    static String validPrefix() {
+        String p = DatabaseConnection.getPrefix();
+        if (p == null) {
+            return "";
+        }
+        p = p.trim();
+        if (p.isEmpty() || p.equalsIgnoreCase("null") || !p.matches("[A-Za-z0-9_]+")) {
+            return "";
+        }
+        return p;
+    }
+
+    /**
+     * @return the table of the record locks, with the table prefix
+     */
+    static String lockTable() {
+        String t = Context.getLock().getDbIdentity();
+        if (t == null || !t.matches("[A-Za-z0-9_]+")) {
+            t = Context.IDENTITY_LOCK;
+        }
+        return validPrefix() + t;
+    }
+
+    /**
+     * @param ex
+     * @return true if the exception (or one of its causes) is a unique key
+     * violation: SQLState 23505 (PostgreSQL, H2, Derby) or SQLState 23000 with
+     * error 1062/1586 (MySQL, MariaDB)
+     */
+    static boolean isDuplicateKey(SQLException ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof SQLException) {
+                SQLException s = (SQLException) t;
+                String state = s.getSQLState();
+                if ("23505".equals(state)) {
+                    return true;
+                }
+                if ("23000".equals(state) && (s.getErrorCode() == 1062 || s.getErrorCode() == 1586)) {
+                    return true;
+                }
+                if (s.getNextException() != null && s.getNextException() != s && isDuplicateKey(s.getNextException())) {
+                    return true;
+                }
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Inserts a record lock (one row per record in the lock table, unique by
+     * table and id).
+     *
+     * @param context the table of the record
+     * @param id the record
+     * @param user the user who gets the lock
+     * @return true if the record is locked for the user now (also if the user
+     * held the lock already), false if the lock could not be written because
+     * of a database error (logged; the record is not locked, but not read-only
+     * either)
+     * @throws UnableToLockException if another user holds the lock
+     */
+    protected boolean insertLock(Context context, int id, User user) throws UnableToLockException {
+        final String table = context.getDbIdentity();
+        final int uid = user.__getIDS();
+        SQLException last = null;
+        //a second try with a new connection: the connection may have been closed
+        //by the server (MySQL wait_timeout) or the network
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try {
+                try (PreparedStatement ps = sqlConn.prepareStatement(
+                        "INSERT INTO " + lockTable() + " (cname, rowid, usersids) VALUES (?, ?, ?)")) {
+                    ps.setString(1, table);
+                    ps.setLong(2, id);
+                    ps.setLong(3, uid);
+                    ps.executeUpdate();
+                }
+                commitIfNeeded();
+                //without the unique key (an old MyISAM table without index) two users could
+                //insert a lock for the same record: the first lock wins
+                Integer first = selectLockHolderId(table, id);
+                if (first != null && first != uid) {
+                    deleteLock(table, id, uid);
+                    throw new UnableToLockException(context, id, user);
+                }
+                return true;
+            } catch (SQLException ex) {
+                if (isDuplicateKey(ex)) {
+                    rollbackIfNeeded();
+                    Integer holder = selectLockHolderIdQuietly(table, id);
+                    if (holder != null && holder == uid) {
+                        Log.Debug(this, "Already locked by " + user + ": " + table + "@" + id);
+                        return true;
+                    }
+                    throw new UnableToLockException(context, id, user);
+                }
+                last = ex;
+                Log.Debug(this, "Lock of " + table + "@" + id + " failed (" + ex.getSQLState() + "/" + ex.getErrorCode() + "): " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        Log.Debug(QueryHandler.class, "Unable to write the lock of " + table + "@" + id + ": " + (last == null ? "" : last.getMessage()));
+        return false;
+    }
+
+    /**
+     * Removes the lock of the user from the record
      *
      * @param context
      * @param id
      * @param user
-     * @return
-     * @throws UnableToLockException
+     * @return true if the statement ran (also if there was no lock)
      */
-    protected boolean insertLock(Context context, int id, User user) throws UnableToLockException {
-        synchronized (psLockLock) {
+    protected boolean removeLock(Context context, int id, User user) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
             try {
-                if (psLock == null) {
-                    try {
-                        String query = "INSERT INTO " + Context.getLock().getDbIdentity() + " (cname, rowid, usersids) VALUES (?, ?, ?)";
-                        psLock = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query));
-                    } catch (SQLException ex) {
-                        mpv5.logging.Log.Debug(ex);//Logger.getLogger(QueryHandler.class.getName()).log(Level.SEVERE, null, ex);
-                    }
-                }
-                psLock.setString(1, context.getDbIdentity());
-                psLock.setInt(2, id);
-                psLock.setInt(3, user.__getIDS());
-                return psLock.execute();
+                deleteLock(context.getDbIdentity(), id, user.__getIDS());
+                return true;
             } catch (SQLException ex) {
-                throw new UnableToLockException(context, id, user);
+                Log.Debug(this, "Unlock of " + context.getDbIdentity() + "@" + id + " failed (" + ex.getSQLState() + "/" + ex.getErrorCode() + "): " + ex.getMessage());
+                reconnectAfterError();
             }
         }
+        return false;
     }
-    private static PreparedStatement psLock;
 
-    protected void removeLock(Context context, int id, User user) {
-        synchronized (psUnLockLock) {
-            try {
-                if (psUnLock == null) {
-                    try {
-                        String query = "DELETE FROM " + Context.getLock().getDbIdentity() + " WHERE cname = ? AND rowid = ? AND usersids = ?";
-                        psUnLock = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query));
-                    } catch (SQLException ex) {
-                        mpv5.logging.Log.Debug(ex);//Logger.getLogger(QueryHandler.class.getName()).log(Level.SEVERE, null, ex);
-                    }
-                }
-                psUnLock.setString(1, context.getDbIdentity());
-                psUnLock.setInt(2, id);
-                psUnLock.setInt(3, user.__getIDS());
-                psUnLock.execute();
+    /**
+     * Removes all locks of the user
+     *
+     * @param user
+     * @return true if the statement ran
+     */
+    protected boolean removeLocksOf(User user) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try (PreparedStatement ps = sqlConn.prepareStatement("DELETE FROM " + lockTable() + " WHERE usersids = ?")) {
+                ps.setLong(1, user.__getIDS());
+                ps.executeUpdate();
+                commitIfNeeded();
+                return true;
             } catch (SQLException ex) {
-                Log.Debug(ex);
+                Log.Debug(this, "Releasing the locks of " + user + " failed: " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param context
+     * @param id
+     * @return the user id and name (may be null) of the lock holder of the
+     * record, null if the record is not locked (or the lock table can not be
+     * read)
+     */
+    protected Object[] selectLockHolder(Context context, int id) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try (PreparedStatement ps = sqlConn.prepareStatement(
+                    "SELECT l.usersids, u.cname FROM " + lockTable() + " l LEFT JOIN "
+                    + validPrefix() + Context.getUser().getDbIdentity() + " u ON u.ids = l.usersids"
+                    + " WHERE l.cname = ? AND l.rowid = ? ORDER BY l.ids")) {
+                ps.setString(1, context.getDbIdentity());
+                ps.setLong(2, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return new Object[]{(int) rs.getLong(1), rs.getString(2)};
+                    }
+                    return null;
+                }
+            } catch (SQLException ex) {
+                Log.Debug(this, "Reading the lock of " + context.getDbIdentity() + "@" + id + " failed: " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        return null;
+    }
+
+    private Integer selectLockHolderId(String table, int id) throws SQLException {
+        try (PreparedStatement ps = sqlConn.prepareStatement(
+                "SELECT usersids FROM " + lockTable() + " WHERE cname = ? AND rowid = ? ORDER BY ids")) {
+            ps.setString(1, table);
+            ps.setLong(2, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? (int) rs.getLong(1) : null;
             }
         }
     }
-    private static PreparedStatement psUnLock;
+
+    private Integer selectLockHolderIdQuietly(String table, int id) {
+        try {
+            ensureOpen();
+            return selectLockHolderId(table, id);
+        } catch (SQLException ex) {
+            Log.Debug(this, ex.getMessage());
+            return null;
+        }
+    }
+
+    private void deleteLock(String table, int id, int uid) throws SQLException {
+        try (PreparedStatement ps = sqlConn.prepareStatement(
+                "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ? AND usersids = ?")) {
+            ps.setString(1, table);
+            ps.setLong(2, id);
+            ps.setLong(3, uid);
+            ps.executeUpdate();
+        }
+        commitIfNeeded();
+    }
+
+    private void commitIfNeeded() throws SQLException {
+        if (!sqlConn.getAutoCommit()) {
+            sqlConn.commit();
+        }
+    }
+
+    private void rollbackIfNeeded() {
+        try {
+            //PostgreSQL: a failed statement aborts the open transaction
+            if (!sqlConn.getAutoCommit()) {
+                sqlConn.rollback();
+            }
+        } catch (SQLException ex) {
+            Log.Debug(this, ex.getMessage());
+        }
+    }
+
+    /**
+     * After an error: if the connection is closed or broken, use the open
+     * (or a new) connection
+     */
+    private void reconnectAfterError() {
+        rollbackIfNeeded();
+        try {
+            if (sqlConn != null && !sqlConn.isClosed() && sqlConn.isValid(2)) {
+                return;
+            }
+        } catch (SQLException ignore) {
+            //not valid
+        }
+        try {
+            synchronized (QueryHandler.class) {
+                DatabaseConnection c = DatabaseConnection.getConnector();
+                if (c == null || c.getConnection() == null) {
+                    return;//shut down on purpose
+                }
+                Connection fresh = c.getConnection();
+                if (fresh == sqlConn || fresh.isClosed() || !fresh.isValid(2)) {
+                    Log.Print("Database connection is broken, reconnecting");
+                    c.reconnect(false);
+                    fresh = c.getConnection();
+                }
+                conn = c;
+                sqlConn = fresh;
+                if (instance != null && instance != this) {
+                    instance.conn = c;
+                    instance.sqlConn = fresh;
+                }
+            }
+        } catch (Exception ex) {
+            Log.Debug(QueryHandler.class, "Reconnect failed: " + ex.getMessage());
+        }
+    }
 
     /**
      * Updates the given column at the row with the given id
