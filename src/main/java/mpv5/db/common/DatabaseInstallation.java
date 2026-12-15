@@ -122,6 +122,17 @@ public class DatabaseInstallation {
         "CREATE TRIGGER products_trash2 AFTER DELETE ON products REFERENCING OLD AS newdata FOR EACH ROW DELETE FROM trashbin WHERE cname = 'products' AND  rowid = newdata.ids",
         "CREATE TRIGGER thrash_handler1 AFTER INSERT ON trashbin FOR EACH STATEMENT DELETE FROM trashbin WHERE deleteme = 0",
         "CREATE TRIGGER thrash_handler2 AFTER INSERT ON trashbin FOR EACH STATEMENT DELETE FROM trashbin WHERE ids IN (SELECT ids FROM trashbin WHERE EXISTS( SELECT ids FROM trashbin AS tmptable WHERE trashbin.cname = tmptable.cname AND trashbin.rowid = tmptable.rowid HAVING trashbin.ids < MAX(tmptable.ids) ) )",};
+    /**
+     * The old MySQL structure (MyISAM, utf8), only for migrations and old
+     * databases; new MySQL/MariaDB databases are created from the schema file
+     * (InnoDB, utf8mb4, tablelock with UNIQUE (cname, rowid) and a foreign key
+     * to users ON DELETE CASCADE).
+     * <br/>Record locks of an old MyISAM tablelock: MyISAM keeps the unique
+     * index (one lock per record) but ignores the foreign key (no cascade when
+     * a user is deleted, harmless). Should the unique index be missing,
+     * {@link QueryHandler#insertLock} still lets only the first lock of a
+     * record win.
+     */
     public static String[] MYSQL_STRUCTURE = new String[]{
         "CREATE TABLE accounts ( ids BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, intaccountclass SMALLINT DEFAULT 0, cname VARCHAR(250) NOT NULL, description VARCHAR(250) NOT NULL, taxvalue DOUBLE NOT NULL DEFAULT 0, dateadded DATE NOT NULL, intaddedby BIGINT(20) DEFAULT 0, intparentaccount BIGINT(20) DEFAULT 0, groupsids BIGINT(20) UNSIGNED NOT NULL DEFAULT 1, invisible SMALLINT DEFAULT 0, intaccounttype SMALLINT NOT NULL, intprofitfid SMALLINT NOT NULL, inttaxfid SMALLINT NOT NULL, inttaxuid SMALLINT NOT NULL, frame VARCHAR(25) NOT NULL, hierarchypath VARCHAR(250) DEFAULT NULL ) ENGINE=myisam DEFAULT CHARSET=utf8",
         "CREATE TABLE addresses ( ids BIGINT(20) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT, groupsids BIGINT(20) UNSIGNED NOT NULL DEFAULT 1, contactsids BIGINT(20) UNSIGNED NOT NULL, title VARCHAR(250) DEFAULT NULL, taxnumber VARCHAR(250) DEFAULT NULL, prename VARCHAR(250) DEFAULT NULL, cname VARCHAR(250) DEFAULT NULL, street VARCHAR(250) DEFAULT NULL, zip VARCHAR(50) DEFAULT NULL, city VARCHAR(300) DEFAULT NULL, company VARCHAR(250) DEFAULT NULL, department VARCHAR(250) DEFAULT NULL, country VARCHAR(50) DEFAULT NULL, ismale SMALLINT DEFAULT 0, intaddedby BIGINT(20) DEFAULT 0, dateadded DATE DEFAULT NULL, inttype SMALLINT DEFAULT 0, reserve1 VARCHAR(500) DEFAULT NULL, reserve2 VARCHAR(500) DEFAULT NULL ) ENGINE=myisam DEFAULT CHARSET=utf8",

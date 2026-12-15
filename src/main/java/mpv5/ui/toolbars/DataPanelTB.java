@@ -67,6 +67,7 @@ public class DataPanelTB extends javax.swing.JPanel implements ActionListener, I
         parents.showSearchBar(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(this, "jToggleButton1"));
         but1.setSelected(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(this, "jToggleButton1"));
         but6.setEnabled(!DatabaseObject.isAutoLockEnabled());
+        lockText = but6.getToolTipText();
 
         if (!(parents instanceof ExportablePanel)) {
             commonActionsToolbar.remove(odtButton);
@@ -75,14 +76,14 @@ public class DataPanelTB extends javax.swing.JPanel implements ActionListener, I
         }
 
         if (parents instanceof javax.swing.JComponent) {
+            ((javax.swing.JComponent) parents).addPropertyChangeListener(RecordActions.PROPERTY_LOCK, evt -> setEditable(editable));
             ((javax.swing.JComponent) parents).addPropertyChangeListener(DataPanel.PROPERTY_CONTENT_LOCKED, evt -> {
                 boolean locked = Boolean.TRUE.equals(evt.getNewValue());
                 if (locked) {
                     but5.setEnabled(false);
                     but6.setEnabled(false);
-                } else if (parents.getDataOwner() == null || !parents.getDataOwner().isReadOnly()) {
-                    but5.setEnabled(true);
-                    but6.setEnabled(!DatabaseObject.isAutoLockEnabled());
+                } else {
+                    setEditable(editable);
                 }
             });
         }
@@ -108,11 +109,25 @@ public class DataPanelTB extends javax.swing.JPanel implements ActionListener, I
      * @param on
      */
     public void setEditable(boolean on) {
+        editable = on;
         boolean contentLocked = parents != null && parents.isContentLocked();
-        but3.setEnabled(on);
-        but5.setEnabled(on && !contentLocked);
-        but6.setEnabled(on && !contentLocked);
+        //another user holds the lock of the record: read-only (also without auto lock)
+        boolean conflict = !lockTracker.update(parents);
+        DatabaseObject owner = parents == null ? null : parents.getDataOwner();
+        boolean lockedByMe = owner != null && owner.isLockedByMe();
+        boolean free = on && !conflict;
+        but3.setEnabled(free);
+        but5.setEnabled(free && !contentLocked);
+        but6.setEnabled(owner != null && owner.isExisting() && (on || conflict) && !contentLocked && !DatabaseObject.isAutoLockEnabled());
+        but6.setToolTipText(lockedByMe ? mpv5.globals.Messages.ACTION_UNLOCK.toString() : lockText);
     }
+
+    private boolean editable = true;
+    private String lockText;
+    /**
+     * the lock of the record shown (released when another record is shown)
+     */
+    private final RecordActions.LockTracker lockTracker = new RecordActions.LockTracker();
 
     /**
      *
@@ -415,9 +430,9 @@ public class DataPanelTB extends javax.swing.JPanel implements ActionListener, I
 }//GEN-LAST:event_but4ActionPerformed
 
     private void but6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_but6ActionPerformed
-        if (RecordActions.lock(parents)) {
-            but6.setEnabled(false);
-        }
+        //lock, or unlock a record locked by the current user
+        RecordActions.toggleLock(parents);
+        setEditable(editable);
 }//GEN-LAST:event_but6ActionPerformed
 
     private void printButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_printButtonActionPerformed

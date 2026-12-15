@@ -1043,8 +1043,8 @@ public final class FirstStart extends JFrame {
                     bar.setValue(pct);
                     bar.setString(m);
                 }));
-                try (java.sql.Connection c = java.sql.DriverManager.getConnection(
-                        conn.getCtype().getConnectionString(false), s.user, s.password)) {
+                try (java.sql.Connection c = mysqlQuoted(java.sql.DriverManager.getConnection(
+                        conn.getCtype().getConnectionString(false), s.user, s.password))) {
                     imported = i.importInto(imp, c);
                     signedIn = mpv5.db.migration.Yabs132Import.signInUser(c);
                 } catch (mpv5.db.migration.Yabs132Import.ImportException e) {
@@ -1403,5 +1403,14 @@ public final class FirstStart extends JFrame {
         public Dimension getMaximumSize() {
             return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
         }
+    }
+
+    /**
+     * @param c
+     * @return on MySQL the connection which quotes reserved table names
+     */
+    private static java.sql.Connection mysqlQuoted(java.sql.Connection c) {
+        return mpv5.db.common.ConnectionTypeHandler.getDriverType() == mpv5.db.common.ConnectionTypeHandler.MYSQL
+                ? mpv5.db.common.MySqlIdentifiers.wrap(c) : c;
     }
 }

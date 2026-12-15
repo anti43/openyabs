@@ -356,6 +356,10 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
             return;
         }
         if (databaseObject != null && databaseObject.__getIDS() > 0) {
+            if (databaseObject.hasLockConflict()) {
+                //read-only because another user holds the lock: never kept, the lock may be gone soon
+                return;
+            }
             if (databaseObject.IDENTITY == null) {
                 throw new IllegalStateException("IDENTITY must bes set!");
             }
@@ -402,6 +406,10 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
         final String uid = context.getDbIdentity() + "@" + id;
         SoftReference<DatabaseObject> ref = cache.get(uid);
         DatabaseObject o = ref == null ? null : ref.get();
+        if (o != null && o.hasLockConflict()) {
+            cache.remove(uid, ref);
+            o = null;
+        }
         if (o == null) {
             if (ref != null) {
                 //was already garbage collected
@@ -594,6 +602,10 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
     private int intaddedby = 0;
     private Date dateadded = new Date(0);
     private transient DatabaseObjectLock LOCK = new DatabaseObjectLock(this);
+    /**
+     * another user holds the lock of the record: read-only
+     */
+    private transient volatile DatabaseObjectLock.Holder lockHolder;
     private Color color = Color.WHITE;
     /**
      *
@@ -1020,6 +1032,15 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                         }
                     }
                 } else {
+                    if (Context.isLockable(getContext()) && !isLockedByMe()) {
+                        DatabaseObjectLock.Holder other = DatabaseObjectLock.lockedByOther(this);
+                        if (other != null) {
+                            lockHolder = other;
+                            mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.LOCKED_BY_USER.toString(), other.display()), Color.RED);
+                            Log.Debug(this, "Update denied, locked by " + other + ": " + getContext() + " id=" + ids);
+                            return false;
+                        }
+                    }
                     if (!mpv5.usermanagement.MPSecurityManager.check(getContext(), mpv5.usermanagement.MPSecurityManager.EDIT)) {
                         mpv5.YabsViewProxy.instance().addMessage(Messages.SECURITYMANAGER_DENIED.toString(), Color.RED);
                         Log.Debug(this, "Update denied by MPSecurityManager for " + getContext() + " id=" + ids);
@@ -1084,6 +1105,10 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 Log.Debug(e);
                 return false;
             }
+        } else if (lockHolder != null) {
+            //another user holds the lock: not saved (the view must not pretend it was)
+            mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.LOCKED_BY_USER.toString(), lockHolder.display()), Color.RED);
+            return false;
         } else {
             mpv5.YabsViewProxy.instance().addMessage("You cannot alter the read only object: " + this, Color.RED);//TODO: l10n
             return true;//fake it for the ui
@@ -1297,7 +1322,9 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      * @return
      */
     public boolean lock() {
-        if (!this.isReadOnly()) {
+        if (!this.readOnly) {
+            //a former conflict is checked again
+            lockHolder = null;
             return LOCK.aquire();
         } else {
             Log.Debug(this, getCname() + " is readonly, lock not required.");
@@ -1310,6 +1337,71 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      */
     public void release() {
         LOCK.release();
+    }
+
+    /**
+     * @return true if this object holds the lock of its record (for the
+     * current user)
+     */
+    public boolean isLockedByMe() {
+        return LOCK.holds(getContext(), ids == null ? 0 : ids);
+    }
+
+    /**
+     * @return true if this object is read-only because another user holds the
+     * lock of its record
+     */
+    public boolean hasLockConflict() {
+        return lockHolder != null;
+    }
+
+    /**
+     * @return the holder of the lock if another user holds the lock of the
+     * record (see {@link #prepareForEditing()}), else null
+     */
+    public DatabaseObjectLock.Holder getLockHolder() {
+        return lockHolder;
+    }
+
+    /**
+     * @param holder another user holds the lock of the record (read-only), null:
+     * no conflict
+     */
+    void setLockHolder(DatabaseObjectLock.Holder holder) {
+        lockHolder = holder;
+    }
+
+    /**
+     * Before the record is shown for editing (a view, a tab): checks the
+     * lock table. If another user holds the lock the object becomes read-only
+     * ({@link #hasLockConflict()}), else it is editable again; with
+     * {@link #isAutoLockEnabled() auto lock} it is locked for the current user.
+     * <br/>Lists, searches and references never lock.
+     *
+     * @return true if the record can be edited
+     */
+    public boolean prepareForEditing() {
+        if (!isExisting() || !Context.isLockable(getContext())) {
+            return !isReadOnly();
+        }
+        if (isLockedByMe()) {
+            lockHolder = null;
+            return !isReadOnly();
+        }
+        //a lock of the former id (e.g. saved as a new record)
+        LOCK.release();
+        DatabaseObjectLock.Holder other = DatabaseObjectLock.lockedByOther(this);
+        if (other != null) {
+            lockHolder = other;
+            uncacheObject(this);
+            Log.Debug(this, "Locked by " + other + ": " + getDbIdentity() + "@" + __getIDS());
+            return false;
+        }
+        lockHolder = null;
+        if (AUTO_LOCK && !readOnly) {
+            LOCK.aquire();
+        }
+        return !isReadOnly();
     }
 
     /**
@@ -1688,7 +1780,9 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
     public static DatabaseObject getObject(final Context context, final int id, boolean includeInvisible) throws NodataFoundException {
         if (id > 0) {
             DatabaseObject cdo = null;
-            if (context != null) {
+            //auto lock: a record is read from the database (another user may have changed it or
+            //released its lock); lists may still use the cache
+            if (context != null && !(AUTO_LOCK && Context.isLockable(context))) {
                 cdo = DatabaseObject.getCachedObject(context, id);
             }
             if (cdo == null) {
@@ -2225,7 +2319,8 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
             names[j] = cols[j].toLowerCase();
         }
         final Object[][] rows = select.getData();
-        final boolean lockable = lock && AUTO_LOCK && Context.isLockable(target.getContext());
+        //no lock here: lists, searches and references must not lock every row they read; a
+        //record is locked when it is opened for editing (prepareForEditing)
         final boolean modifiable = Context.isModifiable(target.getContext());
         for (int i = 0; i < dos.length; i++) {
 
@@ -2268,12 +2363,6 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 }
             }
 
-            if (lockable) {
-                boolean lck = dbo.lock();
-                if (Log.isDebugging()) {
-                    Log.Debug(DatabaseObject.class, "Locked " + dbo + ": " + lck);
-                }
-            }
             if (modifiable && !YabsPluginLoader.registeredModifiers.isEmpty()) {
                 List<DatabaseObjectModifier> mods = new ArrayList<DatabaseObjectModifier>(YabsPluginLoader.registeredModifiers);
                 //mods.add(inlineObjectModifier);
@@ -2562,7 +2651,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      * @return the readOnly
      */
     public boolean isReadOnly() {
-        return readOnly;
+        return readOnly || lockHolder != null;
     }
 
     /**
@@ -2570,6 +2659,9 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      */
     public void ReadOnly(boolean readOnly) {
         this.readOnly = readOnly;
+        if (!readOnly) {
+            lockHolder = null;
+        }
     }
 
     /**

@@ -436,6 +436,32 @@ public final class CloseableTabbedPane extends JTabbedPane implements MouseListe
     }
 
     /**
+     * the view which is removed and added again (keeps the lock of its record)
+     */
+    private Component keepLocks;
+
+    /**
+     * Removes the tab; a view of a record releases the lock of its record
+     * (unless another tab shows the same record object)
+     *
+     * @param index
+     */
+    @Override
+    public void removeTabAt(int index) {
+        Component c = null;
+        try {
+            c = getComponentAt(index);
+        } catch (Exception ignore) {
+            //no such tab: super throws
+        }
+        Component view = c instanceof javax.swing.JScrollPane ? ((javax.swing.JScrollPane) c).getViewport().getView() : c;
+        super.removeTabAt(index);
+        if (view instanceof mpv5.ui.panels.DataPanel && c != keepLocks && view != keepLocks) {
+            mpv5.ui.toolbars.RecordActions.releaseOnClose((mpv5.ui.panels.DataPanel) view, this);
+        }
+    }
+
+    /**
      * Removes all tabs but the selected one
      */
     public void removeAllButSelected() {
@@ -448,7 +474,12 @@ public final class CloseableTabbedPane extends JTabbedPane implements MouseListe
        try {
             Component selected = getSelectedComponent();
             String title = getTitleAt(getSelectedIndex());
-            removeAll();
+            keepLocks = selected;
+            try {
+                removeAll();
+            } finally {
+                keepLocks = null;
+            }
             add(title, selected);
         } catch (Exception e) {
             Log.Debug(e);
