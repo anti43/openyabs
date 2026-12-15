@@ -106,7 +106,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
                 yabs.popup(yabs.tr("bill.noProject"));
                 return;
             }
-            int added = billInto(conn, item, p);
+            int added = billInto(conn, item, p, yabs.tr("unit.hours"));
             if (added > 0) {
                 ItemService.updateTotals(item);
                 item.save(true);
@@ -123,9 +123,10 @@ public final class ProjektzeitPlugin implements YabsExtension {
      * Adds one position per unbilled entry (hours at the rate of the
      * project) and marks the entries billed
      *
+     * @param unit the unit of the positions (in the language of the user)
      * @return the number of positions added
      */
-    static int billInto(Connection conn, Item item, Project p) throws Exception {
+    static int billInto(Connection conn, Item item, Project p, String unit) throws Exception {
         List<Entry> entries = ProjektzeitStore.entries(conn, p.id, true);
         Boolean smallBusiness = mpv5.utils.export.SmallBusiness.configured();
         BigDecimal tax = Boolean.TRUE.equals(smallBusiness) ? BigDecimal.ZERO : new BigDecimal("19.00");
@@ -139,7 +140,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
             si.setInttype(SubItem.TYPE_NORMAL);
             si.setCountvalue(BigDecimal.ONE);
             si.setQuantityvalue(e.hours);
-            si.setMeasure("Std");
+            si.setMeasure(unit);
             si.setExternalvalue(p.rate);
             si.setInternalvalue(BigDecimal.ZERO);
             si.setTaxpercentvalue(tax);
