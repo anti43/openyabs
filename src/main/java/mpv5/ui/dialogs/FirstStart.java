@@ -1165,6 +1165,8 @@ public final class FirstStart extends JFrame {
         LocalSettings.setProperty(LocalSettings.OFFICE_USE, "false");
         LocalSettings.setProperty(LocalSettings.OFFICE_ALT, "true");
         LocalSettings.setProperty(LocalSettings.DBTYPE, s.network ? "network" : "single");
+        //several workplaces: records are locked while they are open (applied by LocalSettings.apply())
+        LocalSettings.setProperty(LocalSettings.DBAUTOLOCK, mpv5.utils.text.TypeConversion.booleanToString(s.network));
         LocalSettings.setProperty(LocalSettings.SUPPRESS_UPDATE_CHECK, String.valueOf(!updates.isSelected()));
         DatabaseConnection.shutdown();
         DatabaseConnection conn = new DatabaseConnection();

@@ -72,6 +72,9 @@ public class wizard_DBSettings_1 extends javax.swing.JPanel implements Wizardabl
             } else {
                LocalSettings.setProperty(LocalSettings.DBTYPE, "single");
             }
+            //several workplaces: records are locked while they are open
+            LocalSettings.setProperty(LocalSettings.DBAUTOLOCK, mpv5.utils.text.TypeConversion.booleanToString(jCheckBox2.isSelected()));
+            mpv5.db.common.DatabaseObject.setAutoLockEnabled(jCheckBox2.isSelected());
 
             if (restore.isSelected()) {
                master.setMessage(Messages.RESTORING_DATABASE.toString());
