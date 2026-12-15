@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.projektzeit;
+package org.openyabs.projecttime;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -27,8 +27,8 @@ import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.plugin.api.YabsExtension;
 import mpv5.ui.panels.DataPanel;
-import org.openyabs.projektzeit.ProjektzeitStore.Entry;
-import org.openyabs.projektzeit.ProjektzeitStore.Project;
+import org.openyabs.projecttime.ProjectTimeStore.Entry;
+import org.openyabs.projecttime.ProjectTimeStore.Project;
 
 /**
  * Project time plugin: projects (linked to an order and its customer), the
@@ -36,9 +36,9 @@ import org.openyabs.projektzeit.ProjektzeitStore.Project;
  * taking the unbilled hours into the invoice. No working time recording
  * (start, end, breaks).
  */
-public final class ProjektzeitPlugin implements YabsExtension {
+public final class ProjectTimePlugin implements YabsExtension {
 
-    public static final String ID = "org.openyabs.projektzeit";
+    public static final String ID = "org.openyabs.projecttime";
     private ExtensionContext ctx;
 
     @Override
@@ -54,7 +54,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Projekte mit zugewiesenen Mitarbeitern, Stunden je Projekt und Übernahme in die Rechnung.";
+                : "Projects with assigned employees, hours per project and taking them into the invoice.";
     }
 
     @Override
@@ -70,14 +70,14 @@ public final class ProjektzeitPlugin implements YabsExtension {
     @Override
     public void start(final ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
-        ClassLoader cl = ProjektzeitPlugin.class.getClassLoader();
-        yabs.addTranslationBundle("en", "/org/openyabs/projektzeit/i18n/messages_en.properties", cl);
-        yabs.addTranslationBundle("de", "/org/openyabs/projektzeit/i18n/messages_de.properties", cl);
-        if (ProjektzeitStore.hasDatabase()) {
-            ProjektzeitStore.initSchema(ProjektzeitStore.connection());
+        ClassLoader cl = ProjectTimePlugin.class.getClassLoader();
+        yabs.addTranslationBundle("en", "/org/openyabs/projecttime/i18n/messages_en.properties", cl);
+        yabs.addTranslationBundle("de", "/org/openyabs/projecttime/i18n/messages_de.properties", cl);
+        if (ProjectTimeStore.hasDatabase()) {
+            ProjectTimeStore.initSchema(ProjectTimeStore.connection());
         }
         yabs.addCommand(yabs.tr("cmd.open"), yabs.tr("cmd.open.desc"),
-                () -> yabs.openTab(yabs.tr("tab.title"), new ProjektzeitUi(yabs)));
+                () -> yabs.openTab(yabs.tr("tab.title"), new ProjectTimeUi(yabs)));
         yabs.addCommand(yabs.tr("cmd.bill"), yabs.tr("cmd.bill.desc"), () -> billToCurrentItem(yabs));
     }
 
@@ -99,9 +99,9 @@ public final class ProjektzeitPlugin implements YabsExtension {
             return;
         }
         try {
-            Connection conn = ProjektzeitStore.connection();
+            Connection conn = ProjectTimeStore.connection();
             Integer ref = item.__getRefOrderIDS();
-            Project p = ProjektzeitStore.projectOf(conn, item.__getIDS(), ref == null ? 0 : ref);
+            Project p = ProjectTimeStore.projectOf(conn, item.__getIDS(), ref == null ? 0 : ref);
             if (p == null) {
                 yabs.popup(yabs.tr("bill.noProject"));
                 return;
@@ -127,7 +127,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
      * @return the number of positions added
      */
     static int billInto(Connection conn, Item item, Project p, String unit) throws Exception {
-        List<Entry> entries = ProjektzeitStore.entries(conn, p.id, true);
+        List<Entry> entries = ProjectTimeStore.entries(conn, p.id, true);
         Boolean smallBusiness = mpv5.utils.export.SmallBusiness.configured();
         BigDecimal tax = Boolean.TRUE.equals(smallBusiness) ? BigDecimal.ZERO : new BigDecimal("19.00");
         SubItem[] existing = item.getSubitems();
@@ -149,7 +149,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
             si.setDescription(e.date + " – " + e.userName + (e.activity.isEmpty() ? "" : ": " + e.activity));
             SubItem.calculate(si);
             if (si.save(true)) {
-                ProjektzeitStore.markBilled(conn, e.id);
+                ProjectTimeStore.markBilled(conn, e.id);
                 added++;
             }
         }

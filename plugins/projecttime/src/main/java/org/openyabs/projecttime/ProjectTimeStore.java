@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.projektzeit;
+package org.openyabs.projecttime;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -27,14 +27,14 @@ import java.util.List;
 import mpv5.db.common.DatabaseConnection;
 
 /**
- * The tables of the project time plugin: projects ({@code pz_projects}), the
- * employees assigned to them ({@code pz_members}) and the hours booked on them
- * ({@code pz_entries}). Only hours per project and day, no working time
+ * The tables of the project time plugin: projects ({@code pt_projects}), the
+ * employees assigned to them ({@code pt_members}) and the hours booked on them
+ * ({@code pt_entries}). Only hours per project and day, no working time
  * recording (start, end, breaks).
  */
-public final class ProjektzeitStore {
+public final class ProjectTimeStore {
 
-    private ProjektzeitStore() {
+    private ProjectTimeStore() {
     }
 
     public static final class Project {
@@ -100,7 +100,7 @@ public final class ProjektzeitStore {
 
     // ------------------------------------------------------------ schema
     public static void initSchema(Connection conn) throws SQLException {
-        createTable(conn, "CREATE TABLE pz_projects ("
+        createTable(conn, "CREATE TABLE pt_projects ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "name VARCHAR(255) NOT NULL, "
                 + "contact_id INTEGER NOT NULL DEFAULT 0, "
@@ -108,12 +108,12 @@ public final class ProjektzeitStore {
                 + "rate DECIMAL(10,2) NOT NULL DEFAULT 0, "
                 + "closed INTEGER NOT NULL DEFAULT 0"
                 + ")");
-        createTable(conn, "CREATE TABLE pz_members ("
+        createTable(conn, "CREATE TABLE pt_members ("
                 + "project_id INTEGER NOT NULL, "
                 + "user_id INTEGER NOT NULL, "
                 + "PRIMARY KEY (project_id, user_id)"
                 + ")");
-        createTable(conn, "CREATE TABLE pz_entries ("
+        createTable(conn, "CREATE TABLE pt_entries ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "project_id INTEGER NOT NULL, "
                 + "user_id INTEGER NOT NULL, "
@@ -147,7 +147,7 @@ public final class ProjektzeitStore {
 
     // ------------------------------------------------------------ projects
     private static final String PROJECT_SELECT = "SELECT p.id, p.name, p.contact_id, p.item_id, p.rate, p.closed, "
-            + "c.cname, i.cnumber FROM pz_projects p "
+            + "c.cname, i.cnumber FROM pt_projects p "
             + "LEFT JOIN contacts c ON c.ids = p.contact_id "
             + "LEFT JOIN items i ON i.ids = p.item_id ";
 
@@ -202,11 +202,11 @@ public final class ProjektzeitStore {
     public static void save(Connection conn, Project p) throws SQLException {
         boolean insert = p.id <= 0;
         if (insert) {
-            p.id = nextId(conn, "pz_projects");
+            p.id = nextId(conn, "pt_projects");
         }
         try (PreparedStatement ps = conn.prepareStatement(insert
-                ? "INSERT INTO pz_projects (name, contact_id, item_id, rate, closed, id) VALUES (?, ?, ?, ?, ?, ?)"
-                : "UPDATE pz_projects SET name = ?, contact_id = ?, item_id = ?, rate = ?, closed = ? WHERE id = ?")) {
+                ? "INSERT INTO pt_projects (name, contact_id, item_id, rate, closed, id) VALUES (?, ?, ?, ?, ?, ?)"
+                : "UPDATE pt_projects SET name = ?, contact_id = ?, item_id = ?, rate = ?, closed = ? WHERE id = ?")) {
             ps.setString(1, p.name.trim());
             ps.setInt(2, p.contactId);
             ps.setInt(3, p.itemId);
@@ -235,7 +235,7 @@ public final class ProjektzeitStore {
 
     public static List<Integer> members(Connection conn, int projectId) throws SQLException {
         List<Integer> list = new ArrayList<Integer>();
-        try (PreparedStatement ps = conn.prepareStatement("SELECT user_id FROM pz_members WHERE project_id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT user_id FROM pt_members WHERE project_id = ?")) {
             ps.setInt(1, projectId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -247,11 +247,11 @@ public final class ProjektzeitStore {
     }
 
     public static void setMembers(Connection conn, int projectId, List<Integer> userIds) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM pz_members WHERE project_id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM pt_members WHERE project_id = ?")) {
             ps.setInt(1, projectId);
             ps.executeUpdate();
         }
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO pz_members (project_id, user_id) VALUES (?, ?)")) {
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO pt_members (project_id, user_id) VALUES (?, ?)")) {
             for (Integer u : userIds) {
                 ps.setInt(1, projectId);
                 ps.setInt(2, u);
@@ -262,8 +262,8 @@ public final class ProjektzeitStore {
 
     // ------------------------------------------------------------ entries
     public static void addEntry(Connection conn, Entry e) throws SQLException {
-        e.id = nextId(conn, "pz_entries");
-        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO pz_entries "
+        e.id = nextId(conn, "pt_entries");
+        try (PreparedStatement ps = conn.prepareStatement("INSERT INTO pt_entries "
                 + "(id, project_id, user_id, work_date, hours, activity, billed) VALUES (?, ?, ?, ?, ?, ?, 0)")) {
             ps.setInt(1, e.id);
             ps.setInt(2, e.projectId);
@@ -281,7 +281,7 @@ public final class ProjektzeitStore {
      * @return false if it is billed (or gone)
      */
     public static boolean deleteEntry(Connection conn, int entryId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM pz_entries WHERE id = ? AND billed = 0")) {
+        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM pt_entries WHERE id = ? AND billed = 0")) {
             ps.setInt(1, entryId);
             return ps.executeUpdate() > 0;
         }
@@ -294,7 +294,7 @@ public final class ProjektzeitStore {
     public static List<Entry> entries(Connection conn, int projectId, boolean onlyUnbilled) throws SQLException {
         List<Entry> list = new ArrayList<Entry>();
         try (PreparedStatement ps = conn.prepareStatement("SELECT e.id, e.project_id, e.user_id, e.work_date, e.hours, "
-                + "e.activity, e.billed, u.cname, u.fullname FROM pz_entries e LEFT JOIN users u ON u.ids = e.user_id "
+                + "e.activity, e.billed, u.cname, u.fullname FROM pt_entries e LEFT JOIN users u ON u.ids = e.user_id "
                 + "WHERE e.project_id = ? " + (onlyUnbilled ? "AND e.billed = 0 " : "") + "ORDER BY e.work_date, e.id")) {
             ps.setInt(1, projectId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -317,7 +317,7 @@ public final class ProjektzeitStore {
     }
 
     public static void markBilled(Connection conn, int entryId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE pz_entries SET billed = 1 WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE pt_entries SET billed = 1 WHERE id = ?")) {
             ps.setInt(1, entryId);
             ps.executeUpdate();
         }

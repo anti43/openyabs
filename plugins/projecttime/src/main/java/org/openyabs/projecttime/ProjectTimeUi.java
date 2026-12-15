@@ -14,7 +14,7 @@
  You should have received a copy of the GNU General Public License
  along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
-package org.openyabs.projektzeit;
+package org.openyabs.projecttime;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -40,15 +40,15 @@ import mpv5.db.objects.Item;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.utils.numberformat.FormatNumber;
-import org.openyabs.projektzeit.ProjektzeitStore.Entry;
-import org.openyabs.projektzeit.ProjektzeitStore.Project;
-import org.openyabs.projektzeit.ProjektzeitStore.UserRef;
+import org.openyabs.projecttime.ProjectTimeStore.Entry;
+import org.openyabs.projecttime.ProjectTimeStore.Project;
+import org.openyabs.projecttime.ProjectTimeStore.UserRef;
 
 /**
  * The tab of the project times: the projects on the left, the selected
  * project with its employees and hours on the right.
  */
-final class ProjektzeitUi extends JPanel {
+final class ProjectTimeUi extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private final ExtensionContext yabs;
@@ -73,7 +73,7 @@ final class ProjektzeitUi extends JPanel {
     private List<UserRef> users = new ArrayList<UserRef>();
     private Project project;
 
-    ProjektzeitUi(ExtensionContext yabs) {
+    ProjectTimeUi(ExtensionContext yabs) {
         super(new BorderLayout());
         this.yabs = yabs;
 
@@ -90,7 +90,7 @@ final class ProjektzeitUi extends JPanel {
         add.addActionListener(e -> newProject(null));
         JButton fromOrder = new JButton(yabs.tr("btn.fromOrder"));
         fromOrder.addActionListener(e -> {
-            Item item = ProjektzeitPlugin.currentItem(yabs);
+            Item item = ProjectTimePlugin.currentItem(yabs);
             if (item != null) {
                 newProject(item);
             }
@@ -163,7 +163,7 @@ final class ProjektzeitUi extends JPanel {
         add(split, BorderLayout.CENTER);
 
         try {
-            users = ProjektzeitStore.users(ProjektzeitStore.connection());
+            users = ProjectTimeStore.users(ProjectTimeStore.connection());
         } catch (Exception e) {
             Log.Debug(this, e);
         }
@@ -179,7 +179,7 @@ final class ProjektzeitUi extends JPanel {
     private void reload(Project select) {
         try {
             projectModel.clear();
-            for (Project p : ProjektzeitStore.projects(ProjektzeitStore.connection(), showClosed.isSelected())) {
+            for (Project p : ProjectTimeStore.projects(ProjectTimeStore.connection(), showClosed.isSelected())) {
                 projectModel.addElement(p);
                 if (select != null && select.id == p.id) {
                     projectList.setSelectedValue(p, true);
@@ -209,8 +209,8 @@ final class ProjektzeitUi extends JPanel {
         sum.setText(" ");
         date.setText(LocalDate.now().toString());
         try {
-            Connection conn = ProjektzeitStore.connection();
-            List<Integer> members = on ? ProjektzeitStore.members(conn, p.id) : new ArrayList<Integer>();
+            Connection conn = ProjectTimeStore.connection();
+            List<Integer> members = on ? ProjectTimeStore.members(conn, p.id) : new ArrayList<Integer>();
             for (JCheckBox b : memberBoxes) {
                 UserRef u = (UserRef) b.getClientProperty("user");
                 b.setSelected(members.contains(u.id));
@@ -223,7 +223,7 @@ final class ProjektzeitUi extends JPanel {
             if (!on) {
                 return;
             }
-            List<Entry> list = ProjektzeitStore.entries(conn, p.id, false);
+            List<Entry> list = ProjectTimeStore.entries(conn, p.id, false);
             BigDecimal open = BigDecimal.ZERO;
             for (Entry e : list) {
                 shown.add(e);
@@ -233,7 +233,7 @@ final class ProjektzeitUi extends JPanel {
                     open = open.add(e.hours);
                 }
             }
-            sum.setText(yabs.tr("sum", FormatNumber.formatDezimal(ProjektzeitStore.sum(list)), FormatNumber.formatDezimal(open)));
+            sum.setText(yabs.tr("sum", FormatNumber.formatDezimal(ProjectTimeStore.sum(list)), FormatNumber.formatDezimal(open)));
         } catch (Exception e) {
             Log.Debug(this, e);
             yabs.error(e.getMessage());
@@ -248,7 +248,7 @@ final class ProjektzeitUi extends JPanel {
             p.contactId = item.__getContactsids();
         }
         try {
-            ProjektzeitStore.save(ProjektzeitStore.connection(), p);
+            ProjectTimeStore.save(ProjectTimeStore.connection(), p);
             reload(p);
             name.requestFocusInWindow();
             name.selectAll();
@@ -263,12 +263,12 @@ final class ProjektzeitUi extends JPanel {
             return;
         }
         try {
-            Connection conn = ProjektzeitStore.connection();
+            Connection conn = ProjectTimeStore.connection();
             project.name = name.getText().trim().isEmpty() ? project.name : name.getText().trim();
             if (order.getText().trim().isEmpty()) {
                 project.itemId = 0;
             } else {
-                int[] item = ProjektzeitStore.findItem(conn, order.getText());
+                int[] item = ProjectTimeStore.findItem(conn, order.getText());
                 if (item == null) {
                     yabs.popup(yabs.tr("err.order", order.getText()));
                     return;
@@ -278,14 +278,14 @@ final class ProjektzeitUi extends JPanel {
             }
             BigDecimal r = FormatNumber.parseDezimal(rate.getText());
             project.rate = r == null ? BigDecimal.ZERO : r;
-            ProjektzeitStore.save(conn, project);
+            ProjectTimeStore.save(conn, project);
             List<Integer> members = new ArrayList<Integer>();
             for (JCheckBox b : memberBoxes) {
                 if (b.isSelected()) {
                     members.add(((UserRef) b.getClientProperty("user")).id);
                 }
             }
-            ProjektzeitStore.setMembers(conn, project.id, members);
+            ProjectTimeStore.setMembers(conn, project.id, members);
             reload(project);
         } catch (Exception e) {
             Log.Debug(this, e);
@@ -299,7 +299,7 @@ final class ProjektzeitUi extends JPanel {
         }
         project.closed = !project.closed;
         try {
-            ProjektzeitStore.save(ProjektzeitStore.connection(), project);
+            ProjectTimeStore.save(ProjectTimeStore.connection(), project);
             reload(project);
         } catch (Exception e) {
             yabs.error(e.getMessage());
@@ -330,7 +330,7 @@ final class ProjektzeitUi extends JPanel {
         e.hours = h;
         e.activity = activity.getText().trim();
         try {
-            ProjektzeitStore.addEntry(ProjektzeitStore.connection(), e);
+            ProjectTimeStore.addEntry(ProjectTimeStore.connection(), e);
             hours.setText("");
             activity.setText("");
             show(project);
@@ -348,7 +348,7 @@ final class ProjektzeitUi extends JPanel {
             return;
         }
         try {
-            if (!ProjektzeitStore.deleteEntry(ProjektzeitStore.connection(), shown.get(row).id)) {
+            if (!ProjectTimeStore.deleteEntry(ProjectTimeStore.connection(), shown.get(row).id)) {
                 yabs.popup(yabs.tr("err.billed"));
             }
             show(project);
