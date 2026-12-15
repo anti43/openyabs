@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YaBS unterwegs</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><a href="index" data-t="back"></a><b data-t="zeit"></b><span id="user"></span></header>
+<main>
+  <div id="msg"></div>
+  <div class="card">
+    <label data-t="project"></label><select id="project"></select>
+    <div class="row">
+      <div><label data-t="date"></label><input id="date" type="date"></div>
+      <div><label data-t="hours"></label><input id="hours" inputmode="decimal"></div>
+    </div>
+    <label data-t="activity"></label><input id="activity">
+    <button id="add" data-t="add"></button>
+  </div>
+  <div class="card"><b data-t="mineTimes"></b><table id="mine"></table></div>
+</main>
+<script src="app.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  $('date').value = new Date().toISOString().slice(0, 10);
+
+  function mine() {
+    api('zeit_mine').then(function (j) { table($('mine'), j.rows, ['work_date', 'project', 'hours', 'activity']); }).catch(fail);
+  }
+
+  $('add').onclick = function () {
+    var hours = $('hours').value.replace(',', '.').trim();
+    api('zeit_add', { project: $('project').value, date: $('date').value, hours: hours, activity: $('activity').value })
+      .then(function (j) {
+        if (!j.updated) { throw new Error('?'); }
+        msg(t('saved'), true);
+        $('hours').value = ''; $('activity').value = '';
+        mine();
+      }).catch(fail);
+  };
+
+  start(function () {
+    api('zeit_projects').then(function (j) { options($('project'), j.rows, 'id', function (r) { return r.name; }); }).catch(fail);
+    mine();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YaBS unterwegs</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><a href="index" data-t="back"></a><b data-t="lager"></b><span id="user"></span></header>
+<main>
+  <div id="msg"></div>
+  <div class="card">
+    <input id="code" data-t="search" autocomplete="off">
+    <div id="found"></div>
+    <label data-t="location"></label><select id="location"></select>
+    <label data-t="order"></label><select id="item"></select>
+    <div class="row">
+      <div><label data-t="qty"></label><input id="qty" inputmode="decimal" value="1"></div>
+      <div><label data-t="note"></label><input id="note"></div>
+    </div>
+    <div class="row">
+      <button id="out" data-t="out"></button>
+      <button id="in" class="alt" data-t="in"></button>
+    </div>
+  </div>
+  <div class="card"><b data-t="mine"></b><table id="mine"></table></div>
+</main>
+<script src="app.js"></script>
+<script>
+  var product = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function mine() {
+    api('lager_mine').then(function (j) { table($('mine'), j.rows, ['move_date', 'product', 'quantity', 'item']); }).catch(fail);
+  }
+
+  function search() {
+    var code = $('code').value.trim();
+    product = null;
+    if (!code) { $('found').innerHTML = ''; return; }
+    api('lager_find', { code: code, like: '%' + code + '%' }).then(function (j) {
+      if (!j.rows.length) { $('found').textContent = t('notFound'); return; }
+      $('found').innerHTML = j.rows.slice(0, 10).map(function (r, i) {
+        return '<div class="pick" data-i="' + i + '">' + esc(r.cnumber) + ' – ' + esc(r.cname)
+          + ' <small>(' + t('stock') + ' ' + esc(r.stockvalue) + ' ' + esc(r.measure) + ')</small></div>';
+      }).join('');
+      $('found').querySelectorAll('.pick').forEach(function (el) {
+        el.onclick = function () {
+          $('found').querySelectorAll('.pick').forEach(function (x) { x.classList.remove('sel'); });
+          el.classList.add('sel');
+          product = j.rows[el.dataset.i];
+        };
+      });
+      if (j.rows.length === 1) { $('found').firstChild.click(); }
+    }).catch(fail);
+  }
+
+  function book(action) {
+    if (!product) { msg(t('pickProduct'), false); return; }
+    var qty = $('qty').value.replace(',', '.').trim();
+    api(action, { product: product.id, location: $('location').value, item: $('item').value || 0, qty: qty, note: $('note').value })
+      .then(function () {
+        msg(t('saved') + ' ' + qty + ' × ' + product.cname, true);
+        $('code').value = ''; $('found').innerHTML = ''; $('qty').value = '1'; $('note').value = '';
+        product = null;
+        mine();
+      }).catch(fail);
+  }
+
+  var timer;
+  $('code').oninput = function () { clearTimeout(timer); timer = setTimeout(search, 400); };
+  $('out').onclick = function () { book('lager_out'); };
+  $('in').onclick = function () { book('lager_in'); };
+
+  start(function () {
+    api('lager_locations').then(function (j) { options($('location'), j.rows, 'id', function (r) { return r.name; }); }).catch(fail);
+    api('lager_orders').then(function (j) {
+      options($('item'), j.rows, 'id', function (r) { return r.cnumber + ' ' + (r.customer || r.cname || ''); }, t('none'));
+    }).catch(fail);
+    mine();
+  });
+</script>
+</body>
+</html>

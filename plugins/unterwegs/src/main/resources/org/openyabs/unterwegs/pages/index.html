@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YaBS unterwegs</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><b>YaBS unterwegs</b><span id="user"></span></header>
+<main>
+  <div id="msg"></div>
+  <nav class="menu">
+    <a href="lager" data-t="lager"></a>
+    <a href="zeit" data-t="zeit"></a>
+  </nav>
+  <button class="alt" id="forget" data-t="forget"></button>
+</main>
+<script src="app.js"></script>
+<script>
+  start();
+  document.getElementById('forget').onclick = function () {
+    localStorage.removeItem('yabs_token');
+    location.reload();
+  };
+</script>
+</body>
+</html>
