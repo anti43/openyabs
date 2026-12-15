@@ -142,6 +142,10 @@ public class DatabaseConnection {
       try {
          Log.Debug(this, "RECONNECT::Datenbankverbindung: " + getCtype().getConnectionString(create));
          conn = DriverManager.getConnection(getCtype().getConnectionString(create), user, password);
+         if (ConnectionTypeHandler.getDriverType() == ConnectionTypeHandler.MYSQL) {
+            //MySQL 8 reserves the table name groups: quoted in every statement
+            conn = MySqlIdentifiers.wrap(conn);
+         }
          boolean result = true;
          if (conn != null //&& conn.isValid(10)//does not work with MySQL Connector/J 5.0
                ) {//mysql (and others) need explicit create database, derby does it by itself

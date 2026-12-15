@@ -135,7 +135,6 @@ jobs:
       - name: Database tests on ${{ matrix.image }}
         env:
           YABS_TEST_MYSQL: jdbc:mysql://127.0.0.1:3306/?user=root&password=yabs
-          YABS_TEST_DEBUG: '1'
         run: |
           xvfb-run -a ./gradlew --no-daemon test \
             --tests 'mpv5.db.RecordLockOnMySQLTest' \
