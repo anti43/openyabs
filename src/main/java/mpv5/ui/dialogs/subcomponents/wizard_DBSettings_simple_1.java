@@ -83,6 +83,9 @@ public class wizard_DBSettings_simple_1 extends javax.swing.JPanel implements Wi
                 } else {
                     LocalSettings.setProperty(LocalSettings.DBTYPE, "single");
                 }
+                //several workplaces: records are locked while they are open
+                LocalSettings.setProperty(LocalSettings.DBAUTOLOCK, mpv5.utils.text.TypeConversion.booleanToString(jCheckBox2.isSelected()));
+                mpv5.db.common.DatabaseObject.setAutoLockEnabled(jCheckBox2.isSelected());
 
                 if (conn.connect(master.getStore().getProperty("driver"),
                         master.getStore().getProperty("user"),

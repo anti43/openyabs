@@ -868,10 +868,18 @@ public final class FirstStart extends JFrame {
     }
 
     private void advanced() {
+        //close this window first: the wizard takes the active window as its owner,
+        //and disposing an owner disposes the windows it owns too
+        dispose();
         Wizard w = new Wizard(true);
+        //cancel goes back to this dialog instead of exiting YaBS
+        w.setOnCancel(() -> {
+            FirstStart f = new FirstStart(forConnId, whenDone, whenCancelled);
+            f.setVisible(true);
+            f.toFront();
+        });
         w.addPanel(new wizard_DBSettings_1(w, forConnId));
         w.showWiz();
-        dispose();
     }
 
     // ---------------------------------------------------------------- progress
@@ -1163,6 +1171,8 @@ public final class FirstStart extends JFrame {
         LocalSettings.setProperty(LocalSettings.OFFICE_USE, "false");
         LocalSettings.setProperty(LocalSettings.OFFICE_ALT, "true");
         LocalSettings.setProperty(LocalSettings.DBTYPE, s.network ? "network" : "single");
+        //several workplaces: records are locked while they are open (applied by LocalSettings.apply())
+        LocalSettings.setProperty(LocalSettings.DBAUTOLOCK, mpv5.utils.text.TypeConversion.booleanToString(s.network));
         LocalSettings.setProperty(LocalSettings.SUPPRESS_UPDATE_CHECK, String.valueOf(!updates.isSelected()));
         DatabaseConnection.shutdown();
         DatabaseConnection conn = new DatabaseConnection();

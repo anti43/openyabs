@@ -32,6 +32,11 @@ import mpv5.logging.Log;
  * {@link #lockedObjects}, by table, id and user: several objects (e.g. the
  * same record in two tabs) share one lock row, which is deleted when the last
  * of them is released.
+ * <br/>A lock belongs to one running program ({@link #instanceId()}), not to
+ * a user: the same user in a second YaBS sees the record read-only. Each
+ * program refreshes the heartbeat of its locks every minute (database time);
+ * a lock without heartbeat for {@link #STALE_MS} belongs to a program that does
+ * not run any more and is taken over.
  */
 public class DatabaseObjectLock {
 
@@ -48,10 +53,27 @@ public class DatabaseObjectLock {
          * the user name, may be null
          */
         public final String userName;
+        /**
+         * the program instance holding the lock, may be null (old versions)
+         */
+        public final String instance;
 
         Holder(int userId, String userName) {
+            this(userId, userName, null);
+        }
+
+        Holder(int userId, String userName, String instance) {
             this.userId = userId;
             this.userName = userName;
+            this.instance = instance;
+        }
+
+        /**
+         * @return true if the current user holds the lock (in another program)
+         */
+        public boolean isCurrentUser() {
+            User me = User.getCurrentUser();
+            return me != null && me.__getIDS() != null && me.__getIDS() == userId;
         }
 
         /**
@@ -67,6 +89,96 @@ public class DatabaseObjectLock {
         }
     }
 
+    /**
+     * a lock without heartbeat for this time (ms) is abandoned
+     */
+    public static final long STALE_MS = 5 * 60 * 1000L;
+    private static final long BEAT_MS = 60 * 1000L;
+    private static volatile String instance = java.util.UUID.randomUUID().toString();
+    /**
+     * database time minus local time (ms)
+     */
+    private static volatile long clockOffset = 0;
+    private static volatile boolean clockKnown = false;
+    private static java.util.Timer heartbeat;
+
+    /**
+     * @return the id of this running program
+     */
+    public static String instanceId() {
+        return instance;
+    }
+
+    /**
+     * Another id for this program; for tests which act as several programs
+     *
+     * @param id
+     */
+    public static void useInstanceId(String id) {
+        instance = id;
+    }
+
+    /**
+     * @return the current time of the database (ms), from the local clock and
+     * the offset read from the database
+     */
+    static long now() {
+        if (!clockKnown) {
+            syncClock();
+        }
+        return System.currentTimeMillis() + clockOffset;
+    }
+
+    private static void syncClock() {
+        try {
+            long before = System.currentTimeMillis();
+            Long db = QueryHandler.instanceOf().clone(Context.getLock()).databaseTime();
+            if (db != null) {
+                clockOffset = db - (before + System.currentTimeMillis()) / 2;
+            }
+        } catch (Exception ex) {
+            Log.Debug(DatabaseObjectLock.class, ex.getMessage());
+        }
+        clockKnown = true;
+    }
+
+    /**
+     * Starts the heartbeat of the locks of this program (once)
+     */
+    private static synchronized void startHeartbeat() {
+        if (heartbeat != null) {
+            return;
+        }
+        heartbeat = new java.util.Timer("yabs-lock-heartbeat", true);
+        heartbeat.schedule(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                boolean any;
+                synchronized (lockedObjects) {
+                    any = !lockedObjects.isEmpty();
+                }
+                if (!any) {
+                    return;
+                }
+                try {
+                    syncClock();
+                    QueryHandler.instanceOf().clone(Context.getLock()).touchLocks(instance, now());
+                } catch (Exception ex) {
+                    Log.Debug(DatabaseObjectLock.class, ex.getMessage());
+                }
+            }
+        }, BEAT_MS, BEAT_MS);
+    }
+
+    /**
+     * @param holder
+     * @return true if the lock belongs to a program which does not run any
+     * more (no heartbeat for {@link #STALE_MS})
+     */
+    static boolean isStale(Object[] holder) {
+        return holder != null && QueryHandler.isStale((String) holder[3], now() - STALE_MS);
+    }
+
     private volatile boolean LOCKED = false;
     private final DatabaseObject dbo;
     /**
@@ -77,6 +189,10 @@ public class DatabaseObjectLock {
     private Context lockedContext;
     private int lockedId;
     private User lockedBy;
+    /**
+     * the program instance the lock row was written with
+     */
+    private String lockedInstance;
     /**
      * The locks of this program instance: key (table@id#user) to the objects
      * sharing the lock row
@@ -167,6 +283,7 @@ public class DatabaseObjectLock {
         lockedContext = dbo.getContext();
         lockedId = dbo.__getIDS();
         lockedBy = user;
+        lockedInstance = instance;
         LOCKED = true;
     }
 
@@ -176,7 +293,7 @@ public class DatabaseObjectLock {
     public void release() {
         Context c;
         int id;
-        User user;
+        String inst;
         synchronized (lockedObjects) {
             if (!LOCKED) {
                 return;
@@ -193,21 +310,66 @@ public class DatabaseObjectLock {
             }
             c = lockedContext;
             id = lockedId;
-            user = lockedBy;
+            inst = lockedInstance;
         }
         Log.Debug(this, "Releasing item " + c.getDbIdentity() + "@" + id);
-        QueryHandler.instanceOf().clone(Context.getLock()).removeLock(c, id, user);
+        QueryHandler.instanceOf().clone(Context.getLock()).removeLock(c, id, inst);
+    }
+
+    /**
+     * Forgets the lock without touching the database: another program took it
+     * over
+     */
+    void forget() {
+        synchronized (lockedObjects) {
+            if (!LOCKED) {
+                return;
+            }
+            LOCKED = false;
+            Set<DatabaseObjectLock> shared = lockedObjects.remove(key);
+            if (shared != null) {
+                for (DatabaseObjectLock l : shared) {
+                    l.LOCKED = false;
+                }
+            }
+        }
+    }
+
+    /**
+     * Takes the lock over from whoever holds it (e.g. a program which hangs,
+     * or a colleague who left the record open)
+     *
+     * @return true if this object holds the lock now
+     */
+    public boolean takeOver() {
+        User user = User.getCurrentUser();
+        if (dbo.__getIDS().intValue() <= 0 || !canLock(user)) {
+            return false;
+        }
+        String k = key(dbo.getContext(), dbo.__getIDS(), user);
+        if (QueryHandler.instanceOf().clone(Context.getLock()).takeOverLock(dbo.getContext(), dbo.__getIDS(), user, instance, now())) {
+            synchronized (lockedObjects) {
+                hold(k, user);
+                lockedObjects.computeIfAbsent(k, x -> new LinkedHashSet<DatabaseObjectLock>()).add(this);
+            }
+            dbo.setLockHolder(null);
+            startHeartbeat();
+            return true;
+        }
+        return false;
     }
 
     private boolean lock(String k, User user) {
         try {
             Log.Debug(this, "Trying to lock item " + dbo);
-            if (QueryHandler.instanceOf().clone(Context.getLock()).insertLock(dbo.getContext(), dbo.__getIDS(), user)) {
+            long t = now();
+            if (QueryHandler.instanceOf().clone(Context.getLock()).insertLock(dbo.getContext(), dbo.__getIDS(), user, instance, t, t - STALE_MS)) {
                 synchronized (lockedObjects) {
                     hold(k, user);
                     lockedObjects.computeIfAbsent(k, x -> new LinkedHashSet<DatabaseObjectLock>()).add(this);
                 }
                 dbo.setLockHolder(null);
+                startHeartbeat();
                 return true;
             }
             //a database error (logged): not locked, but not read-only either
@@ -231,24 +393,24 @@ public class DatabaseObjectLock {
             return null;
         }
         Object[] h = QueryHandler.instanceOf().clone(Context.getLock()).selectLockHolder(context, id);
-        return h == null ? null : new Holder((Integer) h[0], (String) h[1]);
+        return h == null ? null : new Holder((Integer) h[0], (String) h[1], (String) h[2]);
     }
 
     /**
      * @param dbo
-     * @return the holder of the lock if another user than the current one
-     * holds the lock of the record, otherwise null
+     * @return the holder of the lock if another program (also of the same
+     * user) holds the lock of the record, otherwise null; abandoned locks
+     * (see {@link #STALE_MS}) do not count
      */
     public static Holder lockedByOther(DatabaseObject dbo) {
         if (dbo == null || !dbo.isExisting() || !Context.isLockable(dbo.getContext())) {
             return null;
         }
-        Holder h = holderOf(dbo.getContext(), dbo.__getIDS());
-        User me = User.getCurrentUser();
-        if (h == null || (me != null && me.__getIDS() != null && h.userId == me.__getIDS())) {
+        Object[] h = QueryHandler.instanceOf().clone(Context.getLock()).selectLockHolder(dbo.getContext(), dbo.__getIDS());
+        if (h == null || instance.equals(h[2]) || isStale(h)) {
             return null;
         }
-        return h;
+        return new Holder((Integer) h[0], (String) h[1], (String) h[2]);
     }
 
     /**
@@ -270,7 +432,8 @@ public class DatabaseObjectLock {
     }
 
     /**
-     * Releases all the users objects, and all locked objects from this program instance
+     * Releases all the users objects of this program instance (and the
+     * abandoned locks of programs which do not run any more)
      * @param user
      */
     public static void releaseAllObjectsFor(User user) {
@@ -293,8 +456,9 @@ public class DatabaseObjectLock {
         }
         try {
             if (canLock(user)) {
-                //all rows of the user at once (also those of a crashed session)
-                QueryHandler.instanceOf().clone(Context.getLock()).removeLocksOf(user);
+                //all rows of the user in this program at once, and abandoned ones (crashed
+                //programs); the locks of the same user in another running program stay
+                QueryHandler.instanceOf().clone(Context.getLock()).removeLocksOf(user, instance, now() - STALE_MS);
             }
         } catch (Exception ex) {
             Log.Debug(ex);
@@ -306,6 +470,8 @@ public class DatabaseObjectLock {
      * database (e.g. after switching to another database)
      */
     public static void forgetAll() {
+        //another database may have another clock
+        clockKnown = false;
         synchronized (lockedObjects) {
             for (Set<DatabaseObjectLock> s : lockedObjects.values()) {
                 for (DatabaseObjectLock l : s) {

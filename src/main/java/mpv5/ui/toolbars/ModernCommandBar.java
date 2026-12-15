@@ -185,6 +185,8 @@ public class ModernCommandBar extends JPanel {
     private final JPanel copyBanner = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
     private final javax.swing.JLabel copyText = new javax.swing.JLabel();
     private final JPanel pluginBanner = new JPanel(new BorderLayout());
+    private final JPanel lockBanner = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+    private final javax.swing.JLabel lockText = new javax.swing.JLabel();
 
     /**
      * Saves as a new record or opens a pending copy depending on the view.
@@ -395,12 +397,27 @@ public class ModernCommandBar extends JPanel {
         copyBanner.add(discard, BorderLayout.EAST);
         copyBanner.setVisible(false);
 
+        //the record is locked by another program: read-only, with a way to take the lock over
+        lockBanner.setOpaque(true);
+        lockBanner.setBackground(dark ? new java.awt.Color(0x3D3218) : new java.awt.Color(0xFFF4D6));
+        lockBanner.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, dark ? new java.awt.Color(0x7A6223) : new java.awt.Color(0xE6C66E)),
+                BorderFactory.createEmptyBorder(ModernTheme.px(6), ModernTheme.px(10), ModernTheme.px(6), ModernTheme.px(10))));
+        lockText.setForeground(dark ? new java.awt.Color(0xF2DDA4) : new java.awt.Color(0x6B4E00));
+        JButton takeOver = new JButton(Messages.LOCK_TAKE_OVER.toString());
+        takeOver.setFocusable(false);
+        takeOver.addActionListener(e -> takeOverLock());
+        lockBanner.add(lockText, BorderLayout.CENTER);
+        lockBanner.add(takeOver, BorderLayout.EAST);
+        lockBanner.setVisible(false);
+
         pluginBanner.setOpaque(false);
         pluginBanner.setVisible(false);
 
         JPanel banners = new JPanel();
         banners.setLayout(new javax.swing.BoxLayout(banners, javax.swing.BoxLayout.Y_AXIS));
         banners.setOpaque(false);
+        banners.add(lockBanner);
         banners.add(copyBanner);
         banners.add(pluginBanner);
         add(banners, BorderLayout.SOUTH);
@@ -780,6 +797,49 @@ public class ModernCommandBar extends JPanel {
         //a record locked by another user can be locked again once the lock is gone
         lock.setEnabled(owner != null && owner.isExisting() && (on || conflict) && canSave && !contentLocked && !statusLocked
                 && !DatabaseObject.isAutoLockEnabled());
+        updateLockBanner(conflict ? owner : null);
+    }
+
+    /**
+     * @param locked the record shown if another program holds its lock, else
+     * null (no banner)
+     */
+    private void updateLockBanner(DatabaseObject locked) {
+        mpv5.db.common.DatabaseObjectLock.Holder h = locked == null ? null : locked.getLockHolder();
+        boolean show = h != null;
+        if (show) {
+            String who = h.display().replace("&", "&amp;").replace("<", "&lt;");
+            lockText.setText("<html>" + String.format(h.isCurrentUser()
+                    ? Messages.LOCK_BANNER_SELF.toString() : Messages.LOCK_BANNER_USER.toString(), who) + "</html>");
+        }
+        if (lockBanner.isVisible() != show) {
+            lockBanner.setVisible(show);
+            revalidate();
+            repaint();
+        }
+    }
+
+    /**
+     * Takes the lock of the record shown over (after asking) and reloads it
+     */
+    private void takeOverLock() {
+        DatabaseObject owner = view.getDataOwner();
+        mpv5.db.common.DatabaseObjectLock.Holder h = owner == null ? null : owner.getLockHolder();
+        if (h == null) {
+            return;
+        }
+        if (!mpv5.ui.dialogs.Popup.Y_N_dialog(this, String.format(Messages.LOCK_TAKE_OVER_CONFIRM.toString(), h.display()),
+                Messages.LOCK_TAKE_OVER.toString())) {
+            return;
+        }
+        if (owner.takeOverLock()) {
+            //what the other program saved meanwhile
+            owner.reset();
+            view.setDataOwner(owner, true);
+            setEditable(editable);
+        } else {
+            mpv5.ui.dialogs.Popup.notice(Messages.LOCK_TAKE_OVER_FAILED);
+        }
     }
 
     /**

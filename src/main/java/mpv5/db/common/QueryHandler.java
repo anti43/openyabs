@@ -1630,49 +1630,67 @@ public class QueryHandler implements Cloneable {
 
     /**
      * Inserts a record lock (one row per record in the lock table, unique by
-     * table and id).
+     * table and id). The lock belongs to one running program (instance, in
+     * reserve1); reserve2 holds the time of its last heartbeat. A lock whose
+     * heartbeat is older than staleBefore (a program that crashed) is taken
+     * over.
      *
      * @param context the table of the record
      * @param id the record
      * @param user the user who gets the lock
-     * @return true if the record is locked for the user now (also if the user
+     * @param instance the id of this program instance
+     * @param now the heartbeat time written
+     * @param staleBefore locks with an older heartbeat are abandoned
+     * @return true if the record is locked for this instance now (also if it
      * held the lock already), false if the lock could not be written because
-     * of a database error (logged; the record is not locked, but not read-only
-     * either)
-     * @throws UnableToLockException if another user holds the lock
+     * of a database error (logged; the record is not locked, but not
+     * read-only either)
+     * @throws UnableToLockException if another instance holds the lock
      */
-    protected boolean insertLock(Context context, int id, User user) throws UnableToLockException {
+    protected boolean insertLock(Context context, int id, User user, String instance, long now, long staleBefore) throws UnableToLockException {
         final String table = context.getDbIdentity();
         final int uid = user.__getIDS();
         SQLException last = null;
+        boolean tookOver = false;
         //a second try with a new connection: the connection may have been closed
-        //by the server (MySQL wait_timeout) or the network
-        for (int attempt = 0; attempt < 2; attempt++) {
+        //by the server (MySQL wait_timeout) or the network; one more after an
+        //abandoned lock was removed
+        for (int attempt = 0; attempt < 3; attempt++) {
             ensureOpen();
             try {
                 try (PreparedStatement ps = sqlConn.prepareStatement(
-                        "INSERT INTO " + lockTable() + " (cname, rowid, usersids) VALUES (?, ?, ?)")) {
+                        "INSERT INTO " + lockTable() + " (cname, rowid, usersids, reserve1, reserve2) VALUES (?, ?, ?, ?, ?)")) {
                     ps.setString(1, table);
                     ps.setLong(2, id);
                     ps.setLong(3, uid);
+                    ps.setString(4, instance);
+                    ps.setString(5, beat(now));
                     ps.executeUpdate();
                 }
                 commitIfNeeded();
-                //without the unique key (an old MyISAM table without index) two users could
+                //without the unique key (an old MyISAM table without index) two programs could
                 //insert a lock for the same record: the first lock wins
-                Integer first = selectLockHolderId(table, id);
-                if (first != null && first != uid) {
-                    deleteLock(table, id, uid);
+                Object[] first = selectLockRow(table, id);
+                if (first != null && !instance.equals(first[1])) {
+                    deleteLock(table, id, instance);
                     throw new UnableToLockException(context, id, user);
                 }
                 return true;
             } catch (SQLException ex) {
                 if (isDuplicateKey(ex)) {
                     rollbackIfNeeded();
-                    Integer holder = selectLockHolderIdQuietly(table, id);
-                    if (holder != null && holder == uid) {
-                        Log.Debug(this, "Already locked by " + user + ": " + table + "@" + id);
+                    Object[] holder = selectLockRowQuietly(table, id);
+                    if (holder != null && instance.equals(holder[1])) {
+                        Log.Debug(this, "Already locked by this program: " + table + "@" + id);
+                        touchLock(table, id, instance, now);
                         return true;
+                    }
+                    if (holder != null && !tookOver && isStale((String) holder[2], staleBefore)) {
+                        //the program holding the lock does not run any more
+                        Log.Debug(this, "Taking over the abandoned lock of " + table + "@" + id);
+                        tookOver = true;
+                        deleteAbandonedLock(table, id, (String) holder[2]);
+                        continue;
                     }
                     throw new UnableToLockException(context, id, user);
                 }
@@ -1686,18 +1704,53 @@ public class QueryHandler implements Cloneable {
     }
 
     /**
-     * Removes the lock of the user from the record
+     * Takes over the lock of a record, whoever holds it
      *
      * @param context
      * @param id
-     * @param user
-     * @return true if the statement ran (also if there was no lock)
+     * @param user the new holder
+     * @param instance this program instance
+     * @param now the heartbeat time written
+     * @return true if the record is locked for this instance now
      */
-    protected boolean removeLock(Context context, int id, User user) {
+    protected boolean takeOverLock(Context context, int id, User user, String instance, long now) {
+        final String table = context.getDbIdentity();
         for (int attempt = 0; attempt < 2; attempt++) {
             ensureOpen();
             try {
-                deleteLock(context.getDbIdentity(), id, user.__getIDS());
+                try (PreparedStatement ps = sqlConn.prepareStatement(
+                        "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ?")) {
+                    ps.setString(1, table);
+                    ps.setLong(2, id);
+                    ps.executeUpdate();
+                }
+                commitIfNeeded();
+                return insertLock(context, id, user, instance, now, Long.MIN_VALUE);
+            } catch (UnableToLockException ex) {
+                //locked again by another program in the meantime
+                Log.Debug(this, ex.getMessage());
+                return false;
+            } catch (SQLException ex) {
+                Log.Debug(this, "Take over of " + table + "@" + id + " failed: " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Removes the lock of this program instance from the record
+     *
+     * @param context
+     * @param id
+     * @param instance
+     * @return true if the statement ran (also if there was no lock)
+     */
+    protected boolean removeLock(Context context, int id, String instance) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try {
+                deleteLock(context.getDbIdentity(), id, instance);
                 return true;
             } catch (SQLException ex) {
                 Log.Debug(this, "Unlock of " + context.getDbIdentity() + "@" + id + " failed (" + ex.getSQLState() + "/" + ex.getErrorCode() + "): " + ex.getMessage());
@@ -1708,16 +1761,22 @@ public class QueryHandler implements Cloneable {
     }
 
     /**
-     * Removes all locks of the user
+     * Removes all locks of the user held by this program instance, and all
+     * abandoned locks (of programs that do not run any more)
      *
      * @param user
+     * @param instance
+     * @param staleBefore locks with an older heartbeat are abandoned
      * @return true if the statement ran
      */
-    protected boolean removeLocksOf(User user) {
+    protected boolean removeLocksOf(User user, String instance, long staleBefore) {
         for (int attempt = 0; attempt < 2; attempt++) {
             ensureOpen();
-            try (PreparedStatement ps = sqlConn.prepareStatement("DELETE FROM " + lockTable() + " WHERE usersids = ?")) {
+            try (PreparedStatement ps = sqlConn.prepareStatement("DELETE FROM " + lockTable()
+                    + " WHERE (usersids = ? AND reserve1 = ?) OR reserve1 IS NULL OR reserve2 IS NULL OR reserve2 < ?")) {
                 ps.setLong(1, user.__getIDS());
+                ps.setString(2, instance);
+                ps.setString(3, beat(staleBefore));
                 ps.executeUpdate();
                 commitIfNeeded();
                 return true;
@@ -1730,9 +1789,57 @@ public class QueryHandler implements Cloneable {
     }
 
     /**
+     * The heartbeat: notes that this program instance still holds its locks
+     *
+     * @param instance
+     * @param now
+     * @return true if the statement ran
+     */
+    protected boolean touchLocks(String instance, long now) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try (PreparedStatement ps = sqlConn.prepareStatement("UPDATE " + lockTable() + " SET reserve2 = ? WHERE reserve1 = ?")) {
+                ps.setString(1, beat(now));
+                ps.setString(2, instance);
+                ps.executeUpdate();
+                commitIfNeeded();
+                return true;
+            } catch (SQLException ex) {
+                Log.Debug(this, "Heartbeat of the locks failed: " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return the time of the database server (ms), null if it can not be
+     * read; all programs use it for the heartbeat of the locks, so the clocks
+     * of the computers do not matter
+     */
+    protected Long databaseTime() {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            ensureOpen();
+            try (PreparedStatement ps = sqlConn.prepareStatement("SELECT CURRENT_TIMESTAMP FROM " + userTable());
+                    ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    java.sql.Timestamp t = rs.getTimestamp(1);
+                    return t == null ? null : t.getTime();
+                }
+                return null;
+            } catch (SQLException ex) {
+                Log.Debug(this, "Reading the time of the database failed: " + ex.getMessage());
+                reconnectAfterError();
+            }
+        }
+        return null;
+    }
+
+    /**
      * @param context
      * @param id
-     * @return the user id and name (may be null) of the lock holder of the
+     * @return the user id, the user name (may be null), the program instance
+     * (may be null) and the heartbeat (may be null) of the lock holder of the
      * record, null if the record is not locked (or the lock table can not be
      * read)
      */
@@ -1740,14 +1847,14 @@ public class QueryHandler implements Cloneable {
         for (int attempt = 0; attempt < 2; attempt++) {
             ensureOpen();
             try (PreparedStatement ps = sqlConn.prepareStatement(
-                    "SELECT l.usersids, u.cname FROM " + lockTable() + " l LEFT JOIN "
+                    "SELECT l.usersids, u.cname, l.reserve1, l.reserve2 FROM " + lockTable() + " l LEFT JOIN "
                     + userTable() + " u ON u.ids = l.usersids"
                     + " WHERE l.cname = ? AND l.rowid = ? ORDER BY l.ids")) {
                 ps.setString(1, context.getDbIdentity());
                 ps.setLong(2, id);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
-                        return new Object[]{(int) rs.getLong(1), rs.getString(2)};
+                        return new Object[]{(int) rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4)};
                     }
                     return null;
                 }
@@ -1759,33 +1866,94 @@ public class QueryHandler implements Cloneable {
         return null;
     }
 
-    private Integer selectLockHolderId(String table, int id) throws SQLException {
+    /**
+     * @param time ms
+     * @return the heartbeat as text of fixed length (compared as text in SQL)
+     */
+    static String beat(long time) {
+        return String.format("%015d", Math.max(0, time));
+    }
+
+    /**
+     * @param beat the heartbeat of a lock (may be null)
+     * @param staleBefore
+     * @return true if the lock is abandoned: no heartbeat (also locks of old
+     * versions) or an older one
+     */
+    static boolean isStale(String beat, long staleBefore) {
+        if (beat == null || beat.trim().isEmpty()) {
+            return true;
+        }
+        try {
+            return Long.parseLong(beat.trim()) < staleBefore;
+        } catch (NumberFormatException ex) {
+            return true;
+        }
+    }
+
+    /**
+     * @return user id, instance, heartbeat of the first lock of the record
+     */
+    private Object[] selectLockRow(String table, int id) throws SQLException {
         try (PreparedStatement ps = sqlConn.prepareStatement(
-                "SELECT usersids FROM " + lockTable() + " WHERE cname = ? AND rowid = ? ORDER BY ids")) {
+                "SELECT usersids, reserve1, reserve2 FROM " + lockTable() + " WHERE cname = ? AND rowid = ? ORDER BY ids")) {
             ps.setString(1, table);
             ps.setLong(2, id);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? (int) rs.getLong(1) : null;
+                return rs.next() ? new Object[]{(int) rs.getLong(1), rs.getString(2), rs.getString(3)} : null;
             }
         }
     }
 
-    private Integer selectLockHolderIdQuietly(String table, int id) {
+    private Object[] selectLockRowQuietly(String table, int id) {
         try {
             ensureOpen();
-            return selectLockHolderId(table, id);
+            return selectLockRow(table, id);
         } catch (SQLException ex) {
             Log.Debug(this, ex.getMessage());
             return null;
         }
     }
 
-    private void deleteLock(String table, int id, int uid) throws SQLException {
+    private void touchLock(String table, int id, String instance, long now) {
         try (PreparedStatement ps = sqlConn.prepareStatement(
-                "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ? AND usersids = ?")) {
+                "UPDATE " + lockTable() + " SET reserve2 = ? WHERE cname = ? AND rowid = ? AND reserve1 = ?")) {
+            ps.setString(1, beat(now));
+            ps.setString(2, table);
+            ps.setLong(3, id);
+            ps.setString(4, instance);
+            ps.executeUpdate();
+            commitIfNeeded();
+        } catch (SQLException ex) {
+            Log.Debug(this, ex.getMessage());
+        }
+    }
+
+    /**
+     * Removes an abandoned lock, unless its heartbeat changed in the meantime
+     */
+    private void deleteAbandonedLock(String table, int id, String beat) {
+        try (PreparedStatement ps = sqlConn.prepareStatement(
+                "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ? AND "
+                + (beat == null ? "reserve2 IS NULL" : "reserve2 = ?"))) {
             ps.setString(1, table);
             ps.setLong(2, id);
-            ps.setLong(3, uid);
+            if (beat != null) {
+                ps.setString(3, beat);
+            }
+            ps.executeUpdate();
+            commitIfNeeded();
+        } catch (SQLException ex) {
+            Log.Debug(this, ex.getMessage());
+        }
+    }
+
+    private void deleteLock(String table, int id, String instance) throws SQLException {
+        try (PreparedStatement ps = sqlConn.prepareStatement(
+                "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ? AND reserve1 = ?")) {
+            ps.setString(1, table);
+            ps.setLong(2, id);
+            ps.setString(3, instance);
             ps.executeUpdate();
         }
         commitIfNeeded();
