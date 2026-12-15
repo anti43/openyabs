@@ -844,6 +844,7 @@ public enum Messages {
     CONNMGR_CREATED("New database %s created, signed in as administrator (password: password)."),
     POS_STORNO_OF("CANCELLATION of"),
     DB_UPDATE_WARNINGS("The database was updated, but some optional changes failed. MySQL: without the TRIGGER privilege (or with binary logging and log_bin_trust_function_creators = 0) the search and the trash bin do not work - see https://github.com/anti43/openyabs/wiki/Database-(EN)."),
+    DB_NEEDS_NEWER_YABS("This database was opened by a newer YaBS, which stores data this YaBS (%s) would handle wrongly (compatibility level %d, this YaBS supports up to %d). To protect the data, YaBS does not open it. Please install the current YaBS (Snap: sudo snap refresh openyabs) or choose another database."),
     MAIL_NO_SENDER("You have no valid e-mail address of your own. Enter it in the user settings (Control Panel > Users, field Mail) and set up the mail server."),
     MAIL_NO_RECIPIENT("%s has no valid e-mail address.\nSend to which address?"),
     MAIL_INVALID_ADDRESS("Not a valid e-mail address: %s"),

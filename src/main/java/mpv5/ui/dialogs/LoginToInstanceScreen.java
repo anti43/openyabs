@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import mpv5.Main;
+import mpv5.db.common.DatabaseCompatibility;
 import mpv5.db.common.DatabaseConnection;
 import mpv5.db.common.QueryHandler;
 import mpv5.globals.LocalSettings;
@@ -339,6 +340,8 @@ private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
              } else {
                  jLabel4.setText(Messages.ACCESS_DENIED.getValue());
              }
+          } catch (DatabaseCompatibility.IncompatibleDatabaseException ex) {
+             jLabel4.setText("<html>" + ex.getMessage());
           } catch (Exception ex) {
              Logger.getLogger(LoginToInstanceScreen.class.getName()).log(Level.SEVERE, null, ex);
           }

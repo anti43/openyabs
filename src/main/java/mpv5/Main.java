@@ -47,6 +47,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseBackup;
+import mpv5.db.common.DatabaseCompatibility;
 import mpv5.db.common.DatabaseConnection;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.DatabaseObjectLock;
@@ -282,7 +283,24 @@ public class Main implements Runnable {
             if (probeDatabaseConnection()) {
 
                 splash.nextStep(Messages.DBCONN_UPDATE_BEPATIENT.toString());
-                QueryHandler.instanceOf();
+                try {
+                    QueryHandler.instanceOf();
+                } catch (DatabaseCompatibility.IncompatibleDatabaseException ex) {
+                    //a newer YaBS locked this database for older releases (e.g. after snap revert)
+                    Log.Print(ex.getMessage());
+                    if (splash != null) {
+                        splash.setVisible(false);
+                    }
+                    try {
+                        DatabaseConnection.shutdown();
+                    } catch (Exception e) {
+                        Log.Debug(e);
+                    }
+                    if (!HEADLESS && !java.awt.GraphicsEnvironment.isHeadless()) {
+                        Popup.error(null, ex.getMessage());
+                    }
+                    System.exit(1);
+                }
 
                 readGlobalSettings();
                 Log.Debug(this, "Loading Yabs... ");

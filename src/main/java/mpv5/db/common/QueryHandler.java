@@ -143,6 +143,14 @@ public class QueryHandler implements Cloneable {
             sqlConn = conn.getConnection();
             runFixes();
             createPs();
+        } catch (DatabaseCompatibility.IncompatibleDatabaseException ex) {
+            //nothing may work on this database: close it and let the caller decide (at start: YaBS ends)
+            try {
+                DatabaseConnection.shutdown();
+            } catch (Exception e) {
+                Log.Debug(e);
+            }
+            throw ex;
         } catch (Exception ex) {
             Log.Debug(ex);
             Popup.error(ex);
@@ -158,6 +166,8 @@ public class QueryHandler implements Cloneable {
             if (versionData.next()) {
                 double dbversion = Double.valueOf(versionData.getString(1));
                 Log.Debug(this, "Database version found: " + dbversion);
+                //before any update: an older YaBS must not touch a database a newer one locked for it
+                DatabaseCompatibility.check(sqlConn, DatabaseConnection::withPrefix);
                 if (dbversion >= Constants.DATABASE_MAX_VERSION.doubleValue()) {
                     throw new UnsupportedOperationException("This database was updated by a newer YaBS (database version " + dbversion
                             + "). YaBS " + Constants.VERSION_NUMBER + " supports database versions " + Constants.DATABASE_VERSION
@@ -175,12 +185,21 @@ public class QueryHandler implements Cloneable {
                     new DatabaseUpdater().updateFrom(dbversion);
                 }
                 DatabaseUpdater.ensureTables(sqlConn);
+                try {
+                    //the update may have reconnected
+                    DatabaseCompatibility.stamp(DatabaseConnection.instanceOf().getConnection(), DatabaseConnection::withPrefix);
+                } catch (Exception e) {
+                    //the database works without: only older releases are not stopped
+                    Log.Debug(this, "Compatibility level not written: " + e.getMessage());
+                }
                 Log.Debug(this, "Database version " + Math.max(dbversion, Constants.DATABASE_VERSION) + ", YaBS " + Constants.VERSION_NUMBER);
             } else {
                 Log.Debug(this, "Database version info can not be found.");
                 throw new UnsupportedOperationException("Database version cannot be validated! Required version: " + Constants.DATABASE_VERSION + "\n\n"
                         + "To solve this issue, you maybe want to run Yabs with the parameter -finstall");
             }
+        } catch (DatabaseCompatibility.IncompatibleDatabaseException ex) {
+            throw ex;
         } catch (Exception ex) {
             Log.Debug(ex);
             Popup.error(ex);
