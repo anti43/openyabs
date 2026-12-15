@@ -1,0 +1,153 @@
+From f845f22128ca9051fb806d2ff9707b7cabf82519 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 21:43:55 +0000
+Subject: [PATCH 1/3] Add warehouse plugin pages (Lager-Plugin / Warehouse
+ plugin)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Lager-Plugin.md                | 27 +++++++++++++++++++++++++++
+ Openyabs-Dokumentation-(DE).md |  1 +
+ Openyabs-documentation-(EN).md |  1 +
+ Plugins-(EN).md                |  1 +
+ Plugins.md                     |  1 +
+ Warehouse-plugin-(EN).md       | 27 +++++++++++++++++++++++++++
+ _Sidebar.md                    |  2 ++
+ 7 files changed, 60 insertions(+)
+ create mode 100644 Lager-Plugin.md
+ create mode 100644 Warehouse-plugin-(EN).md
+
+diff --git a/Lager-Plugin.md b/Lager-Plugin.md
+new file mode 100644
+index 0000000..ee07e6c
+--- /dev/null
++++ b/Lager-Plugin.md
+@@ -0,0 +1,27 @@
++# Lager-Plugin (`warehouse.jar`)
++
++English: [Warehouse plugin (EN)](Warehouse-plugin-(EN)) · Übersicht: [Plugins](Plugins)
++
++Das **Lager-Plugin** führt den Bestand je **Lagerort** (Halle, Bus 1, Bus 2 …) und schreibt jede Bewegung als **Buchung** mit: welcher Artikel, wie viel, wer, wann und für welchen Auftrag. Das für einen Auftrag entnommene Material lässt sich später mit einem Klick in die Rechnung übernehmen.
++
++## Funktionen
++
++- **Lagerorte** anlegen und umbenennen (beim ersten Start gibt es einen Lagerort „Lager“, auf Englisch „Storage“).
++- **Buchen**: *Entnahme*, *Zugang* oder *Umbuchung* zwischen zwei Lagerorten. Der Artikel wird über Nummer, EAN, Herstellernummer oder Namen gefunden (auch per Barcode-Scanner, Enter bucht).
++- Optional die **Auftragsnummer**: Die Entnahme wird dem Auftrag zugeordnet.
++- **Buchungsliste** (die letzten 500) und **Bestand je Lagerort**.
++- Zugang und Entnahme ändern auch den **Bestand des Artikels** in YaBS, eine Umbuchung nicht.
++
++## Bedienung
++
++1. **Plugins › Lager: öffnen**.
++2. Artikel, Menge, Buchungsart, Lagerort und ggf. Auftrag Nr. eintragen, **Buchen**.
++3. Für die Abrechnung den Auftrag oder die daraus erstellte Rechnung öffnen und **Plugins › Lager: Material in Beleg übernehmen** wählen. Alle noch nicht abgerechneten Entnahmen für diesen Auftrag werden als Positionen (Artikelpreis, Steuersatz und Einheit des Artikels) übernommen und als abgerechnet markiert.
++
++Die übernommenen Positionen sind nicht mit dem Artikel verknüpft, damit die Rechnung den Bestand nicht ein zweites Mal abbucht.
++
++Vom Handy aus buchen: [YaBS unterwegs](YaBS-unterwegs-Plugin).
++
++## Tabellen
++
++`warehouse_locations` (Lagerorte) und `warehouse_moves` (Buchungen mit vorzeichenbehafteter Menge; der Bestand eines Lagerorts ist die Summe seiner Buchungen).
+diff --git a/Openyabs-Dokumentation-(DE).md b/Openyabs-Dokumentation-(DE).md
+index 17dbcdb..115a170 100644
+--- a/Openyabs-Dokumentation-(DE).md
++++ b/Openyabs-Dokumentation-(DE).md
+@@ -54,6 +54,7 @@ Skripte und Plugins
+   - [Kfz-Werkstatt-Plugin (Fahrzeuge, AW, Reifeneinlagerung)](Kfz-Werkstatt-Plugin)
+   - [Kurzfristige Beschäftigung (Aushilfen, Pauschalsteuer, SV-Meldeportal, ELSTER, DATEV)](Kurzfristige-Beschaeftigung-Plugin)
+     - [Schritt für Schritt mit Bildern](Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt)
++  - [Lager-Plugin (Lagerorte, Buchungen je Auftrag)](Lager-Plugin)
+   - [Vereinsverwaltung-Plugin (e.V., SEPA, Spenden, 4 Sphären)](Vereinsverwaltung-Plugin)
+   - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben (Groovy und Java)](Plugins-schreiben)
+diff --git a/Openyabs-documentation-(EN).md b/Openyabs-documentation-(EN).md
+index 83aba93..52ae5c8 100644
+--- a/Openyabs-documentation-(EN).md
++++ b/Openyabs-documentation-(EN).md
+@@ -40,5 +40,6 @@ Scripts and plugins
+   - [Short-term employment plugin (temporary staff, flat tax, SV-Meldeportal, ELSTER, DATEV)](Short-term-employment-plugin-(EN))
+     - [Step by step with screenshots](Short-term-employment-step-by-step-(EN))
+   - [Skilled trades plugin (sites, § 35a/§ 13b/§ 48b, VOB/B, GAEB, DATANORM)](Skilled-trades-plugin-(EN))
++  - [Warehouse plugin (storage locations, bookings per order)](Warehouse-plugin-(EN))
+ - [Writing plugins (Groovy and Java)](Writing-plugins-(EN))
+ - [Scripts (Script manager)](Scripts-(EN))
+diff --git a/Plugins-(EN).md b/Plugins-(EN).md
+index 6c64d28..83df1ab 100644
+--- a/Plugins-(EN).md
++++ b/Plugins-(EN).md
+@@ -16,6 +16,7 @@ OpenYaBS keeps country-specific and industry-specific requirements strictly outs
+ | [Heilpraktiker plugin](Heilpraktiker-plugin-(EN)) | `heilpraktiker.jar` | German GebüH 85/2002 catalog (144 codes), ICD-10-GM, PKV/Beihilfe validation, § 4 Nr. 14 UStG, and `.fodt` template |
+ | [Short-term employment plugin](Short-term-employment-plugin-(EN)) | `openyabs-kurzfristige-beschaeftigung.jar` | German short-term employment: 70-day limit, minimum wage, flat tax, U1/U2/U3, payslip, time sheet, GoBD archive, hand-over to SV-Meldeportal, ELSTER and DATEV |
+ | [Skilled trades plugin](Skilled-trades-plugin-(EN)) | `handwerk.jar` | Construction sites, § 35a/§ 14b/§ 13b/§ 48b compliance, VOB/B & BGB retention/warranty, GAEB DA XML / GAEB 90 / CSV BoQs, DATANORM 4/5, site measurements, and time sheets |
++| [Warehouse plugin](Warehouse-plugin-(EN)) | `warehouse.jar` | Storage locations (warehouse, vans), stock movements with user and order, stock per location, taking the material booked out into the invoice |
+ 
+ ## Installing a Plugin
+ 
+diff --git a/Plugins.md b/Plugins.md
+index 181a8cd..10097b7 100644
+--- a/Plugins.md
++++ b/Plugins.md
+@@ -15,6 +15,7 @@ OpenYaBS hält länderspezifische und branchenspezifische Anforderungen bewusst
+ | [Heilpraktiker-Plugin](Heilpraktiker-Plugin) | `heilpraktiker.jar` | Offizieller GebüH-85/2002-Katalog (144 Ziffern), ICD-10-GM, PKV/Beihilfe-Prüfung, § 4 Nr. 14 UStG und Rechnungsvorlage |
+ | [Kfz-Werkstatt-Plugin](Kfz-Werkstatt-Plugin) | `workshop.jar` | Fahrzeugverwaltung, Werkstattaufträge, Arbeitswerte (AW), Reifeneinlagerung (§ 688 BGB), HU/AU-Termine und DE/EN-Vorlagen |
+ | [Kurzfristige Beschäftigung](Kurzfristige-Beschaeftigung-Plugin) | `openyabs-kurzfristige-beschaeftigung.jar` | Aushilfen (kurzfristige Beschäftigung): 70-Tage-Grenze, Mindestlohn, Pauschalsteuer, U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv, Übergabe an SV-Meldeportal, ELSTER und DATEV |
++| [Lager-Plugin](Lager-Plugin) | `warehouse.jar` | Lagerorte (Halle, Fahrzeuge), Lagerbuchungen mit Benutzer und Auftrag, Bestand je Lagerort, entnommenes Material in die Rechnung übernehmen |
+ | [Vereinsverwaltung-Plugin (e.V.)](Vereinsverwaltung-Plugin) | `verein.jar` | Mitgliederverwaltung, jährlicher SEPA-Beitragslauf, BMF-Zuwendungsbestätigungen (§ 10b EStG) und 4-Sphären-Auswertung (Stand 2026) |
+ | [ScriptOnSavePlugin](ScriptOnSavePlugin) | – | Ausführen eigener Skripte beim Speichern von Datensätzen |
+ 
+diff --git a/Warehouse-plugin-(EN).md b/Warehouse-plugin-(EN).md
+new file mode 100644
+index 0000000..10b0bc6
+--- /dev/null
++++ b/Warehouse-plugin-(EN).md
+@@ -0,0 +1,27 @@
++# Warehouse plugin (`warehouse.jar`)
++
++Deutsch: [Lager-Plugin](Lager-Plugin) · Overview: [Plugins (EN)](Plugins-(EN))
++
++The **warehouse plugin** keeps the stock per **storage location** (warehouse, van 1, van 2 …) and records every movement as a **booking**: which product, how much, who, when and for which order. The material booked out for an order can later be taken into the invoice with one click.
++
++## Features
++
++- Add and rename **storage locations** (on the first start there is one location, "Storage" in English, "Lager" in German).
++- **Book**: *withdrawal*, *stock in* or *transfer* between two locations. The product is found by number, EAN, manufacturer number or name (barcode scanners work too, Enter books).
++- Optionally the **order number**: the withdrawal is assigned to the order.
++- **Movements** (the last 500) and **stock per location**.
++- Stock in and withdrawals also change the **stock of the product** in YaBS, transfers do not.
++
++## Usage
++
++1. **Plugins › Warehouse: open**.
++2. Enter product, quantity, kind of booking, location and the order no. if any, **Book**.
++3. To bill, open the order or the invoice made from it and choose **Plugins › Warehouse: take material into document**. All withdrawals for this order not billed yet are added as positions (price, VAT rate and unit of the product) and marked billed.
++
++The positions are not linked to the product, so the invoice does not book the stock out a second time.
++
++Booking from the phone: [YaBS on the go](YaBS-on-the-go-plugin-(EN)).
++
++## Tables
++
++`warehouse_locations` (locations) and `warehouse_moves` (bookings with a signed quantity; the stock of a location is the sum of its bookings).
+diff --git a/_Sidebar.md b/_Sidebar.md
+index 4e48272..819a68f 100644
+--- a/_Sidebar.md
++++ b/_Sidebar.md
+@@ -35,6 +35,7 @@
+ - [Kfz-Werkstatt-Plugin](Kfz-Werkstatt-Plugin)
+ - [Kurzfristige Beschäftigung](Kurzfristige-Beschaeftigung-Plugin)
+   - [Schritt für Schritt](Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt)
++- [Lager-Plugin](Lager-Plugin)
+ - [Vereinsverwaltung-Plugin](Vereinsverwaltung-Plugin)
+ - [ScriptOnSavePlugin](ScriptOnSavePlugin)
+ - [Plugins schreiben](Plugins-schreiben)
+@@ -68,4 +69,5 @@
+ - [Short-term employment plugin](Short-term-employment-plugin-(EN))
+   - [Step by step](Short-term-employment-step-by-step-(EN))
+ - [Skilled trades plugin](Skilled-trades-plugin-(EN))
++- [Warehouse plugin](Warehouse-plugin-(EN))
+ - [Writing plugins](Writing-plugins-(EN))
+-- 
+2.43.0
+
