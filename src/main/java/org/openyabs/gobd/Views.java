@@ -25,6 +25,8 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.File;
+import java.time.LocalDate;
+import java.util.Date;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -43,14 +45,18 @@ import mpv5.ui.modern.ModernTheme;
 import mpv5.ui.panels.DataPanel;
 
 /**
- * Marks the record views: a badge in the header, a banner with actions, and
- * the lock of the content fields of finalized records
+ * Marks the record views: a badge in the header when open/missing receipt,
+ * a calm status banner with actions, and the lock of the content fields of
+ * finalized records without duplicating core status/paid chips.
  */
 final class Views {
 
     private static final Color GREEN_BG = new Color(220, 252, 231);
     private static final Color GREEN_FG = new Color(22, 101, 52);
     private static final Color GREEN_LINE = new Color(74, 222, 128);
+    private static final Color BLUE_BG = new Color(219, 234, 254);
+    private static final Color BLUE_FG = new Color(30, 64, 175);
+    private static final Color BLUE_LINE = new Color(96, 165, 250);
     private static final Color AMBER_BG = new Color(254, 243, 199);
     private static final Color AMBER_FG = new Color(146, 64, 14);
     private static final Color AMBER_LINE = new Color(245, 158, 11);
@@ -124,18 +130,17 @@ final class Views {
     }
 
     private JButton openButton(String archivePath) {
-        JButton b = button("Originalbeleg oeffnen", () -> g.openArchived(archivePath));
+        JButton b = button(g.tr("views.openArchiveBtn"), () -> g.openArchived(archivePath));
         b.setToolTipText(archivePath);
         return b;
     }
 
     /**
      * The archived original of a cancelled invoice, in the preview with the
-     * stamp "STORNIERT" (only on the screen: the archived file is not
-     * changed)
+     * cancelled stamp (only on the screen: the archived file is not changed)
      */
     private JButton openStamped(Item doc, String archivePath) {
-        JButton b = button("Originalbeleg oeffnen", () -> showArchived(doc, archivePath, "STORNIERT"));
+        JButton b = button(g.tr("views.openArchiveBtn"), () -> showArchived(doc, archivePath, g.tr("badge.cancelled")));
         b.setToolTipText(archivePath);
         return b;
     }
@@ -204,25 +209,23 @@ final class Views {
             String sha = str(receipts[0][3]);
             //amounts, tax, account and removing the receipt are locked
             panel.setContentLocked(true);
-            panel.setPluginBadge(badge("BELEG ARCHIVIERT (" + receipts.length + ")", GREEN_BG, GREEN_FG, GREEN_LINE,
-                    receipts.length + " Beleg(e) revisionssicher archiviert | SHA-256: " + sha));
-            panel.setPluginBanner(banner("Ausgabe besitzt " + receipts.length + " verknuepfte(n) Originalbeleg(e) im Jahresarchiv"
-                    + " (SHA-256: " + shortHash(sha) + "…). Betraege, Steuer, Konto & Belegentfernung sind gesperrt; Zahlungsstatus und Zahlungsdatum bleiben buchbar.",
-                    true, GREEN_BG, GREEN_FG, GREEN_LINE, 5, openButton(path)));
+            panel.setPluginBadge(null);
+            panel.setPluginBanner(withTooltip(
+                    banner(g.tr("views.banner.expenseLocked", receipts.length, shortHash(sha)),
+                            true, GREEN_BG, GREEN_FG, GREEN_LINE, 5, openButton(path)),
+                    "SHA-256: " + sha));
             return;
         }
         panel.setContentLocked(false);
-        panel.setPluginBadge(badge("OHNE BELEG", AMBER_BG, AMBER_FG, AMBER_LINE,
-                "Keine Buchung ohne Beleg: bitte den Eingangsbeleg scannen oder anfuegen."));
-        JButton attach = button("Beleg verknuepfen & festschreiben", () -> attachExpenseReceipt(panel, exp));
-        panel.setPluginBanner(banner("Zu dieser Ausgabe ist noch kein Eingangsbeleg hinterlegt"
-                + " (Grundsatz: „Keine Buchung ohne Beleg“).", false, AMBER_BG, AMBER_FG, AMBER_LINE, 5, attach));
+        panel.setPluginBadge(badge(g.tr("badge.missing"), AMBER_BG, AMBER_FG, AMBER_LINE, g.tr("views.banner.expenseOpen")));
+        JButton attach = button(g.tr("views.attachReceiptBtn"), () -> attachExpenseReceipt(panel, exp));
+        panel.setPluginBanner(banner(g.tr("views.banner.expenseOpen"), false, AMBER_BG, AMBER_FG, AMBER_LINE, 5, attach));
     }
 
     private void attachExpenseReceipt(DataPanel panel, Expense exp) {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Eingangsbeleg / Scan fuer Ausgabe auswaehlen (PDF, XML, Bild)");
-        chooser.setFileFilter(new FileNameExtensionFilter("Belegdateien (PDF, XML, PNG, JPG)", "pdf", "xml", "png", "jpg", "jpeg"));
+        chooser.setDialogTitle(g.tr("views.chooser.expenseTitle"));
+        chooser.setFileFilter(new FileNameExtensionFilter(g.tr("views.chooser.expenseFilter"), "pdf", "xml", "png", "jpg", "jpeg"));
         if (chooser.showOpenDialog(parent(panel)) != JFileChooser.APPROVE_OPTION || chooser.getSelectedFile() == null) {
             return;
         }
@@ -233,15 +236,15 @@ final class Views {
                 return;
             }
             boolean plainPdf = f.getName().toLowerCase().endsWith(".pdf") && ZugpferdExpenseImport.parse(f) == null;
-            g.logAudit("EXPENSE", exp.__getIDS(), "EXPENSE_RECEIPT_ATTACHED", null, Gobd.expenseSnapshot(exp), rec.sha256, plainPdf
-                    ? "Eingangsbeleg " + rec.originalName + " (einfaches PDF - rechnerische Richtigkeit der Belegwerte nicht automatisiert geprueft) verknuepft und Ausgabe festgeschrieben."
-                    : "Eingangsbeleg " + rec.originalName + " verknuepft und Ausgabe festgeschrieben.");
+            g.logAudit("EXPENSE", exp.__getIDS(), "EXPENSE_RECEIPT_ATTACHED", null, Gobd.expenseSnapshot(exp), rec.sha256,
+                    g.tr("audit.msg.expenseReceiptAttached", rec.originalName, exp.__getIDS())
+                    + (plainPdf ? g.tr("notify.incomeLockedPlainReceipt") : ""));
             g.chainReceipts();
             panel.setDataOwner(exp, true);
-            g.notifyQuiet("GoBD-Eingangsbeleg archiviert & Ausgabe festgeschrieben:\nDatei: " + rec.originalName + "\nSHA-256: " + rec.sha256.substring(0, 16) + "..."
-                    + (plainPdf ? "\n(Hinweis: Einfacher PDF-Beleg - Werte koennen nicht automatisch auf rechnerische Richtigkeit geprueft werden.)" : ""), exp);
+            g.notifyQuiet(g.tr("notify.expenseReceiptAttached", rec.originalName, rec.sha256.substring(0, 16))
+                    + (plainPdf ? g.tr("notify.incomeLockedPlainReceipt") : ""), exp);
         } catch (Exception ex) {
-            g.error("Fehler beim Archivieren des Eingangsbelegs:\n" + ex.getMessage());
+            g.error(g.tr("error.expenseReceiptAttach", ex.getMessage()));
         }
     }
 
@@ -264,29 +267,25 @@ final class Views {
             String format = lock != null ? (blank(str(lock[9])) ? "ZUGFERD_PDFA3" : str(lock[9])) : "RECEIPT_FILE";
             String sha = lock != null ? str(lock[10]) : str(receipts[0][3]);
             panel.setContentLocked(true);
-            panel.setPluginBadge(badge(lock != null ? "E-RECHNUNG ARCHIVIERT" : "BELEG ARCHIVIERT", GREEN_BG, GREEN_FG, GREEN_LINE,
-                    "Einnahme " + docNum + " (" + format + ") | SHA-256: " + sha));
+            panel.setPluginBadge(null);
             String text = lock != null
-                    ? "Einnahme " + docNum + " (" + format + ", SHA-256: " + shortHash(sha) + "…) ist mit einem Originalbeleg im Jahresarchiv"
-                    + " verknuepft. Betraege, Steuer, Konto & Datum sind gesperrt; Zahlungsstatus und Zahlungsdatum bleiben buchbar."
-                    : "Einnahme " + docNum + " ist mit " + receipts.length + " archivierten Beleg(en) verknuepft."
-                    + " Betraege, Steuer, Konto & Datum sind gesperrt; Zahlungsstatus und Zahlungsdatum bleiben buchbar.";
-            panel.setPluginBanner(banner(text, true, GREEN_BG, GREEN_FG, GREEN_LINE, 6, openButton(path)));
+                    ? g.tr("views.banner.revenueLocked", docNum, format, shortHash(sha))
+                    : g.tr("views.banner.revenueLockedReceipts", docNum, receipts.length);
+            panel.setPluginBanner(withTooltip(banner(text, true, GREEN_BG, GREEN_FG, GREEN_LINE, 6, openButton(path)),
+                    docNum + " (" + format + ") | SHA-256: " + sha));
             return;
         }
         panel.setContentLocked(false);
-        panel.setPluginBadge(badge("OHNE BELEG", AMBER_BG, AMBER_FG, AMBER_LINE,
-                "Keine Buchung ohne Beleg: bitte eine ZUGFeRD-/XRechnung-Datei oder einen Beleg verknuepfen."));
-        JButton link = button("ZUGFeRD / Beleg verknuepfen", () -> {
+        panel.setPluginBadge(badge(g.tr("badge.missing"), AMBER_BG, AMBER_FG, AMBER_LINE, g.tr("views.banner.revenueOpen")));
+        JButton link = button(g.tr("views.linkReceiptBtn"), () -> {
             JFileChooser chooser = new JFileChooser();
-            chooser.setDialogTitle("ZUGFeRD / XRechnung / Beleg fuer Einnahme auswaehlen");
-            chooser.setFileFilter(new FileNameExtensionFilter("Belegdateien (PDF, XML, PNG, JPG)", "pdf", "xml", "png", "jpg", "jpeg"));
+            chooser.setDialogTitle(g.tr("views.chooser.revenueTitle"));
+            chooser.setFileFilter(new FileNameExtensionFilter(g.tr("views.chooser.expenseFilter"), "pdf", "xml", "png", "jpg", "jpeg"));
             if (chooser.showOpenDialog(parent(panel)) == JFileChooser.APPROVE_OPTION && chooser.getSelectedFile() != null) {
                 g.importIncomeFile(chooser.getSelectedFile().toPath(), rev, false);
             }
         });
-        panel.setPluginBanner(banner("Zu dieser Einnahme ist noch kein Originalbeleg hinterlegt"
-                + " (Grundsatz: „Keine Buchung ohne Beleg“).", false, AMBER_BG, AMBER_FG, AMBER_LINE, 6, link));
+        panel.setPluginBanner(banner(g.tr("views.banner.revenueOpen"), false, AMBER_BG, AMBER_FG, AMBER_LINE, 6, link));
     }
 
     // ---------------------------------------------------------------- invoices
@@ -304,7 +303,7 @@ final class Views {
             panel.setContentLocked(false);
             int st = doc.__getIntstatus();
             boolean settled = st == Item.STATUS_PAID || st == Item.STATUS_FINISHED || st == Item.STATUS_CANCELLED;
-            JButton finalizeNow = button("Jetzt festschreiben", () -> {
+            JButton finalizeNow = button(g.tr("views.finalizeBtn"), () -> {
                 if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(panel)) {
                     return;
                 }
@@ -313,27 +312,45 @@ final class Views {
                     g.finalizeDocument((Item) current, null);
                 }
             });
+            finalizeNow.setToolTipText(g.tr("views.finalizeTooltip"));
             if (settled) {
                 String statusName = Item.getStatusString(st);
-                panel.setPluginBadge(badge("NICHT FESTGESCHRIEBEN", AMBER_BG, AMBER_FG, AMBER_LINE,
-                        "Dieser Beleg ist im Status \u201e" + statusName + "\u201c, aber noch nicht nach GoBD festgeschrieben."));
-                String hint = "Beleg ist im Status \u201e" + statusName + "\u201c, aber noch nicht nach GoBD festgeschrieben."
-                        + (st == Item.STATUS_PAID || st == Item.STATUS_CANCELLED
-                                ? " Zum Bearbeiten ggf. erst den Status \u00e4ndern."
-                                : "");
+                panel.setPluginBadge(badge(g.tr("badge.unfinalized"), AMBER_BG, AMBER_FG, AMBER_LINE,
+                        g.tr("views.badge.settledTip", statusName)));
+                String extra = (st == Item.STATUS_PAID || st == Item.STATUS_CANCELLED)
+                        ? g.tr("views.banner.draftSettledHint")
+                        : "";
+                String hint = g.tr("views.banner.draftSettled", statusName, extra);
                 panel.setPluginBanner(banner(hint, true, AMBER_BG, AMBER_FG, AMBER_LINE, 5, finalizeNow));
                 return;
             }
-            //a saved draft
-            JLabel draft = new JLabel("ENTWURF");
+            JLabel draft = new JLabel(g.tr("badge.draft"));
             draft.setOpaque(true);
             draft.setBackground(ModernTheme.accentSoft());
             draft.setForeground(ModernTheme.accent());
             draft.setFont(ModernTheme.font(0, Font.BOLD));
             draft.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(2), ModernTheme.px(8), ModernTheme.px(2), ModernTheme.px(8)));
-            draft.setToolTipText("Dieser Beleg ist noch nicht nach GoBD festgeschrieben und wird beim Export oder bei Zahlung automatisch gesichert.");
+            draft.setToolTipText(g.tr("views.badge.draftTip"));
             panel.setPluginBadge(draft);
-            JPanel b = banner("Entwurf: wird beim Ausstellen (PDF, E-Rechnung, Drucken) oder bei Zahlung automatisch festgeschrieben.",
+            Long cancelsId = doc.__getInttype() == Item.TYPE_CREDIT ? g.cancellationTargetId(doc.__getIDS()) : null;
+            if (cancelsId != null) {
+                Object[] origLock = g.lockRecord(cancelsId);
+                String origNum = origLock != null && !blank(str(origLock[1])) ? str(origLock[1]) : "#" + cancelsId;
+                JButton finalizeStorno = button(g.tr("views.finalizeStornoBtn"), () -> {
+                    if (!mpv5.ui.toolbars.RecordActions.saveBeforeExport(panel)) {
+                        return;
+                    }
+                    DatabaseObject current = panel.getDataOwner();
+                    if (current instanceof Item) {
+                        g.finalizeDocument((Item) current, null);
+                    }
+                });
+                finalizeStorno.setToolTipText(g.tr("views.finalizeTooltip"));
+                panel.setPluginBanner(banner(g.tr("views.banner.draftStorno", origNum),
+                        true, BLUE_BG, BLUE_FG, BLUE_LINE, 5, finalizeStorno));
+                return;
+            }
+            JPanel b = banner(g.tr("views.banner.draftNormal"),
                     false, ModernTheme.accentSoft(), ModernTheme.foreground(), ModernTheme.border(), 5, finalizeNow);
             panel.setPluginBanner(b);
             return;
@@ -351,11 +368,18 @@ final class Views {
         if (!blank(path)) {
             panel.setLockedDocument(new File(path));
         }
-        Color bg = cancelled ? RED_BG : AMBER_BG;
-        Color fg = cancelled ? RED_FG : AMBER_FG;
-        Color line = cancelled ? RED_LINE : AMBER_LINE;
-        panel.setPluginBadge(badge(cancelled ? "STORNIERT" : "FESTGESCHRIEBEN", bg, fg, line,
-                "Festgeschrieben am " + str(lock[3]) + " von " + str(lock[4]) + " | Format: " + format + " | SHA-256: " + sha));
+        // Core status header pill already communicates Paid/Cancelled; avoid duplicate plugin pill
+        panel.setPluginBadge(null);
+
+        boolean paid = doc.__getIntstatus() == Item.STATUS_PAID;
+        Color bg = cancelled ? RED_BG : (paid ? GREEN_BG : BLUE_BG);
+        Color fg = cancelled ? RED_FG : (paid ? GREEN_FG : BLUE_FG);
+        Color line = cancelled ? RED_LINE : (paid ? GREEN_LINE : BLUE_LINE);
+
+        Date retBase = doc.__getDateadded() != null ? doc.__getDateadded() : (lock[3] instanceof Date ? (Date) lock[3] : null);
+        LocalDate until = RetentionPolicy.retentionUntil(retBase, g.retentionYears());
+        String retentionStr = until != null ? until.toString() : "-";
+
         JButton open = cancelled ? openStamped(doc, path) : openButton(path);
         //a cancelled invoice: its cancellation (credit note); a cancellation: the invoice it cancels
         JButton related = null;
@@ -363,30 +387,32 @@ final class Views {
             Object[] st = g.q1("SELECT document_id, document_number, archive_path FROM gobd_document_lock WHERE cancels_document_id = ?",
                     (long) doc.__getIDS());
             if (st != null) {
-                related = openDocumentButton("Stornobeleg oeffnen", ((Number) st[0]).longValue(), str(st[2]), null,
-                        "Die Stornorechnung (Gutschrift) " + str(st[1]));
+                related = openDocumentButton(g.tr("views.openStornoBtn"), ((Number) st[0]).longValue(), str(st[2]), null,
+                        str(st[1]));
             }
         } else if (lock[11] instanceof Number && ((Number) lock[11]).longValue() > 0) {
             Object[] orig = g.lockRecord(((Number) lock[11]).longValue());
             if (orig != null) {
-                related = openDocumentButton("Stornierten Beleg oeffnen", ((Number) lock[11]).longValue(), str(orig[7]), "STORNIERT",
-                        "Der mit diesem Beleg stornierte Beleg " + str(orig[1]));
+                related = openDocumentButton(g.tr("views.openCancelledBtn"), ((Number) lock[11]).longValue(), str(orig[7]),
+                        g.tr("badge.cancelled"), str(orig[1]));
             }
         }
-        //short; the details (format, checksum, what stays free) in the tooltip and the badge
-        String text = "Beleg " + docNum + " wurde von " + str(lock[4]) + " am " + germanTime(lock[3]) + " festgeschrieben"
-                + (cancelled ? " (storniert)." : ".");
-        String details = "Unveraenderbar archiviert (" + format + ", SHA-256: " + shortHash(sha)
-                + "…). Steuerrelevante Felder und Positionen sind gesperrt; Zahlungsstatus, Teilzahlungen und Mahnungen bleiben buchbar.";
+        String text = g.tr(cancelled ? "views.banner.cancelledFull" : "views.banner.finalized",
+                germanTime(lock[3]), str(lock[4]), retentionStr);
+        String details = g.tr("views.banner.lockedDetails", format, shortHash(sha));
         if (!cancelled && doc.__getInttype() != Item.TYPE_CREDIT) {
-            JButton storno = button("Beleg jetzt stornieren", () -> {
+            JButton storno = button(g.tr("views.stornoBtn"), () -> {
+                String prompt = g.isPaidOrPartiallyPaid(doc)
+                        ? g.tr("views.stornoConfirmPaid", docNum)
+                        : g.tr("views.stornoConfirmUnpaid", docNum);
                 int ok = javax.swing.JOptionPane.showConfirmDialog(parent(panel),
-                        "Beleg " + docNum + " jetzt stornieren?\nDazu wird eine Stornorechnung (Gutschrift) erstellt, der Beleg selbst bleibt unveraendert.",
-                        "Beleg stornieren", javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
+                        prompt, g.tr("views.stornoConfirmTitle"),
+                        javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
                 if (ok == javax.swing.JOptionPane.YES_OPTION) {
                     g.stornoDocument(doc);
                 }
             });
+            storno.setToolTipText(g.tr("views.stornoTooltip"));
             panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, open, storno), details));
         } else if (related != null) {
             panel.setPluginBanner(withTooltip(banner(text, true, bg, fg, line, 6, open, related), details));

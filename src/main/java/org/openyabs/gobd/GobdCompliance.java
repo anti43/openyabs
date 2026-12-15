@@ -46,6 +46,7 @@ public final class GobdCompliance implements YabsExtension {
      */
     public static final String ID = "groovy.gobd-compliance";
     private Gobd gobd;
+    private ExtensionContext ctx;
 
     @Override
     public String id() {
@@ -54,18 +55,17 @@ public final class GobdCompliance implements YabsExtension {
 
     @Override
     public String name() {
-        return "GoBD-Konformit\u00e4t";
+        return GobdI18n.tr(ctx, "plugin.name");
     }
 
     @Override
     public String description() {
-        return "Erzwingt GoBD-Unveraenderbarkeit (Festschreibung bei Export), erlaubten Offene-Posten-/Zahlungsstatus-Workflow, Loesch-/Papierkorbschutz,"
-                + " Stammdaten-Snapshots, SHA-256-Hash-Verkettung, Archiv-Integritaet und GDPdU-Export";
+        return GobdI18n.tr(ctx, "plugin.description");
     }
 
     @Override
     public String version() {
-        return YabsExtension.jarVersionOr(getClass(), "2.0.0");
+        return YabsExtension.jarVersionOr(getClass(), "2.1.0");
     }
 
     @Override
@@ -85,6 +85,8 @@ public final class GobdCompliance implements YabsExtension {
 
     @Override
     public void start(ExtensionContext yabs) throws Exception {
+        this.ctx = yabs;
+        GobdI18n.register(yabs);
         if (!hasDatabase()) {
             //YaBS starts the plugins after login; without a database (tests, tools) the plugin stays inactive
             mpv5.logging.Log.Debug(GobdCompliance.class, "GoBD: no database connection, not active");
@@ -94,6 +96,7 @@ public final class GobdCompliance implements YabsExtension {
         gobd = g;
         g.archiveRoot();
         g.initSchema();
+        g.inventory.initSchema();
         g.logStarted(version());
         final Audit audit = new Audit(g);
         final Pages pages = new Pages(g);
@@ -102,20 +105,21 @@ public final class GobdCompliance implements YabsExtension {
         yabs.addRecordModifier(g.modifier());
         yabs.onActivity(g::onActivity);
         yabs.addLockedDocumentProvider(g.lockedDocuments());
+        yabs.addPrivacyContributor(g.privacyContributor());
 
         //the settings: under Settings › Plugins and from the overview (the menu keeps the three steps)
-        yabs.addSettingsPage("GoBD-Konformit\u00e4t",
-                "Einstellungen fuer automatische Beleg-Festschreibung, GoBD-Archivpfad und Bestandsversiegelung",
+        yabs.addSettingsPage(g.tr("settings.title"),
+                g.tr("settings.desc"),
                 pages::settingsPage);
 
-        yabs.addCommand("GoBD: Beleg festschreiben", "Schreibt eine Rechnung unveraenderbar nach GoBD fest (inkl. Stammdaten-Snapshot & SHA-256 Hash-Kette)", () -> {
-            Item doc = g.selectInvoice("GoBD-Festschreibung", false);
+        yabs.addCommand(g.tr("cmd.finalize"), g.tr("cmd.finalize.desc"), () -> {
+            Item doc = g.selectInvoice(g.tr("cmd.finalize"), false);
             if (doc != null) {
                 g.finalizeDocument(doc, null);
             }
         });
-        yabs.addCommand("GoBD: Beleg stornieren (Stornorechnung)", "Erstellt eine festgeschriebene Stornorechnung fuer einen gesperrten Beleg", () -> {
-            Item original = g.selectInvoice("GoBD-Stornorechnung erstellen", true);
+        yabs.addCommand(g.tr("cmd.storno"), g.tr("cmd.storno.desc"), () -> {
+            Item original = g.selectInvoice(g.tr("cmd.storno"), true);
             if (original != null) {
                 g.stornoDocument(original);
             }
@@ -125,39 +129,66 @@ public final class GobdCompliance implements YabsExtension {
             try {
                 return audit.checkArchive();
             } catch (Exception e) {
-                return "FEHLER: " + e.getMessage();
+                return g.tr("audit.check.failPrefix", e.getMessage());
             }
         }, this::report);
         actions.checkReceipts = () -> yabs.background(() -> {
             try {
                 return audit.checkReceipts();
             } catch (Exception e) {
-                return "FEHLER: " + e.getMessage();
+                return g.tr("audit.check.receiptFailPrefix", e.getMessage());
             }
         }, this::report);
         actions.exportZ3 = () -> {
-            String input = JOptionPane.showInputDialog(null, "Pruefungsjahr fuer den Z3-Export eingeben:", String.valueOf(LocalDate.now().getYear()));
-            if (!GobdUtil.isInteger(input)) {
+            String defaultYear = String.valueOf(LocalDate.now().getYear());
+            String input = JOptionPane.showInputDialog(null, g.tr("dialog.exportZ3.prompt"), defaultYear);
+            if (input == null || input.isBlank()) {
                 return;
             }
-            int year = Integer.parseInt(input.trim());
+            String trimmed = input.trim();
+            final LocalDate fromDate;
+            final LocalDate toDate;
+            final int auditYear;
+            if (GobdUtil.isInteger(trimmed)) {
+                auditYear = Integer.parseInt(trimmed);
+                fromDate = LocalDate.of(auditYear, 1, 1);
+                toDate = LocalDate.of(auditYear, 12, 31);
+            } else {
+                String[] parts = trimmed.split("\\.\\.|\\s+to\\s+|\\s+bis\\s+", 2);
+                if (parts.length != 2) {
+                    g.error(g.tr("dialog.exportZ3.invalidDate", trimmed, trimmed));
+                    return;
+                }
+                try {
+                    fromDate = LocalDate.parse(parts[0].trim());
+                    toDate = LocalDate.parse(parts[1].trim());
+                } catch (Exception ex) {
+                    g.error(g.tr("dialog.exportZ3.invalidDate", parts[0].trim(), parts[1].trim()));
+                    return;
+                }
+                if (fromDate.isAfter(toDate)) {
+                    g.error(g.tr("dialog.exportZ3.invalidDate", fromDate.toString(), toDate.toString()));
+                    return;
+                }
+                auditYear = toDate.getYear();
+            }
             yabs.background(() -> {
                 try {
-                    return audit.exportZ3(year);
+                    return audit.exportAuditArchive(fromDate, toDate);
                 } catch (Exception e) {
-                    throw new IllegalStateException("Z3-Export fehlgeschlagen: " + e.getMessage(), e);
+                    throw new IllegalStateException(g.tr("error.exportFailed", e.getMessage()), e);
                 }
             }, zip -> {
-                g.logAudit("EXPORT", year, "Z3_EXPORTED", null, zip.getFileName().toString(), null, "Z3 Prueferexport erstellt: " + zip.getFileName());
-                g.notifyQuiet("GoBD Z3-Export erstellt: " + zip, null);
+                g.logAudit("EXPORT", auditYear, "Z3_EXPORTED", fromDate + ".." + toDate, zip.getFileName().toString(), null,
+                        g.tr("audit.msg.z3Exported", zip.getFileName()));
+                g.notifyQuiet(g.tr("notify.z3Exported", zip), null);
                 yabs.openFile(zip.getParent().toFile());
             });
         };
-        actions.openSettings = () -> yabs.openTab("GoBD \u2013 Setup", pages.settingsPage());
-        yabs.addCommand("GoBD: \u00dcbersicht (Bestand versiegeln, Pr\u00fcfungen, Pr\u00fcferansicht)",
-                "Stand der Festschreibung und der Bestandsversiegelung, Bestandsrechnungen versiegeln, Archiv- und Belegpruefung,"
-                + " Z3-Export, Audit-Log und die schreibgeschuetzte Z1-Prueferansicht",
-                () -> yabs.openTab("GoBD-\u00dcbersicht", new Overview(g, pages, actions).build()));
+        actions.openSettings = () -> yabs.openTab(g.tr("tab.settings"), pages.settingsPage());
+        yabs.addCommand(g.tr("cmd.overview"),
+                g.tr("cmd.overview.desc"),
+                () -> yabs.openTab(g.tr("tab.overview"), new Overview(g, pages, actions).build()));
 
         //Search anything (Shift Shift): finalized invoices and income by number
         yabs.addSearchProvider(text -> {
@@ -168,12 +199,12 @@ public final class GobdCompliance implements YabsExtension {
             String q = "%" + GobdUtil.likeEscape(text.trim().toLowerCase()) + "%";
             for (Object[] r : g.q("SELECT document_id, document_number, status, finalized_at, archive_path FROM gobd_document_lock"
                     + " WHERE LOWER(document_number) LIKE ? ESCAPE '!' ORDER BY chain_seq DESC, finalized_at DESC", q)) {
-                results.add(new SearchResult("GoBD-Beleg " + r[1] + " [" + r[2] + "]", "Festgeschrieben am " + r[3] + " – Klick oeffnet Originalbeleg",
+                results.add(new SearchResult(g.tr("search.doc.title", r[1], r[2]), g.tr("search.doc.sub", r[3]),
                         () -> g.openArchived(str(r[4]))));
             }
             for (Object[] r : g.q("SELECT revenue_id, document_number, status, imported_at, archive_path FROM gobd_income_lock"
                     + " WHERE LOWER(document_number) LIKE ? ESCAPE '!' ORDER BY chain_seq DESC, imported_at DESC", q)) {
-                results.add(new SearchResult("GoBD-Einnahme " + r[1] + " [" + r[2] + "]", "Importiert am " + r[3] + " – Klick oeffnet Originalbeleg",
+                results.add(new SearchResult(g.tr("search.inc.title", r[1], r[2]), g.tr("search.inc.sub", r[3]),
                         () -> g.openArchived(str(r[4]))));
             }
             return results;
@@ -185,16 +216,16 @@ public final class GobdCompliance implements YabsExtension {
         yabs.background(() -> {
             int n = g.chainReceipts();
             if (n > 0) {
-                g.status("GoBD: " + n + " Eingangsbeleg(e) in die Hash-Kette aufgenommen.");
+                g.status(g.tr("status.receiptsChained", n));
             }
             try {
                 return g.inventory.sealAtStart();
             } catch (Exception e) {
-                throw new IllegalStateException("GoBD-Bestandsversiegelung fehlgeschlagen: " + e.getMessage(), e);
+                throw new IllegalStateException(g.tr("error.sealFailed", e.getMessage()), e);
             }
         }, this::reportSeal);
         yabs.onStop(g::stop);
-        g.status("GoBD-Konformitaets-Plugin (v" + version() + ") vollstaendig geladen.");
+        g.status(g.tr("status.pluginLoaded", version()));
     }
 
     private static boolean hasDatabase() {
@@ -206,11 +237,11 @@ public final class GobdCompliance implements YabsExtension {
         }
     }
 
-        private void report(String text) {
+    private void report(String text) {
         if (gobd == null) {
             return;
         }
-        if (text.startsWith("FEHLER")) {
+        if (text != null && (text.startsWith("FEHLER") || text.startsWith("ERROR"))) {
             gobd.error(text);
         } else {
             gobd.popup(text);
@@ -235,6 +266,7 @@ public final class GobdCompliance implements YabsExtension {
     public void stop() {
         //the context runs Gobd.stop (onStop)
         gobd = null;
+        ctx = null;
     }
 
     /**
