@@ -115,14 +115,15 @@ public class DatabaseConnection {
    public boolean connect(String predefinedDriver, String user, String password, String location, String dbname, String prefix, boolean create) throws Exception {
 
       try {
+         String safePrefix = (prefix == null || "null".equals(prefix)) ? "" : prefix;
          ctype = new ConnectionTypeHandler();
          getCtype().setDRIVER(predefinedDriver);
          getCtype().setURL(location);
          getCtype().setDBName(dbname);
-         getCtype().setPrefix(prefix);
+         getCtype().setPrefix(safePrefix);
          DatabaseConnection.user = user;
          DatabaseConnection.password = password;
-         DatabaseConnection.prefix = prefix;
+         DatabaseConnection.prefix = safePrefix;
 
          DriverManager.registerDriver((Driver) Class.forName(getCtype().getDriver()).newInstance());
          Log.Debug(this, "Driver: " + getCtype().getDriver());
@@ -214,7 +215,8 @@ public class DatabaseConnection {
          }
          user = LocalSettings.getProperty("dbuser");
          password = LocalSettings.getProperty("dbpassword");
-         prefix = LocalSettings.getProperty("dbprefix");
+         String configuredPrefix = LocalSettings.getProperty("dbprefix");
+         prefix = (configuredPrefix == null || "null".equals(configuredPrefix)) ? "" : configuredPrefix;
 
          reconnect(create);
       } else {
@@ -271,7 +273,7 @@ public class DatabaseConnection {
     */
    public static String withPrefix(String sql) {
       String string = sql;
-      if (prefix != null) {
+      if (prefix != null && !prefix.isEmpty() && !"null".equals(prefix)) {
          string = string.replace(" table ", " table " + prefix);
          string = string.replace(" TABLE ", " TABLE " + prefix);
          string = string.replace(" on ", " on " + prefix);

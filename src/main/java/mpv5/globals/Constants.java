@@ -62,6 +62,22 @@ public interface Constants {
      */
     public static final Double DATABASE_MAX_VERSION = 2.0;
     /**
+     * The highest minimum reader level of a database ({@code yabs_dbminreader})
+     * this release can work with. A database with a higher level is refused,
+     * see {@link mpv5.db.common.DatabaseCompatibility}.
+     */
+    public static final int DATABASE_COMPAT_LEVEL = 1;
+    /**
+     * The minimum reader level this release writes into each database it
+     * opens (it is never lowered). Raise it (and
+     * {@link #DATABASE_COMPAT_LEVEL} to the same value) when this release
+     * stores data older releases would handle wrongly, e.g. a lock or a link
+     * they ignore: older releases then refuse the database, also after a
+     * downgrade like {@code snap revert}. Releases before 2.0.37 do not know
+     * the level and open the database anyway.
+     */
+    public static final int DATABASE_MIN_READER_LEVEL = 1;
+    /**
      * Will be dynamically changed by SVN.
      */
     public static final String REVISION = "$Rev: $";
