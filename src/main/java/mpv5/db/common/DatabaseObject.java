@@ -1032,9 +1032,13 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                         }
                     }
                 } else {
-                    if (Context.isLockable(getContext()) && !isLockedByMe()) {
+                    //also with an own lock: another program may have taken it over
+                    if (Context.isLockable(getContext())) {
                         DatabaseObjectLock.Holder other = DatabaseObjectLock.lockedByOther(this);
                         if (other != null) {
+                            if (isLockedByMe()) {
+                                LOCK.forget();
+                            }
                             lockHolder = other;
                             mpv5.YabsViewProxy.instance().addMessage(String.format(Messages.LOCKED_BY_USER.toString(), other.display()), Color.RED);
                             Log.Debug(this, "Update denied, locked by " + other + ": " + getContext() + " id=" + ids);
@@ -1337,6 +1341,23 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      */
     public void release() {
         LOCK.release();
+    }
+
+    /**
+     * Takes the lock of the record over from the program holding it (the
+     * other program can not save the record any more)
+     *
+     * @return true if this object holds the lock now (editable again)
+     */
+    public boolean takeOverLock() {
+        if (readOnly || !isExisting() || !Context.isLockable(getContext())) {
+            return false;
+        }
+        if (LOCK.takeOver()) {
+            lockHolder = null;
+            return true;
+        }
+        return false;
     }
 
     /**
