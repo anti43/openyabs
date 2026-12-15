@@ -339,6 +339,19 @@ public final class Gobd {
      * @return the archive folder (settings, else the data folder of the
      * plugin), created on demand
      */
+    /**
+     * the note on the archive of a server database was shown (once per session)
+     */
+    private boolean sharedArchiveNoticeShown;
+
+    /**
+     * @return true if the database is a server (MySQL, PostgreSQL ...), which
+     * several YaBS can use: the archive must then be a shared folder
+     */
+    static boolean serverDatabase() {
+        return !mpv5.db.common.ConnectionTypeHandler.isEmbedded();
+    }
+
     Path archiveRoot() {
         String fallback = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().toString();
         Path p = Paths.get(yabs.settings().get(S_ARCHIVE, fallback).trim());
@@ -1388,6 +1401,16 @@ public final class Gobd {
             if (lockRecord(docId) != null) {
                 status(tr("error.alreadyFinalized", doc.__getCnumber()));
                 return false;
+            }
+            //a record opened for editing elsewhere (record lock): only the lock holder finalizes
+            mpv5.db.common.DatabaseObjectLock.Holder holder = mpv5.db.common.DatabaseObjectLock.lockedByOther(doc);
+            if (holder != null) {
+                error(tr("error.lockedByOther", doc.__getCnumber(), holder.display()));
+                return false;
+            }
+            if (serverDatabase() && !sharedArchiveNoticeShown) {
+                sharedArchiveNoticeShown = true;
+                popup(tr("notify.sharedArchive", archiveRoot().toAbsolutePath()));
             }
             //check first: a failed check uses up no number
             List<String> problems = validateMandatoryFields(doc, false);
