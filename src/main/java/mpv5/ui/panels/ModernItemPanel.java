@@ -133,6 +133,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private boolean loading = true;
     private String savedSnapshot;
     private final List<Runnable> afterSaveRunnables = new ArrayList<Runnable>();
+    private final JPanel statusBanner = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+    private final JLabel statusBannerLabel = new JLabel();
+    private boolean wasStatusLockedBeforeSave;
     //header
     private final JLabel displayname = new JLabel();
     private final MarkPaidButton markPaidButton = new MarkPaidButton();
@@ -267,9 +270,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
         initFields(context);
 
+        JPanel topArea = new JPanel(new BorderLayout());
+        topArea.setOpaque(false);
+        topArea.add(createStatusBanner(), BorderLayout.NORTH);
+        topArea.add(createHeader(), BorderLayout.CENTER);
         JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);
-        content.add(createHeader(), BorderLayout.NORTH);
+        content.add(topArea, BorderLayout.NORTH);
         //the positions are the main part of a document
         JSplitPane split = split("item", scroll(createOverview()), createPositions(), 0.45);
         split.setResizeWeight(0.4);
@@ -280,8 +287,12 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         add(tb, BorderLayout.NORTH);
         createActions();
         addPropertyChangeListener(PROPERTY_CONTENT_LOCKED, e -> applyContentLock());
+        addPropertyChangeListener(PROPERTY_PLUGIN_BANNER, e -> updateStatusBanner());
         //a copy made or saved: the actions that need a saved record
-        addPropertyChangeListener("yabs.copyOf", e -> javax.swing.SwingUtilities.invokeLater(this::updateTypeControls));
+        addPropertyChangeListener("yabs.copyOf", e -> javax.swing.SwingUtilities.invokeLater(() -> {
+            updateTypeControls();
+            applyContentLock();
+        }));
 
         intaddedby_ = User.getCurrentUser().__getIDS();
         dateadded_ = new Date();
@@ -404,6 +415,19 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 updateHeader();
             }
         });
+    }
+
+    private JComponent createStatusBanner() {
+        statusBanner.setName("statusLockBanner");
+        statusBanner.setBackground(new Color(254, 243, 199));
+        statusBanner.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(245, 158, 11)),
+                ModernTheme.padding(6, 12)));
+        statusBannerLabel.setFont(ModernTheme.font(1, Font.PLAIN));
+        statusBannerLabel.setForeground(new Color(146, 64, 14));
+        statusBanner.add(statusBannerLabel, BorderLayout.CENTER);
+        statusBanner.setVisible(false);
+        return statusBanner;
     }
 
     private JComponent createHeader() {
@@ -878,10 +902,11 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private void statusChanged() {
         updateHeader();
         MPComboBoxModelItem s = status.getSelectedItem();
-        if (loading || !dataOwner.isExisting() || s == null) {
+        if (loading || dataOwner == null || !dataOwner.isExisting() || s == null) {
             return;
         }
-        boolean paid = Integer.parseInt(String.valueOf(s.getId())) == Item.STATUS_PAID;
+        applyContentLock();
+        boolean paid = selectedStatusId() == Item.STATUS_PAID;
         if (paid && ItemService.isBill(dataOwner.__getInttype())
                 && User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "autocreaterevenue")
                 && Popup.Y_N_dialog(Messages.BOOK_NOW)) {
@@ -889,6 +914,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 try {
                     actionAfterSave();
                     savedSnapshot = captureSnapshot();
+                    applyContentLock();
                     dataOwner.createRevenue();
                 } catch (Exception ef) {
                     Log.Debug(this, ef);
@@ -897,7 +923,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 showRequiredFields();
             }
         }
-        if (paid && !isContentLocked() && getLockedDocument() == null
+        if (paid && !isEffectivelyContentLocked() && getLockedDocument() == null
                 && !User.getCurrentUser().getProperties().getProperty("org.openyabs.itemproperty", "keepmodifiedenddate")) {
             date3.setDate(new Date());
         }
@@ -1018,6 +1044,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         this.intstatus_ = statusId;
         status.setSelectedItem(statusId);
         updateHeader();
+        if (!loading) {
+            applyContentLock();
+        }
     }
     // </editor-fold>
 
@@ -1714,12 +1743,54 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         return dataOwner;
     }
 
+    static boolean isLockedStatus(int type, int statusId) {
+        return ItemService.isInvoiceType(type)
+                && (statusId == Item.STATUS_PAID || statusId == Item.STATUS_CANCELLED);
+    }
+
+    private int selectedStatusId() {
+        MPComboBoxModelItem sel = status.getSelectedItem();
+        if (sel != null && sel.isValid()) {
+            try {
+                return Integer.parseInt(String.valueOf(sel.getId()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return dataOwner != null ? dataOwner.__getIntstatus() : intstatus_;
+    }
+
+    @Override
+    public boolean isStatusLocked() {
+        return dataOwner != null
+                && dataOwner.isExisting()
+                && !mpv5.ui.toolbars.RecordActions.isPendingCopy(this)
+                && isLockedStatus(inttype_, dataOwner.__getIntstatus())
+                && isLockedStatus(inttype_, selectedStatusId());
+    }
+
+    private boolean isEffectivelyContentLocked() {
+        return isContentLocked() || isStatusLocked();
+    }
+
+    private void updateStatusBanner() {
+        boolean show = isStatusLocked() && !isContentLocked() && getClientProperty(PROPERTY_PLUGIN_BANNER) == null;
+        if (show) {
+            String statusName = Item.getStatusString(dataOwner.__getIntstatus());
+            statusBannerLabel.setText(String.format(Messages.ITEM_STATUS_LOCKED.toString(), statusName));
+        }
+        statusBanner.setVisible(show);
+        statusBanner.revalidate();
+        statusBanner.repaint();
+        revalidate();
+        repaint();
+    }
+
     /**
      * Locks or unlocks the content fields of the document while keeping payment
      * status, partial payments, reminders, and preview/export actions usable.
      */
     private void applyContentLock() {
-        boolean editable = !isContentLocked();
+        boolean editable = !isEffectivelyContentLocked();
         contactname.setEnabled(editable);
         prename.setEnabled(editable);
         cname.setEnabled(editable);
@@ -1748,6 +1819,10 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
         positions.setEditable(editable);
         positions.syncTrailingEmptyRow();
+        updateStatusBanner();
+        if (tb != null && dataOwner != null) {
+            tb.setEditable(!dataOwner.isReadOnly());
+        }
     }
 
     @Override
@@ -1777,6 +1852,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     updateHeader();
                     validate();
                     notifyViewOpened();
+                    applyContentLock();
                     savedSnapshot = dataOwner.isExisting() ? captureSnapshot() : null;
                 }
             } else if (object instanceof SubItem) {
@@ -1800,7 +1876,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (dataOwner == null) {
             return false;
         }
-        if (isContentLocked() || getLockedDocument() != null || dataOwner.isReadOnly()) {
+        if (isEffectivelyContentLocked() || getLockedDocument() != null || dataOwner.isReadOnly()) {
             return false;
         }
         positions.stopEditing();
@@ -2057,7 +2133,11 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         date2.setDate(datetodo_);
         lastUpdated.setText(datelastupdated_ == null || datelastupdated_.getTime() <= 0 ? "\u2013"
                 : DateConverter.getDefDateString(datelastupdated_) + " " + new java.text.SimpleDateFormat("HH:mm").format(datelastupdated_));
-        boolean keepEndDate = ((isContentLocked() || getLockedDocument() != null) && dateend_ != null)
+        boolean keepEndDate = ((isContentLocked()
+                || (dataOwner != null && dataOwner.isExisting()
+                        && !mpv5.ui.toolbars.RecordActions.isPendingCopy(this)
+                        && isLockedStatus(inttype_, intstatus_))
+                || getLockedDocument() != null) && dateend_ != null)
                 || User.getCurrentUser().getProperties().getProperty("org.openyabs.itemproperty", "keepmodifiedenddate");
         date3.setDate(keepEndDate ? dateend_ : new Date());
         notes.setText(description_);
@@ -2099,7 +2179,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     @Override
     @SuppressWarnings("unchecked")
     public void paste(DatabaseObject... dbos) {
-        if (isContentLocked()) {
+        if (isEffectivelyContentLocked()) {
             return;
         }
         positions.stopEditing();
@@ -2224,7 +2304,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             dataOwner.setDateadded(wanted);
             dataOwner.save(true);
         }
-        if (!isContentLocked() && getLockedDocument() == null) {
+        boolean skipPositions = isContentLocked() || wasStatusLockedBeforeSave || getLockedDocument() != null;
+        wasStatusLockedBeforeSave = false;
+        if (!skipPositions) {
             positions.prepareSave();
             ItemService.savePositions(dataOwner, positions.getModel(), true, positions.getUsedOrders());
         }
@@ -2385,6 +2467,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
 
     @Override
     public void actionBeforeSave() throws ChangeNotApprovedException {
+        wasStatusLockedBeforeSave = isStatusLocked();
         documentDateOfNew = dataOwner != null && !dataOwner.isExisting() ? date1.getDate() : null;
         //no new documents for a blocked contact (GDPR: kept only for the retention of its documents)
         if (!dataOwner.isExisting()) {
@@ -2484,7 +2567,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     }
 
     private boolean hasLockedStatusChange() {
-        if (dataOwner == null || (!isContentLocked() && getLockedDocument() == null)) {
+        if (dataOwner == null || (!isEffectivelyContentLocked() && getLockedDocument() == null)) {
             return false;
         }
         MPComboBoxModelItem sel = status.getSelectedItem();

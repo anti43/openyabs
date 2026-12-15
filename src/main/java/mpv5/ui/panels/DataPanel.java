@@ -157,6 +157,15 @@ public interface DataPanel {
     }
 
     /**
+     * @return true if the view itself locks content editing because of the
+     * record's saved status (e.g. a paid or cancelled invoice until the user
+     * changes the status first)
+     */
+    public default boolean isStatusLocked() {
+        return false;
+    }
+
+    /**
      * Sets the archived document file of a locked record (e.g. the e-invoice
      * a plugin archived when it locked the invoice). While the content is
      * locked, print, PDF, preview and e-invoice open this file instead of

@@ -1257,6 +1257,171 @@ public final class Gobd {
     }
 
     /**
+     * Finalizes a GoBD-relevant invoice automatically once it transitions to
+     * {@link Item#STATUS_PAID}, provided auto-locking is active, positions exist,
+     * and all § 14 UStG mandatory fields are complete (missing fields are logged
+     * quietly rather than raising blocking dialogs during payment workflows).
+     */
+    void autoFinalizeIfPaid(int docId, int docType) {
+        if (docId <= 0 || creatingStorno || finalizingIds.contains(docId) || lockRecord(docId) != null) {
+            return;
+        }
+        Item fresh;
+        try {
+            DatabaseObject dbo = DatabaseObject.getObject(mpv5.handler.ItemService.contextOf(docType), docId, false);
+            if (!(dbo instanceof Item)) {
+                return;
+            }
+            fresh = (Item) dbo;
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, e);
+            return;
+        }
+        if (!isGobdItemType(fresh.__getInttype())
+                || fresh.__getIntstatus() != Item.STATUS_PAID
+                || isMovedToTrash(fresh)) {
+            return;
+        }
+        if (!yabs.settings().getBoolean(S_AUTOLOCK, true)) {
+            status("GoBD: Beleg " + fresh.__getCnumber() + " wurde als Bezahlt gespeichert, ist aber noch nicht festgeschrieben. Bitte manuell festschreiben.");
+            return;
+        }
+        if (subItems(fresh).isEmpty()) {
+            return;
+        }
+        List<String> problems = validateMandatoryFields(fresh, false);
+        if (!problems.isEmpty()) {
+            status("GoBD: Beleg " + fresh.__getCnumber() + " ist bezahlt, konnte aber nicht automatisch festgeschrieben werden (" + String.join("; ", problems) + ").");
+            return;
+        }
+        String docNum = str(fresh.__getCnumber()).trim();
+        if (!GobdUtil.isDraftNumber(docNum)) {
+            Object[] taken = q1("SELECT document_id FROM gobd_document_lock WHERE document_number = ? AND document_id <> ?",
+                    docNum, (long) docId);
+            if (taken != null) {
+                status("GoBD: Beleg " + fresh.__getCnumber() + " ist bezahlt, konnte aber nicht automatisch festgeschrieben werden (Belegnummer bereits vergeben).");
+                return;
+            }
+        }
+        finalizeDocument(fresh, null);
+    }
+
+    static final class BatchFinalizeResult {
+
+        final int finalized;
+        final int skipped;
+        final List<String> skippedDetails;
+
+        BatchFinalizeResult(int finalized, int skipped, List<String> skippedDetails) {
+            this.finalized = finalized;
+            this.skipped = skipped;
+            this.skippedDetails = Collections.unmodifiableList(new ArrayList<String>(skippedDetails));
+        }
+
+        String summary() {
+            StringBuilder sb = new StringBuilder();
+            sb.append("GoBD-Nachfestschreibung abgeschlossen:\n");
+            sb.append("- Festgeschrieben: ").append(finalized).append("\n");
+            sb.append("- Übersprungen: ").append(skipped);
+            if (!skippedDetails.isEmpty()) {
+                sb.append("\n\nÜbersprungene Belege:\n");
+                int limit = Math.min(skippedDetails.size(), 15);
+                for (int i = 0; i < limit; i++) {
+                    sb.append("• ").append(skippedDetails.get(i)).append("\n");
+                }
+                if (skippedDetails.size() > limit) {
+                    sb.append("... und ").append(skippedDetails.size() - limit).append(" weitere.");
+                }
+            }
+            return sb.toString();
+        }
+    }
+
+    /**
+     * @return count of visible GoBD-relevant invoices in status FINISHED or PAID
+     * that do not yet have a {@code gobd_document_lock} entry
+     */
+    long countUnfinalizedSettledInvoices() {
+        String types = ITEM_TYPES.stream().map(String::valueOf).collect(Collectors.joining(", "));
+        Object[] row = q1("SELECT COUNT(*) FROM items i WHERE COALESCE(i.invisible, 0) = 0"
+                + " AND i.inttype IN (" + types + ")"
+                + " AND i.intstatus IN (?, ?)"
+                + " AND NOT EXISTS (SELECT 1 FROM gobd_document_lock l WHERE l.document_id = i.ids)",
+                Item.STATUS_FINISHED, Item.STATUS_PAID);
+        return row == null ? 0 : GobdUtil.toLong(row[0], 0);
+    }
+
+    /**
+     * Batch-finalizes all unfinalized settled (FINISHED or PAID) legacy
+     * invoices whose § 14 UStG mandatory fields and unique numbers are valid.
+     * Incomplete or conflicting records are skipped with details instead of
+     * showing blocking error dialogs.
+     */
+    BatchFinalizeResult finalizeUnfinalizedSettledInvoices() {
+        String types = ITEM_TYPES.stream().map(String::valueOf).collect(Collectors.joining(", "));
+        Object[][] rows = q("SELECT i.ids, i.inttype, i.cnumber, i.cname FROM items i"
+                + " WHERE COALESCE(i.invisible, 0) = 0"
+                + " AND i.inttype IN (" + types + ")"
+                + " AND i.intstatus IN (?, ?)"
+                + " AND NOT EXISTS (SELECT 1 FROM gobd_document_lock l WHERE l.document_id = i.ids)"
+                + " ORDER BY i.dateadded ASC, i.ids ASC",
+                Item.STATUS_FINISHED, Item.STATUS_PAID);
+        int finalized = 0;
+        int skipped = 0;
+        List<String> skippedDetails = new ArrayList<String>();
+        for (Object[] r : rows) {
+            int docId = GobdUtil.toInt(r[0], -1);
+            int docType = GobdUtil.toInt(r[1], Item.TYPE_INVOICE);
+            String num = str(r[2]).trim();
+            String name = str(r[3]).trim();
+            String label = !blank(num) ? num : (!blank(name) ? name : "#" + docId);
+            if (docId <= 0 || lockRecord(docId) != null) {
+                continue;
+            }
+            Item doc;
+            try {
+                DatabaseObject dbo = DatabaseObject.getObject(mpv5.handler.ItemService.contextOf(docType), docId, false);
+                if (!(dbo instanceof Item)) {
+                    skipped++;
+                    skippedDetails.add(label + ": Beleg konnte nicht geladen werden.");
+                    continue;
+                }
+                doc = (Item) dbo;
+            } catch (Exception e) {
+                skipped++;
+                skippedDetails.add(label + ": " + e.getMessage());
+                continue;
+            }
+            if (isMovedToTrash(doc)) {
+                continue;
+            }
+            List<String> problems = validateMandatoryFields(doc, false);
+            if (!problems.isEmpty()) {
+                skipped++;
+                skippedDetails.add(label + ": " + String.join("; ", problems));
+                continue;
+            }
+            String docNum = str(doc.__getCnumber()).trim();
+            if (!GobdUtil.isDraftNumber(docNum)) {
+                Object[] taken = q1("SELECT document_id FROM gobd_document_lock WHERE document_number = ? AND document_id <> ?",
+                        docNum, (long) docId);
+                if (taken != null) {
+                    skipped++;
+                    skippedDetails.add(label + ": Belegnummer " + docNum + " ist bereits für ID " + taken[0] + " vergeben.");
+                    continue;
+                }
+            }
+            if (finalizeDocument(doc, null)) {
+                finalized++;
+            } else {
+                skipped++;
+                skippedDetails.add(label + ": Festschreibung fehlgeschlagen (siehe Meldung/Protokoll).");
+            }
+        }
+        return new BatchFinalizeResult(finalized, skipped, skippedDetails);
+    }
+
+    /**
      * @param number
      * @param otherId the finalized document with this number
      * @return why a document with a number already locked is not finalized
@@ -1857,6 +2022,24 @@ public final class Gobd {
                     lastGeneratedFiles.remove((long) object.__getIDS());
                 }
                 inventory.track(object);
+                if (object instanceof Item) {
+                    Item saved = (Item) object;
+                    if (isGobdItemType(saved.__getInttype())
+                            && saved.__getIDS() > 0
+                            && saved.__getIntstatus() == Item.STATUS_PAID
+                            && !finalizingIds.contains(saved.__getIDS())
+                            && !creatingStorno
+                            && !isMovedToTrash(saved)) {
+                        final int docId = saved.__getIDS();
+                        final int docType = saved.__getInttype();
+                        if (javax.swing.SwingUtilities.isEventDispatchThread()) {
+                            //Defer past RecordActions.saveInternal() -> actionAfterSave() so positions are saved first
+                            javax.swing.SwingUtilities.invokeLater(() -> autoFinalizeIfPaid(docId, docType));
+                        } else {
+                            autoFinalizeIfPaid(docId, docType);
+                        }
+                    }
+                }
                 return object;
             }
 

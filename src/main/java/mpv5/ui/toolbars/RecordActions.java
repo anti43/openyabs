@@ -316,8 +316,8 @@ public final class RecordActions {
      * @param view
      */
     public static void delete(DataPanel view) {
-        if (isPendingCopy(view)) {
-            //nothing saved to delete (also the shortcut): discard it instead
+        if (isPendingCopy(view) || view.isContentLocked() || view.isStatusLocked()) {
+            //nothing saved to delete (also the shortcut), or locked by plugin/status
             return;
         }
         DatabaseObject dato = view.getDataOwner();
