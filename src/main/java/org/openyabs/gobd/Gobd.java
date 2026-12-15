@@ -102,6 +102,7 @@ public final class Gobd {
     final Map<String, String> masterDataBeforeSave = new ConcurrentHashMap<String, String>();
     final Set<Integer> finalizingIds = Collections.synchronizedSet(new HashSet<Integer>());
     volatile boolean creatingStorno = false;
+    volatile String lastError;
     /**
      * The inventory seal (records that existed before the plugin or were
      * changed without it)
@@ -306,6 +307,7 @@ public final class Gobd {
     }
 
     void error(String msg) {
+        this.lastError = msg;
         yabs.error(msg);
     }
 
@@ -1121,37 +1123,17 @@ public final class Gobd {
 
     private Archived archiveStrictEuroArtifact(Item doc, Path yearDir, String safeDocNum) throws Exception {
         EuroCompliance.EuroFormat fmt = euroFormat();
-        Path recent = lastGeneratedFiles.get((long) doc.__getIDS());
-        if (fmt == EuroCompliance.EuroFormat.ZUGFERD && recent != null && Files.exists(recent)
-                && recent.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf")
-                && EInvoice.mentionsNumber(recent, str(doc.__getCnumber()))
-                && isEInvoiceFile(recent)) {
-            EInvoiceValidator.Result v = EuroCompliance.validateArtifact(recent);
-            if (v.isValid()) {
-                Path target = GobdUtil.uniquePath(yearDir, safeDocNum, "pdf");
-                Files.copy(recent, target);
-                return new Archived(target, Files.readAllBytes(target), fmt.artifactFormat());
-            }
-        } else if (fmt == EuroCompliance.EuroFormat.XRECHNUNG && recent != null && Files.exists(recent)
-                && recent.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".xml")
-                && EInvoice.mentionsNumber(recent, str(doc.__getCnumber()))) {
-            EInvoiceValidator.Result v = EuroCompliance.validateArtifact(recent);
-            if (v.isValid()) {
-                Path target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
-                Files.copy(recent, target);
-                return new Archived(target, Files.readAllBytes(target), fmt.artifactFormat());
-            }
-        }
-
         Path target = null;
         File basePdf = null;
         try {
             if (fmt == EuroCompliance.EuroFormat.PEPPOL_UBL) {
                 org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
                 target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
                 EuroCompliance.writeUbl21(inv, target);
             } else if (fmt == EuroCompliance.EuroFormat.XRECHNUNG) {
                 org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.XRECHNUNG);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
                 target = GobdUtil.uniquePath(yearDir, safeDocNum, "xml");
                 mpv5.utils.export.ZugpferdFile.writeXml(inv, target.toFile());
             } else {
@@ -1159,7 +1141,7 @@ public final class Gobd {
                 if (tpl == null) {
                     throw new GobdException(tr("error.archiveFailed", safeDocNum, "Missing invoice template for PDF/A-3"));
                 }
-                mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(safeDocNum, tpl, doc);
+                mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(tpl, doc);
                 export.setEmbedAllFonts(true);
                 export.setDraft(true);
                 Exception failure = export.waitFor();
@@ -1169,6 +1151,7 @@ public final class Gobd {
                             failure != null ? failure.getMessage() : "Empty base PDF"));
                 }
                 org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
+                EuroCompliance.ensureDeliveryAddressForIc(inv);
                 target = GobdUtil.uniquePath(yearDir, safeDocNum, "pdf");
                 mpv5.utils.export.ZugpferdFile.writePdf(inv, basePdf, target.toFile());
             }
@@ -1199,16 +1182,26 @@ public final class Gobd {
         }
     }
 
-    static void appendSha256Sum(Path archivedFile, String fileSha) {
-        if (archivedFile == null || archivedFile.getParent() == null || blank(fileSha)) {
+    void appendSha256Sum(int year, String fileName, String fileSha) {
+        if (blank(fileName) || blank(fileSha)) {
             return;
         }
+        int boundedYear = Math.max(1900, Math.min(9999, year));
         try {
-            Path sums = archivedFile.getParent().resolve("SHA256SUMS");
+            Path root = archiveRoot().toAbsolutePath().normalize();
+            Path yearDir = root.resolve(String.valueOf(boundedYear)).normalize();
+            if (!yearDir.startsWith(root)) {
+                return;
+            }
+            Path sums = yearDir.resolve("SHA256SUMS").normalize();
+            if (!sums.startsWith(yearDir)) {
+                return;
+            }
             if (Files.exists(sums)) {
                 sums.toFile().setWritable(true);
             }
-            String entry = fileSha.trim().toLowerCase(Locale.ROOT) + "  " + archivedFile.getFileName().toString() + "\n";
+            String safeEntryName = GobdUtil.safeFileName(fileName);
+            String entry = fileSha.trim().toLowerCase(Locale.ROOT) + "  " + safeEntryName + "\n";
             Files.write(sums, entry.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (Exception e) {
             Log.Debug(Gobd.class, "GoBD: SHA256SUMS append skipped: " + e.getMessage());
@@ -1379,6 +1372,7 @@ public final class Gobd {
         if (!finalizingIds.add(doc.__getIDS())) {
             return false;
         }
+        lastError = null;
         final long docId = doc.__getIDS();
         String oldNumber = doc.__getCnumber();
         int oldStatus = doc.__getIntstatus();
@@ -1476,7 +1470,7 @@ public final class Gobd {
             });
             committed = true;
             GobdUtil.makeReadOnly(a.path);
-            appendSha256Sum(a.path, fileSha);
+            appendSha256Sum(year, a.path.getFileName().toString(), fileSha);
             hashDocumentAttachments(docId, number);
             lastGeneratedFiles.remove(docId);
             if (cancelsTargetId != null && cancelsTargetId > 0) {

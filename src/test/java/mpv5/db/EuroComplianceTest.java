@@ -128,8 +128,10 @@ class EuroComplianceTest {
         // 2. Cross-border DE -> FR ZUGFeRD / Factur-X PDF/A-3 archival + EInvoiceValidator + SHA256SUMS tamper check
         Contact frValid = createCustomer("ACME France SAS", "FR", "FR40303265045", "billing@acme-fr.example", "10 Avenue de France", "75013", "Paris", "FR-02");
         Item frZugferd = createInvoice(frValid, "RE-EU-FR-1", "Software License EU", BigDecimal.ZERO, new BigDecimal("250.00"), new Date(), new Date(), Item.STATUS_IN_PROGRESS);
+        org.openyabs.gobd.EuroCompliance.PreFlightResult preFr = org.openyabs.gobd.EuroCompliance.preFlightCheck(ctx, frZugferd, false);
+        assertTrue(preFr.valid, "Pre-flight must pass for DE->FR IC invoice: " + preFr.errors);
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, frZugferd, null),
-                "Valid DE->FR cross-border invoice should finalize as Factur-X/ZUGFeRD PDF/A-3");
+                () -> "Valid DE->FR cross-border invoice should finalize as Factur-X/ZUGFeRD PDF/A-3: " + safeField(gobdImpl, "lastError"));
         assertEquals("ZUGFERD_PDFA3", String.valueOf(one("SELECT artifact_format FROM gobd_document_lock WHERE document_id = " + frZugferd.__getIDS())));
         Path frPdf = Path.of(String.valueOf(one("SELECT archive_path FROM gobd_document_lock WHERE document_id = " + frZugferd.__getIDS())));
         assertTrue(Files.isRegularFile(frPdf));
@@ -141,7 +143,7 @@ class EuroComplianceTest {
         String origSums = Files.readString(yearSums, StandardCharsets.UTF_8);
         assertTrue(origSums.contains(sha256Hex(Files.readAllBytes(frPdf))));
         assertTrue(yearSums.toFile().setWritable(true));
-        Files.writeString(yearSums, origSums.replace(frPdf.getFileName().toString(), frPdf.getFileName().toString()).replaceFirst("^[0-9a-f]", origSums.startsWith("0") ? "1" : "0"), StandardCharsets.UTF_8);
+        Files.writeString(yearSums, origSums.replaceFirst("^[0-9a-f]", origSums.startsWith("0") ? "1" : "0"), StandardCharsets.UTF_8);
         String tamperReport = String.valueOf(call(audit, "checkArchive", new Class<?>[0]));
         assertFalse(tamperReport.startsWith("OK"), "Tampered SHA256SUMS must fail checkArchive(): " + tamperReport);
         Files.writeString(yearSums, origSums, StandardCharsets.UTF_8);
@@ -153,7 +155,7 @@ class EuroComplianceTest {
         Item atUbl = createInvoice(atValid, "RE-EU-AT-1", "Beratung Oesterreich", new BigDecimal("19"), new BigDecimal("500.00"), new Date(), new Date(), Item.STATUS_IN_PROGRESS);
         ValueProperty.addOrUpdateProperty(ZugpferdFile.KEY_BUYER_REFERENCE, "04011000-12345-67", atUbl);
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, atUbl, null),
-                "Valid DE->AT invoice should finalize as Peppol UBL 2.1 XML");
+                () -> "Valid DE->AT invoice should finalize as Peppol UBL 2.1 XML: " + safeField(gobdImpl, "lastError"));
         assertEquals("PEPPOL_UBL_XML", String.valueOf(one("SELECT artifact_format FROM gobd_document_lock WHERE document_id = " + atUbl.__getIDS())));
         Path atXml = Path.of(String.valueOf(one("SELECT archive_path FROM gobd_document_lock WHERE document_id = " + atUbl.__getIDS())));
         assertTrue(Files.isRegularFile(atXml));
@@ -168,8 +170,10 @@ class EuroComplianceTest {
         // 4. Split Storno workflow: unpaid vs paid
         Contact deCustomer = createCustomer("Inland Kunde GmbH", "DE", "DE111111111", "de@example.org", "Marktplatz 3", "50667", "Koeln", "DE-01");
         Item invUnpaid = createInvoice(deCustomer, "RE-DOM-UNPAID", "Werkleistung", new BigDecimal("19"), new BigDecimal("100.00"), new Date(), new Date(), Item.STATUS_IN_PROGRESS);
-        assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, invUnpaid, null));
-        assertEquals(Boolean.TRUE, call(gobdImpl, "stornoDocument", new Class<?>[]{Item.class}, invUnpaid));
+        assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, invUnpaid, null),
+                () -> "Domestic unpaid finalize failed: " + safeField(gobdImpl, "lastError"));
+        assertEquals(Boolean.TRUE, call(gobdImpl, "stornoDocument", new Class<?>[]{Item.class}, invUnpaid),
+                () -> "Unpaid storno failed: " + safeField(gobdImpl, "lastError"));
         assertEquals("CANCELLED", String.valueOf(one("SELECT status FROM gobd_document_lock WHERE document_id = " + invUnpaid.__getIDS())),
                 "Unpaid finalized invoice must be cancelled immediately by stornoDocument");
         assertEquals(1, count("gobd_document_lock WHERE cancels_document_id = " + invUnpaid.__getIDS() + " AND status = 'FINALIZED'"));
@@ -177,9 +181,11 @@ class EuroComplianceTest {
         Item invPaid = createInvoice(deCustomer, "RE-DOM-PAID", "Lieferung bezahlt", new BigDecimal("19"), new BigDecimal("200.00"), new Date(), new Date(), Item.STATUS_PAID);
         // Ensure paid invoice is finalized (either auto-finalized or explicit)
         if (count("gobd_document_lock WHERE document_id = " + invPaid.__getIDS()) == 0) {
-            assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, invPaid, null));
+            assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, invPaid, null),
+                    () -> "Paid finalize failed: " + safeField(gobdImpl, "lastError"));
         }
-        assertEquals(Boolean.TRUE, call(gobdImpl, "stornoDocument", new Class<?>[]{Item.class}, invPaid));
+        assertEquals(Boolean.TRUE, call(gobdImpl, "stornoDocument", new Class<?>[]{Item.class}, invPaid),
+                () -> "Paid storno draft failed: " + safeField(gobdImpl, "lastError"));
         assertEquals("FINALIZED", String.valueOf(one("SELECT status FROM gobd_document_lock WHERE document_id = " + invPaid.__getIDS())),
                 "Paid invoice must stay FINALIZED while cancellation credit note is in draft state");
         Object stornoDraftId = one("SELECT ids FROM items WHERE inttype = " + Item.TYPE_CREDIT + " AND refinvoiceids = " + invPaid.__getIDS() + " ORDER BY ids DESC");
@@ -189,7 +195,7 @@ class EuroComplianceTest {
         assertEquals(1, count("gobd_audit_log WHERE entity_type = 'STORNO_DRAFT' AND entity_id = " + stornoDraft.__getIDS() + " AND action = 'STORNO_DRAFT_CREATED'"));
 
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, stornoDraft, null),
-                "Finalizing storno draft with null cancelsDocId must auto-link and cancel original");
+                () -> "Finalizing storno draft with null cancelsDocId must auto-link and cancel original: " + safeField(gobdImpl, "lastError"));
         assertEquals("CANCELLED", String.valueOf(one("SELECT status FROM gobd_document_lock WHERE document_id = " + invPaid.__getIDS())));
         assertEquals(1, count("gobd_document_lock WHERE document_id = " + stornoDraft.__getIDS() + " AND cancels_document_id = " + invPaid.__getIDS()));
 
@@ -206,7 +212,8 @@ class EuroComplianceTest {
         ctx.settings().set("gobd.retentionYears", "5");
         Date old2018 = java.sql.Date.valueOf("2018-06-15");
         Item aged2018 = createInvoice(deCustomer, "RE-2018-OLD", "Alte Rechnung 2018", new BigDecimal("19"), new BigDecimal("50.00"), old2018, old2018, Item.STATUS_IN_PROGRESS);
-        assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, aged2018, null));
+        assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, aged2018, null),
+                () -> "Aged 2018 finalize failed: " + safeField(gobdImpl, "lastError"));
         assertTrue(Popup.silently(() -> aged2018.delete()), "Invoice past configured 5-year retention (2023-12-31) must be deletable");
         assertTrue(count("gobd_audit_log WHERE action = 'RETENTION_EXPIRED_DELETED' AND entity_id = " + aged2018.__getIDS()) >= 1);
         ctx.settings().set("gobd.country", "DE");
@@ -365,6 +372,14 @@ class EuroComplianceTest {
         Field f = o.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(o);
+    }
+
+    private static Object safeField(Object o, String name) {
+        try {
+            return field(o, name);
+        } catch (Exception e) {
+            return e.toString();
+        }
     }
 
     private static Object call(Object o, String method, Class<?>[] types, Object... args) throws Exception {

@@ -38,6 +38,8 @@ import mpv5.utils.text.Iban;
 import oasis.names.specification.ubl.schema.xsd.creditnote_21.CreditNoteType;
 import oasis.names.specification.ubl.schema.xsd.invoice_21.InvoiceType;
 import org.mustangproject.Invoice;
+import org.mustangproject.TradeParty;
+import org.mustangproject.ZUGFeRD.IZUGFeRDExportableItem;
 import org.mustangproject.ZUGFeRD.Profiles;
 import org.mustangproject.ZUGFeRD.ZUGFeRD2PullProvider;
 
@@ -299,6 +301,7 @@ public final class EuroCompliance {
         try {
             ZugpferdFile.Format zfFormat = requireBuyerRef ? ZugpferdFile.Format.XRECHNUNG : ZugpferdFile.Format.ZUGFERD;
             Invoice inv = ZugpferdFile.createInvoice(doc, zfFormat);
+            ensureDeliveryAddressForIc(inv);
             List<String> structural = ZugpferdFile.validate(inv, SmallBusiness.isEnabled());
             for (String p : structural) {
                 errors.add(GobdI18n.tr(ctx, "preflight.en16931Structural", p));
@@ -308,6 +311,42 @@ public final class EuroCompliance {
         }
 
         return new PreFlightResult(cross, seller, buyer, errors);
+    }
+
+    /**
+     * EN 16931 rule {@code BR-IC-12} requires a Deliver-to country code ({@code BT-80} / {@code BG-13})
+     * whenever any line uses VAT category {@code K} (Intra-Community Supply). When no separate
+     * shipping address record exists on the customer, falls back to the recipient's billing address.
+     */
+    public static void ensureDeliveryAddressForIc(Invoice inv) {
+        if (inv == null || inv.getDeliveryAddress() != null || inv.getRecipient() == null) {
+            return;
+        }
+        IZUGFeRDExportableItem[] items = inv.getZFItems();
+        if (items == null || items.length == 0) {
+            return;
+        }
+        boolean hasIcLine = false;
+        for (IZUGFeRDExportableItem line : items) {
+            if (line != null && line.getProduct() != null && "K".equals(line.getProduct().getTaxCategoryCode())) {
+                hasIcLine = true;
+                break;
+            }
+        }
+        if (!hasIcLine) {
+            return;
+        }
+        TradeParty r = inv.getRecipient();
+        if (r.getCountry() == null || r.getCountry().isBlank()) {
+            return;
+        }
+        TradeParty shipTo = new TradeParty(
+                r.getName() != null ? r.getName() : "",
+                r.getStreet() != null ? r.getStreet() : "",
+                r.getZIP() != null ? r.getZIP() : "",
+                r.getLocation() != null ? r.getLocation() : "",
+                r.getCountry());
+        inv.setDeliveryAddress(shipTo);
     }
 
     /**

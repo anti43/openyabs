@@ -372,10 +372,20 @@ public final class GobdUtil {
 
     /**
      * @param name
-     * @return the name for a file: only letters, digits, . _ -
+     * @return the name for a file: only letters, digits, . _ - (without .. or leading .)
      */
     public static String safeFileName(String name) {
-        return name.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (name == null) {
+            return "unnamed";
+        }
+        String safe = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+        while (safe.contains("..")) {
+            safe = safe.replace("..", "_");
+        }
+        while (safe.startsWith(".")) {
+            safe = "_" + safe.substring(1);
+        }
+        return safe.isEmpty() ? "unnamed" : safe;
     }
 
     /**
@@ -385,12 +395,22 @@ public final class GobdUtil {
      * @return dir/baseName.ext, with a time stamp if that exists already
      */
     public static Path uniquePath(Path dir, String baseName, String ext) {
-        Path candidate = dir.resolve(baseName + "." + ext);
+        String safeBase = safeFileName(baseName);
+        String safeExt = safeFileName(ext);
+        Path base = dir.toAbsolutePath().normalize();
+        Path candidate = base.resolve(safeBase + "." + safeExt).normalize();
+        if (!candidate.startsWith(base)) {
+            throw new IllegalArgumentException("Path escapes archive directory: " + safeBase);
+        }
         if (!Files.exists(candidate)) {
             return candidate;
         }
         String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"));
-        return dir.resolve(baseName + "_" + ts + "." + ext);
+        Path stamped = base.resolve(safeBase + "_" + ts + "." + safeExt).normalize();
+        if (!stamped.startsWith(base)) {
+            throw new IllegalArgumentException("Path escapes archive directory: " + safeBase);
+        }
+        return stamped;
     }
 
     /**
