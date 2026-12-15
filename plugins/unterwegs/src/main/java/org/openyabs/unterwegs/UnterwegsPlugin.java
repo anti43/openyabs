@@ -45,13 +45,13 @@ public final class UnterwegsPlugin implements YabsExtension {
 
     @Override
     public String name() {
-        return ctx != null ? ctx.tr("plugin.name") : "YaBS unterwegs";
+        return ctx != null ? ctx.tr("plugin.name") : "YaBS on the go";
     }
 
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Zugriff vom Handy: Seiten aus der Datenbank, Anmeldung per QR-Code, hinter nginx.";
+                : "Access from the phone: pages from the database, sign-in by QR code, behind nginx.";
     }
 
     @Override
