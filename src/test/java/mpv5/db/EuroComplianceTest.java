@@ -220,8 +220,9 @@ class EuroComplianceTest {
         Item aged2018 = createInvoice(deCustomer, "RE-2018-OLD", "Alte Rechnung 2018", new BigDecimal("19"), new BigDecimal("50.00"), old2018, old2018, Item.STATUS_IN_PROGRESS);
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, aged2018, null),
                 () -> "Aged 2018 finalize failed: " + safeField(gobdImpl, "lastError"));
+        int agedId = aged2018.__getIDS();
         assertTrue(Popup.silently(() -> aged2018.delete()), "Invoice past configured 5-year retention (2023-12-31) must be deletable");
-        assertTrue(count("gobd_audit_log WHERE action = 'RETENTION_EXPIRED_DELETED' AND entity_id = " + aged2018.__getIDS()) >= 1);
+        assertTrue(count("gobd_audit_log WHERE action = 'RETENTION_EXPIRED_DELETED' AND entity_id = " + agedId) >= 1);
         ctx.settings().set("gobd.country", "DE");
         ctx.settings().set("gobd.retentionYears", "10");
 
