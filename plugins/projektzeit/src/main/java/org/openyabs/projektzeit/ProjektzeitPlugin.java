@@ -48,7 +48,7 @@ public final class ProjektzeitPlugin implements YabsExtension {
 
     @Override
     public String name() {
-        return ctx != null ? ctx.tr("plugin.name") : "Projektzeiten";
+        return ctx != null ? ctx.tr("plugin.name") : "Project times";
     }
 
     @Override
