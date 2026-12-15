@@ -76,7 +76,7 @@ public final class LagerPlugin implements YabsExtension {
         yabs.addTranslationBundle("en", "/org/openyabs/lager/i18n/messages_en.properties", cl);
         yabs.addTranslationBundle("de", "/org/openyabs/lager/i18n/messages_de.properties", cl);
         if (LagerStore.hasDatabase()) {
-            LagerStore.initSchema(LagerStore.connection());
+            LagerStore.initSchema(LagerStore.connection(), yabs.tr("location.default"));
         }
         yabs.addCommand(yabs.tr("cmd.open"), yabs.tr("cmd.open.desc"),
                 () -> yabs.openTab(yabs.tr("tab.title"), new LagerUi(yabs)));

@@ -112,7 +112,11 @@ public final class LagerStore {
     }
 
     // ------------------------------------------------------------ schema
-    public static void initSchema(Connection conn) throws SQLException {
+    /**
+     * @param defaultLocation the name of the location set up on the first
+     * start (in the language of the user)
+     */
+    public static void initSchema(Connection conn, String defaultLocation) throws SQLException {
         createTable(conn, "CREATE TABLE lager_locations ("
                 + "id INTEGER NOT NULL PRIMARY KEY, "
                 + "name VARCHAR(128) NOT NULL"
@@ -130,7 +134,7 @@ public final class LagerStore {
                 + "billed INTEGER NOT NULL DEFAULT 0"
                 + ")");
         if (locations(conn).isEmpty()) {
-            addLocation(conn, "Lager");
+            addLocation(conn, defaultLocation);
         }
     }
 

@@ -43,10 +43,11 @@ class LagerStoreTest {
                 st.executeUpdate("INSERT INTO users VALUES (7, 'max')");
                 st.executeUpdate("INSERT INTO items VALUES (10, 'A-100', 0), (11, 'A-100', 1)");
             }
-            LagerStore.initSchema(conn);
-            LagerStore.initSchema(conn); // twice: tables exist
+            LagerStore.initSchema(conn, "Storage");
+            LagerStore.initSchema(conn, "Storage"); // twice: tables exist
             List<LagerStore.Location> locs = LagerStore.locations(conn);
             assertEquals(1, locs.size());
+            assertEquals("Storage", locs.get(0).name);
             int hall = locs.get(0).id;
             int van = LagerStore.addLocation(conn, "Bus 1");
 

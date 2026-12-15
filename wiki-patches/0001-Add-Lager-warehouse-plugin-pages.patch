@@ -30,7 +30,7 @@ index 0000000..c6d2edb
 +
 +## Funktionen
 +
-+- **Lagerorte** anlegen und umbenennen (beim ersten Start gibt es einen Lagerort „Lager“).
++- **Lagerorte** anlegen und umbenennen (beim ersten Start gibt es einen Lagerort „Lager“, auf Englisch „Storage“).
 +- **Buchen**: *Entnahme*, *Zugang* oder *Umbuchung* zwischen zwei Lagerorten. Der Artikel wird über Nummer, EAN, Herstellernummer oder Namen gefunden (auch per Barcode-Scanner, Enter bucht).
 +- Optional die **Auftragsnummer**: Die Entnahme wird dem Auftrag zugeordnet.
 +- **Buchungsliste** (die letzten 500) und **Bestand je Lagerort**.
@@ -110,7 +110,7 @@ index 0000000..0d31ab4
 +
 +## Features
 +
-+- Add and rename **storage locations** (on the first start there is one location "Lager").
++- Add and rename **storage locations** (on the first start there is one location, "Storage" in English, "Lager" in German).
 +- **Book**: *withdrawal*, *stock in* or *transfer* between two locations. The product is found by number, EAN, manufacturer number or name (barcode scanners work too, Enter books).
 +- Optionally the **order number**: the withdrawal is assigned to the order.
 +- **Movements** (the last 500) and **stock per location**.
