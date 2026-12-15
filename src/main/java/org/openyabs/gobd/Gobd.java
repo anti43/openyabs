@@ -340,16 +340,20 @@ public final class Gobd {
      * plugin), created on demand
      */
     /**
-     * the note on the archive of a server database was shown (once per session)
-     */
-    private boolean sharedArchiveNoticeShown;
-
-    /**
      * @return true if the database is a server (MySQL, PostgreSQL ...), which
      * several YaBS can use: the archive must then be a shared folder
      */
     static boolean serverDatabase() {
         return !mpv5.db.common.ConnectionTypeHandler.isEmbedded();
+    }
+
+    /**
+     * @return true if the archive folder was set on this computer (the
+     * setting is stored per computer)
+     */
+    boolean archiveConfigured() {
+        String v = yabs.settings().get(S_ARCHIVE, null);
+        return v != null && !v.trim().isEmpty();
     }
 
     Path archiveRoot() {
@@ -1408,9 +1412,10 @@ public final class Gobd {
                 error(tr("error.lockedByOther", doc.__getCnumber(), holder.display()));
                 return false;
             }
-            if (serverDatabase() && !sharedArchiveNoticeShown) {
-                sharedArchiveNoticeShown = true;
-                popup(tr("notify.sharedArchive", archiveRoot().toAbsolutePath()));
+            //several YaBS on one database: the archive folder must be set up on this computer
+            if (serverDatabase() && !archiveConfigured()) {
+                error(tr("error.archiveSetupRequired"));
+                return false;
             }
             //check first: a failed check uses up no number
             List<String> problems = validateMandatoryFields(doc, false);
