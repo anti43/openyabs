@@ -33,6 +33,7 @@ import mpv5.db.objects.SubItem;
 import mpv5.db.objects.Tax;
 import mpv5.db.objects.User;
 import mpv5.db.objects.ValueProperty;
+import mpv5.handler.ContactService;
 import mpv5.handler.ItemService;
 import mpv5.handler.Privacy;
 import mpv5.handler.TemplateHandler;
@@ -127,12 +128,14 @@ class EuroComplianceTest {
 
         // 2. Cross-border DE -> FR ZUGFeRD / Factur-X PDF/A-3 archival + EInvoiceValidator + SHA256SUMS tamper check
         Contact frValid = createCustomer("ACME France SAS", "FR", "FR40303265045", "billing@acme-fr.example", "10 Avenue de France", "75013", "Paris", "FR-02");
+        ContactService.saveContactTax(frValid, String.valueOf(icTax.__getIDS()));
         Item frZugferd = createInvoice(frValid, "RE-EU-FR-1", "Software License EU", BigDecimal.ZERO, new BigDecimal("250.00"), new Date(), new Date(), Item.STATUS_IN_PROGRESS);
         org.openyabs.gobd.EuroCompliance.PreFlightResult preFr = org.openyabs.gobd.EuroCompliance.preFlightCheck(ctx, frZugferd, false);
         assertTrue(preFr.valid, "Pre-flight must pass for DE->FR IC invoice: " + preFr.errors);
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, frZugferd, null),
                 () -> "Valid DE->FR cross-border invoice should finalize as Factur-X/ZUGFeRD PDF/A-3: " + safeField(gobdImpl, "lastError"));
         assertEquals("ZUGFERD_PDFA3", String.valueOf(one("SELECT artifact_format FROM gobd_document_lock WHERE document_id = " + frZugferd.__getIDS())));
+        String frDocNum = String.valueOf(one("SELECT document_number FROM gobd_document_lock WHERE document_id = " + frZugferd.__getIDS()));
         Path frPdf = Path.of(String.valueOf(one("SELECT archive_path FROM gobd_document_lock WHERE document_id = " + frZugferd.__getIDS())));
         assertTrue(Files.isRegularFile(frPdf));
         EInvoiceValidator.Result frVal = EInvoiceValidator.validate(frPdf.toFile());
@@ -157,6 +160,7 @@ class EuroComplianceTest {
         assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, atUbl, null),
                 () -> "Valid DE->AT invoice should finalize as Peppol UBL 2.1 XML: " + safeField(gobdImpl, "lastError"));
         assertEquals("PEPPOL_UBL_XML", String.valueOf(one("SELECT artifact_format FROM gobd_document_lock WHERE document_id = " + atUbl.__getIDS())));
+        String atDocNum = String.valueOf(one("SELECT document_number FROM gobd_document_lock WHERE document_id = " + atUbl.__getIDS()));
         Path atXml = Path.of(String.valueOf(one("SELECT archive_path FROM gobd_document_lock WHERE document_id = " + atUbl.__getIDS())));
         assertTrue(Files.isRegularFile(atXml));
         String xmlText = Files.readString(atXml, StandardCharsets.UTF_8);
@@ -179,11 +183,13 @@ class EuroComplianceTest {
         assertEquals(1, count("gobd_document_lock WHERE cancels_document_id = " + invUnpaid.__getIDS() + " AND status = 'FINALIZED'"));
 
         Item invPaid = createInvoice(deCustomer, "RE-DOM-PAID", "Lieferung bezahlt", new BigDecimal("19"), new BigDecimal("200.00"), new Date(), new Date(), Item.STATUS_PAID);
+        EInvoiceRoundTripTest.onEdt(() -> null);
         // Ensure paid invoice is finalized (either auto-finalized or explicit)
         if (count("gobd_document_lock WHERE document_id = " + invPaid.__getIDS()) == 0) {
             assertEquals(Boolean.TRUE, call(gobdImpl, "finalizeDocument", new Class<?>[]{Item.class, Long.class}, invPaid, null),
                     () -> "Paid finalize failed: " + safeField(gobdImpl, "lastError"));
         }
+        assertEquals(1, count("gobd_document_lock WHERE document_id = " + invPaid.__getIDS()));
         assertEquals(Boolean.TRUE, call(gobdImpl, "stornoDocument", new Class<?>[]{Item.class}, invPaid),
                 () -> "Paid storno draft failed: " + safeField(gobdImpl, "lastError"));
         assertEquals("FINALIZED", String.valueOf(one("SELECT status FROM gobd_document_lock WHERE document_id = " + invPaid.__getIDS())),
@@ -245,8 +251,8 @@ class EuroComplianceTest {
                     new java.io.ByteArrayInputStream(saftXml.getBytes(StandardCharsets.UTF_8)));
             assertTrue(saftXml.contains("urn:OECD:StandardAuditFile-Tax:2.00"));
             assertTrue(saftXml.contains("<SalesInvoices>"));
-            assertTrue(saftXml.contains("RE-EU-FR-1"));
-            assertTrue(saftXml.contains("RE-EU-AT-1"));
+            assertTrue(saftXml.contains(frDocNum));
+            assertTrue(saftXml.contains(atDocNum));
 
             String sumsText;
             try (InputStream is = zf.getInputStream(sumsEntry)) {
@@ -285,12 +291,15 @@ class EuroComplianceTest {
             {"country", "DE"},
             {"vatid", "DE999999999"},
             {"account1", "DE999999999"},
+            {"taxnumber", "214/5678/9012"},
             {"email", "info@wir.example"},
             {"phone", "0221 123"},
             {"iban", "DE02120300000000202051"},
             {"account", "DE02120300000000202051"},
             {"bic", "BYLADEM1001"},
-            {"banknumber", "BYLADEM1001"}
+            {"banknumber", "BYLADEM1001"},
+            {"bankname", "Bank"},
+            {"peppolid", "9930:DE999999999"}
         }) {
             admin.changeProperty("companyinfo." + kv[0], kv[1]);
         }
@@ -347,8 +356,13 @@ class EuroComplianceTest {
 
         ItemService.updateTotals(inv);
         Item updated = (Item) DatabaseObject.getObject(Context.getInvoice(), inv.__getIDS());
-        if (status != Item.STATUS_IN_PROGRESS) {
-            updated.setIntstatus(status);
+        if (issueDate != null || status != Item.STATUS_IN_PROGRESS) {
+            if (issueDate != null) {
+                updated.setDateadded(issueDate);
+            }
+            if (status != Item.STATUS_IN_PROGRESS) {
+                updated.setIntstatus(status);
+            }
             assertTrue(updated.save(true));
             updated = (Item) DatabaseObject.getObject(Context.getInvoice(), inv.__getIDS());
         }

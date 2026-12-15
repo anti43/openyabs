@@ -1124,7 +1124,7 @@ public final class Gobd {
     private Archived archiveStrictEuroArtifact(Item doc, Path yearDir, String safeDocNum) throws Exception {
         EuroCompliance.EuroFormat fmt = euroFormat();
         Path target = null;
-        File basePdf = null;
+        Path basePdfPath = null;
         try {
             if (fmt == EuroCompliance.EuroFormat.PEPPOL_UBL) {
                 org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
@@ -1142,18 +1142,19 @@ public final class Gobd {
                     throw new GobdException(tr("error.archiveFailed", safeDocNum, "Missing invoice template for PDF/A-3"));
                 }
                 mpv5.utils.export.Export export = (mpv5.utils.export.Export) mpv5.utils.export.Export.createFile(tpl, doc);
+                basePdfPath = Files.createTempFile("gobd-base-", ".pdf");
+                export.setTargetFile(basePdfPath.toFile());
                 export.setEmbedAllFonts(true);
                 export.setDraft(true);
                 Exception failure = export.waitFor();
-                basePdf = export.getTargetFile();
-                if (failure != null || basePdf == null || !basePdf.isFile() || basePdf.length() == 0) {
+                if (failure != null || !Files.isRegularFile(basePdfPath) || Files.size(basePdfPath) == 0) {
                     throw new GobdException(tr("error.archiveFailed", safeDocNum,
                             failure != null ? failure.getMessage() : "Empty base PDF"));
                 }
                 org.mustangproject.Invoice inv = mpv5.utils.export.ZugpferdFile.createInvoice(doc, mpv5.utils.export.ZugpferdFile.Format.ZUGFERD);
                 EuroCompliance.ensureDeliveryAddressForIc(inv);
                 target = GobdUtil.uniquePath(yearDir, safeDocNum, "pdf");
-                mpv5.utils.export.ZugpferdFile.writePdf(inv, basePdf, target.toFile());
+                mpv5.utils.export.ZugpferdFile.writePdf(inv, basePdfPath.toFile(), target.toFile());
             }
             if (target == null || !Files.isRegularFile(target) || Files.size(target) == 0) {
                 throw new GobdException(tr("error.archiveFailed", safeDocNum, "No output artifact written"));
@@ -1176,8 +1177,11 @@ public final class Gobd {
             }
             throw new GobdException(tr("error.archiveFailed", safeDocNum, ex.getMessage() != null ? ex.getMessage() : ex.toString()), ex);
         } finally {
-            if (basePdf != null) {
-                basePdf.delete();
+            if (basePdfPath != null) {
+                try {
+                    Files.deleteIfExists(basePdfPath);
+                } catch (Exception ignored) {
+                }
             }
         }
     }
