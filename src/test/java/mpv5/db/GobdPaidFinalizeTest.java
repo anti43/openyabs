@@ -136,7 +136,7 @@ class GobdPaidFinalizeTest {
         @SuppressWarnings("unchecked")
         List<String> skippedDetails = (List<String>) field(result, "skippedDetails", List.class);
         assertEquals(1, skippedDetails.size());
-        assertTrue(skippedDetails.get(0).contains("RE-LEG-003"), String.valueOf(skippedDetails));
+        assertTrue(skippedDetails.get(0).contains(legacyIncomplete.__getCnumber()), String.valueOf(skippedDetails));
 
         assertEquals(1, count("gobd_document_lock WHERE document_id = " + legacyPaid.__getIDS()));
         assertEquals(Item.STATUS_PAID, ((Item) DatabaseObject.getObject(Context.getInvoice(), legacyPaid.__getIDS())).__getIntstatus(),
