@@ -157,6 +157,10 @@ public final class Payments {
      * @return gross amount minus the payments, not below 0
      */
     public static BigDecimal open(Item i) {
+        if (i.__getIntstatus() == Item.STATUS_CANCELLED) {
+            //cancelled: the cancellation credit note settles it, nothing is open
+            return BigDecimal.ZERO.setScale(2);
+        }
         BigDecimal o = i.getGrossAmount().subtract(paid(i.__getIDS())).setScale(2, RoundingMode.HALF_UP);
         return o.signum() < 0 ? BigDecimal.ZERO.setScale(2) : o;
     }
@@ -249,6 +253,10 @@ public final class Payments {
         if (i == null || !i.isExisting() || amount == null || amount.signum() <= 0 || !mpv5.db.common.DatabaseUpdater.hasTable("payments")) {
             return false;
         }
+        if (i.__getIntstatus() == Item.STATUS_CANCELLED) {
+            //a cancelled invoice takes no payments (they belong to the cancellation credit note)
+            return false;
+        }
         if (!MPSecurityManager.check(Context.getInvoice(), MPSecurityManager.RIGHT_TO_CREATE_OR_DELETE)) {
             return false;
         }
@@ -284,10 +292,15 @@ public final class Payments {
      * Paid in full: status paid, pay date = date of the last payment. A paid
      * invoice with payments that no longer cover it: open again (Finished).
      * An invoice without payments is not touched (it can be set paid by hand).
+     * A cancelled invoice is never touched.
      *
      * @param i
      */
     public static void updateStatus(Item i) {
+        if (i.__getIntstatus() == Item.STATUS_CANCELLED) {
+            //cancelled stays cancelled, whatever the payments say
+            return;
+        }
         List<Payment> l = of(i.__getIDS());
         if (l.isEmpty()) {
             if (i.__getIntstatus() == Item.STATUS_PAID) {

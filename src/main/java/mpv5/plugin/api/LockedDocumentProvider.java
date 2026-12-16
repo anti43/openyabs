@@ -46,6 +46,18 @@ public interface LockedDocumentProvider {
     File lockedDocument(DatabaseObject record);
 
     /**
+     * Asked before marking a record as paid: a provider that locks the record
+     * on payment says so, and the user confirms first (locking cannot be
+     * undone)
+     *
+     * @param record a record that is not locked yet
+     * @return the question to ask, null if marking it paid does not lock it
+     */
+    default String lockOnPaidNotice(DatabaseObject record) {
+        return null;
+    }
+
+    /**
      * @param record a locked record whose archived file is missing
      * @return the reason why no duplicate may be created, null to allow it
      */

@@ -185,11 +185,7 @@ public final class ActivityListSubItem extends DatabaseObject {
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defunit")) {
             defunit = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defunit");
         }
-        Double deftax = 0d;
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("deftax")) {
-            int taxid = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("deftax", 0);
-            deftax = Tax.getTaxValue(taxid).doubleValue();
-        }
+        Double deftax = Tax.defaultValue().doubleValue();
         Double defcount = 1d;
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defcount")) {
             defcount = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defcount", 0d);
@@ -378,11 +374,7 @@ public final class ActivityListSubItem extends DatabaseObject {
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defunit")) {
             defunit = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defunit");
         }
-        Double deftax = 0d;
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("deftax")) {
-            int taxid = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("deftax", 0);
-            deftax = Tax.getTaxValue(taxid).doubleValue();
-        }
+        Double deftax = Tax.defaultValue().doubleValue();
         Double defcount = 1d;
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defcount")) {
             defcount = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defcount", 0d);

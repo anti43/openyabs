@@ -333,7 +333,13 @@ final class Views {
                 }
                 DatabaseObject current = panel.getDataOwner();
                 if (current instanceof Item) {
-                    g.finalizeDocument((Item) current, null);
+                    //cannot be undone: ask first
+                    int ok = javax.swing.JOptionPane.showConfirmDialog(parent(panel),
+                            g.tr("views.confirmFinalize", str(((Item) current).__getCnumber())), g.tr("views.finalizeBtn"),
+                            javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
+                    if (ok == javax.swing.JOptionPane.YES_OPTION) {
+                        g.finalizeDocument((Item) current, null);
+                    }
                 }
             });
             finalizeNow.setToolTipText(g.tr("views.finalizeTooltip"));

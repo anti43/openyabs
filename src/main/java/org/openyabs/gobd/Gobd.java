@@ -58,6 +58,7 @@ import mpv5.db.objects.Expense;
 import mpv5.db.objects.Item;
 import mpv5.db.objects.Revenue;
 import mpv5.db.objects.SubItem;
+import mpv5.db.objects.Tax;
 import mpv5.db.objects.User;
 import mpv5.handler.Activity;
 import mpv5.handler.FormatHandler;
@@ -1160,10 +1161,43 @@ public final class Gobd {
         if (doc.__getNetvalue() == null || doc.getGrossAmount() == null) {
             errors.add(tr("mandatory.amounts"));
         }
-        if (subItems(doc).isEmpty()) {
+        List<SubItem> lines = subItems(doc);
+        if (lines.isEmpty()) {
             errors.add(tr("mandatory.positions"));
+        } else if (zeroRateWithoutReason(doc, lines)) {
+            errors.add(tr("mandatory.zeroRateReason"));
         }
         return errors;
+    }
+
+    /**
+     * § 14 Abs. 4 Nr. 8/9 UStG: an invoice with positions at 0 % must say why
+     * (small business, or a 0 % rate with its own VAT category such as exempt,
+     * reverse charge or intra-community supply). The plain 0 % rate without a
+     * category is the unset default of new installations, not a reason.
+     * Credit notes are left out: a cancellation repeats its original.
+     *
+     * @return true if a position has 0 % and nothing explains it
+     */
+    static boolean zeroRateWithoutReason(Item doc, List<SubItem> lines) {
+        if (doc.__getInttype() == Item.TYPE_CREDIT || mpv5.utils.export.SmallBusiness.isEnabled()) {
+            return false;
+        }
+        boolean zero = false;
+        for (SubItem l : lines) {
+            BigDecimal t = l.__getTaxpercentvalue();
+            BigDecimal amount = l.__getExternalvalue();
+            if ((t == null || t.signum() == 0) && amount != null && amount.signum() != 0) {
+                zero = true;
+                break;
+            }
+        }
+        if (!zero) {
+            return false;
+        }
+        Tax rate = Tax.forRate(BigDecimal.ZERO, Tax.all());
+        return rate == null || rate.__getCategorycode() == null || rate.__getCategorycode().trim().isEmpty()
+                || "S".equalsIgnoreCase(rate.__getCategorycode().trim());
     }
 
     // ---------------------------------------------------------------- finalizing
@@ -1997,6 +2031,10 @@ public final class Gobd {
                 rev.setInternalvalue(nz(line.__getInternalvalue()));
                 rev.setDiscount(nz(line.__getDiscount()));
                 rev.setTaxpercentvalue(nz(line.__getTaxpercentvalue()));
+                //the same article and kind of line (product statistics, credit-note list of the product, e-invoice)
+                rev.setOriginalproductsids(line.__getOriginalproductsids());
+                rev.setInttype(line.getInttype());
+                rev.setLinkurl(str(line.__getLinkurl()));
                 rev.setDatedelivery(storno.__getDatetodo());
                 rev.setDateadded(new Date());
                 rev.setGroupsids(storno.__getGroupsids());
@@ -2389,6 +2427,12 @@ public final class Gobd {
                     error(tr("error.blockManualCancel"));
                     return false;
                 }
+                if (oldStatus == Item.STATUS_CANCELLED && newStatus != Item.STATUS_CANCELLED && !creatingStorno) {
+                    logAudit("INVOICE", doc.__getIDS(), "BLOCKED_UNCANCEL", "intstatus=" + oldStatus, "intstatus=" + newStatus, hash,
+                            tr("audit.msg.blockedUncancel", lock[1]));
+                    error(tr("error.blockUncancel"));
+                    return false;
+                }
                 if (oldStatus != newStatus) {
                     String o = Item.getStatusString(oldStatus);
                     String n = Item.getStatusString(newStatus);
@@ -2730,6 +2774,19 @@ public final class Gobd {
             @Override
             public String missingHint(DatabaseObject record, File missing) {
                 return archiveMissingHint();
+            }
+
+            @Override
+            public String lockOnPaidNotice(DatabaseObject record) {
+                //paid finalizes a GoBD document automatically (autoFinalizeIfPaid)
+                if (!(record instanceof Item) || !boolSetting(S_AUTOLOCK, true)) {
+                    return null;
+                }
+                Item doc = (Item) record;
+                if (!isGobdItemType(doc.__getInttype()) || (doc.isExisting() && lockRecord(doc.__getIDS()) != null)) {
+                    return null;
+                }
+                return tr("views.confirmPaidFinalize", str(doc.__getCnumber()));
             }
 
             @Override

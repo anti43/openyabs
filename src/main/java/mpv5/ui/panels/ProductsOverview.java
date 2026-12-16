@@ -449,7 +449,7 @@ public class ProductsOverview extends JPanel implements ListPanel {
             Object[][] rows = QueryHandler.getConnection().freeSelectQuery(
                     "SELECT ids FROM " + Context.getProduct().getDbIdentity()
                     + " WHERE inttype = " + Product.TYPE_PRODUCT
-                    + " AND intinventorytype = 1 AND stockvalue <= thresholdvalue",
+                    + " AND intinventorytype = 1 AND thresholdvalue > 0 AND stockvalue <= thresholdvalue",
                     mpv5.usermanagement.MPSecurityManager.VIEW, null).getData();
             if (rows != null) {
                 for (Object[] r : rows) {
