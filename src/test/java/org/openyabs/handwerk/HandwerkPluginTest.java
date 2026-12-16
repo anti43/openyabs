@@ -112,7 +112,7 @@ class HandwerkPluginTest {
         ExtensionManager.Installed inst = mgr.register(plugin);
 
         assertTrue(mgr.start(inst), "HandwerkPlugin must start cleanly without a database");
-        assertEquals(5, mgr.commands().size(), "Expected 5 registered commands (Setup + 4 operational)");
+        assertEquals(6, mgr.commands().size(), "Expected 6 registered commands (Setup + 5 operational)");
         assertTrue(mgr.commands().get(0).title.endsWith(": Setup"),
                 "First command must be Setup: " + mgr.commands().get(0).title);
         assertEquals(1, mgr.pages().size(), "Expected 1 settings page");
