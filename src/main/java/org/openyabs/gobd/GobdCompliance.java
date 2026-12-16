@@ -84,6 +84,18 @@ public final class GobdCompliance implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public java.util.List<String> screenshots() {
+        return java.util.Arrays.asList(
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-gobd.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-gobd-overview.png");
+    }
+
+    @Override
     public void start(ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
         GobdI18n.register(yabs);

@@ -149,8 +149,17 @@ public final class ExtensionManager {
         public final String title;
         public final String description;
         public final Runnable action;
+        /**
+         * true: the command opens the plugin's setup ({@code addSetup})
+         */
+        public final boolean setup;
 
         Command(String owner, String plugin, String title, String description, Runnable action) {
+            this(owner, plugin, title, description, action, false);
+        }
+
+        Command(String owner, String plugin, String title, String description, Runnable action, boolean setup) {
+            this.setup = setup;
             this.owner = owner;
             this.plugin = plugin;
             this.title = title;
@@ -172,8 +181,17 @@ public final class ExtensionManager {
         public final String title;
         public final String description;
         public final Supplier<JComponent> page;
+        /**
+         * true: the page is the plugin's setup ({@code addSetup})
+         */
+        public final boolean setup;
 
         Page(String owner, String title, String description, Supplier<JComponent> page) {
+            this(owner, title, description, page, false);
+        }
+
+        Page(String owner, String title, String description, Supplier<JComponent> page, boolean setup) {
+            this.setup = setup;
             this.owner = owner;
             this.title = title;
             this.description = description == null ? "" : description;
@@ -1550,7 +1568,57 @@ public final class ExtensionManager {
         }
     }
 
-    static String name(Installed i) {
+    /**
+     * @param i
+     * @return the screenshots of the plugin ({@link YabsExtension#screenshots()})
+     * as https, file or jar URLs; resources are looked up in the plugin
+     */
+    public static List<java.net.URL> screenshots(Installed i) {
+        List<java.net.URL> out = new ArrayList<java.net.URL>();
+        if (i == null) {
+            return out;
+        }
+        List<String> l;
+        try {
+            l = i.extension.screenshots();
+        } catch (Throwable t) {
+            return out;
+        }
+        for (String s : l == null ? Collections.<String>emptyList() : l) {
+            java.net.URL u = screenshotUrl(s, i.extension.getClass());
+            if (u != null) {
+                out.add(u);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * @param s an https URL, a file: or jar: URL or a resource of the class
+     * @param owner
+     * @return the URL, null if none or of another protocol
+     */
+    public static java.net.URL screenshotUrl(String s, Class<?> owner) {
+        if (s == null || s.trim().isEmpty()) {
+            return null;
+        }
+        s = s.trim();
+        try {
+            if (s.startsWith("https://") || s.startsWith("file:") || s.startsWith("jar:")) {
+                return new java.net.URI(s).toURL();
+            }
+            if (s.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+                //http and the like: not loaded
+                return null;
+            }
+            return owner == null ? null : owner.getResource(s);
+        } catch (Exception e) {
+            Log.Debug(ExtensionManager.class, e);
+            return null;
+        }
+    }
+
+    public static String name(Installed i) {
         if (i == null) {
             return "";
         }
@@ -1648,14 +1716,15 @@ public final class ExtensionManager {
             String pageTitle = (title == null || title.trim().isEmpty()) ? name(plugin) : title.trim();
             String cmdTitle = (commandTitle == null || commandTitle.trim().isEmpty()) ? pageTitle + ": Setup" : commandTitle.trim();
             String tabTitle = pageTitle.toLowerCase(Locale.ROOT).contains("setup") ? pageTitle : pageTitle + " \u2013 Setup";
-            addSettingsPage(pageTitle, description, page);
+            pages.add(new Page(owner, pageTitle, description, page, true));
             Runnable open = () -> {
                 JComponent view = page.get();
                 if (view != null) {
                     openTab(tabTitle, view);
                 }
             };
-            addCommand(cmdTitle, description, open);
+            commands.add(new Command(owner, name(plugin), cmdTitle, description, guarded(open), true));
+            fireChanged();
             this.firstLoadSetup = guarded(open);
         }
 

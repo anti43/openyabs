@@ -111,9 +111,27 @@ public final class PluginUpdateCheck {
          * File name of the plugins zip asset (for checksum verification)
          */
         public final String assetName;
+        /**
+         * The license (SPDX identifier), empty if not stated
+         */
+        public final String license;
+        /**
+         * https URLs of screenshots, may be empty
+         */
+        public final List<String> screenshots;
 
         public Available(String id, String name, String version, String description, String author, String jar,
                 String minYabsVersion, String page, String download, String sums, String assetName) {
+            this(id, name, version, description, author, jar, minYabsVersion, page, download, sums, assetName,
+                    "", Collections.<String>emptyList());
+        }
+
+        public Available(String id, String name, String version, String description, String author, String jar,
+                String minYabsVersion, String page, String download, String sums, String assetName,
+                String license, List<String> screenshots) {
+            this.license = license == null ? "" : license;
+            this.screenshots = screenshots == null ? Collections.<String>emptyList()
+                    : Collections.unmodifiableList(new ArrayList<String>(screenshots));
             this.id = id;
             this.name = name;
             this.version = version;
@@ -257,9 +275,18 @@ public final class PluginUpdateCheck {
         final String minYabsVersion;
         final String description;
         final String author;
+        final String license;
+        final List<String> screenshots;
 
         IndexEntry(String id, String name, String version, String jar, String minYabsVersion,
                 String description, String author) {
+            this(id, name, version, jar, minYabsVersion, description, author, "", Collections.<String>emptyList());
+        }
+
+        IndexEntry(String id, String name, String version, String jar, String minYabsVersion,
+                String description, String author, String license, List<String> screenshots) {
+            this.license = license == null ? "" : license;
+            this.screenshots = screenshots == null ? Collections.<String>emptyList() : screenshots;
             this.id = id;
             this.name = name;
             this.version = version;
@@ -329,7 +356,7 @@ public final class PluginUpdateCheck {
         for (IndexEntry e : index.values()) {
             String displayName = (e.name == null || e.name.trim().isEmpty()) ? e.id : e.name.trim();
             list.add(new Available(e.id, displayName, e.version, e.description, e.author,
-                    e.jar, e.minYabsVersion, yabs.page, download, sums, zip));
+                    e.jar, e.minYabsVersion, yabs.page, download, sums, zip, e.license, e.screenshots));
         }
         return new Catalog(yabs.version, yabs.page, list);
     }
@@ -565,8 +592,18 @@ public final class PluginUpdateCheck {
             String min = x.optString("minYabsVersion", "").trim();
             String desc = x.optString("description", "").trim();
             String author = x.optString("author", "").trim();
+            String license = x.optString("license", "").trim();
+            List<String> shots = new ArrayList<String>();
+            org.json.JSONArray sa = x.optJSONArray("screenshots");
+            for (int k = 0; sa != null && k < sa.length(); k++) {
+                String u = sa.optString(k, "").trim();
+                //only https: nothing local, nothing in plain text
+                if (u.startsWith("https://")) {
+                    shots.add(u);
+                }
+            }
             m.put(id, new IndexEntry(id, x.optString("name", null), version, jar,
-                    min.isEmpty() ? null : min, desc, author));
+                    min.isEmpty() ? null : min, desc, author, license, shots));
         }
         return m;
     }

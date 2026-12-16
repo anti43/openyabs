@@ -78,6 +78,11 @@ public final class CashRegister implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
     public void start(ExtensionContext ctx) {
         this.ctx = ctx;
         ctx.addCommand(Messages.POS_OPEN.toString(), Messages.POS_DESCRIPTION.toString(), () -> {

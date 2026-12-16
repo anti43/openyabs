@@ -116,6 +116,17 @@ public final class HeilpraktikerPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public java.util.List<String> screenshots() {
+        return java.util.Arrays.asList(
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-heilpraktiker.png");
+    }
+
+    @Override
     public void start(final ExtensionContext yabs) throws Exception {
         catalog = GebuehCatalog.loadDefault();
 

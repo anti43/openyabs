@@ -95,6 +95,17 @@ public final class WorkshopPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public java.util.List<String> screenshots() {
+        return java.util.Arrays.asList(
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-workshop.png");
+    }
+
+    @Override
     public void start(final ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
 

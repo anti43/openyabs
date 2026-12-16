@@ -87,6 +87,34 @@ public interface YabsExtension {
     }
 
     /**
+     * The license of the plugins made with YaBS: GNU GPL version 3
+     */
+    String GPL_3 = "GPL-3.0";
+
+    /**
+     * @return the license as SPDX identifier (e.g. {@value #GPL_3},
+     * "MIT", "Apache-2.0") or a short text; shown in the plugin manager.
+     * Empty: not stated
+     */
+    default String license() {
+        return "";
+    }
+
+    /**
+     * Screenshots shown in the plugin manager: https URLs (loaded only when
+     * the user asks for them) or resources of the plugin jar (e.g.
+     * "/org/example/hello/screenshot.png", found with
+     * {@code getClass().getResource}). The https URLs are also listed in the
+     * plugin catalog of a release, so the screenshots can be seen before the
+     * plugin is installed.
+     *
+     * @return the screenshots, the first one is the main one; empty: none
+     */
+    default java.util.List<String> screenshots() {
+        return java.util.Collections.emptyList();
+    }
+
+    /**
      * @return the minimum YaBS release version required by this extension (e.g. "2.0.9"),
      * or null if any version is supported
      */

@@ -73,6 +73,11 @@ public final class ActivityJournal implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
     public void start(ExtensionContext ctx) {
         this.ctx = ctx;
         journal = new File(ctx.dataFolder(), "journal.csv");
