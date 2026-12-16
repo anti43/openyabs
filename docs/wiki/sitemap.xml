@@ -97,6 +97,9 @@
          <loc>https://anti43.github.io/openyabs/wiki/Kurzfristige-Beschaeftigung-Schritt-fuer-Schritt/</loc>
     </url>
     <url>
+         <loc>https://anti43.github.io/openyabs/wiki/Lager/</loc>
+    </url>
+    <url>
          <loc>https://anti43.github.io/openyabs/wiki/Notes-and-changes-%28EN%29/</loc>
     </url>
     <url>
@@ -128,6 +131,9 @@
     </url>
     <url>
          <loc>https://anti43.github.io/openyabs/wiki/SEPA-direct-debit-%28EN%29/</loc>
+    </url>
+    <url>
+         <loc>https://anti43.github.io/openyabs/wiki/Sales-statistics-%28EN%29/</loc>
     </url>
     <url>
          <loc>https://anti43.github.io/openyabs/wiki/ScriptOnSavePlugin/</loc>
@@ -169,10 +175,16 @@
          <loc>https://anti43.github.io/openyabs/wiki/Vereinsverwaltung-Plugin/</loc>
     </url>
     <url>
+         <loc>https://anti43.github.io/openyabs/wiki/Verkaufsstatistik/</loc>
+    </url>
+    <url>
          <loc>https://anti43.github.io/openyabs/wiki/Vorlagen-Felder/</loc>
     </url>
     <url>
          <loc>https://anti43.github.io/openyabs/wiki/Vorlagen/</loc>
+    </url>
+    <url>
+         <loc>https://anti43.github.io/openyabs/wiki/Warehouse-%28EN%29/</loc>
     </url>
     <url>
          <loc>https://anti43.github.io/openyabs/wiki/Writing-plugins-%28EN%29/</loc>

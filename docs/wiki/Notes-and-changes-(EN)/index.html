@@ -783,6 +783,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Lager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Verkaufsstatistik/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verkaufsstatistik
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Vorlagen/" class="md-nav__link">
         
   
@@ -1725,6 +1781,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Warehouse-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warehouse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sales-statistics-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Templates-%28EN%29/" class="md-nav__link">
         
   
@@ -2216,6 +2328,7 @@
 
 <h1 id="yabs--notes-and-recent-changes-en">YaBS – notes and recent changes (EN)<a class="headerlink" href="#yabs--notes-and-recent-changes-en" title="Permanent link">&para;</a></h1>
 <ul>
+<li><strong>Warehouse</strong> (<em>Products › Stock management</em>): stock per location, stock in and out with a scanner, the history of every stock change (also from invoices and stocktaking), material per order taken into the document (<em>Create ▾ › Take material from the warehouse</em>). No migration: the stock stays in the product, with one location the warehouse is a stock list with history. The product and warehouse views offer <strong>Create ▾</strong> (a new offer, order or invoice with the products). Database version 1.1996. Details: <a href="../Warehouse-%28EN%29/">Warehouse</a>.</li>
 <li><strong>Switching from YaBS 1.3.2 (Derby → H2):</strong> <em>File › Import › From YaBS 1.3.2 …</em> takes over an old YaBS 1.3.2 database (Apache Derby) completely into the open H2 database: contacts with addresses, documents with positions, products with prices and suppliers, expenses, revenues, accounts, tax rates, groups, users with passwords and rights, user and global settings, number formats, templates with their files, attachments, history, schedules, reminders, conversations, activity lists, product orders, mail templates, mass print rules, favourites and trash entries – with their numbers, dates ("created on") and old ids, so all links stay and the next number continues. YaBS finds the folder of the old database (usually <code>~/.yabs/&lt;database name&gt;</code>, containing <code>service.properties</code> and <code>seg0</code>) or you choose it. <strong>The old database is never opened or changed</strong>: YaBS reads a copy (older versions are first updated on the copy as YaBS 1.3.2 would have done). <strong>How:</strong> create a new, empty database first (<em>File › Connection manager › New database …</em>), then import; the default data of the new database (administrator, groups, accounts, tax rates …) is replaced by the old data – a database with contacts, documents or products of its own is refused. The templates of the new database are kept as additional templates, as are countries and settings the old database does not have. The old substitutes are converted back: <code>&lt;removedbackslash&gt;</code> becomes \ again, <code>`</code> becomes ' (can be switched off; number formats and document numbers keep their <code>`</code> so numbering stays the same). The import runs in one transaction (on an error the new database stays unchanged) and finally shows the old and imported rows per table; anything that could not be taken over is listed explicitly (only the record locks of the old program are not taken over, the search index is rebuilt). The report is also saved in the YaBS folder. Then restart YaBS and sign in with a user of the old database (same password as before). Also offered in the setup assistant at first start ("Take over the data of YaBS 1.3.2 …" under <em>Local</em>) and in the connection manager (<em>Import from YaBS 1.3.2 …</em>: a new database with the old data); YaBS then starts signed in as the administrator of the old database.</li>
 <li><strong>Database:</strong> new local installations use H2; Derby databases keep working. Developer mode <code>-devmode</code>: H2 in memory only, mails are saved as <code>.eml</code> in <code>devmode-mails</code> instead of being sent. PostgreSQL and MySQL/MariaDB are supported; new server databases are created in one step from <code>db/schema.sql</code>. Missing tables are created at start. Details: <a href="../Database-%28EN%29/">Datenbank</a>.</li>
 <li><strong>Linux Snap package (<a href="https://snapcraft.io/openyabs">Snap Store</a>):</strong> install across Linux distributions (<code>amd64</code> / <code>arm64</code>, bundled OpenJDK 21, automatic updates) with <code>sudo snap install openyabs</code>. Embedded H2 databases, <code>settings0.yabs</code>, backups, receipts, and plugins are kept persistently in <code>~/snap/openyabs/common/openyabs</code> (<code>$SNAP_USER_COMMON</code>) across Snap refreshes, while exported PDFs and e-invoices save to <code>~/Documents/Openyabs</code>. Optional USB drive access (<code>/media</code>, <code>/mnt</code>): <code>sudo snap connect openyabs:removable-media</code>.</li>
@@ -2264,7 +2377,7 @@
 - <strong>Printing:</strong> printed documents are named e.g. "Kontaktdatenblatt-000001-Muster GmbH" or "Rechnung-RE-2026-0001" – the print job too, so a PDF printer (e.g. "Microsoft Print to PDF") suggests it as file name. PDFs are printed with PDFBox (vectors, page size from the PDF). <em>Print</em> on the contact page (and <em>Print › Printer</em>) prints the contact sheet (template of type "Contact"); without such a template the view is printed.
 - <strong>Mailing a document:</strong> sender and recipient are checked first (YaBS asks for a missing contact address and offers to save it); one mail template is used directly, several to choose, none: send with the document name as subject if wanted. The preview shows HTML as the recipient sees it (<em>HTML source</em> tab for editing); plain text is sent as plain text. Cancel sends nothing.
 - <strong>Templates</strong> (details: <a href="../Templates-%28EN%29/">Vorlagen</a>): a new installation imports 18 demo templates (one per template type) with a dummy logo, assigned to the administrator for all groups; a user without invoice template gets the bundled one at login. Each demo template has a page listing its template type (e.g. "Vorlagentyp: 4 – Auftragsbestätigung") and all available fields of its type. The journal has a landscape template (period, filters, all rows, totals); the reminder is a letter with invoice number, amount, due date, fee and bank account. Text boxes and shapes in table cells appear as text in the PDF; if a document cannot be created, a message gives the reason. Unchanged templates of older versions are replaced at login, changed ones are kept.
-- <strong>Several templates assigned:</strong> YaBS asks which one to use (once per session).
+- <strong>Several templates assigned:</strong> YaBS asks which one to use (once per session). The question names the type (e.g. <em>Choose template: Invoice</em>) and says how to get rid of it: assign only one template of that type under <strong>Settings › Templates</strong>.
 - <strong>EPC QR code (GiroCode):</strong> image named <code>QRCode.img</code> in ODT templates – <a href="../QR-code-%28EN%29/">QR-Code</a>.
 - <strong>Code 39 barcode of the document number (<code>cnumber</code>):</strong> image named <code>Barcode.img</code> (or <code>Code39.img</code>) in ODT templates – prints the document/record number (e.g. <code>item.cnumber</code>, <code>contact.cnumber</code>, <code>product.cnumber</code>, <code>reminder.item.cnumber</code>) as a Code 39 barcode with human-readable text below; omitted if blank or outside the Code 39 character set. Included in all demo templates except the journal – <a href="../Templates-%28EN%29/">Templates</a>.
 - <strong>Peppol-ID (<code>BT-34</code> / <code>BT-49</code>) and EORI number:</strong> Seller Peppol-ID (<code>companyinfo.peppolid</code> in <em>Company Info › E-Invoice</em>) and Buyer Peppol-ID (contact property <code>peppol-id</code> with optional per-invoice override), validated as <code>&lt;EAS-scheme&gt;:&lt;id&gt;</code> against CEF EAS (<code>BR-CL-25</code>) and written to <code>URIUniversalCommunication</code> in XRechnung XML and ZUGFeRD PDF; Seller EORI (<code>companyinfo.eori</code> in <em>Company Info › Tax</em>) and Buyer EORI (contact property <code>eori</code> next to VAT ID), validated per UCC Annex 12-01 (<code>a2 + an..15</code>) and emitted as EN 16931 customs notes (<code>BT-21 = CUS</code>). Template fields: <code>&lt;companyinfo.peppolid&gt;</code>, <code>&lt;companyinfo.eori&gt;</code>, <code>&lt;item.contact.peppolid&gt;</code>, <code>&lt;item.contact.eori&gt;</code>, <code>&lt;contact.peppolid&gt;</code>, <code>&lt;contact.eori&gt;</code> – <a href="../Templates-%28EN%29/">Templates</a>.

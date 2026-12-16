@@ -876,6 +876,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Lager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Verkaufsstatistik/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verkaufsstatistik
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Vorlagen/" class="md-nav__link">
         
   
@@ -1806,6 +1862,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../Warehouse-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warehouse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Sales-statistics-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sales statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Templates-%28EN%29/" class="md-nav__link">
         
   
@@ -2349,6 +2461,9 @@
 
 <h1 id="yabs--hinweise-und-neuerungen">YaBS – Hinweise und Neuerungen<a class="headerlink" href="#yabs--hinweise-und-neuerungen" title="Permanent link">&para;</a></h1>
 <p>Technische Hinweise zu Datenbank, modernen Ansichten und E-Rechnung. Die Funktionsübersicht steht in der <a href="https://github.com/anti43/openyabs">README</a>.</p>
+<ul>
+<li><strong>Lager</strong> (<em>Artikel › Lagerverwaltung</em>): Bestand je Lagerort, Zu- und Abgänge per Scanner, Verlauf jeder Bestandsänderung (auch aus Rechnungen und der Inventur), Material je Auftrag mit Übernahme in den Beleg (<em>Erstellen ▾ › Material aus dem Lager übernehmen</em>). Ohne Umstellung: der Bestand bleibt im Artikel, mit einem Lagerort ist das Lager eine Bestandsliste mit Verlauf. Artikel- und Lageransicht bieten <strong>Erstellen ▾</strong> (neues Angebot, neuer Auftrag, neue Rechnung mit den Artikeln). Datenbankversion 1.1996. Details: <a href="../Lager/">Lager</a>.</li>
+</ul>
 <h2 id="datenbank-h2-und-apache-derby-1017-java-21">Datenbank (H2 und Apache Derby 10.17, Java 21)<a class="headerlink" href="#datenbank-h2-und-apache-derby-1017-java-21" title="Permanent link">&para;</a></h2>
 <p>Ausführlich: <strong><a href="../Datenbank/">Datenbank: H2, Derby, Verbindungen und Sicherung</a></strong>.</p>
 <p><strong>Neue Installationen nutzen H2</strong> (Datei-Datenbank <code>&lt;Name&gt;.mv.db</code>, Standardordner <code>&lt;Benutzerordner&gt;/.yabs/h2</code>), da Apache Derby nicht mehr weiterentwickelt wird. Bestehende Derby-Datenbanken werden weiter unterstützt und bei Bedarf über <em>Datenbank-Einstellungen</em> (Treiber <code>org.apache.derby.jdbc.ClientDriver</code>) geöffnet; H2 ist dort der erste Treiber (<code>org.h2.Driver</code>).</p>
@@ -2562,7 +2677,7 @@ Ausführlich, mit Rechtslage und Checkliste: <strong><a href="../E-Rechnung/">E-
 - <strong>Drucken:</strong> Gedruckte Dokumente heißen z. B. „Kontaktdatenblatt-000001-Muster GmbH“ oder „Rechnung-RE-2026-0001“ – auch der Druckauftrag, ein PDF-Drucker (z. B. „Microsoft Print to PDF“) schlägt ihn als Dateinamen vor. PDFs werden mit PDFBox gedruckt (Text und Grafik als Vektoren, Seitengröße aus dem PDF). <em>Drucken</em> auf der Kontaktseite (und <em>Druck › Drucker</em>) druckt das Kontaktdatenblatt (Vorlage vom Typ „Kontakt“); ohne solche Vorlage wird die Ansicht gedruckt.
 - <strong>E-Mail-Versand eines Belegs:</strong> Erst werden Absender und Empfänger geprüft: Fehlt die eigene Adresse, sagt YaBS, wo sie einzutragen ist; hat der Kontakt keine Adresse, fragt YaBS danach (und bietet an, sie beim Kontakt zu speichern). Danach die E-Mail-Vorlage: eine wird direkt verwendet, mehrere zur Auswahl; ohne Vorlage fragt YaBS, ob mit dem Belegnamen als Betreff gesendet werden soll. Die Vorschau vor dem Versand zeigt HTML so, wie der Empfänger es sieht (Reiter <em>HTML-Quelltext</em> zum Bearbeiten); reiner Text wird als reiner Text versendet. Abbrechen sendet nichts.
 - <strong>Vorlagen</strong> (Details: <a href="../Vorlagen/">Vorlagen</a>): Bei einer neuen Installation werden 18 Demo-Vorlagen (eine je Vorlagenart: Rechnung, Angebot, Mahnung, Kontaktdatenblatt, Bestellung …) mit Platzhalter-Logo importiert und dem Administrator für <em>Alle Gruppen</em> zugewiesen; hat ein Benutzer bei der Anmeldung keine Rechnungsvorlage, wird die mitgelieferte eingelesen. Jede Demo-Vorlage hat eine Seite <em>Verfügbare Felder</em> mit ihrem Vorlagentyp (z. B. „Vorlagentyp: 4 – Auftragsbestätigung“) und allen Feldern der Art – zum Kopieren in eigene Vorlagen; die Seite einfach löschen. Das Journal hat eine Vorlage im Querformat mit Zeitraum, Filtern, allen Journalzeilen und Summen; die Mahnung enthält einen Brieftext mit Rechnungsnummer, Betrag, Fälligkeit, Gebühr und Bankverbindung. Textfelder und Formen in Tabellenzellen erscheinen im PDF als Text. Kann ein Dokument nicht erstellt werden, nennt eine Meldung den Grund. Unveränderte Vorlagen früherer Versionen werden beim Anmelden durch die aktuellen ersetzt, selbst geänderte bleiben unangetastet. Erzeugt mit <code>tools/templates/gen.py</code>.
-- <strong>Mehrere Vorlagen zugewiesen:</strong> Sind einem Benutzer für eine Gruppe mehrere Vorlagen derselben Art zugewiesen, fragt YaBS beim ersten Gebrauch, welche verwendet werden soll (gilt bis zum Neustart).
+- <strong>Mehrere Vorlagen zugewiesen:</strong> Sind einem Benutzer für eine Gruppe mehrere Vorlagen derselben Art zugewiesen, fragt YaBS beim ersten Gebrauch, welche verwendet werden soll (gilt bis zum Neustart). Die Frage nennt die Art (z. B. <em>Vorlage wählen: Rechnung</em>) und sagt, wie man sie loswird: unter <strong>Einstellungen › Vorlagen</strong> nur eine Vorlage dieser Art zuweisen.
 - <strong>EPC-QR-Code (GiroCode)</strong> auf Rechnungen: Bild mit dem Namen <code>QRCode.img</code> in der ODT-Vorlage; die mitgelieferte Vorlage enthält es. Details: <a href="../QR-Code/">QR-Code</a>.
 - <strong>Code-39-Barcode der Dokumentnummer (<code>cnumber</code>):</strong> Bild mit dem Namen <code>Barcode.img</code> (oder <code>Code39.img</code>) in ODT-Vorlagen – druckt die jeweilige Nummer (z. B. <code>item.cnumber</code>, <code>contact.cnumber</code>, <code>product.cnumber</code>, <code>reminder.item.cnumber</code>) als Code-39-Barcode mit Klartext darunter; ohne Nummer oder bei nicht unterstützten Zeichen wird der Platzhalter entfernt. In allen Demo-Vorlagen außer dem Journal enthalten – Details: <a href="../Vorlagen/">Vorlagen</a>.
 - <strong>Journal:</strong> neu gestaltet – Einnahmen und Ausgaben mit eigenen Filtern, Gruppen und Konten als gleiche Listen, Zeitraum-Schnellwahl, Ansichten <em>EÜR</em>, <em>Alle Belege</em>, <em>Offene Posten</em>, Summen mit USt-Saldo, offenen Posten und Beträgen je Steuersatz, E-Rechnungs-Prüfung, Paket für den Steuerberater (ZIP). Gutschriften mindern jetzt Einnahmen und Umsatzsteuer. Rechtsklick <em>PDF</em> / <em>ODT</em> speichert wie der Beleg selbst. Details: <a href="../Journal/">Journal</a>.
