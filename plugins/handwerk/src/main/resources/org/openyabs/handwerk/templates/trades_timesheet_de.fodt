@@ -7,8 +7,8 @@
   <office:body>
     <office:text>
       <text:p>[companyinfo.name] – [companyinfo.street], [companyinfo.zip] [companyinfo.city]</text:p>
-      <text:h text:outline-level="1">Regiebericht / Stundennachweis – [item.cnumber]</text:h>
-      <text:p>Auftraggeber: [contact.cname]</text:p>
+      <text:h text:outline-level="1">Stundenzettel / Stundennachweis – [item.cnumber]</text:h>
+      <text:p>Auftraggeber: [item.contact.cname]</text:p>
       <text:p>Baustelle / Objekt: [hw.siteProjectNo] [hw.siteName] – [hw.siteAddress]</text:p>
       <text:p>Gesamtstunden: [hw.totalHours] Std.</text:p>
       <text:p>Ausgeführte Stundenlohnarbeiten:</text:p>

@@ -47,7 +47,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -83,9 +82,6 @@ import org.openyabs.handwerk.HandwerkValidator.RetentionResult;
  */
 final class HandwerkUi {
 
-    private static final Color BANNER_BG = new Color(255, 247, 237);
-    private static final Color BANNER_BORDER = new Color(253, 186, 116);
-    private static final Color BANNER_FG = new Color(154, 52, 18);
 
     private HandwerkUi() {
     }
@@ -160,6 +156,10 @@ final class HandwerkUi {
             JButton importTemplatesBtn = new JButton(yabs.tr("cmd.importTemplates.title"));
             importTemplatesBtn.addActionListener(e -> yabs.background(() -> plugin.importTemplates(yabs), msg -> yabs.popup(msg)));
             page.action(cardTitle, importTemplatesBtn, yabs.tr("cmd.importTemplates.title"), yabs.tr("cmd.importTemplates.desc"));
+
+            JButton useTemplatesBtn = new JButton(yabs.tr("setup.useTemplates.button"));
+            useTemplatesBtn.addActionListener(e -> plugin.askTemplateUse(useTemplatesBtn, yabs));
+            page.action(cardTitle, useTemplatesBtn, yabs.tr("setup.useTemplates.button"), yabs.tr("setup.useTemplates.desc"));
         }
         page.card(new Card(yabs.tr("setup.card.company"))
                 .row(Card.field(yabs.tr("settings.chamberName"), ModernTheme.roomy(chamberNameField), 2), Card.field(yabs.tr("settings.chamberNumber"), ModernTheme.roomy(chamberNoField), 1))
@@ -233,7 +233,18 @@ final class HandwerkUi {
             openContactSitesDialog(panel instanceof Component ? (Component) panel : null, contact, yabs);
             decorateContact(panel, contact, yabs);
         });
-        panel.setPluginBanner(banner(yabs.tr("banner.contact", sb.toString()), manageBtn));
+        JButton projectBtn = new JButton(yabs.tr("banner.contact.newProject"));
+        projectBtn.setToolTipText(yabs.tr("hub.btn.new.tip"));
+        projectBtn.addActionListener(e -> {
+            Site created = ProjectWizard.open(panel instanceof Component ? (Component) panel : null, yabs, contact);
+            if (created != null) {
+                decorateContact(panel, contact, yabs);
+                HandwerkHub.refreshOpen();
+            }
+        });
+        JButton hubBtn = new JButton(yabs.tr("banner.openHub"));
+        hubBtn.addActionListener(e -> HandwerkHub.open(yabs));
+        panel.setPluginBanner(banner(yabs.tr("banner.title"), sb.toString(), null, projectBtn, manageBtn, hubBtn));
     }
 
     private static void decorateItem(final DataPanel panel, final Item item, final ExtensionContext yabs) {
@@ -277,15 +288,9 @@ final class HandwerkUi {
             }
         });
 
-        JButton splitBtn = new JButton(yabs.tr("banner.item.splitBtn"));
-        splitBtn.addActionListener(e -> {
-            editLineCostTypesDialog(comp, item, yabs);
-            decorateItem(panel, item, yabs);
-        });
-
-        JButton boqBtn = new JButton(yabs.tr("banner.item.boqBtn"));
-        boqBtn.addActionListener(e -> {
-            openBoqDialog(comp, item, yabs);
+        JButton tsBtn = new JButton(yabs.tr("banner.item.tsBtn"));
+        tsBtn.addActionListener(e -> {
+            openTimeSheetsDialog(comp, item, yabs);
             decorateItem(panel, item, yabs);
         });
 
@@ -295,38 +300,109 @@ final class HandwerkUi {
             decorateItem(panel, item, yabs);
         });
 
-        JButton tsBtn = new JButton(yabs.tr("banner.item.tsBtn"));
-        tsBtn.addActionListener(e -> {
-            openTimeSheetsDialog(comp, item, yabs);
+        //the rest in one menu: the banner stays one line
+        javax.swing.JPopupMenu more = new javax.swing.JPopupMenu();
+        menuItem(more, yabs.tr("banner.item.boqBtn"), () -> {
+            openBoqDialog(comp, item, yabs);
             decorateItem(panel, item, yabs);
         });
-
-        JButton checkBtn = new JButton(yabs.tr("banner.item.checkBtn"));
-        checkBtn.addActionListener(e -> {
+        menuItem(more, yabs.tr("banner.item.splitBtn"), () -> {
+            editLineCostTypesDialog(comp, item, yabs);
+            decorateItem(panel, item, yabs);
+        });
+        menuItem(more, yabs.tr("banner.item.checkBtn"), () -> {
             List<String> warnings = HandwerkPlugin.validateItem(item, yabs);
             showValidationResult(comp, warnings, yabs);
         });
+        if (WarehouseLink.available()) {
+            more.addSeparator();
+            menuItem(more, yabs.tr("banner.item.materialBook"), () -> {
+                if (WarehouseLink.bookFor(comp, item) > 0) {
+                    yabs.refreshView(item);
+                }
+                decorateItem(panel, item, yabs);
+            });
+        }
+        more.addSeparator();
+        menuItem(more, yabs.tr("banner.openHub"), () -> HandwerkHub.open(yabs));
+        JButton moreBtn = mpv5.ui.modern.DropDown.install(new JButton(yabs.tr("banner.more") + " \u25be"), more, 0);
 
-        panel.setPluginBanner(banner(yabs.tr("banner.item", sb.toString()),
-                metaBtn, splitBtn, boqBtn, measBtn, tsBtn, checkBtn));
+        //material taken from the warehouse for the order and not billed yet
+        JComponent material = null;
+        int open = WarehouseLink.unbilled(item);
+        if (open > 0) {
+            JButton take = new JButton(yabs.tr("banner.item.materialTake"));
+            take.setToolTipText(yabs.tr("banner.item.materialTake.tip"));
+            take.addActionListener(e -> {
+                int added = WarehouseLink.takeInto(item, yabs);
+                if (added > 0) {
+                    yabs.refreshView(item);
+                }
+                decorateItem(panel, item, yabs);
+            });
+            material = chip(yabs.tr("banner.item.material", open), take);
+        }
+
+        panel.setPluginBanner(banner(yabs.tr("banner.title"), sb.toString(), material, metaBtn, tsBtn, measBtn, moreBtn));
     }
 
-    private static JPanel banner(String text, JButton... buttons) {
-        JPanel p = new JPanel(new BorderLayout(8, 0));
-        p.setBackground(BANNER_BG);
+    private static javax.swing.JMenuItem menuItem(javax.swing.JPopupMenu m, String text, Runnable r) {
+        javax.swing.JMenuItem i = new javax.swing.JMenuItem(text);
+        i.addActionListener(e -> r.run());
+        m.add(i);
+        return i;
+    }
+
+    /**
+     * The strip on top of a contact or document: "Handwerk", the facts, an
+     * optional highlighted hint and the actions. Colors from the theme (light
+     * and dark).
+     */
+    private static JPanel banner(String title, String facts, JComponent hint, JButton... buttons) {
+        Color accent = ModernTheme.accent();
+        JPanel p = new JPanel(new BorderLayout(ModernTheme.px(10), 0));
+        p.setBackground(ModernTheme.blend(accent, ModernTheme.cardBackground(), ModernTheme.isDark() ? 0.85f : 0.93f));
         p.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BANNER_BORDER),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-        JLabel label = new JLabel(text);
-        label.setForeground(BANNER_FG);
-        p.add(label, BorderLayout.CENTER);
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+                BorderFactory.createMatteBorder(0, ModernTheme.px(4), 0, 0, accent),
+                ModernTheme.padding(6, 12)));
+        JLabel t = new JLabel(title);
+        t.setFont(ModernTheme.font(1, java.awt.Font.BOLD));
+        t.setForeground(accent);
+        JLabel f = new JLabel(facts);
+        f.setForeground(ModernTheme.foreground());
+        f.setToolTipText(facts);
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(10), 0));
+        left.setOpaque(false);
+        left.add(t);
+        left.add(f);
+        if (hint != null) {
+            left.add(hint);
+        }
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         right.setOpaque(false);
         for (JButton b : buttons) {
             right.add(b);
         }
+        p.add(left, BorderLayout.CENTER);
         p.add(right, BorderLayout.EAST);
         return p;
+    }
+
+    /**
+     * A highlighted hint with an action (e.g. material not billed)
+     */
+    private static JComponent chip(String text, JButton action) {
+        Color amber = new Color(180, 120, 0);
+        JPanel c = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
+        c.setBackground(ModernTheme.blend(amber, ModernTheme.cardBackground(), ModernTheme.isDark() ? 0.7f : 0.82f));
+        c.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(
+                ModernTheme.blend(amber, ModernTheme.cardBackground(), 0.45f)), ModernTheme.padding(1, 8)));
+        JLabel l = new JLabel("\u25cf " + text);
+        l.setForeground(ModernTheme.isDark() ? ModernTheme.blend(amber, Color.WHITE, 0.4f) : amber.darker());
+        c.add(l);
+        action.putClientProperty("JButton.buttonType", "borderless");
+        c.add(action);
+        return c;
     }
 
     // ----------------------------------------- contact sites & certificates
@@ -478,12 +554,11 @@ final class HandwerkUi {
         root.add(sitesPanel, BorderLayout.CENTER);
 
         dialog.setContentPane(root);
-        dialog.setSize(new Dimension(860, 560));
-        dialog.setLocationRelativeTo(owner);
+        fit(dialog, owner, 860, 560);
         dialog.setVisible(true);
     }
 
-    private static boolean editSiteDialog(Window owner, final Site site, final ExtensionContext yabs) {
+    static boolean editSiteDialog(Window owner, final Site site, final ExtensionContext yabs) {
         final JDialog d = new JDialog(owner, yabs.tr("site.edit.title"), JDialog.ModalityType.APPLICATION_MODAL);
         final boolean[] saved = {false};
 
@@ -519,34 +594,54 @@ final class HandwerkUi {
             }
         });
 
+        for (JTextField f : new JTextField[]{projectNoField, nameField, streetField, zipField, cityField, countryField,
+            retPctField, accField, wYearsField, wUntilField, maintField}) {
+            ModernTheme.roomy(f);
+        }
+        ModernTheme.roomyCombo(contractBox);
+        ModernTheme.roomyCombo(retBasisBox);
+        contractBox.setRenderer(labels(v -> HandwerkStore.CONTRACT_VOB_B.equals(v) ? yabs.tr("wiz.site.vob") : yabs.tr("wiz.site.bgb")));
+        retBasisBox.setRenderer(labels(v -> HandwerkStore.BASIS_NET.equals(v) ? yabs.tr("site.basis.net") : yabs.tr("site.basis.gross")));
+        retPctField.setText(site.retentionPercent.stripTrailingZeros().toPlainString());
+        accField.putClientProperty("JTextField.placeholderText", yabs.tr("site.datePlaceholder"));
+        maintField.putClientProperty("JTextField.placeholderText", yabs.tr("site.datePlaceholder"));
+        notesArea.setLineWrap(true);
+        notesArea.setWrapStyleWord(true);
+        JScrollPane notesScroll = new JScrollPane(notesArea);
+        notesScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        JPanel wPanel = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        wPanel.setOpaque(false);
+        wPanel.add(wUntilField, BorderLayout.CENTER);
+        wPanel.add(calcWarrantyBtn, BorderLayout.EAST);
+        archivedBox.setOpaque(false);
+
+        Card where = new Card(yabs.tr("hub.d.site"));
+        where.row(Card.field(yabs.tr("site.col.projectNo"), projectNoField, 1), Card.field(yabs.tr("site.col.name"), nameField, 3));
+        where.row(Card.field(yabs.tr("site.street"), streetField, 3), Card.field(yabs.tr("site.zip"), zipField, 1),
+                Card.field(yabs.tr("site.city"), cityField, 2), Card.field(yabs.tr("site.country"), countryField, 1));
+        Card terms = new Card(yabs.tr("site.edit.terms"));
+        terms.row(Card.field(yabs.tr("site.col.contract"), contractBox, 2), Card.field(yabs.tr("site.retentionPercent"), retPctField, 1),
+                Card.field(yabs.tr("site.retentionBasis"), retBasisBox, 1));
+        terms.row(Card.field(yabs.tr("site.acceptanceDate"), accField, 2), Card.field(yabs.tr("site.warrantyYears"), wYearsField, 1),
+                Card.field(yabs.tr("site.col.warrantyUntil"), wPanel, 2));
+        terms.row(Card.field(yabs.tr("site.col.maintenanceDue"), maintField, 2), Card.field(" ", archivedBox, 3));
+        Card more = new Card(yabs.tr("common.notes"));
+        more.addFull(notesScroll);
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints g = gbc();
-        int r = 0;
-        addRow(form, g, r++, yabs.tr("site.col.projectNo"), projectNoField);
-        addRow(form, g, r++, yabs.tr("site.col.name"), nameField);
-        addRow(form, g, r++, yabs.tr("site.street"), streetField);
-        addRow(form, g, r++, yabs.tr("site.zip"), zipField);
-        addRow(form, g, r++, yabs.tr("site.city"), cityField);
-        addRow(form, g, r++, yabs.tr("site.country"), countryField);
-        addRow(form, g, r++, yabs.tr("site.col.contract"), contractBox);
-        addRow(form, g, r++, yabs.tr("site.retentionPercent"), retPctField);
-        addRow(form, g, r++, yabs.tr("site.retentionBasis"), retBasisBox);
-        addRow(form, g, r++, yabs.tr("site.acceptanceDate"), accField);
-        addRow(form, g, r++, yabs.tr("site.warrantyYears"), wYearsField);
+        form.setBackground(ModernTheme.background());
+        form.setBorder(ModernTheme.padding(8, 8));
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridx = 0;
+        g.weightx = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        g.insets = new Insets(0, 0, ModernTheme.px(8), 0);
+        form.add(where, g);
+        form.add(terms, g);
+        g.weighty = 1;
+        g.fill = GridBagConstraints.BOTH;
+        form.add(more, g);
 
-        JPanel wPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        wPanel.add(wUntilField);
-        wPanel.add(calcWarrantyBtn);
-        addRow(form, g, r++, yabs.tr("site.col.warrantyUntil"), wPanel);
-
-        addRow(form, g, r++, yabs.tr("site.col.maintenanceDue"), maintField);
-        addRow(form, g, r++, yabs.tr("common.notes"), new JScrollPane(notesArea));
-        g.gridx = 1;
-        g.gridy = r;
-        form.add(archivedBox, g);
-
-        JButton okBtn = new JButton(yabs.tr("common.save"));
+        JButton okBtn = new PrimaryButton(yabs.tr("common.save"), null);
         okBtn.addActionListener(e -> {
             site.projectNo = projectNoField.getText().trim();
             site.siteName = nameField.getText().trim();
@@ -584,10 +679,14 @@ final class HandwerkUi {
         actions.add(cancelBtn);
         actions.add(okBtn);
 
+        actions.setBackground(ModernTheme.background());
+        actions.setBorder(ModernTheme.padding(4, 10));
+        JScrollPane formScroll = new JScrollPane(form);
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
         d.setLayout(new BorderLayout());
-        d.add(new JScrollPane(form), BorderLayout.CENTER);
+        d.add(formScroll, BorderLayout.CENTER);
         d.add(actions, BorderLayout.SOUTH);
-        d.setSize(new Dimension(560, 560));
+        d.setSize(new Dimension(ModernTheme.px(780), ModernTheme.px(620)));
         d.setLocationRelativeTo(owner);
         d.setVisible(true);
         return saved[0];
@@ -657,32 +756,58 @@ final class HandwerkUi {
             }
         });
 
+        for (JTextField f : new JTextField[]{snapshotField, retPctField, retReleaseField, retBondField}) {
+            ModernTheme.roomy(f);
+        }
+        ModernTheme.roomyCombo(siteBox);
+        ModernTheme.roomyCombo(retBasisBox);
+        retBasisBox.setRenderer(labels(v -> HandwerkStore.BASIS_NET.equals(v) ? yabs.tr("site.basis.net") : yabs.tr("site.basis.gross")));
+        retPctField.setText(im.retentionPercent.stripTrailingZeros().toPlainString());
+        retReleaseField.putClientProperty("JTextField.placeholderText", yabs.tr("site.datePlaceholder"));
+        snapshotField.putClientProperty("JTextField.placeholderText", yabs.tr("item.meta.siteSnapshot.hint"));
+        notesArea.setLineWrap(true);
+        notesArea.setWrapStyleWord(true);
+        JScrollPane notesScroll = new JScrollPane(notesArea);
+        notesScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        JPanel checks = new JPanel(new java.awt.GridLayout(0, 2, ModernTheme.px(12), ModernTheme.px(6)));
+        checks.setOpaque(false);
+        for (JCheckBox c : new JCheckBox[]{credit35aBox, notice14bBox, cashBox, rc13bBox}) {
+            c.setOpaque(false);
+            checks.add(c);
+        }
+        credit35aBox.setToolTipText(yabs.tr("item.meta.credit35a.tip"));
+        notice14bBox.setToolTipText(yabs.tr("item.meta.notice14b.tip"));
+        rc13bBox.setToolTipText(yabs.tr("item.meta.reverseCharge.tip"));
+
+        Card siteCard = new Card(yabs.tr("hub.d.site"));
+        siteCard.row(Card.field(yabs.tr("item.meta.site"), siteBox, 1));
+        siteCard.row(Card.field(yabs.tr("item.meta.siteSnapshot"), snapshotField, 1));
+        Card taxCard = new Card(yabs.tr("item.meta.section.tax"));
+        taxCard.addFull(checks);
+        Card retCard = new Card(yabs.tr("item.meta.section.retention"));
+        retCard.row(Card.field(yabs.tr("site.retentionPercent"), retPctField, 1),
+                Card.field(yabs.tr("site.retentionBasis"), retBasisBox, 2),
+                Card.field(yabs.tr("item.meta.retentionRelease"), retReleaseField, 2));
+        retCard.row(Card.field(yabs.tr("item.meta.retentionBond"), retBondField, 1));
+        Card notesCard = new Card(yabs.tr("common.notes"));
+        notesCard.addFull(notesScroll, 1);
+
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        GridBagConstraints g = gbc();
-        int r = 0;
-        addRow(form, g, r++, yabs.tr("item.meta.site"), siteBox);
-        addRow(form, g, r++, yabs.tr("item.meta.siteSnapshot"), snapshotField);
-
+        form.setBackground(ModernTheme.background());
+        form.setBorder(ModernTheme.padding(8, 8));
+        GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0;
-        g.gridy = r++;
-        g.gridwidth = 2;
-        form.add(credit35aBox, g);
-        g.gridy = r++;
-        form.add(cashBox, g);
-        g.gridy = r++;
-        form.add(notice14bBox, g);
-        g.gridy = r++;
-        form.add(rc13bBox, g);
-        g.gridwidth = 1;
+        g.weightx = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        g.insets = new Insets(0, 0, ModernTheme.px(8), 0);
+        form.add(siteCard, g);
+        form.add(taxCard, g);
+        form.add(retCard, g);
+        g.weighty = 1;
+        g.fill = GridBagConstraints.BOTH;
+        form.add(notesCard, g);
 
-        addRow(form, g, r++, yabs.tr("site.retentionPercent"), retPctField);
-        addRow(form, g, r++, yabs.tr("site.retentionBasis"), retBasisBox);
-        addRow(form, g, r++, yabs.tr("item.meta.retentionRelease"), retReleaseField);
-        addRow(form, g, r++, yabs.tr("item.meta.retentionBond"), retBondField);
-        addRow(form, g, r++, yabs.tr("common.notes"), new JScrollPane(notesArea));
-
-        JButton okBtn = new JButton(yabs.tr("common.save"));
+        JButton okBtn = new PrimaryButton(yabs.tr("common.save"), null);
         okBtn.addActionListener(e -> {
             Site s = (Site) siteBox.getSelectedItem();
             im.siteId = s == null ? 0 : s.id;
@@ -714,12 +839,17 @@ final class HandwerkUi {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
         actions.add(cancelBtn);
         actions.add(okBtn);
+        actions.setBackground(ModernTheme.background());
+        actions.setBorder(ModernTheme.padding(4, 10));
+        d.getRootPane().setDefaultButton(okBtn);
 
+        JScrollPane formScroll = new JScrollPane(form);
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
+        formScroll.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
         d.setLayout(new BorderLayout());
-        d.add(new JScrollPane(form), BorderLayout.CENTER);
+        d.add(formScroll, BorderLayout.CENTER);
         d.add(actions, BorderLayout.SOUTH);
-        d.setSize(new Dimension(560, 500));
-        d.setLocationRelativeTo(owner);
+        fit(d, owner, 720, 640);
         d.setVisible(true);
         return saved[0];
     }
@@ -826,8 +956,7 @@ final class HandwerkUi {
         d.setLayout(new BorderLayout());
         d.add(new JScrollPane(table), BorderLayout.CENTER);
         d.add(south, BorderLayout.SOUTH);
-        d.setSize(new Dimension(760, 440));
-        d.setLocationRelativeTo(owner);
+        fit(d, owner, 760, 440);
         d.setVisible(true);
     }
 
@@ -1002,174 +1131,27 @@ final class HandwerkUi {
         d.setLayout(new BorderLayout());
         d.add(splitPane, BorderLayout.CENTER);
         d.add(south, BorderLayout.SOUTH);
-        d.setSize(new Dimension(920, 600));
-        d.setLocationRelativeTo(owner);
+        fit(d, owner, 920, 600);
         d.setVisible(true);
     }
 
     // ----------------------------------------- site measurements (Aufmaß)
 
     static void openMeasurementsDialog(Component parent, final Item item, final ExtensionContext yabs) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
-        final JDialog d = new JDialog(owner, yabs.tr("meas.dialog.title", item.__getCnumber()),
-                JDialog.ModalityType.APPLICATION_MODAL);
+        MeasurementDialog.open(parent, item, yabs);
+    }
 
-        final ItemMeta im = HandwerkStore.loadItemMetaSafe(item.__getIDS());
-        final DefaultTableModel model = new DefaultTableModel(new Object[]{
-            yabs.tr("meas.col.date"),
-            yabs.tr("meas.col.oz"),
-            yabs.tr("meas.col.desc"),
-            yabs.tr("meas.col.formula"),
-            yabs.tr("meas.col.qty"),
-            yabs.tr("meas.col.unit")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        final JTable table = new JTable(model);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        @SuppressWarnings("unchecked")
-        final List<Measurement>[] holder = new List[1];
-        final JLabel sumLabel = new JLabel();
-
-        Runnable reload = () -> {
-            model.setRowCount(0);
-            holder[0] = HandwerkStore.loadMeasurementsForItemSafe(item.__getIDS());
-            BigDecimal sum = BigDecimal.ZERO;
-            for (Measurement m : holder[0]) {
-                sum = sum.add(m.computedQty);
-                model.addRow(new Object[]{
-                    m.workDate, m.ordinalNo, m.description, m.formula,
-                    m.computedQty.stripTrailingZeros().toPlainString(), m.unit
-                });
-            }
-            sumLabel.setText(yabs.tr("meas.sum", sum.setScale(3, RoundingMode.HALF_UP).toPlainString()));
-        };
-        reload.run();
-
-        final JTextField ozField = new JTextField(8);
-        final JTextField descField = new JTextField(18);
-        final JTextField formulaField = new JTextField(18);
-        final JTextField unitField = new JTextField("m2", 6);
-        final JLabel previewLabel = new JLabel("= 0");
-
-        JButton evalBtn = new JButton("=");
-        evalBtn.addActionListener(e -> {
-            try {
-                BigDecimal val = MeasurementEvaluator.evaluate(formulaField.getText());
-                previewLabel.setText("= " + val.stripTrailingZeros().toPlainString());
-            } catch (Exception ex) {
-                previewLabel.setText("ERR: " + ex.getMessage());
-            }
-        });
-
-        JButton addBtn = new JButton(yabs.tr("common.add"));
-        addBtn.addActionListener(e -> {
-            try {
-                BigDecimal val = MeasurementEvaluator.evaluate(formulaField.getText());
-                Measurement m = new Measurement();
-                m.siteId = im.siteId;
-                m.itemId = item.__getIDS();
-                m.workDate = LocalDate.now().toString();
-                m.ordinalNo = ozField.getText().trim();
-                m.description = descField.getText().trim();
-                m.formula = formulaField.getText().trim();
-                m.computedQty = val;
-                m.unit = unitField.getText().trim();
-                HandwerkStore.saveMeasurement(HandwerkStore.connection(), m);
-                descField.setText("");
-                formulaField.setText("");
-                previewLabel.setText("= 0");
-                reload.run();
-            } catch (Exception ex) {
-                yabs.error(yabs.tr("meas.formula.invalid", ex.getMessage()));
-            }
-        });
-
-        JButton delBtn = new JButton(yabs.tr("common.delete"));
-        delBtn.addActionListener(e -> {
-            int row = table.getSelectedRow();
-            if (row >= 0 && row < holder[0].size()) {
-                try {
-                    HandwerkStore.deleteMeasurement(HandwerkStore.connection(), holder[0].get(row).id);
-                    reload.run();
-                } catch (Exception ex) {
-                    yabs.error(ex.getMessage());
-                }
-            }
-        });
-
-        JButton applyBtn = new JButton(yabs.tr("meas.applyToSubItem"));
-        applyBtn.addActionListener(e -> {
-            SubItem[] subs = item.getSubitems();
-            if (subs == null || subs.length == 0 || holder[0].isEmpty()) {
-                return;
-            }
-            String[] labels = new String[subs.length];
-            for (int i = 0; i < subs.length; i++) {
-                labels[i] = (i + 1) + ". " + subs[i].__getDescription();
-            }
-            Object picked = JOptionPane.showInputDialog(d, yabs.tr("meas.pickSubItem"),
-                    yabs.tr("meas.applyToSubItem"), JOptionPane.PLAIN_MESSAGE, null, labels, labels[0]);
-            if (picked == null) {
-                return;
-            }
-            int idx = -1;
-            for (int i = 0; i < labels.length; i++) {
-                if (labels[i].equals(picked)) {
-                    idx = i;
-                    break;
-                }
-            }
-            if (idx >= 0) {
-                BigDecimal total = BigDecimal.ZERO;
-                for (Measurement m : holder[0]) {
-                    total = total.add(m.computedQty);
-                }
-                SubItem target = subs[idx];
-                target.setQuantityvalue(total.setScale(3, RoundingMode.HALF_UP));
-                SubItem.calculate(target);
-                target.save(true);
-                ItemService.updateTotals(item);
-                item.save(true);
-                yabs.refreshView(item);
-                yabs.notify(yabs.tr("meas.applied", total.setScale(3, RoundingMode.HALF_UP).toPlainString()));
-            }
-        });
-
-        JPanel addBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
-        addBar.add(new JLabel(yabs.tr("meas.col.oz") + ":"));
-        addBar.add(ozField);
-        addBar.add(new JLabel(yabs.tr("meas.col.desc") + ":"));
-        addBar.add(descField);
-        addBar.add(new JLabel(yabs.tr("meas.col.formula") + ":"));
-        addBar.add(formulaField);
-        addBar.add(evalBtn);
-        addBar.add(previewLabel);
-        addBar.add(unitField);
-        addBar.add(addBtn);
-
-        JButton closeBtn = new JButton(yabs.tr("common.close"));
-        closeBtn.addActionListener(e -> d.dispose());
-
-        JPanel south = new JPanel(new BorderLayout(8, 6));
-        south.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        south.add(sumLabel, BorderLayout.CENTER);
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        btns.add(delBtn);
-        btns.add(applyBtn);
-        btns.add(closeBtn);
-        south.add(btns, BorderLayout.EAST);
-
-        d.setLayout(new BorderLayout(6, 6));
-        d.add(addBar, BorderLayout.NORTH);
-        d.add(new JScrollPane(table), BorderLayout.CENTER);
-        d.add(south, BorderLayout.SOUTH);
-        d.setSize(new Dimension(920, 480));
+    /**
+     * Sizes a dialog to its content, at least the given (unscaled) size, at
+     * most 92% of the screen, and centers it
+     */
+    static void fit(java.awt.Window d, java.awt.Component owner, int minW, int minH) {
+        d.pack();
+        java.awt.Rectangle screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int w = Math.max(d.getWidth(), mpv5.ui.modern.ModernTheme.px(minW));
+        int h = Math.max(d.getHeight(), mpv5.ui.modern.ModernTheme.px(minH));
+        d.setSize(Math.min(w, (int) (screen.width * 0.92)), Math.min(h, (int) (screen.height * 0.92)));
         d.setLocationRelativeTo(owner);
-        d.setVisible(true);
     }
 
     // ----------------------------------------- time sheets (Regieberichte)
@@ -1180,7 +1162,7 @@ final class HandwerkUi {
                 JDialog.ModalityType.APPLICATION_MODAL);
 
         final ItemMeta im = HandwerkStore.loadItemMetaSafe(item.__getIDS());
-        final DefaultTableModel model = new DefaultTableModel(new Object[]{
+        final DefaultTableModel model = readOnlyModel(
             yabs.tr("ts.col.date"),
             yabs.tr("ts.col.worker"),
             yabs.tr("ts.col.role"),
@@ -1188,43 +1170,91 @@ final class HandwerkUi {
             yabs.tr("ts.col.km"),
             yabs.tr("ts.col.desc"),
             yabs.tr("ts.col.signedBy"),
-            yabs.tr("ts.col.billed")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        final JTable table = new JTable(model);
+            yabs.tr("ts.col.billed"));
+        final JTable table = styledTable(model, 3, 4);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        int[] widths = {90, 140, 110, 70, 80, 280, 130, 90};
+        for (int c = 0; c < widths.length; c++) {
+            table.getColumnModel().getColumn(c).setPreferredWidth(ModernTheme.px(widths[c]));
+        }
+
+        //the material taken from the warehouse for the order (YaBS core)
+        final boolean warehouse = WarehouseLink.available();
+        final DefaultTableModel materialModel = readOnlyModel(
+            mpv5.globals.Messages.WAREHOUSE_C_DATE.toString(),
+            mpv5.globals.Messages.WAREHOUSE_C_NUMBER.toString(),
+            mpv5.globals.Messages.WAREHOUSE_C_PRODUCT.toString(),
+            mpv5.globals.Messages.WAREHOUSE_C_QUANTITY.toString(),
+            mpv5.globals.Messages.WAREHOUSE_C_LOCATION.toString(),
+            mpv5.globals.Messages.WAREHOUSE_C_NOTE.toString(),
+            yabs.tr("ts.col.billed"));
+        final JTable materialTable = styledTable(materialModel, 3);
+        int[] materialWidths = {90, 90, 280, 80, 130, 180, 90};
+        for (int c = 0; c < materialWidths.length; c++) {
+            materialTable.getColumnModel().getColumn(c).setPreferredWidth(ModernTheme.px(materialWidths[c]));
+        }
+        final JLabel noMaterial = new JLabel(yabs.tr("ts.material.none"));
+        noMaterial.setForeground(ModernTheme.muted());
+
         @SuppressWarnings("unchecked")
         final List<TimeSheet>[] holder = new List[1];
+        final JLabel summary = new JLabel(" ");
+        summary.setForeground(ModernTheme.muted());
 
         Runnable reload = () -> {
             model.setRowCount(0);
             holder[0] = HandwerkStore.loadTimeSheetsForItemSafe(item.__getIDS());
+            BigDecimal hours = BigDecimal.ZERO;
+            BigDecimal km = BigDecimal.ZERO;
             for (TimeSheet t : holder[0]) {
                 model.addRow(new Object[]{
-                    t.workDate, t.workerName, t.workerRole,
+                    t.workDate, t.workerName, roleLabel(yabs, t.workerRole),
                     t.hours.toPlainString(), t.travelKm.toPlainString(),
                     t.description, t.signedBy,
-                    t.billed ? yabs.tr("common.yes") : yabs.tr("common.no")
+                    t.billed ? "✓" : yabs.tr("common.no")
+                });
+                hours = hours.add(t.hours);
+                km = km.add(t.travelKm);
+            }
+            materialModel.setRowCount(0);
+            List<mpv5.handler.Warehouse.Move> material = WarehouseLink.material(item);
+            for (mpv5.handler.Warehouse.Move m : material) {
+                materialModel.addRow(new Object[]{
+                    m.date, m.productNumber, m.productName,
+                    mpv5.utils.numberformat.FormatNumber.formatDezimal(m.quantity.negate()),
+                    m.locationName, m.note,
+                    m.billed ? "✓" : yabs.tr("common.no")
                 });
             }
+            noMaterial.setVisible(material.isEmpty());
+            summary.setText(yabs.tr("ts.summary", hours.stripTrailingZeros().toPlainString(),
+                    km.stripTrailingZeros().toPlainString(), material.size()));
         };
         reload.run();
 
-        final JTextField dateField = new JTextField(LocalDate.now().toString(), 9);
-        final JTextField workerField = new JTextField(12);
-        final JComboBox<String> roleBox = new JComboBox<String>(new String[]{
+        final JTextField dateField = ModernTheme.roomy(new JTextField(LocalDate.now().toString(), 9));
+        final JTextField workerField = ModernTheme.roomy(new JTextField(12));
+        final JComboBox<String> roleBox = ModernTheme.roomyCombo(new JComboBox<String>(new String[]{
             HandwerkStore.ROLE_JOURNEYMAN, HandwerkStore.ROLE_MASTER, HandwerkStore.ROLE_APPRENTICE
-        });
-        final JTextField hoursField = new JTextField("1.0", 5);
-        final JTextField kmField = new JTextField("0", 5);
-        final JTextField descField = new JTextField(16);
-        final JTextField signedField = new JTextField(10);
+        }));
+        //stored as JOURNEYMAN etc., shown translated
+        roleBox.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
 
-        JButton addBtn = new JButton(yabs.tr("common.add"));
+            @Override
+            public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+                    boolean selected, boolean focus) {
+                return super.getListCellRendererComponent(list, roleLabel(yabs, String.valueOf(value)), index, selected, focus);
+            }
+        });
+        final JTextField hoursField = ModernTheme.roomy(new JTextField("1.0", 5));
+        final JTextField kmField = ModernTheme.roomy(new JTextField("0", 5));
+        final JTextField descField = ModernTheme.roomy(new JTextField(16));
+        final JTextField signedField = ModernTheme.roomy(new JTextField(10));
+        hoursField.setHorizontalAlignment(JTextField.RIGHT);
+        kmField.setHorizontalAlignment(JTextField.RIGHT);
+
+        PrimaryButton addBtn = new PrimaryButton(yabs.tr("common.add"), null);
         addBtn.addActionListener(e -> {
             TimeSheet t = new TimeSheet();
             t.siteId = im.siteId;
@@ -1240,14 +1270,21 @@ final class HandwerkUi {
                 HandwerkStore.saveTimeSheet(HandwerkStore.connection(), t);
                 descField.setText("");
                 reload.run();
+                descField.requestFocusInWindow();
             } catch (Exception ex) {
                 yabs.error(ex.getMessage());
             }
         });
+        descField.addActionListener(e -> addBtn.doClick());
 
         JButton delBtn = new JButton(yabs.tr("common.delete"));
+        delBtn.setEnabled(false);
+        table.getSelectionModel().addListSelectionListener(e -> delBtn.setEnabled(table.getSelectedRow() >= 0));
         delBtn.addActionListener(e -> {
             int row = table.getSelectedRow();
+            if (row >= 0) {
+                row = table.convertRowIndexToModel(row);
+            }
             if (row >= 0 && row < holder[0].size()) {
                 try {
                     HandwerkStore.deleteTimeSheet(HandwerkStore.connection(), holder[0].get(row).id);
@@ -1258,220 +1295,127 @@ final class HandwerkUi {
             }
         });
 
-        JButton transferBtn = new JButton(yabs.tr("ts.transferBtn"));
+        PrimaryButton transferBtn = new PrimaryButton(yabs.tr(warehouse ? "ts.transferAll" : "ts.transferBtn"), null);
         transferBtn.addActionListener(e -> {
             int added = HandwerkPlugin.transferTimeSheetsToItem(item, holder[0], Settings.load(), yabs);
+            int material = 0;
+            if (warehouse && WarehouseLink.unbilled(item) > 0) {
+                try {
+                    material = mpv5.handler.Warehouse.billInto(mpv5.handler.Warehouse.connection(), item);
+                    yabs.refreshView(item);
+                } catch (Exception ex) {
+                    Log.Debug(HandwerkUi.class, ex);
+                    yabs.error(ex.getMessage());
+                }
+            }
             reload.run();
-            yabs.notify(yabs.tr("ts.transferred", added));
+            yabs.notify(warehouse ? yabs.tr("ts.transferred.material", added, material) : yabs.tr("ts.transferred", added));
         });
 
         JButton closeBtn = new JButton(yabs.tr("common.close"));
         closeBtn.addActionListener(e -> d.dispose());
 
-        JPanel addBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
-        addBar.add(dateField);
-        addBar.add(new JLabel(yabs.tr("ts.col.worker") + ":"));
-        addBar.add(workerField);
-        addBar.add(roleBox);
-        addBar.add(new JLabel(yabs.tr("ts.col.hours") + ":"));
-        addBar.add(hoursField);
-        addBar.add(new JLabel("km:"));
-        addBar.add(kmField);
-        addBar.add(new JLabel(yabs.tr("ts.col.desc") + ":"));
-        addBar.add(descField);
-        addBar.add(new JLabel(yabs.tr("ts.col.signedBy") + ":"));
-        addBar.add(signedField);
-        addBar.add(addBtn);
+        Card form = new Card(yabs.tr("ts.form"));
+        form.row(Card.field(yabs.tr("ts.col.date"), dateField, 0.15),
+                Card.field(yabs.tr("ts.col.worker"), workerField, 0.3),
+                Card.field(yabs.tr("ts.col.role"), roleBox, 0.2),
+                Card.field(yabs.tr("ts.col.hours"), hoursField, 0.1),
+                Card.field(yabs.tr("ts.col.km"), kmField, 0.1));
+        form.row(Card.field(yabs.tr("ts.col.desc"), descField, 0.6),
+                Card.field(yabs.tr("ts.col.signedBy"), signedField, 0.3),
+                Card.field(null, addBtn, 0.1));
 
-        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 6));
-        south.add(delBtn);
-        south.add(transferBtn);
-        south.add(closeBtn);
+        Card sheets = new Card(yabs.tr("ts.sheets"));
+        sheets.headerAction(delBtn);
+        sheets.addFull(tableScroll(table), 1);
 
-        d.setLayout(new BorderLayout(6, 6));
-        d.add(addBar, BorderLayout.NORTH);
-        d.add(new JScrollPane(table), BorderLayout.CENTER);
-        d.add(south, BorderLayout.SOUTH);
-        d.setSize(new Dimension(980, 480));
+        JPanel center = new JPanel(new GridBagLayout());
+        center.setOpaque(false);
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridx = 0;
+        g.weightx = 1;
+        g.fill = GridBagConstraints.BOTH;
+        g.gridy = 0;
+        g.weighty = 0.6;
+        center.add(sheets, g);
+        if (warehouse) {
+            Card mat = new Card(yabs.tr("ts.material"));
+            JButton book = new JButton(yabs.tr("ts.material.book"));
+            book.addActionListener(e -> {
+                WarehouseLink.bookFor(d, item);
+                reload.run();
+            });
+            mat.headerAction(book);
+            mat.addFull(noMaterial);
+            mat.addFull(tableScroll(materialTable), 1);
+            g.gridy = 1;
+            g.weighty = 0.4;
+            g.insets = new Insets(ModernTheme.px(10), 0, 0, 0);
+            center.add(mat, g);
+        }
+
+        JPanel south = new JPanel(new BorderLayout());
+        south.setOpaque(false);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+        buttons.setOpaque(false);
+        buttons.add(transferBtn);
+        buttons.add(closeBtn);
+        south.add(summary, BorderLayout.WEST);
+        south.add(buttons, BorderLayout.EAST);
+
+        JPanel content = new JPanel(new BorderLayout(0, ModernTheme.px(10)));
+        content.setBackground(ModernTheme.background());
+        content.setBorder(ModernTheme.padding(12, 14));
+        content.add(form, BorderLayout.NORTH);
+        content.add(center, BorderLayout.CENTER);
+        content.add(south, BorderLayout.SOUTH);
+        d.setContentPane(content);
+        d.getRootPane().registerKeyboardAction(e -> d.dispose(),
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        d.setSize(new Dimension(ModernTheme.px(1040), ModernTheme.px(warehouse ? 720 : 560)));
         d.setLocationRelativeTo(owner);
         d.setVisible(true);
     }
 
-    // --------------------------------------------------- 4-tab overview
+    static DefaultTableModel readOnlyModel(Object... columns) {
+        return new DefaultTableModel(columns, 0) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                return false;
+            }
+        };
+    }
+
+    /**
+     * A table in the look of YaBS, the given columns right aligned (numbers)
+     */
+    static JTable styledTable(DefaultTableModel model, int... rightAligned) {
+        JTable t = new JTable(model);
+        ModernTheme.style(t);
+        t.setAutoCreateRowSorter(true);
+        t.getTableHeader().setReorderingAllowed(false);
+        javax.swing.table.DefaultTableCellRenderer right = new javax.swing.table.DefaultTableCellRenderer();
+        right.setHorizontalAlignment(JLabel.RIGHT);
+        for (int c : rightAligned) {
+            t.getColumnModel().getColumn(c).setCellRenderer(right);
+        }
+        ModernTheme.tabLeaves(t);
+        return t;
+    }
+
+    private static JScrollPane tableScroll(JTable t) {
+        JScrollPane sp = new JScrollPane(t);
+        sp.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        sp.setPreferredSize(new Dimension(ModernTheme.px(400), ModernTheme.px(120)));
+        return sp;
+    }
+
+    // --------------------------------------------------- start page
 
     static void openOverviewTab(final ExtensionContext yabs) {
-        if (!HandwerkStore.hasDatabase()) {
-            yabs.error(yabs.tr("overview.noDb"));
-            return;
-        }
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab(yabs.tr("overview.tab.sites"), buildSitesTab(yabs));
-        tabs.addTab(yabs.tr("overview.tab.certs"), buildCertificatesTab(yabs));
-        tabs.addTab(yabs.tr("overview.tab.warranties"), buildWarrantiesTab(yabs));
-        tabs.addTab(yabs.tr("overview.tab.maintenance"), buildMaintenanceTab(yabs));
-        yabs.openTab(yabs.tr("overview.title"), tabs);
-    }
-
-    private static JComponent buildSitesTab(ExtensionContext yabs) {
-        DefaultTableModel model = new DefaultTableModel(new Object[]{
-            yabs.tr("site.col.projectNo"),
-            yabs.tr("site.col.name"),
-            yabs.tr("site.col.address"),
-            yabs.tr("site.col.contract"),
-            yabs.tr("site.acceptanceDate"),
-            yabs.tr("site.col.warrantyUntil")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        try {
-            for (Site s : HandwerkStore.loadAllSites(HandwerkStore.connection(), false)) {
-                model.addRow(new Object[]{
-                    s.projectNo, s.siteName, s.formattedAddress(),
-                    s.contractType, s.acceptanceDate, s.warrantyUntil
-                });
-            }
-        } catch (Exception e) {
-            Log.Debug(HandwerkUi.class, e);
-        }
-        return new JScrollPane(new JTable(model));
-    }
-
-    private static JComponent buildCertificatesTab(ExtensionContext yabs) {
-        DefaultTableModel model = new DefaultTableModel(new Object[]{
-            yabs.tr("overview.cert.holder"),
-            yabs.tr("overview.cert.type"),
-            yabs.tr("overview.cert.number"),
-            yabs.tr("overview.cert.validUntil"),
-            yabs.tr("overview.cert.status")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        LocalDate today = LocalDate.now();
-        Settings cfg = Settings.load();
-        if (!cfg.ownFreistellungValidUntil.isEmpty()) {
-            model.addRow(new Object[]{
-                yabs.tr("overview.cert.own"),
-                "Freistellungsbescheinigung",
-                cfg.ownFreistellungTaxNo + " / " + cfg.ownFreistellungSecNo,
-                cfg.ownFreistellungValidUntil,
-                certStatus(cfg.ownFreistellungValidUntil, cfg.certLeadDays, today, yabs)
-            });
-        }
-        if (!cfg.ownUst1TgValidUntil.isEmpty()) {
-            model.addRow(new Object[]{
-                yabs.tr("overview.cert.own"),
-                "USt 1 TG (Reverse Charge)",
-                "",
-                cfg.ownUst1TgValidUntil,
-                certStatus(cfg.ownUst1TgValidUntil, cfg.certLeadDays, today, yabs)
-            });
-        }
-        try {
-            for (ContactMeta cm : HandwerkStore.loadAllContactMetas(HandwerkStore.connection())) {
-                if (!cm.reverseChargeCertUntil.isEmpty()) {
-                    model.addRow(new Object[]{
-                        "Contact #" + cm.contactId,
-                        "USt 1 TG (Reverse Charge)",
-                        cm.reverseChargeCertNo,
-                        cm.reverseChargeCertUntil,
-                        certStatus(cm.reverseChargeCertUntil, cfg.certLeadDays, today, yabs)
-                    });
-                }
-                if (!cm.withholdingExemptionUntil.isEmpty()) {
-                    model.addRow(new Object[]{
-                        "Contact #" + cm.contactId,
-                        "Freistellungsbescheinigung",
-                        cm.withholdingExemptionTaxNo + " / " + cm.withholdingExemptionSecNo,
-                        cm.withholdingExemptionUntil,
-                        certStatus(cm.withholdingExemptionUntil, cfg.certLeadDays, today, yabs)
-                    });
-                }
-            }
-        } catch (Exception e) {
-            Log.Debug(HandwerkUi.class, e);
-        }
-        return new JScrollPane(new JTable(model));
-    }
-
-    private static JComponent buildWarrantiesTab(ExtensionContext yabs) {
-        DefaultTableModel model = new DefaultTableModel(new Object[]{
-            yabs.tr("overview.war.ref"),
-            yabs.tr("overview.war.kind"),
-            yabs.tr("overview.war.dueDate"),
-            yabs.tr("overview.war.amount"),
-            yabs.tr("overview.war.bond")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        try {
-            for (Site s : HandwerkStore.loadAllSites(HandwerkStore.connection(), false)) {
-                if (!s.warrantyUntil.isEmpty()) {
-                    model.addRow(new Object[]{
-                        s.displayLabel(),
-                        s.contractType + " (" + s.warrantyYears + "y)",
-                        s.warrantyUntil,
-                        s.retentionPercent.signum() > 0 ? s.retentionPercent.toPlainString() + " %" : "",
-                        ""
-                    });
-                }
-            }
-            for (ItemMeta im : HandwerkStore.loadAllItemMetasWithRetention(HandwerkStore.connection())) {
-                model.addRow(new Object[]{
-                    "Item #" + im.itemId + (im.siteSnapshot.isEmpty() ? "" : " \u2013 " + im.siteSnapshot),
-                    yabs.tr("overview.war.retention"),
-                    im.retentionReleaseDate,
-                    im.retentionAmount.toPlainString() + " (" + im.retentionPercent.toPlainString() + " %)",
-                    im.retentionBondRef
-                });
-            }
-        } catch (Exception e) {
-            Log.Debug(HandwerkUi.class, e);
-        }
-        return new JScrollPane(new JTable(model));
-    }
-
-    private static JComponent buildMaintenanceTab(ExtensionContext yabs) {
-        DefaultTableModel model = new DefaultTableModel(new Object[]{
-            yabs.tr("site.col.projectNo"),
-            yabs.tr("site.col.name"),
-            yabs.tr("site.col.address"),
-            yabs.tr("site.col.maintenanceDue"),
-            yabs.tr("overview.cert.status")
-        }, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
-        };
-        LocalDate today = LocalDate.now();
-        int leadDays = Settings.load().certLeadDays;
-        try {
-            List<Site> dueSites = new ArrayList<Site>();
-            for (Site s : HandwerkStore.loadAllSites(HandwerkStore.connection(), false)) {
-                if (!s.maintenanceDue.isEmpty()) {
-                    dueSites.add(s);
-                }
-            }
-            dueSites.sort((a, b) -> a.maintenanceDue.compareTo(b.maintenanceDue));
-            for (Site s : dueSites) {
-                model.addRow(new Object[]{
-                    s.projectNo, s.siteName, s.formattedAddress(), s.maintenanceDue,
-                    certStatus(s.maintenanceDue, leadDays, today, yabs)
-                });
-            }
-        } catch (Exception e) {
-            Log.Debug(HandwerkUi.class, e);
-        }
-        return new JScrollPane(new JTable(model));
+        HandwerkHub.open(yabs);
     }
 
     // --------------------------------------------------- validation popup
@@ -1492,7 +1436,7 @@ final class HandwerkUi {
 
     // --------------------------------------------------------------- helpers
 
-    private static String certStatus(String validUntil, int leadDays, LocalDate today, ExtensionContext yabs) {
+    static String certStatus(String validUntil, int leadDays, LocalDate today, ExtensionContext yabs) {
         if (HandwerkValidator.isCertificateExpired(validUntil, today)) {
             return yabs.tr("status.expired");
         }
@@ -1502,7 +1446,7 @@ final class HandwerkUi {
         return yabs.tr("status.valid");
     }
 
-    private static String customerKindLabel(String kind, ExtensionContext yabs) {
+    static String customerKindLabel(String kind, ExtensionContext yabs) {
         if (HandwerkStore.CUSTOMER_COMMERCIAL.equalsIgnoreCase(kind)) {
             return yabs.tr("kind.commercial");
         }
@@ -1513,6 +1457,20 @@ final class HandwerkUi {
             return yabs.tr("kind.public");
         }
         return yabs.tr("kind.private");
+    }
+
+    /**
+     * A list renderer showing a text for the stored code
+     */
+    static javax.swing.ListCellRenderer<Object> labels(java.util.function.Function<Object, String> text) {
+        return new javax.swing.DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index, boolean sel, boolean focus) {
+                return super.getListCellRendererComponent(list, text.apply(value), index, sel, focus);
+            }
+        };
     }
 
     private static GridBagConstraints gbc() {
@@ -1544,4 +1502,16 @@ final class HandwerkUi {
         g.weightx = 1;
         panel.add(new JLabel("<html><div style='width:380px'>" + desc + "</div></html>"), g);
     }
+
+    /**
+     * @return the role of a worker (JOURNEYMAN, MASTER, APPRENTICE) in the
+     * language of YaBS
+     */
+    static String roleLabel(ExtensionContext yabs, String role) {
+        if (role == null || role.isEmpty()) {
+            return "";
+        }
+        return yabs.trOrDefault("role." + role, role);
+    }
+
 }

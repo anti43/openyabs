@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                 xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+                 xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+                 xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+                 xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+                 office:version="1.2"
+                 office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:automatic-styles>
+    <style:style style:name="aufmass" style:family="table"><style:table-properties style:width="17cm" table:align="left"/></style:style>
+    <style:style style:name="aufmass.A" style:family="table-column"><style:table-column-properties style:column-width="1.3cm"/></style:style>
+    <style:style style:name="aufmass.B" style:family="table-column"><style:table-column-properties style:column-width="5.4cm"/></style:style>
+    <style:style style:name="aufmass.C" style:family="table-column"><style:table-column-properties style:column-width="7.3cm"/></style:style>
+    <style:style style:name="aufmass.D" style:family="table-column"><style:table-column-properties style:column-width="3cm"/></style:style>
+    <style:style style:name="aufmass.H" style:family="table-cell"><style:table-cell-properties fo:padding="0.1cm" fo:border-top="0.05pt solid #000000" fo:border-bottom="0.05pt solid #000000"/></style:style>
+    <style:style style:name="aufmass.Cell" style:family="table-cell"><style:table-cell-properties fo:padding="0.08cm" fo:border-bottom="0.05pt solid #c0c0c0"/></style:style>
+    <style:style style:name="aufmass.S1" style:family="table-column"><style:table-column-properties style:column-width="7.5cm"/></style:style>
+    <style:style style:name="aufmass.S2" style:family="table-column"><style:table-column-properties style:column-width="2cm"/></style:style>
+    <style:style style:name="aufmass.Sign" style:family="table-cell"><style:table-cell-properties fo:padding-top="0.1cm" fo:border-top="0.5pt solid #000000"/></style:style>
+  </office:automatic-styles>
+  <office:body>
+    <office:text>
+      <text:p text:style-name="Small">[companyinfo.name] – [companyinfo.street], [companyinfo.zip] [companyinfo.city]</text:p>
+      <text:h text:outline-level="1">Aufmaßblatt – [item.cnumber]</text:h>
+      <text:p>Auftraggeber: [item.contact.company] [item.contact.prename] [item.contact.cname], [item.contact.street], [item.contact.zip] [item.contact.city]</text:p>
+      <text:p>Baustelle / Objekt: [hw.siteProjectNo] [hw.siteName] – [hw.siteAddress]</text:p>
+      <text:p>Datum: [hw.measurementDate]</text:p>
+      <text:p/>
+      <table:table table:name="header_aufmass" table:style-name="aufmass"><table:table-column table:style-name="aufmass.A"/><table:table-column table:style-name="aufmass.B"/><table:table-column table:style-name="aufmass.C"/><table:table-column table:style-name="aufmass.D"/><table:table-row><table:table-cell table:style-name="aufmass.H" office:value-type="string"><text:p text:style-name="Bold">Pos.</text:p></table:table-cell><table:table-cell table:style-name="aufmass.H" office:value-type="string"><text:p text:style-name="Bold">Ort / Bauteil</text:p></table:table-cell><table:table-cell table:style-name="aufmass.H" office:value-type="string"><text:p text:style-name="Bold">Rechenansatz</text:p></table:table-cell><table:table-cell table:style-name="aufmass.H" office:value-type="string"><text:p text:style-name="Bold">Ergebnis</text:p></table:table-cell></table:table-row></table:table>
+      <table:table table:name="xtable1" table:style-name="aufmass"><table:table-column table:style-name="aufmass.A"/><table:table-column table:style-name="aufmass.B"/><table:table-column table:style-name="aufmass.C"/><table:table-column table:style-name="aufmass.D"/><table:table-row><table:table-cell table:style-name="aufmass.Cell" office:value-type="string"><text:p text:style-name="Standard"/></table:table-cell><table:table-cell table:style-name="aufmass.Cell" office:value-type="string"><text:p text:style-name="Standard"/></table:table-cell><table:table-cell table:style-name="aufmass.Cell" office:value-type="string"><text:p text:style-name="Standard"/></table:table-cell><table:table-cell table:style-name="aufmass.Cell" office:value-type="string"><text:p text:style-name="Standard"/></table:table-cell></table:table-row></table:table>
+      <text:p/>
+      <text:p>Die Mengen wurden gemeinsam festgestellt und werden anerkannt.</text:p>
+      <text:p/>
+      <text:p/>
+      <table:table table:name="signatures" table:style-name="aufmass"><table:table-column table:style-name="aufmass.S1"/><table:table-column table:style-name="aufmass.S2"/><table:table-column table:style-name="aufmass.S1"/><table:table-row><table:table-cell table:style-name="aufmass.Sign" office:value-type="string"><text:p text:style-name="Small">Datum, Unterschrift Auftragnehmer</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p/></table:table-cell><table:table-cell table:style-name="aufmass.Sign" office:value-type="string"><text:p text:style-name="Small">Datum, Unterschrift Auftraggeber</text:p></table:table-cell></table:table-row></table:table>
+    </office:text>
+  </office:body>
+</office:document>

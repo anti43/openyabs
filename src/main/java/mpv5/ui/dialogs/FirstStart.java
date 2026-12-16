@@ -166,6 +166,12 @@ public final class FirstStart extends JFrame {
      * off by default: only for those exempt from VAT, who choose it
      */
     private final JCheckBox smallBusiness = new JCheckBox("", false);
+    /**
+     * which documents reduce the stock: invoices (default), orders, manually
+     */
+    private final JComboBox<String> stockReduce = new JComboBox<String>();
+    private static final int[] STOCK_REDUCE = {mpv5.globals.Constants.TYPE_INVOICE, mpv5.globals.Constants.TYPE_ORDER,
+        mpv5.handler.Warehouse.SALE_MANUAL};
     //folders (local settings of the connection)
     private final JTextField fDocuments = ModernTheme.roomy(new JTextField(defaultDocumentsFolder().getPath()));
     private final JTextField fReceipts = ModernTheme.roomy(new JTextField(mpv5.handler.ExpenseReceipts.DEFAULT_DIR));
@@ -596,6 +602,18 @@ public final class FirstStart extends JFrame {
         c.row(Card.field(t(Messages.FIRSTSTART_C_PHONE), cPhone), Card.field(t(Messages.FIRSTSTART_C_EMAIL), cEmail));
         c.row(Card.field(t(Messages.FIRSTSTART_C_TAXNUMBER), cTaxnumber), Card.field(t(Messages.FIRSTSTART_C_VATID), cVatid));
         c.row(Card.field(t(Messages.FIRSTSTART_C_IBAN), cIban, 2), Card.field(t(Messages.FIRSTSTART_C_BIC), cBic, 1));
+        //the warehouse: which documents reduce the stock (changeable later in the warehouse)
+        int chosen = Math.max(0, stockReduce.getSelectedIndex());
+        stockReduce.setModel(new javax.swing.DefaultComboBoxModel<String>(new String[]{
+            t(Messages.WAREHOUSE_SETTINGS_REDUCE_INVOICES), t(Messages.WAREHOUSE_SETTINGS_REDUCE_ORDERS),
+            t(Messages.WAREHOUSE_SETTINGS_REDUCE_MANUAL)}));
+        stockReduce.setSelectedIndex(chosen);
+        ModernTheme.roomyCombo(stockReduce);
+        c.row(Card.field(t(Messages.FIRSTSTART_STOCK), stockReduce));
+        JTextArea stockHint = text(t(Messages.FIRSTSTART_STOCK_HINT));
+        stockHint.setForeground(ModernTheme.muted());
+        stockHint.setFont(ModernTheme.font(-1, Font.PLAIN));
+        c.addFull(stockHint);
         PrimaryButton next = new PrimaryButton(t(Messages.FIRSTSTART_NEXT), null);
         next.addActionListener(e -> show("folders"));
         return page(t(Messages.FIRSTSTART_COMPANY_TITLE), t(Messages.FIRSTSTART_COMPANY_INTRO), c, "form", next);
@@ -964,6 +982,7 @@ public final class FirstStart extends JFrame {
         final boolean chosenGerman = germanSelected;
         final String chosenLocale = selectedLocaleId();
         final java.util.Map<String, String> companyInfo = onlyConnect || imp != null ? null : companyInfo();
+        final int saleDocument = STOCK_REDUCE[Math.max(0, stockReduce.getSelectedIndex())];
         if (!onlyConnect) {
             applyFolders();
         }
@@ -1082,6 +1101,9 @@ public final class FirstStart extends JFrame {
                             at(2 + st.ordinal());
                         }
                     }, companyInfo);
+                    if (companyInfo != null) {
+                        FirstStartSetup.saveSaleDocument(saleDocument);
+                    }
                     java.util.Locale.setDefault(mpv5.utils.text.TypeConversion.stringToLocale(resolvedLocale));
                     mpv5.utils.date.DateConverter.applyLocale();
                     //signed in as admin at the start

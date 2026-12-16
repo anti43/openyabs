@@ -764,6 +764,14 @@ public class ModernProductPanel extends ModernDataPanel implements MPCBSelection
         bar.add(summary, BorderLayout.SOUTH);
 
         Card card = new Card(Messages.CONTACT_SECTION_DOCUMENTS.toString());
+        //Create ▾ (Alt+E): a new offer, order or invoice with this product, at the right of the
+        //documents title as in the contact view
+        JPanel create = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        create.setOpaque(false);
+        create.add(mpv5.ui.modern.NewDocumentMenu.button(
+                () -> dataOwner != null && dataOwner.isExisting() ? java.util.Collections.singletonList(dataOwner)
+                : java.util.Collections.<Product>emptyList()));
+        card.headerAction(create);
         card.addFull(bar);
         card.addFull(new JScrollPane(dataTable), 1);
         JPanel p = new JPanel(new BorderLayout());

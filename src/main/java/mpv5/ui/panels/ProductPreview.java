@@ -73,7 +73,9 @@ public final class ProductPreview extends javax.swing.JPanel {
     private final javax.swing.JLabel previewTitle = new javax.swing.JLabel();
     private final javax.swing.JLabel previewFacts = new javax.swing.JLabel();
     private final javax.swing.JTextArea previewText = new javax.swing.JTextArea();
-    private final javax.swing.JButton invoiceButton = new javax.swing.JButton();
+    //"New invoice with n", the arrow: a new offer, order or invoice with them (as "Create" of a contact)
+    private final mpv5.ui.modern.SplitButton createButton = new mpv5.ui.modern.SplitButton(Messages.PRODUCTS_NEW_INVOICE.toString(), null);
+    private final javax.swing.JButton invoiceButton = createButton.getMainButton();
     private final java.util.Map<String, javax.swing.ImageIcon> images = new java.util.LinkedHashMap<String, javax.swing.ImageIcon>(32, 0.75f, true) {
         private static final long serialVersionUID = 1L;
 
@@ -122,11 +124,14 @@ public final class ProductPreview extends javax.swing.JPanel {
         jPanel1.add(hint, java.awt.BorderLayout.SOUTH);
 
         invoiceButton.setFocusable(false);
-        invoiceButton.addActionListener(e -> newInvoice());
+        createButton.addActionListener(e -> newInvoice());
+        createButton.getPopupMenu().setFocusable(false);
+        mpv5.ui.modern.NewDocumentMenu.addTo(createButton, this::selectedProducts);
+        createButton.setToolTipText(Messages.PRODUCT_CREATE_TIP.toString());
         if (jToolBar1 instanceof javax.swing.JToolBar) {
             ((javax.swing.JToolBar) jToolBar1).addSeparator();
         }
-        jToolBar1.add(invoiceButton);
+        jToolBar1.add(createButton);
         //the list is filled again (search, filters): the selection is gone; prices and stock formatted
         listtable.addPropertyChangeListener("model", e -> {
             formatNumbers();
@@ -202,7 +207,7 @@ public final class ProductPreview extends javax.swing.JPanel {
         List<Integer> ids = selectedIds();
         invoiceButton.setText(ids.isEmpty() ? Messages.PRODUCTS_NEW_INVOICE.toString()
                 : String.format(Messages.PRODUCTS_NEW_INVOICE_N.toString(), ids.size()));
-        invoiceButton.setEnabled(!ids.isEmpty());
+        createButton.setEnabled(!ids.isEmpty() && mpv5.ui.modern.NewDocumentMenu.allowed());
         if (ids.isEmpty()) {
             previewId = -1;
             previewImage.setIcon(null);
@@ -286,25 +291,23 @@ public final class ProductPreview extends javax.swing.JPanel {
      * customer box (with "+ New customer ...")
      */
     private void newInvoice() {
-        List<Integer> ids = selectedIds();
-        if (ids.isEmpty()) {
-            return;
+        if (!selectedIds().isEmpty()) {
+            mpv5.ui.modern.NewDocumentMenu.open(mpv5.db.objects.Item.TYPE_INVOICE, selectedProducts());
         }
+    }
+
+    /**
+     * @return the selected products
+     */
+    private List<DatabaseObject> selectedProducts() {
         List<DatabaseObject> products = new ArrayList<DatabaseObject>();
-        for (Integer id : ids) {
+        for (Integer id : selectedIds()) {
             try {
                 products.add(DatabaseObject.getObject(Context.getProduct(), id));
             } catch (NodataFoundException ex) {
                 Log.Debug(this, ex.getMessage());
             }
         }
-        javax.swing.JComponent view = mpv5.YabsViewProxy.instance().newItemView(mpv5.db.objects.Item.TYPE_INVOICE);
-        mpv5.YabsViewProxy.instance().addTab(view, Messages.NEW_INVOICE.toString());
-        if (view instanceof DataPanel) {
-            ((DataPanel) view).paste(products.toArray(new DatabaseObject[0]));
-        }
-        if (view instanceof ModernItemPanel) {
-            ((ModernItemPanel) view).focusCustomer();
-        }
+        return products;
     }
 }

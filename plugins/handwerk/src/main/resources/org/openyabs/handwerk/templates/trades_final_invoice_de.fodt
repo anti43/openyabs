@@ -7,8 +7,8 @@
   <office:body>
     <office:text>
       <text:p>[companyinfo.name] – [companyinfo.street], [companyinfo.zip] [companyinfo.city]</text:p>
-      <text:p>[contact.cname]</text:p>
-      <text:p>[contact.street], [contact.zip] [contact.city]</text:p>
+      <text:p>[item.contact.cname]</text:p>
+      <text:p>[item.contact.street], [item.contact.zip] [item.contact.city]</text:p>
       <text:h text:outline-level="1">Schlussrechnung [item.cnumber]</text:h>
       <text:p>Rechnungsdatum: [item.dateadded] | Vertragsart: [hw.contractType] | Abnahmedatum: [hw.acceptanceDate]</text:p>
       <text:p>Baustelle / Objekt: [hw.siteProjectNo] [hw.siteName] – [hw.siteAddress]</text:p>

@@ -924,21 +924,12 @@ public final class ProductOrderSubItem extends DatabaseObject implements Trigger
         return super.save(b);
     }
 
+    /**
+     * A product order goes to a supplier: it never reduces the stock (it did
+     * before YaBS 2). Goods received are booked in the warehouse.
+     */
     @Override
     public void triggerOnCreate() {
-        if (getOriginalproduct() != null) {
-            try {
-                Product p = getOriginalproduct();
-                if (p.__getIntinventorytype() == 1) {
-                    p.setStockvalue(p.__getStockvalue().subtract(getQuantityvalue()));
-                    p.save(true);
-                }
-            } catch (Exception ex) {
-                Log.Debug(this, ex.getMessage());//jemand hats gelöscht:-/
-                originalproduct = null;
-                save(true);
-            }
-        }
     }
 
     @Override

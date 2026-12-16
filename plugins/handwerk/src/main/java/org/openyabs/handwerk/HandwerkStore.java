@@ -26,6 +26,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -804,6 +805,202 @@ public final class HandwerkStore {
         s.archived = rs.getInt(16) != 0;
         s.notes = safe(rs.getString(17));
         return s;
+    }
+
+    // --------------------------------------------------- projects (hub)
+
+    /**
+     * A document (offer, order, invoice ...) assigned to a site
+     */
+    public static final class SiteDoc {
+
+        public int itemId;
+        public int siteId;
+        public int type;
+        public int status;
+        public String number = "";
+        public String title = "";
+        public String date = "";
+        public BigDecimal net = BigDecimal.ZERO;
+        public BigDecimal gross = BigDecimal.ZERO;
+    }
+
+    /**
+     * A contact found by the search of the project wizard
+     */
+    public static final class ContactHit {
+
+        public int id;
+        public String prename = "";
+        public String name = "";
+        public String company = "";
+        public String street = "";
+        public String zip = "";
+        public String city = "";
+
+        public String displayName() {
+            String person = (safe(prename) + " " + safe(name)).trim();
+            if (!safe(company).isEmpty() && !safe(company).equalsIgnoreCase(person)) {
+                return person.isEmpty() ? company : company + " (" + person + ")";
+            }
+            return person.isEmpty() ? "#" + id : person;
+        }
+
+        public String address() {
+            String cityLine = (safe(zip) + " " + safe(city)).trim();
+            if (safe(street).isEmpty()) {
+                return cityLine;
+            }
+            return cityLine.isEmpty() ? safe(street) : safe(street) + ", " + cityLine;
+        }
+    }
+
+    /**
+     * @return the documents of all sites (not deleted), newest first, by site
+     */
+    public static Map<Integer, List<SiteDoc>> loadDocumentsBySite(Connection conn) throws SQLException {
+        return loadDocuments(conn, 0);
+    }
+
+    /**
+     * @return the documents of the site (not deleted), newest first
+     */
+    public static List<SiteDoc> loadDocumentsForSite(Connection conn, int siteId) throws SQLException {
+        List<SiteDoc> l = loadDocuments(conn, siteId).get(siteId);
+        return l == null ? new ArrayList<SiteDoc>() : l;
+    }
+
+    private static Map<Integer, List<SiteDoc>> loadDocuments(Connection conn, int siteId) throws SQLException {
+        Map<Integer, List<SiteDoc>> out = new HashMap<Integer, List<SiteDoc>>();
+        if (conn == null) {
+            return out;
+        }
+        String sql = "SELECT m.site_id, i.ids, i.inttype, i.intstatus, i.cnumber, i.cname, i.dateadded, i.netvalue, i.taxvalue "
+                + "FROM trades_item_meta m JOIN items i ON i.ids = m.item_id "
+                + "WHERE m.site_id > 0 AND i.invisible = 0" + (siteId > 0 ? " AND m.site_id = ?" : "")
+                + " ORDER BY i.dateadded DESC, i.ids DESC";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (siteId > 0) {
+                ps.setInt(1, siteId);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    SiteDoc d = new SiteDoc();
+                    d.siteId = rs.getInt(1);
+                    d.itemId = rs.getInt(2);
+                    d.type = rs.getInt(3);
+                    d.status = rs.getInt(4);
+                    d.number = safe(rs.getString(5));
+                    d.title = safe(rs.getString(6));
+                    java.sql.Timestamp ts = rs.getTimestamp(7);
+                    d.date = ts == null ? "" : ts.toLocalDateTime().toLocalDate().toString();
+                    d.net = BigDecimal.valueOf(rs.getDouble(8)).setScale(2, java.math.RoundingMode.HALF_UP);
+                    d.gross = d.net.add(BigDecimal.valueOf(rs.getDouble(9))).setScale(2, java.math.RoundingMode.HALF_UP);
+                    out.computeIfAbsent(d.siteId, k -> new ArrayList<SiteDoc>()).add(d);
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * @return the hours not billed yet, by site
+     */
+    public static Map<Integer, BigDecimal> loadOpenHoursBySite(Connection conn) throws SQLException {
+        Map<Integer, BigDecimal> out = new HashMap<Integer, BigDecimal>();
+        if (conn == null) {
+            return out;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT site_id, SUM(hours) FROM trades_time_sheets WHERE billed = 0 AND site_id > 0 GROUP BY site_id");
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                out.put(rs.getInt(1), nonNull(rs.getBigDecimal(2), BigDecimal.ZERO));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * @return the contacts that have sites or certificates, by id
+     */
+    public static Map<Integer, ContactHit> loadKnownContacts(Connection conn) throws SQLException {
+        Map<Integer, ContactHit> out = new HashMap<Integer, ContactHit>();
+        if (conn == null) {
+            return out;
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT ids, prename, cname, company, street, zip, city FROM contacts "
+                + "WHERE ids IN (SELECT contact_id FROM trades_sites) OR ids IN (SELECT contact_id FROM trades_contact_meta)");
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ContactHit c = readContactHit(rs);
+                out.put(c.id, c);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Customers (and other contacts) by name, company, city or number
+     */
+    public static List<ContactHit> searchContacts(Connection conn, String query, int limit) throws SQLException {
+        List<ContactHit> out = new ArrayList<ContactHit>();
+        if (conn == null || query == null || query.trim().isEmpty()) {
+            return out;
+        }
+        String like = "%" + escapeLike(query.trim().toLowerCase(Locale.ROOT)) + "%";
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT ids, prename, cname, company, street, zip, city FROM contacts WHERE invisible = 0 AND ("
+                + "LOWER(COALESCE(cname, '')) LIKE ? ESCAPE '!' "
+                + "OR LOWER(COALESCE(prename, '')) LIKE ? ESCAPE '!' "
+                + "OR LOWER(COALESCE(company, '')) LIKE ? ESCAPE '!' "
+                + "OR LOWER(COALESCE(city, '')) LIKE ? ESCAPE '!' "
+                + "OR LOWER(COALESCE(cnumber, '')) LIKE ? ESCAPE '!') "
+                + "ORDER BY iscustomer DESC, cname ASC")) {
+            for (int i = 1; i <= 5; i++) {
+                ps.setString(i, like);
+            }
+            ps.setMaxRows(limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next() && out.size() < limit) {
+                    out.add(readContactHit(rs));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static ContactHit readContactHit(ResultSet rs) throws SQLException {
+        ContactHit c = new ContactHit();
+        c.id = rs.getInt(1);
+        c.prename = safe(rs.getString(2));
+        c.name = safe(rs.getString(3));
+        c.company = safe(rs.getString(4));
+        c.street = safe(rs.getString(5));
+        c.zip = safe(rs.getString(6));
+        c.city = safe(rs.getString(7));
+        return c;
+    }
+
+    /**
+     * @return the next free project number of the year, e.g. 2026-007
+     */
+    public static String nextProjectNo(Connection conn, int year) throws SQLException {
+        String prefix = year + "-";
+        int max = 0;
+        if (conn != null) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT project_no FROM trades_sites WHERE project_no LIKE ?")) {
+                ps.setString(1, prefix + "%");
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        max = Math.max(max, parseInt(safe(rs.getString(1)).substring(prefix.length()), 0));
+                    }
+                }
+            }
+        }
+        return prefix + String.format(Locale.ROOT, "%03d", max + 1);
     }
 
     // ------------------------------------------------------------- item meta

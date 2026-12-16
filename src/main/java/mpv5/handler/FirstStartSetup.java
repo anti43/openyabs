@@ -406,6 +406,26 @@ public final class FirstStartSetup {
      * @param company keys without "companyinfo.", empty values are skipped;
      * null for none
      */
+    /**
+     * The documents that reduce the stock, into the global settings of the new
+     * database (written directly: the settings in memory may still be those of
+     * the database open before)
+     *
+     * @param type see {@link mpv5.handler.Warehouse#saleDocumentType()}
+     */
+    public static void saveSaleDocument(int type) {
+        try {
+            mpv5.db.common.QueryData data = new mpv5.db.common.QueryData();
+            data.add("groupsids", mpv5.globals.GlobalSettings.getConnectionID());
+            data.add("cname", mpv5.handler.Warehouse.SALE_DOCUMENT);
+            data.add("value", String.valueOf(type));
+            mpv5.db.common.QueryHandler.instanceOf().clone(Context.getGlobalSettings()).insert(data, null);
+            mpv5.globals.GlobalSettings.setProperty(mpv5.handler.Warehouse.SALE_DOCUMENT, String.valueOf(type));
+        } catch (Exception e) {
+            Log.Debug(FirstStartSetup.class, e);
+        }
+    }
+
     public static void saveCompany(User admin, java.util.Map<String, String> company) {
         if (company == null || company.isEmpty()) {
             return;

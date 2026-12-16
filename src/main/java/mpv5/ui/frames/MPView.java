@@ -3413,15 +3413,35 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         javax.swing.JButton stock = new javax.swing.JButton(Messages.STOCK_MANAGER.toString(),
                 new javax.swing.ImageIcon(getClass().getResource("/images/32/ark.png")));
         stock.setFont(jButton19.getFont());
-        stock.setToolTipText(Messages.STOCK_INFO.toString());
+        stock.setToolTipText(Messages.WAREHOUSE_NAV_TIP.toString());
         stock.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         stock.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         stock.setMaximumSize(jButton19.getMaximumSize());
         stock.setMinimumSize(jButton19.getMinimumSize());
         stock.setPreferredSize(jButton19.getPreferredSize());
         stock.setName("navStockmanager");
-        stock.addActionListener(e -> jMenuItem48ActionPerformed(e));
+        //the warehouse (stock per location, history); its header opens the stock manager (stocktaking, lists)
+        stock.addActionListener(e -> {
+            if (mpv5.handler.Warehouse.available()) {
+                mpv5.ui.panels.WarehousePanel.open();
+            } else {
+                jMenuItem48ActionPerformed(e);
+            }
+        });
         nav_products.add(stock);
+        //sales per product and the stocktaking audit (sold vs. booked out)
+        javax.swing.JButton sales = new javax.swing.JButton(Messages.SALES_NAV.toString(),
+                new javax.swing.ImageIcon(getClass().getResource("/images/32/kchart.png")));
+        sales.setFont(jButton19.getFont());
+        sales.setToolTipText(Messages.SALES_NAV_TIP.toString());
+        sales.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        sales.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        sales.setMaximumSize(jButton19.getMaximumSize());
+        sales.setMinimumSize(jButton19.getMinimumSize());
+        sales.setPreferredSize(jButton19.getPreferredSize());
+        sales.setName("navSalesStatistics");
+        sales.addActionListener(e -> mpv5.ui.panels.SalesStatisticsPanel.open());
+        nav_products.add(sales);
         nav_products.revalidate();
         //replace the invoice drop-down with dedicated invoice and progress-invoice buttons
         NavigationMenu.replaceInvoiceDropDown(nav_accounting, ddb1, jButton10,

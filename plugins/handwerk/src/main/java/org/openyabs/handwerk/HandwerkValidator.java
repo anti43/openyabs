@@ -572,7 +572,7 @@ public final class HandwerkValidator {
                     tsSb.append("\n");
                 }
                 tsSb.append(safe(ts.workDate)).append(" | ")
-                        .append(safe(ts.workerName)).append(" (").append(safe(ts.workerRole)).append("): ")
+                        .append(safe(ts.workerName)).append(" (").append(safe(HandwerkUi.roleLabel(yabs, ts.workerRole))).append("): ")
                         .append(fmt(ts.hours)).append(" h");
                 if (ts.travelKm != null && ts.travelKm.signum() > 0) {
                     tsSb.append(", ").append(fmt(ts.travelKm)).append(" km");

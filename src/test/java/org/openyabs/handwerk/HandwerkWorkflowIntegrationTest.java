@@ -131,6 +131,9 @@ class HandwerkWorkflowIntegrationTest {
         }
         admin.saveProperties();
 
+        //the tests below run the imports themselves: no automatic setup at the start
+        mpv5.globals.GlobalSettings.setProperty(HandwerkPlugin.SETUP_KEY, String.valueOf(HandwerkPlugin.SETUP_VERSION));
+        mpv5.globals.GlobalSettings.save();
         ExtensionManager mgr = ExtensionManager.instance();
         plugin = new HandwerkPlugin();
         ExtensionManager.Installed inst = mgr.register(plugin);
@@ -558,7 +561,7 @@ class HandwerkWorkflowIntegrationTest {
     void importTemplatesImportsAndAssignsCurrentUser() throws Exception {
         String firstMsg = plugin.importTemplates(plugin.context());
         assertNotNull(firstMsg);
-        assertTrue(firstMsg.contains("5"), "Expected 5 imported templates: " + firstMsg);
+        assertTrue(firstMsg.contains("7"), "Expected 7 imported templates: " + firstMsg);
 
         User currentUser = User.getCurrentUser();
         assertNotNull(currentUser);
@@ -567,7 +570,7 @@ class HandwerkWorkflowIntegrationTest {
             "Trades - Invoice (EN)",
             "Handwerk - Schlussrechnung (DE)",
             "Handwerk - Abnahmeprotokoll (DE)",
-            "Handwerk - Regiebericht (DE)"
+            "Handwerk - Stundenzettel (DE)"
         };
         for (String name : expectedNames) {
             mpv5.db.objects.Template tpl = mpv5.handler.TemplateImportService.findTemplateByName(name);
@@ -581,16 +584,74 @@ class HandwerkWorkflowIntegrationTest {
             assertNotNull(new mpv5.utils.export.ODTFile2(storedFile.getAbsolutePath()));
         }
 
+        // the measurement sheets exist, assigned to nobody (an order export must not ask for them)
+        for (String name : new String[]{HandwerkPlugin.SHEET_DE, HandwerkPlugin.SHEET_EN}) {
+            mpv5.db.objects.Template tpl = mpv5.handler.TemplateImportService.findTemplateByName(name);
+            assertNotNull(tpl, "Template must exist in DB: " + name);
+            assertEquals(HandwerkPlugin.SHEET_FORMAT, tpl.__getFormat());
+            assertTrue(mpv5.handler.TemplateImportService.loadAssignedUsers(tpl).isEmpty(),
+                    "Measurement sheet must not be assigned: " + name);
+            assertNotNull(new mpv5.utils.export.ODTFile2(tpl.getFile().getAbsolutePath()));
+        }
+
         // Templates are immediately selectable via TemplateHandler for the current user
         mpv5.db.objects.Template[] invoiceTemplates = mpv5.handler.TemplateHandler.getTemplatesForType(
                 currentUser.__getGroupsids(), mpv5.globals.Constants.TYPE_INVOICE);
         assertTrue(java.util.Arrays.stream(invoiceTemplates)
                 .anyMatch(t -> t != null && "Handwerk - Rechnung (DE)".equals(t.__getCname())));
 
-        // Second run is idempotent: 0 newly imported, 5 already existed
+        // Second run is idempotent: 0 newly imported, 7 already existed, the sheets still unassigned
         String secondMsg = plugin.importTemplates(plugin.context());
         assertNotNull(secondMsg);
-        assertTrue(secondMsg.contains("0") && secondMsg.contains("5"), "Expected idempotent summary: " + secondMsg);
+        assertTrue(secondMsg.contains("0") && secondMsg.contains("7"), "Expected idempotent summary: " + secondMsg);
+        assertTrue(mpv5.handler.TemplateImportService.loadAssignedUsers(
+                mpv5.handler.TemplateImportService.findTemplateByName(HandwerkPlugin.SHEET_DE)).isEmpty());
+    }
+
+    @Test
+    @Order(8)
+    void firstStartSetupRunsOncePerDatabase() throws Exception {
+        //as on a database the plugin has not set up yet
+        mpv5.globals.GlobalSettings.setProperty(HandwerkPlugin.SETUP_KEY, "0");
+        mpv5.globals.GlobalSettings.save();
+        assertEquals(0, HandwerkPlugin.setupVersion());
+
+        assertTrue(plugin.firstStartSetup(plugin.context()), "First start setup must succeed");
+        assertEquals(HandwerkPlugin.SETUP_VERSION, HandwerkPlugin.setupVersion());
+        assertNotNull(mpv5.handler.TemplateImportService.findTemplateByName("Handwerk - Rechnung (DE)"));
+        assertNotNull(mpv5.handler.TemplateImportService.findTemplateByName(HandwerkPlugin.SHEET_DE));
+        assertNotNull(mpv5.handler.TemplateImportService.findTemplateByName(HandwerkPlugin.SHEET_EN));
+        //templates that existed keep their users (assigned by the import of the setup page)
+        assertFalse(mpv5.handler.TemplateImportService.loadAssignedUsers(
+                mpv5.handler.TemplateImportService.findTemplateByName("Handwerk - Rechnung (DE)")).isEmpty());
+
+        //done: not again
+        assertFalse(plugin.firstStartSetup(plugin.context()), "Setup must run only once per database");
+    }
+
+    @Test
+    @Order(9)
+    void replacingTheInvoiceTemplateKeepsOnlyTheTradesInvoiceTemplate() throws Exception {
+        User user = User.getCurrentUser();
+        //all trades templates assigned: several invoice templates for the user
+        plugin.useTemplates(plugin.context(), HandwerkPlugin.USE_ADD);
+        String name = HandwerkPlugin.invoiceTemplateName(plugin.context());
+
+        String msg = plugin.useTemplates(plugin.context(), HandwerkPlugin.USE_REPLACE);
+        assertNotNull(msg);
+        int invoiceTemplatesOfUser = 0;
+        for (DatabaseObject o : DatabaseObject.getObjects(Context.getTemplate())) {
+            mpv5.db.objects.Template t = (mpv5.db.objects.Template) o;
+            boolean assigned = mpv5.handler.TemplateImportService.loadAssignedUsers(t).stream()
+                    .anyMatch(u -> u.__getIDS().equals(user.__getIDS()));
+            if (assigned && String.valueOf(mpv5.globals.Constants.TYPE_INVOICE).equals(String.valueOf(t.__getMimetype()).trim())) {
+                invoiceTemplatesOfUser++;
+                assertEquals(name, t.__getCname(), "Only the trades invoice template stays assigned");
+            }
+        }
+        assertEquals(1, invoiceTemplatesOfUser);
+        //the other templates still exist
+        assertNotNull(mpv5.handler.TemplateImportService.findTemplateByName("Handwerk - Schlussrechnung (DE)"));
     }
 
     // --------------------------------------------------------------- helpers

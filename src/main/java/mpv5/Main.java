@@ -1146,6 +1146,14 @@ public class Main implements Runnable {
             } catch (Throwable t) {
                 Log.Debug(Main.class, t);
             }
+            //the warehouse as a tab, if the user wants it (scan and book right away)
+            try {
+                if (mpv5.ui.panels.WarehousePanel.openOnStart() && mpv5.handler.Warehouse.available()) {
+                    javax.swing.SwingUtilities.invokeLater(mpv5.ui.panels.WarehousePanel::open);
+                }
+            } catch (Throwable t) {
+                Log.Debug(Main.class, t);
+            }
         }
         splash.dispose();
         if (!HEADLESS) {

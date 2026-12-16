@@ -8,7 +8,7 @@
     <office:text>
       <text:p>[companyinfo.name] – [companyinfo.street], [companyinfo.zip] [companyinfo.city]</text:p>
       <text:h text:outline-level="1">Abnahmeprotokoll</text:h>
-      <text:p>Auftraggeber: [contact.cname], [contact.street], [contact.zip] [contact.city]</text:p>
+      <text:p>Auftraggeber: [item.contact.cname], [item.contact.street], [item.contact.zip] [item.contact.city]</text:p>
       <text:p>Baustelle / Projekt: [hw.siteProjectNo] [hw.siteName] – [hw.siteAddress]</text:p>
       <text:p>Beleg-Referenz: [item.cnumber] | Vertragsart: [hw.contractType]</text:p>
       <text:p>Datum der Abnahme: [hw.acceptanceDate]</text:p>

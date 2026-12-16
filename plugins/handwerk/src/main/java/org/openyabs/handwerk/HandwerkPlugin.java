@@ -101,8 +101,19 @@ public final class HandwerkPlugin implements YabsExtension {
         "/org/openyabs/handwerk/templates/trades_invoice_en.fodt",
         "/org/openyabs/handwerk/templates/trades_final_invoice_de.fodt",
         "/org/openyabs/handwerk/templates/trades_acceptance_de.fodt",
-        "/org/openyabs/handwerk/templates/trades_timesheet_de.fodt"
+        "/org/openyabs/handwerk/templates/trades_timesheet_de.fodt",
+        "/org/openyabs/handwerk/templates/trades_measurement_de.fodt",
+        "/org/openyabs/handwerk/templates/trades_measurement_en.fodt"
     };
+
+    /**
+     * The measurement sheet templates (Aufmaßblatt): used by the measurement
+     * dialog only, never assigned to the users (an order export would ask
+     * for the template otherwise)
+     */
+    public static final String SHEET_DE = "Handwerk - Aufmaßblatt (DE)";
+    public static final String SHEET_EN = "Trades - Measurement sheet (EN)";
+    static final String SHEET_FORMAT = "1,2,3,4";
 
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(SerializationFeature.INDENT_OUTPUT);
@@ -122,7 +133,7 @@ public final class HandwerkPlugin implements YabsExtension {
     @Override
     public String description() {
         return ctx != null ? ctx.tr("plugin.description")
-                : "Baustellenverwaltung, Lohn-/Materialaufteilung, Reverse Charge, Sicherheitseinbehalt/Gew\u00e4hrleistung, GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufma\u00df und Regieberichte.";
+                : "Baustellenverwaltung, Lohn-/Materialaufteilung, Reverse Charge, Sicherheitseinbehalt/Gew\u00e4hrleistung, GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufma\u00df und Stundenzettel.";
     }
 
     @Override
@@ -161,6 +172,15 @@ public final class HandwerkPlugin implements YabsExtension {
 
         if (HandwerkStore.hasDatabase()) {
             HandwerkStore.initSchema(HandwerkStore.connection());
+            //first start on this database: templates, § 13b tax rate and standard services
+            if (setupVersion() < SETUP_VERSION) {
+                yabs.background(() -> firstStartSetup(yabs), done -> {
+                    if (done) {
+                        yabs.notify(yabs.tr("setup.auto.done"));
+                        askTemplateUse(null, yabs);
+                    }
+                });
+            }
         }
 
         yabs.addSetup(
@@ -181,10 +201,30 @@ public final class HandwerkPlugin implements YabsExtension {
         yabs.addSearchProvider(query -> search(query, yabs));
         yabs.addPrivacyContributor(createPrivacyContributor());
 
+        //the projects page as a tab when YaBS starts (setting on the page, on by default)
+        if (HandwerkStore.hasDatabase() && HandwerkHub.openOnStart(yabs)) {
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                try {
+                    HandwerkHub.open(yabs);
+                } catch (Throwable t) {
+                    mpv5.logging.Log.Debug(HandwerkPlugin.class, t);
+                }
+            });
+        }
+
         yabs.addCommand(
                 yabs.tr("cmd.overview.title"),
                 yabs.tr("cmd.overview.desc"),
                 () -> HandwerkUi.openOverviewTab(yabs));
+
+        yabs.addCommand(
+                yabs.tr("cmd.newProject.title"),
+                yabs.tr("cmd.newProject.desc"),
+                () -> {
+                    if (ProjectWizard.open(null, yabs, null) != null) {
+                        HandwerkHub.refreshOpen();
+                    }
+                });
 
         yabs.addCommand(
                 yabs.tr("cmd.importBoq.title"),
@@ -793,7 +833,7 @@ public final class HandwerkPlugin implements YabsExtension {
                 si.setTaxpercentvalue(taxPct);
                 si.setDateadded(new Date());
                 si.setGroupsids(item.__getGroupsids());
-                String desc = yabs.tr("ts.line.labor", ts.workDate, ts.workerName, ts.workerRole, ts.description);
+                String desc = yabs.tr("ts.line.labor", ts.workDate, ts.workerName, HandwerkUi.roleLabel(yabs, ts.workerRole), ts.description);
                 si.setDescription(desc);
                 SubItem.calculate(si);
                 if (si.save(true)) {
@@ -914,6 +954,7 @@ public final class HandwerkPlugin implements YabsExtension {
                     taxCreated ? yabs.tr("cmd.importCatalog.taxCreated") : yabs.tr("cmd.importCatalog.taxExists"));
         } catch (Exception ex) {
             Log.Debug(HandwerkPlugin.class, ex);
+            importFailed = true;
             return yabs.tr("cmd.importCatalog.failed", ex.getMessage());
         }
     }
@@ -955,17 +996,38 @@ public final class HandwerkPlugin implements YabsExtension {
     }
 
     String importTemplates(ExtensionContext yabs) {
+        return importTemplates(yabs, true);
+    }
+
+    /**
+     * @param assign assign the templates to the current user (an export of
+     * the type then asks which template to use); without, they are only
+     * created and can be assigned under Settings › Templates
+     */
+    String importTemplates(ExtensionContext yabs, boolean assign) {
         Object[][] specs = {
             {"/org/openyabs/handwerk/templates/trades_invoice_de.fodt", "Handwerk - Rechnung (DE)", mpv5.globals.Constants.TYPE_INVOICE},
             {"/org/openyabs/handwerk/templates/trades_invoice_en.fodt", "Trades - Invoice (EN)", mpv5.globals.Constants.TYPE_INVOICE},
             {"/org/openyabs/handwerk/templates/trades_final_invoice_de.fodt", "Handwerk - Schlussrechnung (DE)", mpv5.globals.Constants.TYPE_INVOICE},
             {"/org/openyabs/handwerk/templates/trades_acceptance_de.fodt", "Handwerk - Abnahmeprotokoll (DE)", mpv5.globals.Constants.TYPE_ORDER},
-            {"/org/openyabs/handwerk/templates/trades_timesheet_de.fodt", "Handwerk - Regiebericht (DE)", mpv5.globals.Constants.TYPE_ORDER}
+            {"/org/openyabs/handwerk/templates/trades_timesheet_de.fodt", "Handwerk - Stundenzettel (DE)", mpv5.globals.Constants.TYPE_ORDER}
         };
+        String[] sheets = {SHEET_DE, SHEET_EN};
         int imported = 0;
         int existed = 0;
         try {
             for (Object[] spec : specs) {
+                //imported before under its old name: no second one
+                if (String.valueOf(spec[1]).contains("Stundenzettel")
+                        && mpv5.handler.TemplateImportService.findTemplateByName("Handwerk - Regiebericht (DE)") != null) {
+                    existed++;
+                    continue;
+                }
+                //exists: left as it is (importing it again would assign it)
+                if (!assign && mpv5.handler.TemplateImportService.findTemplateByName((String) spec[1]) != null) {
+                    existed++;
+                    continue;
+                }
                 mpv5.handler.TemplateImportService.PluginTemplateResult r = mpv5.handler.TemplateImportService.importPluginTemplate(
                         HandwerkPlugin.class,
                         (String) spec[0],
@@ -975,15 +1037,191 @@ public final class HandwerkPlugin implements YabsExtension {
                         "Handwerk plugin");
                 if (r.created) {
                     imported++;
+                    if (!assign) {
+                        mpv5.handler.TemplateImportService.assignUsers(r.template,
+                                java.util.Collections.<mpv5.db.objects.User>emptyList(), r.template.__getGroupsids());
+                        mpv5.handler.TemplateHandler.clearCache();
+                    }
                 } else {
                     existed++;
+                }
+            }
+            for (String name : sheets) {
+                if (mpv5.handler.TemplateImportService.findTemplateByName(name) != null) {
+                    existed++;
+                } else if (importSheet(name) != null) {
+                    imported++;
                 }
             }
             return yabs.tr("cmd.importTemplates.done", imported, existed);
         } catch (Exception e) {
             Log.Debug(HandwerkPlugin.class, e);
+            importFailed = true;
             return yabs.tr("cmd.importTemplates.failed", e.getMessage());
         }
+    }
+
+    /**
+     * The setup of a database the plugin did on its own; raise it when
+     * something is added that existing databases need as well (it is then done
+     * again, everything skips what exists)
+     */
+    static final int SETUP_VERSION = 1;
+    static final String SETUP_KEY = "trades.setupVersion";
+
+    /**
+     * @return the setup done on this database (0: none yet)
+     */
+    static int setupVersion() {
+        try {
+            return mpv5.globals.GlobalSettings.hasProperty(SETUP_KEY)
+                    ? HandwerkStore.parseInt(mpv5.globals.GlobalSettings.getProperty(SETUP_KEY), 0) : 0;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /**
+     * What the plugin needs on a database, as the setup page offers it: the
+     * document templates (with the measurement sheet), the 0 % tax rate for
+     * § 13b and the standard services (HW-MEISTER, ...). Skips what exists;
+     * remembered per database when it worked.
+     *
+     * @return true if done
+     */
+    boolean firstStartSetup(ExtensionContext yabs) {
+        boolean ok;
+        synchronized (HandwerkPlugin.class) {
+            if (setupVersion() >= SETUP_VERSION) {
+                return false;
+            }
+            importFailed = false;
+            Log.Debug(HandwerkPlugin.class, importStarterCatalog(yabs));
+            Log.Debug(HandwerkPlugin.class, importTemplates(yabs, false));
+            ok = !importFailed;
+            if (ok) {
+                mpv5.globals.GlobalSettings.setProperty(SETUP_KEY, String.valueOf(SETUP_VERSION));
+                mpv5.globals.GlobalSettings.save();
+            }
+        }
+        return ok;
+    }
+
+    /**
+     * Answers of {@link #askTemplateUse}: the trades invoice template as the
+     * only invoice template of the user, all trades templates in addition
+     * (an export then asks which one), nothing
+     */
+    static final int USE_REPLACE = 0;
+    static final int USE_ADD = 1;
+    static final int USE_NONE = 2;
+
+    /**
+     * @return the trades invoice template in the language of YaBS
+     */
+    static String invoiceTemplateName(ExtensionContext yabs) {
+        String lang = yabs.language();
+        return lang != null && lang.toLowerCase(Locale.ROOT).startsWith("de")
+                ? "Handwerk - Rechnung (DE)" : "Trades - Invoice (EN)";
+    }
+
+    /**
+     * Asks whether the trades invoice template replaces the invoice template of
+     * the user, and does it
+     *
+     * @param parent the window to show the question on, null: the main window
+     */
+    void askTemplateUse(java.awt.Component parent, ExtensionContext yabs) {
+        if (mpv5.Main.HEADLESS || java.awt.GraphicsEnvironment.isHeadless()) {
+            return;
+        }
+        String name = invoiceTemplateName(yabs);
+        Object[] options = {yabs.tr("setup.useTemplates.replace"), yabs.tr("setup.useTemplates.add"), yabs.tr("setup.useTemplates.none")};
+        javax.swing.JLabel text = new javax.swing.JLabel("<html><body style='width:" + mpv5.ui.modern.ModernTheme.px(420) + "px'>"
+                + yabs.tr("setup.useTemplates.question", name) + "</body></html>");
+        int choice = javax.swing.JOptionPane.showOptionDialog(parent, text, yabs.tr("setup.useTemplates.title"),
+                javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+        if (choice != USE_REPLACE && choice != USE_ADD) {
+            return;
+        }
+        yabs.background(() -> useTemplates(yabs, choice), msg -> yabs.notify(msg));
+    }
+
+    /**
+     * @param how {@link #USE_REPLACE}: the trades invoice template becomes the
+     * only invoice template of the current user (the others stay, without
+     * the user); {@link #USE_ADD}: all trades templates (not the measurement
+     * sheets) are assigned in addition
+     * @return the message for the user
+     */
+    String useTemplates(ExtensionContext yabs, int how) {
+        try {
+            mpv5.db.objects.User user = mpv5.db.objects.User.getCurrentUser();
+            if (how == USE_ADD) {
+                return importTemplates(yabs, true);
+            }
+            String name = invoiceTemplateName(yabs);
+            mpv5.db.objects.Template mine = mpv5.handler.TemplateImportService.findTemplateByName(name);
+            if (mine == null) {
+                importTemplates(yabs, false);
+                mine = mpv5.handler.TemplateImportService.findTemplateByName(name);
+            }
+            if (mine == null || user == null) {
+                return yabs.tr("cmd.importTemplates.failed", name);
+            }
+            int removed = 0;
+            for (DatabaseObject o : DatabaseObject.getObjects(Context.getTemplate())) {
+                mpv5.db.objects.Template t = (mpv5.db.objects.Template) o;
+                if (t.__getIDS().intValue() == mine.__getIDS().intValue()
+                        || !String.valueOf(mpv5.globals.Constants.TYPE_INVOICE).equals(String.valueOf(t.__getMimetype()).trim())) {
+                    continue;
+                }
+                mpv5.db.common.QueryCriteria c = new mpv5.db.common.QueryCriteria("templatesids", t.__getIDS());
+                c.addAndCondition("usersids", user.__getIDS());
+                boolean assigned;
+                try {
+                    assigned = mpv5.db.common.QueryHandler.instanceOf().clone(Context.getTemplatesToUsers()).select("ids", c).length > 0;
+                } catch (mpv5.db.common.NodataFoundException none) {
+                    assigned = false;
+                }
+                if (assigned) {
+                    mpv5.db.common.QueryHandler.instanceOf().clone(Context.getTemplatesToUsers()).delete(c);
+                    DatabaseObject.uncacheObject(Context.getTemplate(), t.__getIDS());
+                    removed++;
+                }
+            }
+            mpv5.handler.TemplateImportService.ensureUserAssigned(mine, user);
+            mpv5.handler.TemplateHandler.clearCache();
+            return yabs.tr("setup.useTemplates.replaced", name, removed);
+        } catch (Exception e) {
+            Log.Debug(HandwerkPlugin.class, e);
+            return yabs.tr("cmd.importTemplates.failed", e.getMessage());
+        }
+    }
+
+    /**
+     * set by the imports when they failed
+     */
+    private volatile boolean importFailed;
+
+    /**
+     * Imports a measurement sheet template, without assigning it to a user
+     *
+     * @param name {@link #SHEET_DE} or {@link #SHEET_EN}
+     * @return the template
+     */
+    static mpv5.db.objects.Template importSheet(String name) throws Exception {
+        String resource = SHEET_EN.equals(name)
+                ? "/org/openyabs/handwerk/templates/trades_measurement_en.fodt"
+                : "/org/openyabs/handwerk/templates/trades_measurement_de.fodt";
+        mpv5.handler.TemplateImportService.PluginTemplateResult r = mpv5.handler.TemplateImportService.importPluginTemplate(
+                HandwerkPlugin.class, resource, name, mpv5.globals.Constants.TYPE_ORDER, SHEET_FORMAT, "Handwerk plugin");
+        if (r.created) {
+            mpv5.handler.TemplateImportService.assignUsers(r.template, java.util.Collections.<mpv5.db.objects.User>emptyList(),
+                    r.template.__getGroupsids());
+            mpv5.handler.TemplateHandler.clearCache();
+        }
+        return r.template;
     }
 
     ExtensionContext context() {

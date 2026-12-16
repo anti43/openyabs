@@ -713,6 +713,7 @@ public final class TemplateImportService {
         }
     }
 
+    private static final Pattern FODT_INDENT = Pattern.compile(">[ \\t]*\\r?\\n\\s*<");
     private static final Pattern FODT_PLACEHOLDER = Pattern.compile("\\[([a-zA-Z][a-zA-Z0-9_.]*)\\]");
     private static final Pattern FODT_XTABLE1_PARA = Pattern.compile("<text:p(?:\\s[^>]*)?>\\s*\\[xtable1\\]\\s*</text:p>");
     private static final Pattern FODT_XTABLE0 = Pattern.compile(
@@ -743,6 +744,10 @@ public final class TemplateImportService {
             throw new IOException("Invalid FODT template: missing <office:body>");
         }
         String body = xml.substring(bodyStart, bodyEnd + "</office:body>".length());
+        //the indentation between the elements: as text nodes in office:text the PDF converter
+        //without LibreOffice fails ("this.text" is null); spaces within a line (between two
+        //placeholders of a paragraph) stay
+        body = FODT_INDENT.matcher(body).replaceAll("><");
 
         String extraStyles = "";
         Matcher sm = FODT_STYLES_BLOCK.matcher(xml);

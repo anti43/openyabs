@@ -574,7 +574,11 @@ public class Stockmanager extends JPanel {
                 //fresh from the database: the stock may have changed since the scan
                 Product p = (Product) DatabaseObject.getObject(Context.getProduct(), l.product.__getIDS());
                 p.setStockvalue(inv ? l.quantity : stock(p).add(change(l)));
-                if (p.save(true)) {
+                //stocktaking: a correction; booking: in or out by the sign of the change
+                boolean[] saved = new boolean[1];
+                mpv5.handler.Warehouse.reason(new mpv5.handler.Warehouse.Reason(inv ? mpv5.handler.Warehouse.CORRECTION : null, 0, false,
+                        inv ? Messages.STOCK_MANAGER.toString() : null), () -> saved[0] = p.save(true));
+                if (saved[0]) {
                     if (!inv) {
                         l.expected = stock(l.product);
                     }

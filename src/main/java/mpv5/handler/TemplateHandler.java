@@ -398,7 +398,14 @@ public class TemplateHandler {
             final boolean[] askedInteractive = {false};
             final boolean silentBlock = mpv5.ui.dialogs.Popup.isSilentlyRunning();
             final boolean mayAsk = !mpv5.ui.dialogs.Popup.isSilent();
-            final String question = String.format(Messages.TEMPLATE_CHOOSE.toString(), getName(type));
+            //which type is asked for, and how to get rid of the question (one template of the type)
+            final String typeName = getName(type);
+            final String question = "<html><body style='width:" + mpv5.ui.modern.ModernTheme.px(380) + "px'>"
+                    + String.format(Messages.TEMPLATE_CHOOSE.toString(), escape(typeName))
+                    + "<br><br><span style='color:#" + hex(mpv5.ui.modern.ModernTheme.muted()) + "'>"
+                    + String.format(Messages.TEMPLATE_CHOOSE_HINT.toString(), escape(typeName))
+                    + "</span></body></html>";
+            final String title = String.format(Messages.TEMPLATE_CHOOSE_TITLE.toString(), typeName);
             Runnable ask = new Runnable() {
                 @Override
                 public void run() {
@@ -407,7 +414,7 @@ public class TemplateHandler {
                     } else if (mayAsk && !java.awt.GraphicsEnvironment.isHeadless()) {
                         askedInteractive[0] = true;
                         Object o = javax.swing.JOptionPane.showInputDialog(mpv5.ui.dialogs.Popup.identifier, question,
-                                Messages.TEMPLATE_CHOOSE_TITLE.toString(), javax.swing.JOptionPane.QUESTION_MESSAGE, null,
+                                title, javax.swing.JOptionPane.QUESTION_MESSAGE, null,
                                 candidates.toArray(), candidates.get(candidates.size() - 1));
                         answer[0] = (Template) o;
                     }
@@ -429,6 +436,14 @@ public class TemplateHandler {
             }
             return askedInteractive[0] ? -1 : fallback;
         }
+    }
+
+    private static String escape(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private static String hex(java.awt.Color c) {
+        return String.format("%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
     }
 
     private static ReturnValue getDefinedTemplatesFor(long groupsids, Integer type) {

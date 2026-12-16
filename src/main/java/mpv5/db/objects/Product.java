@@ -603,7 +603,13 @@ public class Product extends DatabaseObject implements Formattable, Templateable
             && __getStockvalue().compareTo(__getThresholdvalue()) <= 0) {
          Notificator.raiseNotification(Messages.INVENTORY_STOCK_TRESHOLD + toString(), true, true, this);
       }
-      return super.save(silent);
+      //every change of the stock is a movement of the warehouse (its history)
+      BigDecimal before = __getIDS() > 0 ? mpv5.handler.Warehouse.storedStock(__getIDS()) : null;
+      boolean saved = super.save(silent);
+      if (saved) {
+         mpv5.handler.Warehouse.logChange(__getIDS(), before, __getStockvalue(), User.getCurrentUser().__getIDS());
+      }
+      return saved;
    }
 
    @Override

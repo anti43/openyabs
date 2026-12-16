@@ -1136,12 +1136,24 @@ public final class SubItem extends DatabaseObject implements Triggerable {
 
     @Override
     public void triggerOnCreate() {
-        if (__getOriginalproductsids() > 0 && getContext().equals(Context.getInvoice())) {
+        if (__getOriginalproductsids() > 0 && __getItemsids() > 0) {
+            //only the document type set in the warehouse reduces the stock (invoices, or orders as delivery notes)
+            try {
+                Item doc = (Item) DatabaseObject.getObject(Context.getInvoice(), __getItemsids());
+                if (!mpv5.handler.Warehouse.reducesStock(doc.__getInttype())) {
+                    return;
+                }
+            } catch (NodataFoundException ex) {
+                Log.Debug(this, ex.getMessage());
+                return;
+            }
             try {
                 Product p = (Product) DatabaseObject.getObject(Context.getProduct(), originalproductsids);
                 if (p.__getIntinventorytype() == 1) {
                     p.setStockvalue(p.__getStockvalue().subtract(__getQuantityvalue()));
-                    p.save(true);
+                    //a movement out of the warehouse for the invoice, billed with it
+                    mpv5.handler.Warehouse.reason(new mpv5.handler.Warehouse.Reason(mpv5.handler.Warehouse.OUT,
+                            __getItemsids(), true, null), () -> p.save(true));
                 }
             } catch (NodataFoundException ex) {
                 Log.Debug(this, ex.getMessage());//jemand hats gelöscht:-/

@@ -685,6 +685,31 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         create.add(toCancel);
         create.add(remindButton);
         create.add(scheduleButton);
+        //the material taken from the warehouse for this order, as positions
+        javax.swing.JMenuItem material = new javax.swing.JMenuItem(Messages.WAREHOUSE_CMD_BILL.toString());
+        material.setToolTipText(Messages.WAREHOUSE_CMD_BILL_DESC.toString());
+        material.addActionListener(e -> takeMaterial());
+        javax.swing.JMenuItem bookMaterial = new javax.swing.JMenuItem(Messages.WAREHOUSE_MAT_CMD.toString());
+        bookMaterial.setToolTipText(Messages.WAREHOUSE_MAT_CMD_DESC.toString());
+        bookMaterial.addActionListener(e -> bookMaterial());
+        create.addSeparator();
+        create.add(bookMaterial);
+        create.add(material);
+        create.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+                material.setEnabled(dataOwner != null && dataOwner.isExisting() && mpv5.handler.Warehouse.available());
+                bookMaterial.setEnabled(material.isEnabled());
+            }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+            }
+
+            @Override
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) {
+            }
+        });
         //the shortcuts of the Navigation menu, shown here: from this document (see navigate)
         toOrder.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(NAV_ORDER));
         toInvoice.setAccelerator(mpv5.ui.frames.NavigationMenu.shortcutFor(mpv5.ui.frames.NavigationMenu.NAV_INVOICE_BUTTON));
@@ -714,6 +739,42 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         markPaidButton.addActionListener(e -> markAsPaid());
         positions.addAction(compareButton);
         positions.addAction(referencesButton);
+    }
+
+    /**
+     * Takes the material booked out in the warehouse for this document (or
+     * its order) and not billed yet into it as positions
+     */
+    private void bookMaterial() {
+        if (dataOwner == null || !dataOwner.isExisting()) {
+            mpv5.ui.dialogs.Notificator.raiseNotification(Messages.WAREHOUSE_BILL_NODOC.toString(), true);
+            return;
+        }
+        mpv5.ui.dialogs.WarehouseMaterialDialog.Result r = mpv5.ui.dialogs.WarehouseMaterialDialog.open(this, dataOwner, null);
+        if (r.billed > 0) {
+            try {
+                setDataOwner(DatabaseObject.getObject(Context.getInvoice(), dataOwner.__getIDS()), true);
+            } catch (Exception e) {
+                Log.Debug(this, e);
+            }
+        }
+    }
+
+    private void takeMaterial() {
+        if (dataOwner == null || !dataOwner.isExisting()) {
+            mpv5.ui.dialogs.Notificator.raiseNotification(Messages.WAREHOUSE_BILL_NODOC.toString(), true);
+            return;
+        }
+        try {
+            int added = mpv5.handler.Warehouse.billInto(mpv5.handler.Warehouse.connection(), dataOwner);
+            if (added > 0) {
+                setDataOwner(DatabaseObject.getObject(Context.getInvoice(), dataOwner.__getIDS()), true);
+            }
+            mpv5.ui.dialogs.Notificator.raiseNotification(java.text.MessageFormat.format(Messages.WAREHOUSE_BILL_DONE.toString(), added), true);
+        } catch (Exception e) {
+            Log.Debug(this, e);
+            mpv5.ui.dialogs.Notificator.raiseNotification(e.getMessage(), true);
+        }
     }
     // </editor-fold>
 
@@ -1766,6 +1827,14 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 && !mpv5.ui.toolbars.RecordActions.isPendingCopy(this)
                 && isLockedStatus(inttype_, dataOwner.__getIntstatus())
                 && isLockedStatus(inttype_, selectedStatusId());
+    }
+
+    /**
+     * @return true if positions can be added (not locked by status or
+     * finalization)
+     */
+    public boolean acceptsPositions() {
+        return !isEffectivelyContentLocked();
     }
 
     private boolean isEffectivelyContentLocked() {

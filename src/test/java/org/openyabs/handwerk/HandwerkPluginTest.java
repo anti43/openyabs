@@ -649,6 +649,11 @@ class HandwerkPluginTest {
             assertTrue(contentXml.contains("<text:placeholder text:placeholder-type=\"text\">&lt;hw."),
                     "Expected OpenYaBS <text:placeholder> tags in " + res);
             assertFalse(contentXml.contains("[hw."), "Raw [hw.*] placeholder must be converted in " + res);
+            //indentation between elements breaks the PDF converter without LibreOffice
+            assertFalse(java.util.regex.Pattern.compile(">[ \\t]*\\n\\s*<").matcher(contentXml.substring(contentXml.indexOf("<office:body"))).find(),
+                    "No indentation text nodes in the body of " + res);
+            assertFalse(new String(fodt, StandardCharsets.UTF_8).contains("[contact."),
+                    "Contact fields of a document are item.contact.* in " + res);
             if (new String(fodt, StandardCharsets.UTF_8).contains("[xtable1]")) {
                 assertTrue(contentXml.contains("<table:table table:name=\"xtable1\""),
                         "Expected xtable1 ODF table in " + res);
