@@ -87,9 +87,9 @@ public interface YabsExtension {
     }
 
     /**
-     * The license of the plugins made with YaBS: GNU GPL version 3 or later
+     * The license of the plugins made with YaBS: GNU GPL version 3
      */
-    String GPL_3 = "GPL-3.0-or-later";
+    String GPL_3 = "GPL-3.0";
 
     /**
      * @return the license as SPDX identifier (e.g. {@value #GPL_3},
