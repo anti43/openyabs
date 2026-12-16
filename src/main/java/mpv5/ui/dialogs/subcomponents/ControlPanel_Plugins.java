@@ -710,6 +710,8 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
         state.setForeground(stateColor(i.getState()));
         state.setFont(ModernTheme.font(-1, Font.BOLD));
         details.line(state);
+        details.gap(4);
+        details.line(license(safe(() -> i.extension.license())));
         details.gap(8);
 
         //the actions
@@ -770,6 +772,7 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
             details.gap(12);
             details.line(text(desc));
         }
+        screenshots("i:" + i.id(), ExtensionManager.screenshots(i));
 
         //setup and settings
         List<JComponent> setup = new ArrayList<JComponent>();
@@ -830,6 +833,8 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
     private void availableDetails(final Available a, final Installed installed) {
         String sub = join(String.format(Messages.PLUGINS_VERSION.toString(), a.version), a.author, a.jar);
         details.line(title(new RichList.Badge("J", RichList.PURPLE, ModernTheme.px(44)), a.name, sub));
+        details.gap(6);
+        details.line(license(a.license));
         details.gap(8);
 
         JPanel buttons = flow();
@@ -891,6 +896,14 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
             details.gap(12);
             details.line(text(a.description));
         }
+        List<java.net.URL> shots = new ArrayList<java.net.URL>();
+        for (String s : a.screenshots) {
+            java.net.URL u = ExtensionManager.screenshotUrl(s, null);
+            if (u != null) {
+                shots.add(u);
+            }
+        }
+        screenshots("a:" + a.id, shots);
         details.gap(14);
         details.line(Applets.plainHint(a.id));
     }
@@ -916,6 +929,63 @@ public final class ControlPanel_Plugins extends JPanel implements ControlApplet 
         }
         p.add(t, BorderLayout.CENTER);
         return p;
+    }
+
+    private void screenshots(String key, List<java.net.URL> urls) {
+        JComponent view = PluginScreenshots.view(key, urls);
+        if (view != null) {
+            details.gap(14);
+            details.line(section(Messages.PLUGINS_SCREENSHOTS.toString()));
+            details.gap(6);
+            details.line(view);
+        }
+    }
+
+    /**
+     * @param license an SPDX identifier or a text
+     * @return "License: ...", a link to the license text for an SPDX
+     * identifier
+     */
+    static JComponent license(String license) {
+        final String l = license == null ? "" : license.trim();
+        JLabel lab = new JLabel(l.isEmpty() ? Messages.PLUGINS_LICENSE_NONE.toString()
+                : String.format(Messages.PLUGINS_LICENSE.toString(), l));
+        lab.setName("pluginLicense");
+        lab.setFont(ModernTheme.font(-1, Font.PLAIN));
+        lab.setForeground(ModernTheme.muted());
+        final String url = licenseUrl(l);
+        if (url != null) {
+            lab.setText("<html>" + String.format(Messages.PLUGINS_LICENSE.toString(),
+                    "<a href=''>" + l.replace("&", "&amp;").replace("<", "&lt;") + "</a>") + "</html>");
+            lab.setToolTipText(url);
+            lab.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            lab.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    try {
+                        Desktop.getDesktop().browse(new java.net.URI(url));
+                    } catch (Exception ex) {
+                        Log.Debug(ControlPanel_Plugins.class, ex);
+                        Popup.notice(url);
+                    }
+                }
+            });
+        }
+        return lab;
+    }
+
+    /**
+     * @param license
+     * @return the page of the license, null if it is no SPDX identifier
+     */
+    static String licenseUrl(String license) {
+        if (license == null || !license.matches("[A-Za-z0-9.+-]+")) {
+            return null;
+        }
+        if (license.startsWith("GPL-3.0")) {
+            return "https://www.gnu.org/licenses/gpl-3.0.html";
+        }
+        return "https://spdx.org/licenses/" + license + ".html";
     }
 
     private static JLabel section(String text) {

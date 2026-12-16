@@ -67,6 +67,11 @@ public final class DemoDataPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
     public void start(final ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
         ClassLoader cl = DemoDataPlugin.class.getClassLoader();

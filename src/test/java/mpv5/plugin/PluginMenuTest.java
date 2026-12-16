@@ -164,4 +164,14 @@ class PluginMenuTest {
         assertEquals("Open journal", PluginMenu.shortTitle("Open journal", "Journal"));
         assertEquals("DATEV:", PluginMenu.shortTitle("DATEV:", "DATEV"));
     }
+
+    @Test
+    void screenshotUrlsAreHttpsFileJarOrResources() {
+        assertEquals("https://example.org/a.png", ExtensionManager.screenshotUrl("https://example.org/a.png", null).toString());
+        assertEquals(null, ExtensionManager.screenshotUrl("http://example.org/a.png", PluginMenuTest.class));
+        assertEquals(null, ExtensionManager.screenshotUrl("ftp://example.org/a.png", PluginMenuTest.class));
+        assertEquals(null, ExtensionManager.screenshotUrl("/does/not/exist.png", PluginMenuTest.class));
+        assertEquals(null, ExtensionManager.screenshotUrl("", PluginMenuTest.class));
+        assertNotNull(ExtensionManager.screenshotUrl("PluginMenuTest.class", PluginMenuTest.class));
+    }
 }

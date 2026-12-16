@@ -84,6 +84,21 @@ public final class PluginIndexWriter {
                     if (e.author() != null && !e.author().trim().isEmpty()) {
                         p.put("author", e.author().trim());
                     }
+                    if (e.license() != null && !e.license().trim().isEmpty()) {
+                        p.put("license", e.license().trim());
+                    }
+                    JSONArray shots = new JSONArray();
+                    if (e.screenshots() != null) {
+                        for (String s : e.screenshots()) {
+                            //only what can be seen before the jar is installed
+                            if (s != null && s.trim().startsWith("https://")) {
+                                shots.put(s.trim());
+                            }
+                        }
+                    }
+                    if (shots.length() > 0) {
+                        p.put("screenshots", shots);
+                    }
                     if (e.minYabsVersion() != null && !e.minYabsVersion().trim().isEmpty()) {
                         p.put("minYabsVersion", e.minYabsVersion().trim());
                     }

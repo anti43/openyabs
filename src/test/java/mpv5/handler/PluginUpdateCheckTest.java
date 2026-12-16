@@ -92,6 +92,21 @@ class PluginUpdateCheckTest {
     }
 
     @Test
+    void catalogHasLicenseAndOnlyHttpsScreenshots() {
+        PluginUpdateCheck.Release release = new PluginUpdateCheck.Release(
+                "2.0.26", "https://github.com/anti43/openyabs/releases/tag/v2.0.26", new LinkedHashMap<String, String>());
+        String json = "{\"yabsVersion\":\"2.0.26\",\"plugins\":["
+                + "{\"id\":\"a\",\"version\":\"1.0\",\"jar\":\"a.jar\",\"license\":\"GPL-3.0-or-later\","
+                + "\"screenshots\":[\"https://example.org/a.png\",\"http://example.org/b.png\",\"file:/etc/passwd\"]},"
+                + "{\"id\":\"b\",\"version\":\"1.0\",\"jar\":\"b.jar\"}]}";
+        PluginUpdateCheck.Catalog c = PluginUpdateCheck.buildCatalog(release, PluginUpdateCheck.parseIndex(json));
+        assertEquals("GPL-3.0-or-later", c.plugins.get(0).license);
+        assertEquals(java.util.Collections.singletonList("https://example.org/a.png"), c.plugins.get(0).screenshots);
+        assertEquals("", c.plugins.get(1).license);
+        assertTrue(c.plugins.get(1).screenshots.isEmpty());
+    }
+
+    @Test
     void catalogIsBuiltFromReleaseAndIndex() {
         Map<String, String> assets = new LinkedHashMap<String, String>();
         assets.put("openyabs-plugins-2.0.26.zip", "https://github.com/anti43/openyabs/releases/download/v2.0.26/openyabs-plugins-2.0.26.zip");

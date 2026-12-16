@@ -94,6 +94,20 @@ public final class KurzfristigPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public java.util.List<String> screenshots() {
+        return java.util.Arrays.asList(
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/kurzfristig-uebersicht.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/kurzfristig-vertraege.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/kurzfristig-arbeitszeiten.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/kurzfristig-abrechnungen.png");
+    }
+
+    @Override
     public void start(ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
         Connection c = connection();

@@ -1568,6 +1568,56 @@ public final class ExtensionManager {
         }
     }
 
+    /**
+     * @param i
+     * @return the screenshots of the plugin ({@link YabsExtension#screenshots()})
+     * as https, file or jar URLs; resources are looked up in the plugin
+     */
+    public static List<java.net.URL> screenshots(Installed i) {
+        List<java.net.URL> out = new ArrayList<java.net.URL>();
+        if (i == null) {
+            return out;
+        }
+        List<String> l;
+        try {
+            l = i.extension.screenshots();
+        } catch (Throwable t) {
+            return out;
+        }
+        for (String s : l == null ? Collections.<String>emptyList() : l) {
+            java.net.URL u = screenshotUrl(s, i.extension.getClass());
+            if (u != null) {
+                out.add(u);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * @param s an https URL, a file: or jar: URL or a resource of the class
+     * @param owner
+     * @return the URL, null if none or of another protocol
+     */
+    public static java.net.URL screenshotUrl(String s, Class<?> owner) {
+        if (s == null || s.trim().isEmpty()) {
+            return null;
+        }
+        s = s.trim();
+        try {
+            if (s.startsWith("https://") || s.startsWith("file:") || s.startsWith("jar:")) {
+                return new java.net.URI(s).toURL();
+            }
+            if (s.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+                //http and the like: not loaded
+                return null;
+            }
+            return owner == null ? null : owner.getResource(s);
+        } catch (Exception e) {
+            Log.Debug(ExtensionManager.class, e);
+            return null;
+        }
+    }
+
     public static String name(Installed i) {
         if (i == null) {
             return "";

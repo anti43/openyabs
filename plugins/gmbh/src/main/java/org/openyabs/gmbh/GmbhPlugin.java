@@ -77,6 +77,11 @@ public final class GmbhPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
     public void start(final ExtensionContext yabs) throws Exception {
         this.ctx = yabs;
         ClassLoader cl = GmbhPlugin.class.getClassLoader();

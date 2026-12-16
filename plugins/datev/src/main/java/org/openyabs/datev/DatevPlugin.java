@@ -88,6 +88,20 @@ public final class DatevPlugin implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public java.util.List<String> screenshots() {
+        return java.util.Arrays.asList(
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-datev.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-datev-buchungsstapel.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-datev-stammdaten.png",
+                "https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-datev-belegpaket.png");
+    }
+
+    @Override
     public void start(final ExtensionContext yabs) throws Exception {
         yabs.addSetup(
                 "DATEV: Setup",

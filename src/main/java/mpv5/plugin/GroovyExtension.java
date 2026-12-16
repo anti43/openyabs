@@ -110,6 +110,35 @@ public final class GroovyExtension implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return delegate != null && !delegate.license().isEmpty() ? delegate.license() : tag("license", "");
+    }
+
+    /**
+     * From the script or the tag {@code // @screenshot a.png b.png} (https
+     * URLs or files next to the script)
+     */
+    @Override
+    public java.util.List<String> screenshots() {
+        if (delegate != null && delegate.screenshots() != null && !delegate.screenshots().isEmpty()) {
+            return delegate.screenshots();
+        }
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (String s : tag("screenshot", tag("screenshots", "")).split("[,\\s]+")) {
+            if (s.isEmpty()) {
+                continue;
+            }
+            if (s.startsWith("https://")) {
+                out.add(s);
+            } else {
+                File f = new File(s).isAbsolute() ? new File(s) : new File(file.getParentFile(), s);
+                out.add(f.toURI().toString());
+            }
+        }
+        return out;
+    }
+
+    @Override
     public String minYabsVersion() {
         return delegate != null ? delegate.minYabsVersion() : tag("minyabsversion", tag("minyabs", tag("minversion", null)));
     }

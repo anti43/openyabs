@@ -67,6 +67,11 @@ public final class UpdateManager implements YabsExtension {
     }
 
     @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
     public void start(ExtensionContext ctx) {
         active = true;
         ctx.addCommand(Messages.UPDATE_CHECK_NOW.toString(), Messages.UPDATE_HINT.toString(),
