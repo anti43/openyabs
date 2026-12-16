@@ -367,6 +367,46 @@ public final class Gobd {
         return p;
     }
 
+    /**
+     * The archived file of a lock row on this computer. The row stores the
+     * absolute path on the computer that finalized; with a network database
+     * other computers reach the same shared archive under another path
+     * (another drive letter or mount point, Windows and Linux). If the stored
+     * path does not exist here, the file is looked up as
+     * {@code <year>/<file name>} in the archive folder set on this computer.
+     *
+     * @param stored the archive_path of the lock row
+     * @return the file here, else the stored path (missing), or null if blank
+     */
+    File localArchived(String stored) {
+        if (blank(stored)) {
+            return null;
+        }
+        String s = stored.trim();
+        File f = new File(s);
+        if (f.isFile()) {
+            return f;
+        }
+        String[] parts = s.split("[\\\\/]+");
+        if (parts.length >= 2) {
+            String year = parts[parts.length - 2];
+            String name = parts[parts.length - 1];
+            if (year.matches("\\d{4}") && !name.isEmpty() && !name.equals(".") && !name.equals("..")) {
+                try {
+                    String fallback = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().toString();
+                    Path root = Paths.get(yabs.settings().get(S_ARCHIVE, fallback).trim()).toAbsolutePath().normalize();
+                    Path c = root.resolve(year).resolve(name).normalize();
+                    if (c.startsWith(root) && Files.isRegularFile(c)) {
+                        return c.toFile();
+                    }
+                } catch (Exception e) {
+                    Log.Debug(Gobd.class, e);
+                }
+            }
+        }
+        return f;
+    }
+
     static String currentUser() {
         try {
             User u = User.getCurrentUser();
@@ -2612,7 +2652,7 @@ public final class Gobd {
             @Override
             public File lockedDocument(DatabaseObject record) {
                 Object[] lock = lockOf(record);
-                return lock == null || blank(str(lock[7])) ? null : new File(str(lock[7]).trim());
+                return lock == null ? null : localArchived(str(lock[7]));
             }
 
             @Override
@@ -2784,7 +2824,7 @@ public final class Gobd {
             error(tr("error.noArchiveFile"));
             return;
         }
-        File f = new File(archivePath.trim());
+        File f = localArchived(archivePath);
         if (!f.exists()) {
             error(tr("error.archiveFileMissing", archivePath));
             return;

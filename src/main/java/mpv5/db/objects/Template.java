@@ -232,6 +232,13 @@ public class Template extends DatabaseObject {
      * @throws Exception
      */
     public synchronized File getFile() throws Exception {
+        //the cache folder is emptied when a YaBS exits (also another YaBS
+        //using the same folder): fetch the file again instead of reading an
+        //empty or missing one ("InputStream is not a zip")
+        if (file != null && (!file.isFile() || file.length() == 0)) {
+            Log.Debug(this, "Template file gone, fetching again: " + file);
+            file = null;
+        }
         if (file == null) {
             try {
                 file = QueryHandler.instanceOf().clone(Context.getFiles()).
