@@ -528,7 +528,7 @@ def make(fname, title, kind, groups, prefix=None, cprefix=None, blocks=None, tot
     return len(data)
 
 item = fields('items', 'item.') + ITEM_EXTRA
-contact_of = lambda p: fields('contacts', p) + [p + 'eori', p + 'peppolid']
+contact_of = lambda p: fields('contacts', p) + [p + 'eori', p + 'peppolid', p + 'salutation']
 product_fields = fields('products', 'product.') + ['product.hscode', 'product.origincountry', 'product.netweight']
 positions = ['item.xtable1 (Positionstabelle: Tabelle mit dem Namen xtable1)']
 # type, title, label of the total
@@ -543,7 +543,7 @@ for tid, title, total in TYPES:
     made.append((tid, title, 'demo-%02d.odt' % tid, make('demo-%02d.odt' % tid, title, 'item', g, total_label=total, tid=tid)))
 
 R = 'reminder.item.'
-REMINDER = [('p', 'Sehr geehrte Damen und Herren,'),
+REMINDER = [('p', '{reminder.item.contact.salutation}'),
             ('p', 'unsere Rechnung Nr. {reminder.item.cnumber} vom {reminder.item.dateadded} über {reminder.item.grosvaluef} ist noch nicht vollständig bezahlt.'),
             ('t', [('Rechnungsnummer', '{reminder.item.cnumber}'), ('Rechnungsdatum', '{reminder.item.dateadded}'),
                    ('Fällig seit', '{reminder.item.paymentduedate}'), ('Rechnungsbetrag', '{reminder.item.grosvaluef}'),

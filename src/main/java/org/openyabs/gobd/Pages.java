@@ -18,6 +18,7 @@ package org.openyabs.gobd;
 
 import static org.openyabs.gobd.GobdUtil.fmtDate;
 import static org.openyabs.gobd.GobdUtil.fmtDec;
+import static org.openyabs.gobd.GobdUtil.fmtTime;
 import static org.openyabs.gobd.GobdUtil.str;
 
 import java.awt.BorderLayout;
@@ -339,16 +340,25 @@ final class Pages {
                 updatingYears[0] = false;
             }
             final boolean f = byYear;
+            //the cancelled document by its number, not its internal id
+            java.util.Map<String, String> numbers = new java.util.HashMap<String, String>();
+            for (Object[] r : invRows) {
+                numbers.put(str(r[0]).trim(), str(r[1]));
+            }
             inv.setRowCount(0);
             for (Object[] r : invRows) {
                 if (!f || fmtDate(r[9]).startsWith(selectedYear)) {
-                    inv.addRow(new Object[]{r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7] == null ? "" : r[7], r[8] == null ? "" : r[8]});
+                    String cancels = r[7] == null ? "" : str(r[7]).trim();
+                    if (!cancels.isEmpty() && numbers.containsKey(cancels)) {
+                        cancels = numbers.get(cancels);
+                    }
+                    inv.addRow(new Object[]{r[0], r[1], r[2], fmtTime(r[3]), r[4], r[5], r[6], cancels, r[8] == null ? "" : r[8]});
                 }
             }
             inc.setRowCount(0);
             for (Object[] r : incRows) {
                 if (!f || fmtDate(r[3]).startsWith(selectedYear)) {
-                    inc.addRow(new Object[]{r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9] == null ? "" : r[9]});
+                    inc.addRow(new Object[]{r[0], r[1], r[2], fmtTime(r[3]), r[4], r[5], r[6], r[7], r[8], r[9] == null ? "" : r[9]});
                 }
             }
             exp.setRowCount(0);
@@ -368,7 +378,7 @@ final class Pages {
             aud.setRowCount(0);
             for (Object[] r : audRows) {
                 if (!f || fmtDate(r[1]).startsWith(selectedYear)) {
-                    aud.addRow(new Object[]{r[0], r[1], r[2], r[3], r[4], r[5], str(r[6]), str(r[7]), str(r[8])});
+                    aud.addRow(new Object[]{r[0], fmtTime(r[1]), r[2], r[3], r[4], r[5], str(r[6]), str(r[7]), str(r[8])});
                 }
             }
             tabs.setTitleAt(0, g.tr("pages.auditor.tab.invoices") + " (" + inv.getRowCount() + ")");

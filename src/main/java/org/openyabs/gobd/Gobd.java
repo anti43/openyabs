@@ -1172,9 +1172,9 @@ public final class Gobd {
 
     /**
      * § 14 Abs. 4 Nr. 8/9 UStG: an invoice with positions at 0 % must say why
-     * (small business, or a 0 % rate with its own VAT category such as exempt,
-     * reverse charge or intra-community supply). The plain 0 % rate without a
-     * category is the unset default of new installations, not a reason.
+     * (small business, or a 0 % rate with a reason: exempt with an exemption
+     * code or note, reverse charge, intra-community supply, export ...). The
+     * 0 % rate of a new installation (exempt, no note) is no reason.
      * Credit notes are left out: a cancellation repeats its original.
      *
      * @return true if a position has 0 % and nothing explains it
@@ -1195,9 +1195,30 @@ public final class Gobd {
         if (!zero) {
             return false;
         }
-        Tax rate = Tax.forRate(BigDecimal.ZERO, Tax.all());
-        return rate == null || rate.__getCategorycode() == null || rate.__getCategorycode().trim().isEmpty()
-                || "S".equalsIgnoreCase(rate.__getCategorycode().trim());
+        //any 0 % rate with a reason will do (a position keeps the percentage, not the rate it came from)
+        for (Tax rate : Tax.all()) {
+            if (rate.__getTaxvalue() == null || rate.__getTaxvalue().signum() == 0) {
+                if (zeroRateHasReason(rate)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Exempt (E) is the category every 0 % rate gets automatically
+     * (FirstStartSetup.completeTaxRates): it is a reason only with an
+     * exemption code or note entered for the rate. Reverse charge,
+     * intra-community supply, export, outside the scope and zero rated name
+     * their legal basis themselves.
+     */
+    static boolean zeroRateHasReason(Tax rate) {
+        mpv5.utils.export.VatCategory cat = mpv5.utils.export.VatCategory.of(rate.__getCategorycode(), BigDecimal.ZERO);
+        if (cat == mpv5.utils.export.VatCategory.E) {
+            return !blank(rate.__getExemptioncode()) || !blank(rate.__getExemptionnote());
+        }
+        return cat.isZeroRate();
     }
 
     // ---------------------------------------------------------------- finalizing
@@ -1590,8 +1611,13 @@ public final class Gobd {
             //the year of the invoice (issue date), not of the day of finalizing
             int year = GobdUtil.yearOf(doc.__getDateadded());
             if (GobdUtil.isDraftNumber(doc.__getCnumber())) {
+                String draft = str(doc.__getCnumber()).trim();
                 doc.setCnumber(nextNumber(doc, year));
                 numberedNow = true;
+                //the description was the draft number (its default): it shows the final number now
+                if (str(doc.getCname()).trim().equals(draft)) {
+                    doc.setCname(doc.__getCnumber());
+                }
             }
             //status finished and end date (without an own save)
             mpv5.handler.ItemService.ensureFinishedAndEndDate(doc, false);

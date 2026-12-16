@@ -320,9 +320,41 @@ public final class FirstStartSetup {
         }
         //the rates of the installation: VAT category and country
         completeTaxRates();
+        localizeDefaults(german);
         step(progress, Step.TEMPLATES);
         //the demo templates, the demo invoice is the assigned invoice template
         importDemoTemplates(admin);
+    }
+
+    /**
+     * The rows a new database is created with carry English names (the
+     * database is installed before the language is chosen): the root group,
+     * product group and account get the names of the chosen language, the tax
+     * rates "Default 19%" etc. become "19 %". Only rows that still have the
+     * installation name are renamed.
+     *
+     * @param german the language chosen at the first start
+     */
+    public static void localizeDefaults(boolean german) {
+        java.util.List<Object[]> renames = new java.util.ArrayList<Object[]>();
+        if (german) {
+            renames.add(new Object[]{Context.getGroup(), "All Groups", "Alle Gruppen"});
+            renames.add(new Object[]{Context.getProductGroup(), "All Products", "Alle Artikel"});
+            renames.add(new Object[]{Context.getAccounts(), "All Accounts", "Alle Konten"});
+        }
+        for (String rate : new String[]{"0", "7", "19"}) {
+            renames.add(new Object[]{Context.getTaxes(), "Default " + rate + "%", rate + " %"});
+        }
+        for (Object[] r : renames) {
+            try {
+                QueryHandler.instanceOf().clone((Context) r[0]).freeUpdateQuery(
+                        "UPDATE %%tablename%% SET cname = '" + r[2] + "' WHERE cname = '" + r[1] + "'",
+                        mpv5.usermanagement.MPSecurityManager.CREATE_OR_DELETE, null);
+                DatabaseObject.clearCache((Context) r[0]);
+            } catch (Exception e) {
+                Log.Debug(FirstStartSetup.class, e);
+            }
+        }
     }
 
     /**

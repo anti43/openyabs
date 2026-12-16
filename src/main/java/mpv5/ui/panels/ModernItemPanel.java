@@ -857,7 +857,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         String n = name.getTextField().getText();
         String title;
         if (no != null && !no.isEmpty()) {
-            title = typeName + " " + no + (n != null && !n.isEmpty() ? "  ·  " + n : "");
+            //the description only if it says more than the number (its default)
+            boolean extra = n != null && !n.trim().isEmpty() && !n.trim().equals(no.trim());
+            title = typeName + " " + no + (extra ? "  ·  " + n : "");
         } else {
             title = Messages.ITEM_NEW + (typeName.isEmpty() ? "" : ": " + typeName);
         }
@@ -880,7 +882,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (date1.getDate() != null) {
             m.append(DateConverter.getDefDateString(date1.getDate()));
         }
-        String by = User.getUsername(intaddedby_);
+        String by = User.getCreatorName(intaddedby_);
         if (by != null && !by.isEmpty()) {
             m.append(" · ").append(by);
         }

@@ -767,7 +767,7 @@ public final class ProductService {
         MPTableModel m = new MPTableModel(rows.toArray(new Object[0][]), new String[]{
             "Internal ID", Headers.ITEM_DEFAULT.getValue()[1], Headers.ITEM_DEFAULT.getValue()[2],
             Messages.PRODUCT_USAGE_CONTACT.toString(), Messages.PRODUCT_USAGE_QUANTITY.toString(),
-            Headers.ITEM_DEFAULT.getValue()[3], Messages.CONTACT_DETAILS.toString()});
+            Messages.PRODUCT_USAGE_NET.toString(), Messages.CONTACT_DETAILS.toString()});
         m.setTypes(new Class[]{Integer.class, Object.class, Date.class, String.class, BigDecimal.class, BigDecimal.class, String.class});
         return m;
     }
