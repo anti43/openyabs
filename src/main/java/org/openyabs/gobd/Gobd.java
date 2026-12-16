@@ -108,6 +108,10 @@ public final class Gobd {
      * changed without it)
      */
     final Inventory inventory;
+    /**
+     * Opens the GoBD settings (set by the plugin when it starts)
+     */
+    volatile Runnable openSettings;
 
     Gobd(ExtensionContext yabs) {
         this.yabs = yabs;
@@ -365,6 +369,74 @@ public final class Gobd {
             Log.Debug(Gobd.class, e);
         }
         return p;
+    }
+
+    /**
+     * @return true if the archive folder of this computer can not be shared
+     * by other computers: not set, or still the default folder in the YaBS
+     * data folder of this computer
+     */
+    boolean archiveLocalOnly() {
+        if (!archiveConfigured()) {
+            return true;
+        }
+        try {
+            Path set = Paths.get(yabs.settings().get(S_ARCHIVE, "").trim()).toAbsolutePath().normalize();
+            Path local = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().normalize();
+            return set.equals(local);
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, e);
+            return false;
+        }
+    }
+
+    /**
+     * @return the archive folders the finalized documents were archived in,
+     * as stored in the database (also those of other computers), without
+     * the year folder
+     */
+    List<String> usedArchiveFolders() {
+        java.util.LinkedHashSet<String> roots = new java.util.LinkedHashSet<String>();
+        try {
+            for (Object[] r : q("SELECT archive_path FROM gobd_document_lock")) {
+                String s = str(r[0]).trim();
+                if (s.isEmpty()) {
+                    continue;
+                }
+                String[] parts = s.split("[\\\\/]+");
+                int cut = s.length() - parts[parts.length - 1].length();
+                if (parts.length >= 2 && parts[parts.length - 2].matches("\\d{4}")) {
+                    cut -= parts[parts.length - 2].length() + 1;
+                }
+                String root = s.substring(0, Math.max(0, cut));
+                while (root.length() > 1 && (root.endsWith("/") || root.endsWith("\\"))) {
+                    root = root.substring(0, root.length() - 1);
+                }
+                if (!root.isEmpty()) {
+                    roots.add(root);
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, e);
+        }
+        return new ArrayList<String>(roots);
+    }
+
+    /**
+     * @return why an archived original may be missing on this computer and
+     * how to fix it: the archive folder here, the folders used before (from
+     * the database) and the steps to bring the files into one shared folder
+     */
+    String archiveMissingHint() {
+        String here;
+        try {
+            here = archiveConfigured() ? archiveRoot().toAbsolutePath().toString() : tr("missing.notConfigured");
+        } catch (Exception e) {
+            here = String.valueOf(e.getMessage());
+        }
+        List<String> used = usedArchiveFolders();
+        String list = used.isEmpty() ? "-" : "- " + String.join("\n- ", used);
+        return tr(serverDatabase() ? "missing.hintShared" : "missing.hintLocal", here, list);
     }
 
     /**
@@ -2656,6 +2728,30 @@ public final class Gobd {
             }
 
             @Override
+            public String missingHint(DatabaseObject record, File missing) {
+                return archiveMissingHint();
+            }
+
+            @Override
+            public boolean setupRequired(DatabaseObject record, File missing) {
+                //several computers on one database, but the archive here is local only
+                return serverDatabase() && archiveLocalOnly() && openSettings != null;
+            }
+
+            @Override
+            public String settingsLabel() {
+                return openSettings == null ? null : tr("missing.openSettings");
+            }
+
+            @Override
+            public void openSettings() {
+                Runnable r = openSettings;
+                if (r != null) {
+                    r.run();
+                }
+            }
+
+            @Override
             public String duplicateRefused(DatabaseObject record) {
                 Object[] lock = lockOf(record);
                 if (lock == null) {
@@ -2826,7 +2922,7 @@ public final class Gobd {
         }
         File f = localArchived(archivePath);
         if (!f.exists()) {
-            error(tr("error.archiveFileMissing", archivePath));
+            error(tr("error.archiveFileMissing", archivePath) + "\n\n" + archiveMissingHint());
             return;
         }
         yabs.openFile(f);

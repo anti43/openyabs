@@ -64,6 +64,42 @@ public interface LockedDocumentProvider {
     }
 
     /**
+     * @param record a locked record whose archived file is missing
+     * @param missing the archived original that is missing
+     * @return why the original may be missing and how to get it back (e.g.
+     * the archive folder is not shared by all computers), shown under the
+     * message; null for none
+     */
+    default String missingHint(DatabaseObject record, File missing) {
+        return null;
+    }
+
+    /**
+     * @param record a locked record whose archived file is missing
+     * @param missing the archived original that is missing
+     * @return true if the archive is not set up correctly on this computer:
+     * YaBS shows the message, opens the settings ({@link #openSettings()})
+     * and offers no duplicate
+     */
+    default boolean setupRequired(DatabaseObject record, File missing) {
+        return false;
+    }
+
+    /**
+     * @return the label of a button that opens the archive settings, null for
+     * no button
+     */
+    default String settingsLabel() {
+        return null;
+    }
+
+    /**
+     * Opens the settings of the archive
+     */
+    default void openSettings() {
+    }
+
+    /**
      * Called after a duplicate was created
      *
      * @param record the locked record
