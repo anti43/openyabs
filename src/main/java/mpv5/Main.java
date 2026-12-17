@@ -560,7 +560,7 @@ public class Main implements Runnable {
     /**
      * "Open favourites at start" (Favourites menu): once the application is
      * ready, the favourite records and views (dashboard, journal, lists ...)
-     * are opened in tabs
+     * are opened in tabs; the dashboard also if a recurring invoice is due
      */
     private static void openFavouritesAtStart() {
         Thread t = new Thread(() -> {
@@ -576,6 +576,15 @@ public class Main implements Runnable {
             if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof MPView) {
                 final MPView view = (MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
                 javax.swing.SwingUtilities.invokeLater(view::openFavouritesAtStart);
+            }
+            //recurring invoices are created on the dashboard only: if one is due, the
+            //dashboard is opened (in front), also when it is no favourite
+            try {
+                if (mpv5.handler.Scheduler.hasDueBills()) {
+                    javax.swing.SwingUtilities.invokeLater(() -> mpv5.handler.Scheduler.openHomeScreen(true));
+                }
+            } catch (Exception e) {
+                Log.Debug(Main.class, e);
             }
         }, "Favourites at start");
         t.setDaemon(true);

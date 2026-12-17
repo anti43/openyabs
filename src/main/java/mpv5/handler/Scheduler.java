@@ -132,6 +132,15 @@ public class Scheduler {
         }
     }
 
+    /**
+     * @return true if a recurring invoice is due (today or earlier) and not
+     * created yet: they are created on the dashboard only
+     */
+    public static boolean hasDueBills() {
+        Map<Color, List<? extends DatabaseObject>> map = getScheduledBills(new vTimeframe(new Date(0), DateConverter.getEndOfDay(new Date())));
+        return !map.get(Color.red).isEmpty() || !map.get(Color.yellow).isEmpty();
+    }
+
     public static HashMap<Color, List<? extends DatabaseObject>> getScheduledBills(vTimeframe DateFrame) {
         ArrayList<Schedule> data;
         if (DateFrame == null) {
