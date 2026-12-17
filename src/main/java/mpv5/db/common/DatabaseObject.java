@@ -673,7 +673,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                     if (!method.getParameterTypes()[0].isPrimitive()) {
                         if (method.getParameterTypes()[0].isAssignableFrom(String.class)) {
                             Log.Debug(this, "Set : " + method + " with value: " + "<empty>");
-                            method.invoke(this, "<empty>");
+                            method.invoke(this, "");
                         } else if (method.getParameterTypes()[0].isAssignableFrom(BigDecimal.class)) {
                             Log.Debug(this, "Set : " + method + " with value: 0");
                             method.invoke(this, BigDecimal.ZERO);
