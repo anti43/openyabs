@@ -81,6 +81,16 @@ SPACER_BEFORE_TERM = ('<text:p text:style-name="P9"/><text:p text:style-name="P9
                       '<text:placeholder text:placeholder-type="text">&lt;item.contact.zahlungsziel&gt;')
 assert content.count(SPACER_BEFORE_TERM) == 1, content.count(SPACER_BEFORE_TERM)
 content = content.replace(SPACER_BEFORE_TERM, SPACER_BEFORE_TERM[len('<text:p text:style-name="P9"/>'):])
+# the address window: a company or club is the addressee (UStG § 14: the name of the recipient), the
+# person below it. Line 1 the company (contact field "Firma", empty for private persons), line 2 the
+# title with the name of the person. Same number of lines as before (title / name).
+ADDRESS_NAME = ('<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.title&gt;</text:placeholder></text:p>'
+                '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.fullname&gt;</text:placeholder></text:p>')
+assert content.count(ADDRESS_NAME) == 1
+content = content.replace(ADDRESS_NAME,
+                          '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.company&gt;</text:placeholder></text:p>'
+                          '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.title&gt;</text:placeholder> '
+                          '<text:placeholder text:placeholder-type="text">&lt;item.contact.fullname&gt;</text:placeholder></text:p>')
 
 ph = lambda n: '<text:placeholder text:placeholder-type="text">&lt;%s&gt;</text:placeholder>' % n
 def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
