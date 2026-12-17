@@ -274,6 +274,24 @@ public final class ItemService {
     }
 
     /**
+     * Copies an existing document (e.g. an invoice) into a new offer without
+     * modifying the source document.
+     */
+    public static Item toOffer(Item source, MPTableModel positions) {
+        Item i2 = (Item) source.clone(Context.getOffer());
+        resetDefaultName(source, i2);
+        i2.setInttype(Item.TYPE_OFFER);
+        i2.setIntstatus(Item.STATUS_IN_PROGRESS);
+        i2.setIDS(-1);
+        i2.defineFormatHandler(new FormatHandler(i2));
+        if (!i2.save()) {
+            return null;
+        }
+        SubItem.saveModel(i2, positions, true, true);
+        return i2;
+    }
+
+    /**
      * Ensures an invoice has status "finished" (abgeschlossen) and a plausible
      * end date, and saves the item if something changed. Orders, offers and
      * other non-invoice types are left untouched.

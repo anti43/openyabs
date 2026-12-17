@@ -221,6 +221,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     }
     private final JButton einvoiceButton = new JButton(Messages.CREATE_X_INVOICE + " ▾");
     private final JButton createButton = new JButton(Messages.ITEM_CREATE + " ▾");
+    private final JMenuItem toOffer = new JMenuItem(Messages.ITEM_CREATE_OFFER.toString());
     private final JMenuItem toOrder = new JMenuItem(text("ItemPanel2.toorder.text_1"));
     private final JMenuItem toInvoice = new JMenuItem(text("ItemPanel2.toinvoice._Label"));
     private final JMenuItem toDeposit = new JMenuItem(Messages.CREATE_DEPOSIT.toString());
@@ -673,11 +674,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         create.add(deliveryNote);
         create.add(orderConfirmation);
         create.addSeparator();
+        toOffer.addActionListener(e -> convertToOffer());
         toOrder.addActionListener(e -> convertToOrder());
         toInvoice.addActionListener(e -> convertToInvoice(Item.TYPE_INVOICE));
         toDeposit.addActionListener(e -> convertToInvoice(Item.TYPE_DEPOSIT));
         toPartPayment.addActionListener(e -> convertToInvoice(Item.TYPE_PART_PAYMENT));
         toCredit.addActionListener(e -> convertToInvoice(Item.TYPE_CREDIT));
+        create.add(toOffer);
         create.add(toOrder);
         create.add(toInvoice);
         //no new deposits (the same as a partial payment); existing ones are still deducted
@@ -826,6 +829,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             Component row = refInvoiceRow.getParent();
             (row != null ? row : refInvoiceRow).setVisible(t == Item.TYPE_CREDIT);
         }
+        toOffer.setEnabled(t == Item.TYPE_INVOICE && dataOwner != null && dataOwner.isExisting());
         toOrder.setEnabled(t != Item.TYPE_ORDER && t != Item.TYPE_INVOICE);
         toInvoice.setEnabled(t != Item.TYPE_INVOICE);
         boolean partialAllowed = t != Item.TYPE_INVOICE && t != Item.TYPE_DEPOSIT && t != Item.TYPE_PART_PAYMENT;
@@ -1178,6 +1182,15 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
         item.doClick(0);
         return true;
+    }
+
+    private void convertToOffer() {
+        dataOwner.getPanelData(this);
+        positions.stopEditing();
+        Item i2 = ItemService.toOffer(dataOwner, positions.getModel());
+        if (i2 != null) {
+            mpv5.YabsViewProxy.instance().addTab(i2, true);
+        }
     }
 
     private void convertToOrder() {

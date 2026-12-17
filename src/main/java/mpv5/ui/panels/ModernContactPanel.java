@@ -210,7 +210,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
     private Related chosenRelated;
     private boolean loading;
     //new documents / products of the contact: one "Create" menu
-    private final JButton createButton = ModernTheme.actionButton(new JButton(Messages.ITEM_CREATE + " \u25BE"), "/images/16/add.png");
+    private final JButton createButton = ModernTheme.actionButton(new JButton(Messages.ITEM_CREATE + " \u25BE"), null);
     private final JMenuItem newOffer = new JMenuItem(text("ContactPanel.button_offer.text"));
     private final JMenuItem newOrder = new JMenuItem(text("ContactPanel.button_order.text"));
     private final JMenuItem newInvoice = new JMenuItem(text("ContactPanel.button_bill._Label"));

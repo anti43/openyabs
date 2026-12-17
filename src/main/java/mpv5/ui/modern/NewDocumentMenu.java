@@ -55,7 +55,7 @@ public final class NewDocumentMenu {
      * @return the "Create ▾" button with its menu (Alt+E)
      */
     public static JButton button(Supplier<List<? extends DatabaseObject>> products) {
-        JButton b = ModernTheme.actionButton(new JButton(Messages.ITEM_CREATE + " ▾"), "/images/16/add.png");
+        JButton b = ModernTheme.actionButton(new JButton(Messages.ITEM_CREATE + " ▾"), null);
         b.setToolTipText(Messages.PRODUCT_CREATE_TIP.toString());
         DropDown.install(b, menu(products), mpv5.ui.toolbars.ModernCommandBar.CREATE_MENU.getKeyCode());
         b.setEnabled(allowed());

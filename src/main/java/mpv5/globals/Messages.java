@@ -1444,6 +1444,7 @@ public enum Messages {
     ITEM_SECTION_POSITIONS("Positions"),
     ITEM_SECTION_FILES("Files"),
     ITEM_CREATE("Create"),
+    ITEM_CREATE_OFFER("Create Offer"),
     PRODUCT_CREATE_TIP("A new offer, order or invoice with the product(s) as positions"),
     PRODUCT_CREATE_NONE("Please select a saved product first."),
     ITEM_CANCEL("Cancel invoice"),
