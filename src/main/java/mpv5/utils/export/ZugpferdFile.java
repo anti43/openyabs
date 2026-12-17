@@ -1406,7 +1406,7 @@ public class ZugpferdFile implements Waitable {
     private static final Set<String> UNIT_CODES = new HashSet<String>(Arrays.asList(
             "C62", "H87", "EA", "XPP", "XPK", "XBX", "XCT", "XPA", "XRO", "XBG", "XBO", "XCN", "XPL", "E48", "P1", "LS",
             "SET", "PR", "PK", "NAR", "NPR", "SEC", "MIN", "HUR", "DAY", "WEE", "MON", "ANN", "QAN",
-            "KGM", "GRM", "MGM", "TNE", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "HAR", "MTQ", "CMQ",
+            "KGM", "GRM", "MGM", "TNE", "DTN", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "HAR", "ARE", "MTQ", "CMQ",
             "LTR", "MLT", "HLT", "KWH", "MWH", "KWT", "WTT", "KVA", "AMP", "VLT", "KTM", "KMH", "TKM", "D64",
             "ZP", "ZZ", "A9", "E49", "E50", "E51", "E53", "KT", "KMQ", "B4", "LBR", "ONZ", "FOT", "INH", "GLL"));
 
@@ -1423,6 +1423,10 @@ public class ZugpferdFile implements Waitable {
             {"KGM", "kg"}, {"GRM", "g"}, {"TNE", "t"},
             {"MTR", "m"}, {"KMT", "km"}, {"CMT", "cm"}, {"MMT", "mm"},
             {"MTK", "m2", "m²", "qm"}, {"MTQ", "m3", "m³", "cbm"},
+            {"HAR", "ha", "hektar", "hectare", "hectares"},
+            {"ARE", "a", "ar", "are"},
+            {"KMK", "km2", "km²", "qkm"},
+            {"DTN", "dt", "dz", "dezitonne", "doppelzentner"},
             {"LTR", "l", "liter"},
             {"KWH", "kwh"},
             {"LS", "pauschal", "psch", "psch.", "pausch.", "pauschale", "lump sum", "flat"},
