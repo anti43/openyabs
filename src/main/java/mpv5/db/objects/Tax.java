@@ -98,6 +98,25 @@ public class Tax extends DatabaseObject {
     }
 
     /**
+     * The id of the rate {@link #defaultValue()} returns
+     *
+     * @return the tax id, 1 if no rate matches
+     */
+    public static int defaultId() {
+        try {
+            BigDecimal v = defaultValue();
+            for (Tax t : all()) {
+                if (t.__getTaxvalue() != null && t.__getTaxvalue().compareTo(v) == 0) {
+                    return t.__getIDS();
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(Tax.class, e.getMessage());
+        }
+        return 1;
+    }
+
+    /**
      * Return the value for calculation, eg 1.19 for 19%
      * @param taxid
      * @return 

@@ -1338,7 +1338,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
      * @return the title of the tab of a record: its name; a new document
      * without one (e.g. started from a contact) "New: Invoice"
      */
-    static String tabName(DatabaseObject item) {
+    public static String tabName(DatabaseObject item) {
         String n = item.__getCname();
         if (n != null && !n.trim().isEmpty()) {
             return n;

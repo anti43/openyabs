@@ -1186,7 +1186,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         Item i2 = ItemService.toOrder(dataOwner, positions.getModel());
         //the order in a new tab, this one keeps the offer (issue #58)
         mpv5.YabsViewProxy.instance().addTab(i2, true);
-        Popup.notice(i2 + Messages.INSERTED.getValue());
     }
 
     /**
@@ -1218,7 +1217,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (i2 != null) {
             //the new document in a new tab, this one keeps the order (issue #58)
             mpv5.YabsViewProxy.instance().addTab(i2, true);
-            Popup.notice(i2 + Messages.INSERTED.getValue());
         }
     }
 
@@ -1931,7 +1929,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     inttype_ = dataOwner.__getInttype();
                     updateTypeControls();
                     exposeData();
-                    setTabTitle(cname_);
+                    setTabTitle(mpv5.ui.frames.MPView.tabName(dataOwner));
                     tb.setFavourite(Favourite.isFavourite(object));
                     tb.setEditable(!object.isReadOnly());
                     tb.updateCopyBanner();
@@ -2405,7 +2403,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             positions.prepareSave();
             ItemService.savePositions(dataOwner, positions.getModel(), true, positions.getUsedOrders());
         }
-        setTabTitle(dataOwner.__getCname());
+        setTabTitle(mpv5.ui.frames.MPView.tabName(dataOwner));
         for (Runnable r : new ArrayList<Runnable>(afterSaveRunnables)) {
             r.run();
         }
