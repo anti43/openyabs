@@ -257,6 +257,10 @@ public final class FirstStart extends JFrame {
         ModernTheme.roomyCombo(languageBox);
         ModernTheme.roomyCombo(localeBox);
         ModernTheme.roomyCombo(cCountry);
+        //the list keeps the stored (English) names, it shows them in the chosen language
+        final javax.swing.ListCellRenderer<? super String> countryRenderer = cCountry.getRenderer();
+        cCountry.setRenderer((list, value, index, selected, focus)
+                -> countryRenderer.getListCellRendererComponent(list, countryLabel(value), index, selected, focus));
         selectLanguageItem(germanSelected);
         reloadLocaleChoices(FirstStartSetup.defaultLocaleForLanguage(germanSelected, systemLocale));
         selectCountryForLocale(selectedLocaleId());
@@ -615,8 +619,40 @@ public final class FirstStart extends JFrame {
         stockHint.setFont(ModernTheme.font(-1, Font.PLAIN));
         c.addFull(stockHint);
         PrimaryButton next = new PrimaryButton(t(Messages.FIRSTSTART_NEXT), null);
-        next.addActionListener(e -> show("folders"));
+        next.addActionListener(e -> {
+            if (bankDetailsValid()) {
+                show("folders");
+            }
+        });
         return page(t(Messages.FIRSTSTART_COMPANY_TITLE), t(Messages.FIRSTSTART_COMPANY_INTRO), c, "form", next);
+    }
+
+    /**
+     * An IBAN or BIC that is entered must be valid: it becomes the account on
+     * invoices, in the payment QR code and in e-invoices
+     *
+     * @return true if both are empty or valid, else a message is shown
+     */
+    private boolean bankDetailsValid() {
+        StringBuilder problems = new StringBuilder();
+        String iban = cIban.getText() == null ? "" : cIban.getText().trim();
+        if (!iban.isEmpty() && !mpv5.utils.text.Iban.isValid(iban)) {
+            problems.append(t(Messages.ZUGFERD_INVALID_IBAN)).append(": ").append(iban);
+        }
+        String bic = cBic.getText() == null ? "" : cBic.getText().trim();
+        if (!bic.isEmpty() && !mpv5.utils.text.Iban.isValidBic(bic)) {
+            if (problems.length() > 0) {
+                problems.append("\n");
+            }
+            problems.append(t(Messages.ZUGFERD_INVALID_BIC)).append(": ").append(bic);
+        }
+        if (problems.length() == 0) {
+            return true;
+        }
+        javax.swing.JOptionPane.showMessageDialog(this, problems.toString(), t(Messages.FIRSTSTART_COMPANY_TITLE),
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+        (iban.isEmpty() || mpv5.utils.text.Iban.isValid(iban) ? cBic : cIban).requestFocusInWindow();
+        return false;
     }
 
     /**
@@ -661,6 +697,22 @@ public final class FirstStart extends JFrame {
             l.add("Germany");
         }
         return l.toArray(new String[0]);
+    }
+
+    /**
+     * @param stored a country name of the bundled list (English)
+     * @return the name in the language chosen in the wizard
+     */
+    private String countryLabel(String stored) {
+        if (stored == null) {
+            return "";
+        }
+        String code = mpv5.utils.export.ZugpferdFile.toCountryCode(stored);
+        if (code == null || code.length() != 2) {
+            return stored;
+        }
+        String shown = new java.util.Locale("", code).getDisplayCountry(germanSelected ? java.util.Locale.GERMAN : java.util.Locale.ENGLISH);
+        return shown == null || shown.isEmpty() ? stored : shown;
     }
 
     /**

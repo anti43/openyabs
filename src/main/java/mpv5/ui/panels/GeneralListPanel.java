@@ -224,6 +224,11 @@ public final class GeneralListPanel extends javax.swing.JPanel {
         moveToView(6, 3);
         //the date of the document after the status
         moveToView(3, 4);
+        //the running number of the row (model column 0) says nothing next to the document number
+        int counter = listtable.convertColumnIndexToView(0);
+        if (counter >= 0) {
+            listtable.removeColumn(listtable.getColumnModel().getColumn(counter));
+        }
         listtable.putClientProperty(TableFormat.SHOW_HEADER, Boolean.TRUE);
         listtable.getTableHeader().setPreferredSize(null);
         listtable.getTableHeader().setFont(listtable.getFont().deriveFont(java.awt.Font.BOLD));
@@ -238,6 +243,21 @@ public final class GeneralListPanel extends javax.swing.JPanel {
         if (from >= 0 && viewIndex < listtable.getColumnCount() && from != viewIndex) {
             listtable.moveColumn(from, viewIndex);
         }
+    }
+
+    /**
+     * @return the name of the kind of record the list is grouped by, in the
+     * language of the user (not the class name)
+     */
+    private static String groupLabel(Context groupBy) {
+        Class<?> c = groupBy.getIdentityClass();
+        if (c == mpv5.db.objects.Contact.class) {
+            return Messages.TYPE_CONTACT.toString();
+        }
+        if (c == mpv5.db.objects.Product.class) {
+            return Messages.TYPE_PRODUCT.toString();
+        }
+        return c.getSimpleName();
     }
 
     private <T extends DatabaseObject> Built build(List<T> list) {
@@ -269,7 +289,7 @@ public final class GeneralListPanel extends javax.swing.JPanel {
                 Object[] data0 = new Object[columnCount()];
                 datalist.add(data0);
 
-                data0[0] = "<html><b>" + groupBy.getIdentityClass().getSimpleName() + "</b></html>";
+                data0[0] = "<html><b>" + groupLabel(groupBy) + "</b></html>";
                 data0[1] = key;
                 data0[2] = null;
                 data0[3] = null;

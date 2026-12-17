@@ -114,6 +114,9 @@ public class FormFieldsHandler {
                 maps.put("companyinfo." + strings[0], resolve(strings[0], strings[1], obj));
             }
         }
+        //the name of the company for the letterhead: the business name, else the owner (first and last name);
+        //companyinfo.name alone is the owner's last name
+        maps.put("companyinfo.company", companyName(maps));
         //the VAT ID of the company (stored as companyinfo.account1), required on invoices with
         //reverse charge or intra-community supplies (§ 14a UStG)
         Object vatId = maps.get("companyinfo.account1");
@@ -179,5 +182,22 @@ public class FormFieldsHandler {
      */
     static boolean isData(String key) {
         return mpv5.utils.export.BankAccount.KEY_ACCOUNTS.equals(key);
+    }
+
+    /**
+     * @param maps the form fields with the company info (companyinfo.*)
+     * @return companyinfo.business, else companyinfo.firstname and
+     * companyinfo.name
+     */
+    static String companyName(Map<String, Object> maps) {
+        String business = text(maps.get("companyinfo.business"));
+        if (!business.isEmpty()) {
+            return business;
+        }
+        return (text(maps.get("companyinfo.firstname")) + " " + text(maps.get("companyinfo.name"))).trim();
+    }
+
+    private static String text(Object o) {
+        return o == null || "null".equals(String.valueOf(o)) ? "" : String.valueOf(o).trim();
     }
 }

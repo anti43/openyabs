@@ -139,6 +139,10 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     //header
     private final JLabel displayname = new JLabel();
     private final MarkPaidButton markPaidButton = new MarkPaidButton();
+    /**
+     * Adds a payment (off for a cancelled invoice)
+     */
+    private JButton addPayment;
     private final JLabel meta = new JLabel();
     //customer
     private final LabeledCombobox contactname = ModernTheme.plain(new LabeledCombobox());
@@ -538,7 +542,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         paymentsTable.setModel(paymentsModel);
         ModernTheme.style(paymentsTable);
         amountColumn(paymentsTable, 1);
-        JButton addPayment = link(null, "/images/16/add.png");
+        addPayment = link(null, "/images/16/add.png");
         addPayment.setToolTipText(Messages.PAYMENT_ADD.toString());
         addPayment.addActionListener(e -> addPayment());
         JButton removePayment = link(null, "/images/16/remove.png");
@@ -853,7 +857,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         String n = name.getTextField().getText();
         String title;
         if (no != null && !no.isEmpty()) {
-            title = typeName + " " + no + (n != null && !n.isEmpty() ? "  ·  " + n : "");
+            //the description only if it says more than the number (its default)
+            boolean extra = n != null && !n.trim().isEmpty() && !n.trim().equals(no.trim());
+            title = typeName + " " + no + (extra ? "  ·  " + n : "");
         } else {
             title = Messages.ITEM_NEW + (typeName.isEmpty() ? "" : ": " + typeName);
         }
@@ -876,7 +882,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (date1.getDate() != null) {
             m.append(DateConverter.getDefDateString(date1.getDate()));
         }
-        String by = User.getUsername(intaddedby_);
+        String by = User.getCreatorName(intaddedby_);
         if (by != null && !by.isEmpty()) {
             m.append(" · ").append(by);
         }
@@ -928,6 +934,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
         if (!dataOwner.isExisting() || mpv5.ui.toolbars.RecordActions.isPendingCopy(this)) {
             if (!ensureSavedForExport()) {
+                return;
+            }
+        }
+        //a plugin (GoBD) finalizes the document when it is paid: that cannot be undone, ask first
+        if (getLockedDocument() == null) {
+            String notice = mpv5.plugin.ExtensionManager.instance().lockOnPaidNotice(dataOwner);
+            if (notice != null && !Popup.Y_N_dialog(this, notice, Messages.STATUS_PAID)) {
                 return;
             }
         }
@@ -1173,7 +1186,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         Item i2 = ItemService.toOrder(dataOwner, positions.getModel());
         //the order in a new tab, this one keeps the offer (issue #58)
         mpv5.YabsViewProxy.instance().addTab(i2, true);
-        Popup.notice(i2 + Messages.INSERTED.getValue());
     }
 
     /**
@@ -1205,7 +1217,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (i2 != null) {
             //the new document in a new tab, this one keeps the order (issue #58)
             mpv5.YabsViewProxy.instance().addTab(i2, true);
-            Popup.notice(i2 + Messages.INSERTED.getValue());
         }
     }
 
@@ -1225,7 +1236,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         }
         java.math.BigDecimal paid = mpv5.handler.Payments.paid(dataOwner.__getIDS());
         java.math.BigDecimal over = mpv5.handler.Payments.overpayment(dataOwner);
-        if (paymentIds.isEmpty()) {
+        boolean cancelled = dataOwner.__getIntstatus() == Item.STATUS_CANCELLED;
+        if (addPayment != null) {
+            addPayment.setEnabled(!cancelled);
+            addPayment.setToolTipText(cancelled ? Messages.PAYMENT_CANCELLED.toString() : Messages.PAYMENT_ADD.toString());
+        }
+        if (cancelled && !paymentIds.isEmpty()) {
+            paymentsInfo.setForeground(ModernTheme.muted());
+            paymentsInfo.setText(String.format(Messages.PAYMENT_STATE_CANCELLED.toString(),
+                    FormatNumber.formatLokalCurrency(paid)));
+        } else if (paymentIds.isEmpty()) {
             paymentsInfo.setForeground(ModernTheme.muted());
             paymentsInfo.setText(Messages.PAYMENT_HINT.toString());
         } else if (over.signum() > 0) {
@@ -1248,6 +1268,10 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private void addPayment() {
         if (dataOwner == null || !dataOwner.isExisting()) {
             Popup.notice(Messages.PAYMENT_SAVE_FIRST);
+            return;
+        }
+        if (dataOwner.__getIntstatus() == Item.STATUS_CANCELLED) {
+            Popup.notice(Messages.PAYMENT_CANCELLED);
             return;
         }
         java.math.BigDecimal open = mpv5.handler.Payments.open(dataOwner);
@@ -1905,7 +1929,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     inttype_ = dataOwner.__getInttype();
                     updateTypeControls();
                     exposeData();
-                    setTabTitle(cname_);
+                    setTabTitle(mpv5.ui.frames.MPView.tabName(dataOwner));
                     tb.setFavourite(Favourite.isFavourite(object));
                     tb.setEditable(!object.isReadOnly());
                     tb.updateCopyBanner();
@@ -2379,7 +2403,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             positions.prepareSave();
             ItemService.savePositions(dataOwner, positions.getModel(), true, positions.getUsedOrders());
         }
-        setTabTitle(dataOwner.__getCname());
+        setTabTitle(mpv5.ui.frames.MPView.tabName(dataOwner));
         for (Runnable r : new ArrayList<Runnable>(afterSaveRunnables)) {
             r.run();
         }

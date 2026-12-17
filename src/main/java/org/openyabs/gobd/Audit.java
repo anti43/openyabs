@@ -21,6 +21,7 @@ import static org.openyabs.gobd.GobdUtil.fmtDate;
 import static org.openyabs.gobd.GobdUtil.fmtDec;
 import static org.openyabs.gobd.GobdUtil.str;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -74,7 +75,8 @@ final class Audit {
         int verified = 0;
         for (Object[] r : rows) {
             String docNum = str(r[1]);
-            Path file = Paths.get(str(r[2]));
+            File archived = g.localArchived(str(r[2]));
+            Path file = archived == null ? Paths.get(str(r[2])) : archived.toPath();
             String stored = str(r[3]);
             String storedPrev = str(r[4]);
             boolean v2 = GobdUtil.toInt(r[5], 1) >= 2;

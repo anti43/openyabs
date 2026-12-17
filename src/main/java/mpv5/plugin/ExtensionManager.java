@@ -1200,6 +1200,28 @@ public final class ExtensionManager {
     }
 
     /**
+     * @param record a record about to be marked as paid
+     * @return the question of the first plugin that locks the record on
+     * payment, null if none does
+     */
+    public String lockOnPaidNotice(mpv5.db.common.DatabaseObject record) {
+        if (record == null || lockedDocumentProviders.isEmpty()) {
+            return null;
+        }
+        for (Owned<mpv5.plugin.api.LockedDocumentProvider> p : lockedDocumentProviders) {
+            try {
+                String n = p.value.lockOnPaidNotice(record);
+                if (n != null && !n.trim().isEmpty()) {
+                    return n;
+                }
+            } catch (Throwable t) {
+                Log.Debug(ExtensionManager.class, t);
+            }
+        }
+        return null;
+    }
+
+    /**
      * @return all registered GDPR privacy contributors from running plugins
      */
     public List<PrivacyContributor> privacyContributors() {

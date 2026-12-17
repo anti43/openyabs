@@ -246,8 +246,21 @@ public final class ItemService {
      * @param positions the positions of the view
      * @return the new, saved order
      */
+    /**
+     * The description of a document defaults to its number: a copy for a new
+     * document takes its own number then, not the number of the source
+     */
+    static void resetDefaultName(Item source, Item copy) {
+        String name = source.getCname() == null ? "" : source.getCname().trim();
+        String number = source.__getCnumber() == null ? "" : source.__getCnumber().trim();
+        if (name.isEmpty() || name.equals(number)) {
+            copy.setCname("");
+        }
+    }
+
     public static Item toOrder(Item source, MPTableModel positions) {
         Item i2 = (Item) source.clone(Context.getOrder());
+        resetDefaultName(source, i2);
         i2.setInttype(Item.TYPE_ORDER);
         i2.setIDS(-1);
         i2.defineFormatHandler(new FormatHandler(i2));
@@ -417,6 +430,7 @@ public final class ItemService {
             case Item.TYPE_DEPOSIT:
             case Item.TYPE_CREDIT:
                 i2 = (Item) source.clone(contextOf(itemType));
+                resetDefaultName(source, i2);
                 break;
             default:
                 return null;

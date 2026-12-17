@@ -237,6 +237,9 @@ public class ProductPanel extends javax.swing.JPanel implements DataPanel, MPCBS
     public void setDataOwner(DatabaseObject object, boolean populate) {
         dataOwner = (Product) object;
         if (populate) {
+            if (!dataOwner.isExisting() && dataOwner.__getTaxids() == 1) {
+                dataOwner.setTaxids(Tax.defaultId());
+            }
             dataOwner.setPanelData(this);
             this.exposeData();
 

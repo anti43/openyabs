@@ -61,7 +61,7 @@ ITEM_EXTRA = ['item.servicedate', 'item.netvaluef', 'item.taxvaluef', 'item.gros
               'item.vatgroup1.category', 'item.vatgroup1.note', 'item.taxnotes',
               'item.correctedinvoice', 'item.correctedinvoicenumber', 'item.correctedinvoicedate',
               'item.currency', 'item.incoterms', 'item.netweight', 'item.grossweight', 'item.packages']
-COMPANY = ['companyinfo.' + k for k in ['business', 'firstname', 'name', 'street', 'zip', 'city', 'country', 'phoneprefix', 'phone',
+COMPANY = ['companyinfo.' + k for k in ['company', 'business', 'firstname', 'name', 'street', 'zip', 'city', 'country', 'phoneprefix', 'phone',
            'fax', 'email', 'account', 'banknumber', 'bankname', 'account1', 'taxnumber', 'taxauthority', 'taxmandant',
            'taxadvsior', 'taxadvjob', 'payterm', 'sepacreditorid', 'vatid', 'eori', 'peppolid']]
 
@@ -426,7 +426,12 @@ def body(blocks):
     return ''.join(x)
 
 SENDER = ('<text:span text:style-name="T7">Firma · Musterstrasse <text:s/>· D-66663 Musterheim</text:span>',
-          '<text:span text:style-name="T7">%s · %s · %s %s</text:span>' % (ph('companyinfo.name'), ph('companyinfo.street'), ph('companyinfo.zip'), ph('companyinfo.city')))
+          '<text:span text:style-name="T7">%s · %s · %s %s</text:span>' % (ph('companyinfo.company'), ph('companyinfo.street'), ph('companyinfo.zip'), ph('companyinfo.city')))
+# the company address on the right: the postcode with the city
+COMPANY_CITY = '<text:p text:style-name="P27">' + ph('companyinfo.city') + '</text:p>'
+def company_zip(c):
+    assert COMPANY_CITY in c
+    return c.replace(COMPANY_CITY, '<text:p text:style-name="P27">' + ph('companyinfo.zip') + ' ' + ph('companyinfo.city') + '</text:p>', 1)
 DUPLICATE_NAME = re.compile(r'<text:p text:style-name="P12"><text:span text:style-name="T5">\(</text:span>.*?<text:span text:style-name="T5">\)</text:span></text:p>')
 TOTALS = re.compile(r'<table:table table:name="Tabelle3".*?</table:table>')
 
@@ -438,7 +443,7 @@ def make(fname, title, kind, groups, prefix=None, cprefix=None, blocks=None, tot
     else:
         # the sender line from the company information; the name only once
         assert SENDER[0] in c
-        c = c.replace(SENDER[0], SENDER[1], 1)
+        c = company_zip(c.replace(SENDER[0], SENDER[1], 1))
         c, n = DUPLICATE_NAME.subn('', c, 1)
         assert n == 1
         if date_field:
@@ -523,7 +528,7 @@ def make(fname, title, kind, groups, prefix=None, cprefix=None, blocks=None, tot
     return len(data)
 
 item = fields('items', 'item.') + ITEM_EXTRA
-contact_of = lambda p: fields('contacts', p) + [p + 'eori', p + 'peppolid']
+contact_of = lambda p: fields('contacts', p) + [p + 'eori', p + 'peppolid', p + 'salutation']
 product_fields = fields('products', 'product.') + ['product.hscode', 'product.origincountry', 'product.netweight']
 positions = ['item.xtable1 (Positionstabelle: Tabelle mit dem Namen xtable1)']
 # type, title, label of the total
@@ -538,14 +543,17 @@ for tid, title, total in TYPES:
     made.append((tid, title, 'demo-%02d.odt' % tid, make('demo-%02d.odt' % tid, title, 'item', g, total_label=total, tid=tid)))
 
 R = 'reminder.item.'
-REMINDER = [('p', 'Sehr geehrte Damen und Herren,'),
-            ('p', 'zu unserer Rechnung Nr. {reminder.item.cnumber} vom {reminder.item.dateadded} über {reminder.item.grosvaluef} konnten wir bis heute keinen Zahlungseingang feststellen.'),
+REMINDER = [('p', '{reminder.item.contact.salutation}'),
+            ('p', 'unsere Rechnung Nr. {reminder.item.cnumber} vom {reminder.item.dateadded} über {reminder.item.grosvaluef} ist noch nicht vollständig bezahlt.'),
             ('t', [('Rechnungsnummer', '{reminder.item.cnumber}'), ('Rechnungsdatum', '{reminder.item.dateadded}'),
-                   ('Fällig seit', '{reminder.item.paymentduedate}'), ('Offener Betrag', '{reminder.item.grosvaluef}'),
-                   ('Mahngebühr', '{reminder.extravalue}'), ('Mahnstufe', '{reminder.stage}')]),
+                   ('Fällig seit', '{reminder.item.paymentduedate}'), ('Rechnungsbetrag', '{reminder.item.grosvaluef}'),
+                   ('Bereits bezahlt', '{reminder.item.paidvaluef}'), ('Offener Betrag', '{reminder.item.openvaluef}'),
+                   ('Mahngebühr', '{reminder.extravaluef}'), ('Zu zahlen', '{reminder.totalf}'), ('Mahnstufe', '{reminder.stage}')]),
             ('p', '{reminder.description}'),
-            ('p', 'Bitte überweisen Sie den offenen Betrag innerhalb von 7 Tagen auf unser Konto: IBAN {reminder.item.paymentiban}, BIC {reminder.item.paymentbic}, {reminder.item.paymentbank}. Sollten Sie inzwischen gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.'),
-            ('p', 'Mit freundlichen Grüßen'), ('p', '{companyinfo.name}')]
+            ('p', 'Bitte überweisen Sie den Betrag innerhalb von 7 Tagen auf unser Konto:'),
+            ('t', [('IBAN', '{reminder.item.paymentiban}'), ('BIC', '{reminder.item.paymentbic}'), ('Bank', '{reminder.item.paymentbank}')]),
+            ('p', 'Sollten Sie inzwischen gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.'),
+            ('p', 'Mit freundlichen Grüßen'), ('p', '{companyinfo.company}')]
 CONTACT = [('t', [('Kundennummer', '{contact.cnumber}'), ('Firma', '{contact.company}'), ('Anrede', '{contact.title}'),
                   ('Vorname', '{contact.prename}'), ('Name', '{contact.cname}'), ('Straße', '{contact.street}'),
                   ('PLZ / Ort', '{contact.zip} {contact.city}'), ('Land', '{contact.country}'), ('Telefon', '{contact.mainphone}'),
@@ -570,11 +578,11 @@ CONVERSATION = [('t', [('Datum', '{conversation.date}'), ('Betreff', '{conversat
 ACTIVITY_TOTAL = [('t', [('Gesamtbetrag (brutto)', '{item.grosvaluef}')])]
 # mass print (Serienbrief): a letter to each chosen contact with the text written in the mass print view
 MASSPRINT = [('p', '{massprint.intro} {contact.fullname},'), ('p', '{massprint.content}'),
-             ('p', 'Mit freundlichen Grüßen'), ('p', '{companyinfo.name}')]
+             ('p', 'Mit freundlichen Grüßen'), ('p', '{companyinfo.company}')]
 massprint_fields = ['massprint.' + k for k in ['cname', 'intro', 'gender', 'content', 'dateadded', 'addedby']]
-reminder_fields = [f for f in fields('reminders', 'reminder.') if f != 'reminder.itemsids' and f != 'reminder.stagesids'] + ['reminder.stage', 'reminder.count']
+reminder_fields = [f for f in fields('reminders', 'reminder.') if f != 'reminder.itemsids' and f != 'reminder.stagesids'] + ['reminder.stage', 'reminder.count', 'reminder.extravaluef', 'reminder.totalf']
 OTHERS = [
-    (7, 'Mahnung zu Rechnung', 'other', [('Mahnung', reminder_fields), ('Rechnung', fields('items', R) + [R + 'grosvaluef', R + 'paymentduedate', R + 'paymentiban']), ('Firma', COMPANY)],
+    (7, 'Mahnung zu Rechnung', 'other', [('Mahnung', reminder_fields), ('Rechnung', fields('items', R) + [R + 'grosvaluef', R + 'paidvaluef', R + 'openvaluef', R + 'paymentduedate', R + 'paymentiban', R + 'paymentbic', R + 'paymentbank']), ('Firma', COMPANY)],
      dict(prefix=R, cprefix=R + 'contact.', blocks=REMINDER, date_field='reminder.dateadded')),
     (8, 'Kontaktdatenblatt', 'other', [('Kontakt', contact_of('contact.')), ('Firma', COMPANY)], dict(prefix='contact.', cprefix='contact.', blocks=CONTACT)),
     (5, 'Artikeldatenblatt', 'other', [('Artikel', product_fields), ('Firma', COMPANY)], dict(prefix='product.', cprefix='product.', blocks=PRODUCT, addressee=False)),
@@ -632,7 +640,7 @@ def write_odt(fname, c):
     zo.close()
     open(os.path.join(OUT, fname), 'wb').write(out.getvalue())
     return len(out.getvalue())
-inv = compact_qr(vat_id(service_date(vat_layout(content.replace(SENDER[0], SENDER[1], 1)))))
+inv = compact_qr(vat_id(service_date(vat_layout(company_zip(content.replace(SENDER[0], SENDER[1], 1))))))
 inv, n = DUPLICATE_NAME.subn('', inv, 1)
 assert n == 1
 made.append((0, 'Rechnung (Standard)', 'invoice.odt', write_odt('invoice.odt', inv)))

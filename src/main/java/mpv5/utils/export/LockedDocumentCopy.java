@@ -68,8 +68,26 @@ public final class LockedDocumentCopy {
      */
     public static void offer(DatabaseObject record, File missing, LockedDocumentProvider provider) {
         String head = Messages.LOCKED_DOCUMENT_MISSING + "\n" + missing.getPath();
+        String settings = null;
+        if (provider != null) {
+            try {
+                String hint = provider.missingHint(record, missing);
+                if (hint != null && !hint.isBlank()) {
+                    head += "\n\n" + hint;
+                }
+                if (provider.setupRequired(record, missing)) {
+                    //the archive is not set up on this computer: fix that first, no duplicate
+                    Popup.notice(head + "\n\n" + Messages.LOCKED_DOCUMENT_SETUP_OPENING);
+                    provider.openSettings();
+                    return;
+                }
+                settings = provider.settingsLabel();
+            } catch (Throwable t) {
+                Log.Debug(LockedDocumentCopy.class, t);
+            }
+        }
         if (!(record instanceof Templateable) || !record.isExisting()) {
-            Popup.notice(head);
+            notice(head, settings, provider);
             return;
         }
         String refused = null;
@@ -87,7 +105,7 @@ public final class LockedDocumentCopy {
             }
         }
         if (refused != null) {
-            Popup.notice(head + "\n\n" + Messages.LOCKED_DOCUMENT_DUPLICATE_REFUSED + "\n" + refused);
+            notice(head + "\n\n" + Messages.LOCKED_DOCUMENT_DUPLICATE_REFUSED + "\n" + refused, settings, provider);
             return;
         }
         StringBuilder question = new StringBuilder(head).append("\n\n").append(Messages.LOCKED_DOCUMENT_DUPLICATE_ASK);
@@ -97,10 +115,42 @@ public final class LockedDocumentCopy {
                 question.append("\n- ").append(w);
             }
         }
-        if (!Popup.Y_N_dialog(question.toString())) {
-            return;
+        if (settings == null) {
+            if (!Popup.Y_N_dialog(question.toString())) {
+                return;
+            }
+        } else {
+            int c = Popup.choose(question.toString(), Popup.NOTICE, settings,
+                    Messages.LOCKED_DOCUMENT_DUPLICATE_CREATE.toString(), javax.swing.UIManager.getString("OptionPane.cancelButtonText"));
+            if (c == 0) {
+                openSettings(provider);
+                return;
+            }
+            if (c != 1) {
+                return;
+            }
         }
         create(record, missing, provider);
+    }
+
+    /**
+     * A notice, with a button opening the settings of the archive if the
+     * provider has them
+     */
+    private static void notice(String text, String settings, LockedDocumentProvider provider) {
+        if (settings == null) {
+            Popup.notice(text);
+        } else if (Popup.choose(text, Popup.NOTICE, settings, javax.swing.UIManager.getString("OptionPane.okButtonText")) == 0) {
+            openSettings(provider);
+        }
+    }
+
+    private static void openSettings(LockedDocumentProvider provider) {
+        try {
+            provider.openSettings();
+        } catch (Throwable t) {
+            Log.Debug(LockedDocumentCopy.class, t);
+        }
     }
 
     /**

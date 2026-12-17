@@ -58,6 +58,7 @@ import mpv5.db.objects.Expense;
 import mpv5.db.objects.Item;
 import mpv5.db.objects.Revenue;
 import mpv5.db.objects.SubItem;
+import mpv5.db.objects.Tax;
 import mpv5.db.objects.User;
 import mpv5.handler.Activity;
 import mpv5.handler.FormatHandler;
@@ -108,6 +109,10 @@ public final class Gobd {
      * changed without it)
      */
     final Inventory inventory;
+    /**
+     * Opens the GoBD settings (set by the plugin when it starts)
+     */
+    volatile Runnable openSettings;
 
     Gobd(ExtensionContext yabs) {
         this.yabs = yabs;
@@ -365,6 +370,114 @@ public final class Gobd {
             Log.Debug(Gobd.class, e);
         }
         return p;
+    }
+
+    /**
+     * @return true if the archive folder of this computer can not be shared
+     * by other computers: not set, or still the default folder in the YaBS
+     * data folder of this computer
+     */
+    boolean archiveLocalOnly() {
+        if (!archiveConfigured()) {
+            return true;
+        }
+        try {
+            Path set = Paths.get(yabs.settings().get(S_ARCHIVE, "").trim()).toAbsolutePath().normalize();
+            Path local = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().normalize();
+            return set.equals(local);
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, e);
+            return false;
+        }
+    }
+
+    /**
+     * @return the archive folders the finalized documents were archived in,
+     * as stored in the database (also those of other computers), without
+     * the year folder
+     */
+    List<String> usedArchiveFolders() {
+        java.util.LinkedHashSet<String> roots = new java.util.LinkedHashSet<String>();
+        try {
+            for (Object[] r : q("SELECT archive_path FROM gobd_document_lock")) {
+                String s = str(r[0]).trim();
+                if (s.isEmpty()) {
+                    continue;
+                }
+                String[] parts = s.split("[\\\\/]+");
+                int cut = s.length() - parts[parts.length - 1].length();
+                if (parts.length >= 2 && parts[parts.length - 2].matches("\\d{4}")) {
+                    cut -= parts[parts.length - 2].length() + 1;
+                }
+                String root = s.substring(0, Math.max(0, cut));
+                while (root.length() > 1 && (root.endsWith("/") || root.endsWith("\\"))) {
+                    root = root.substring(0, root.length() - 1);
+                }
+                if (!root.isEmpty()) {
+                    roots.add(root);
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(Gobd.class, e);
+        }
+        return new ArrayList<String>(roots);
+    }
+
+    /**
+     * @return why an archived original may be missing on this computer and
+     * how to fix it: the archive folder here, the folders used before (from
+     * the database) and the steps to bring the files into one shared folder
+     */
+    String archiveMissingHint() {
+        String here;
+        try {
+            here = archiveConfigured() ? archiveRoot().toAbsolutePath().toString() : tr("missing.notConfigured");
+        } catch (Exception e) {
+            here = String.valueOf(e.getMessage());
+        }
+        List<String> used = usedArchiveFolders();
+        String list = used.isEmpty() ? "-" : "- " + String.join("\n- ", used);
+        return tr(serverDatabase() ? "missing.hintShared" : "missing.hintLocal", here, list);
+    }
+
+    /**
+     * The archived file of a lock row on this computer. The row stores the
+     * absolute path on the computer that finalized; with a network database
+     * other computers reach the same shared archive under another path
+     * (another drive letter or mount point, Windows and Linux). If the stored
+     * path does not exist here, the file is looked up as
+     * {@code <year>/<file name>} in the archive folder set on this computer.
+     *
+     * @param stored the archive_path of the lock row
+     * @return the file here, else the stored path (missing), or null if blank
+     */
+    File localArchived(String stored) {
+        if (blank(stored)) {
+            return null;
+        }
+        String s = stored.trim();
+        File f = new File(s);
+        if (f.isFile()) {
+            return f;
+        }
+        String[] parts = s.split("[\\\\/]+");
+        if (parts.length >= 2) {
+            String year = parts[parts.length - 2];
+            String name = parts[parts.length - 1];
+            if (year.matches("\\d{4}") && !name.isEmpty() && !name.equals(".") && !name.equals("..")) {
+                try {
+                    String fallback = yabs.dataFolder().toPath().resolve("gobd-archive").toAbsolutePath().toString();
+                    Path root = Paths.get(yabs.settings().get(S_ARCHIVE, fallback).trim()).toAbsolutePath().normalize();
+                    Path c = root.resolve(year).resolve(name).normalize();
+                    if (c.startsWith(root) && Files.isRegularFile(c)) {
+                        return c.toFile();
+                    }
+                } catch (Exception e) {
+                    Log.Debug(Gobd.class, e);
+                }
+            }
+        }
+        return f;
     }
 
     static String currentUser() {
@@ -1048,10 +1161,64 @@ public final class Gobd {
         if (doc.__getNetvalue() == null || doc.getGrossAmount() == null) {
             errors.add(tr("mandatory.amounts"));
         }
-        if (subItems(doc).isEmpty()) {
+        List<SubItem> lines = subItems(doc);
+        if (lines.isEmpty()) {
             errors.add(tr("mandatory.positions"));
+        } else if (zeroRateWithoutReason(doc, lines)) {
+            errors.add(tr("mandatory.zeroRateReason"));
         }
         return errors;
+    }
+
+    /**
+     * § 14 Abs. 4 Nr. 8/9 UStG: an invoice with positions at 0 % must say why
+     * (small business, or a 0 % rate with a reason: exempt with an exemption
+     * code or note, reverse charge, intra-community supply, export ...). The
+     * 0 % rate of a new installation (exempt, no note) is no reason.
+     * Credit notes are left out: a cancellation repeats its original.
+     *
+     * @return true if a position has 0 % and nothing explains it
+     */
+    static boolean zeroRateWithoutReason(Item doc, List<SubItem> lines) {
+        if (doc.__getInttype() == Item.TYPE_CREDIT || mpv5.utils.export.SmallBusiness.isEnabled()) {
+            return false;
+        }
+        boolean zero = false;
+        for (SubItem l : lines) {
+            BigDecimal t = l.__getTaxpercentvalue();
+            BigDecimal amount = l.__getExternalvalue();
+            if ((t == null || t.signum() == 0) && amount != null && amount.signum() != 0) {
+                zero = true;
+                break;
+            }
+        }
+        if (!zero) {
+            return false;
+        }
+        //any 0 % rate with a reason will do (a position keeps the percentage, not the rate it came from)
+        for (Tax rate : Tax.all()) {
+            if (rate.__getTaxvalue() == null || rate.__getTaxvalue().signum() == 0) {
+                if (zeroRateHasReason(rate)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Exempt (E) is the category every 0 % rate gets automatically
+     * (FirstStartSetup.completeTaxRates): it is a reason only with an
+     * exemption code or note entered for the rate. Reverse charge,
+     * intra-community supply, export, outside the scope and zero rated name
+     * their legal basis themselves.
+     */
+    static boolean zeroRateHasReason(Tax rate) {
+        mpv5.utils.export.VatCategory cat = mpv5.utils.export.VatCategory.of(rate.__getCategorycode(), BigDecimal.ZERO);
+        if (cat == mpv5.utils.export.VatCategory.E) {
+            return !blank(rate.__getExemptioncode()) || !blank(rate.__getExemptionnote());
+        }
+        return cat.isZeroRate();
     }
 
     // ---------------------------------------------------------------- finalizing
@@ -1444,8 +1611,13 @@ public final class Gobd {
             //the year of the invoice (issue date), not of the day of finalizing
             int year = GobdUtil.yearOf(doc.__getDateadded());
             if (GobdUtil.isDraftNumber(doc.__getCnumber())) {
+                String draft = str(doc.__getCnumber()).trim();
                 doc.setCnumber(nextNumber(doc, year));
                 numberedNow = true;
+                //the description was the draft number (its default): it shows the final number now
+                if (str(doc.getCname()).trim().equals(draft)) {
+                    doc.setCname(doc.__getCnumber());
+                }
             }
             //status finished and end date (without an own save)
             mpv5.handler.ItemService.ensureFinishedAndEndDate(doc, false);
@@ -1885,6 +2057,10 @@ public final class Gobd {
                 rev.setInternalvalue(nz(line.__getInternalvalue()));
                 rev.setDiscount(nz(line.__getDiscount()));
                 rev.setTaxpercentvalue(nz(line.__getTaxpercentvalue()));
+                //the same article and kind of line (product statistics, credit-note list of the product, e-invoice)
+                rev.setOriginalproductsids(line.__getOriginalproductsids());
+                rev.setInttype(line.getInttype());
+                rev.setLinkurl(str(line.__getLinkurl()));
                 rev.setDatedelivery(storno.__getDatetodo());
                 rev.setDateadded(new Date());
                 rev.setGroupsids(storno.__getGroupsids());
@@ -2277,6 +2453,12 @@ public final class Gobd {
                     error(tr("error.blockManualCancel"));
                     return false;
                 }
+                if (oldStatus == Item.STATUS_CANCELLED && newStatus != Item.STATUS_CANCELLED && !creatingStorno) {
+                    logAudit("INVOICE", doc.__getIDS(), "BLOCKED_UNCANCEL", "intstatus=" + oldStatus, "intstatus=" + newStatus, hash,
+                            tr("audit.msg.blockedUncancel", lock[1]));
+                    error(tr("error.blockUncancel"));
+                    return false;
+                }
                 if (oldStatus != newStatus) {
                     String o = Item.getStatusString(oldStatus);
                     String n = Item.getStatusString(newStatus);
@@ -2612,7 +2794,44 @@ public final class Gobd {
             @Override
             public File lockedDocument(DatabaseObject record) {
                 Object[] lock = lockOf(record);
-                return lock == null || blank(str(lock[7])) ? null : new File(str(lock[7]).trim());
+                return lock == null ? null : localArchived(str(lock[7]));
+            }
+
+            @Override
+            public String missingHint(DatabaseObject record, File missing) {
+                return archiveMissingHint();
+            }
+
+            @Override
+            public String lockOnPaidNotice(DatabaseObject record) {
+                //paid finalizes a GoBD document automatically (autoFinalizeIfPaid)
+                if (!(record instanceof Item) || !boolSetting(S_AUTOLOCK, true)) {
+                    return null;
+                }
+                Item doc = (Item) record;
+                if (!isGobdItemType(doc.__getInttype()) || (doc.isExisting() && lockRecord(doc.__getIDS()) != null)) {
+                    return null;
+                }
+                return tr("views.confirmPaidFinalize", str(doc.__getCnumber()));
+            }
+
+            @Override
+            public boolean setupRequired(DatabaseObject record, File missing) {
+                //several computers on one database, but the archive here is local only
+                return serverDatabase() && archiveLocalOnly() && openSettings != null;
+            }
+
+            @Override
+            public String settingsLabel() {
+                return openSettings == null ? null : tr("missing.openSettings");
+            }
+
+            @Override
+            public void openSettings() {
+                Runnable r = openSettings;
+                if (r != null) {
+                    r.run();
+                }
             }
 
             @Override
@@ -2784,9 +3003,9 @@ public final class Gobd {
             error(tr("error.noArchiveFile"));
             return;
         }
-        File f = new File(archivePath.trim());
+        File f = localArchived(archivePath);
         if (!f.exists()) {
-            error(tr("error.archiveFileMissing", archivePath));
+            error(tr("error.archiveFileMissing", archivePath) + "\n\n" + archiveMissingHint());
             return;
         }
         yabs.openFile(f);

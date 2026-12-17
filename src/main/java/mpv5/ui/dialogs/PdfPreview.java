@@ -179,6 +179,10 @@ public final class PdfPreview extends JFrame {
         } catch (Exception e) {
             Log.Debug(this, e);
         }
+        //Escape closes the preview, as in the other dialogs
+        getRootPane().registerKeyboardAction(e -> dispose(),
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+                javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
         pages.setLayout(new BoxLayout(pages, BoxLayout.PAGE_AXIS));
         pages.setBackground(new Color(0x80, 0x84, 0x8a));
         pages.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(12), ModernTheme.px(12), ModernTheme.px(12), ModernTheme.px(12)));

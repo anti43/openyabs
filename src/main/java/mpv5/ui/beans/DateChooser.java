@@ -174,13 +174,34 @@ public class DateChooser extends javax.swing.JPanel {
         add(jButton1);
     }// </editor-fold>//GEN-END:initComponents
 
+    /**
+     * Enables or disables the date field and the calendar button as well (a
+     * locked document must not take a new date)
+     */
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        if (jSpinner1 != null) {
+            jSpinner1.setEnabled(enabled);
+        }
+        if (jButton1 != null) {
+            jButton1.setEnabled(enabled);
+        }
+    }
+
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+        if (!isEnabled()) {
+            return;
+        }
         dialog();
 
         d.setVisible(true);
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jButton1MouseClicked
+        if (!isEnabled()) {
+            return;
+        }
         dialog();
         d.setLocation(evt.getLocationOnScreen());
         d.setVisible(true);

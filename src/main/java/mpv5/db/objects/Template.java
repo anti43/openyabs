@@ -232,11 +232,24 @@ public class Template extends DatabaseObject {
      * @throws Exception
      */
     public synchronized File getFile() throws Exception {
+        //the cache folder is emptied when a YaBS exits (also another YaBS
+        //using the same folder): fetch the file again instead of reading an
+        //empty or missing one ("InputStream is not a zip")
+        if (file != null && (!file.isFile() || file.length() == 0)) {
+            Log.Debug(this, "Template file gone, fetching again: " + file);
+            file = null;
+        }
         if (file == null) {
             try {
+                File baseDir = FileDirectoryHandler.getTempDirAsFile().getCanonicalFile();
+                String generatedName = "~" + RandomText.getText() + "_" + safeName(getCname());
+                File targetFile = new File(baseDir, generatedName).getCanonicalFile();
+                String basePath = baseDir.getPath() + File.separator;
+                if (!targetFile.getPath().startsWith(basePath)) {
+                    throw new SecurityException("Invalid template cache path");
+                }
                 file = QueryHandler.instanceOf().clone(Context.getFiles()).
-                        retrieveFile(filename,
-                        new File(FileDirectoryHandler.getTempDir() + "~" + RandomText.getText() + "_" + safeName(getCname())));
+                        retrieveFile(filename, targetFile);
                 file.deleteOnExit();
             } catch (Exception e) {
                 //never delete the template because its file could not be read (once)

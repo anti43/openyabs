@@ -207,6 +207,20 @@ public class User extends DatabaseObject {
      * @param forId
      * @return A username if existing, else "unknown"
      */
+    /**
+     * For the header of a record: the user who created it, empty for a record
+     * not saved yet or an unknown user (instead of "unknown")
+     *
+     * @param forId the id of the user, 0 or less for none
+     * @return the user name or ""
+     */
+    public static String getCreatorName(int forId) {
+        if (forId <= 0 || !userCache.containsKey(Integer.toBinaryString(forId))) {
+            return "";
+        }
+        return userCache.get(Integer.toBinaryString(forId));
+    }
+
     public static String getUsername(int forId) {
         if (userCache.containsKey(Integer.toBinaryString(forId))) {
             return userCache.get(Integer.toBinaryString(forId));

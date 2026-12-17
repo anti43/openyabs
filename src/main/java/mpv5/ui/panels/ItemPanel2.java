@@ -3567,7 +3567,6 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
         SubItem.saveModel(i2, (MPTableModel) itemtable.getModel(), true, true);
         //the order in a new tab, this one keeps the offer (issue #58)
         mpv5.YabsViewProxy.instance().addTab(i2, true);
-        Popup.notice(i2 + Messages.INSERTED.getValue());
     }
 
     private void toInvoice(int itemType) {
@@ -3584,7 +3583,6 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
         if (i2 != null) {
             //the new document in a new tab, this one keeps the order (issue #58)
             mpv5.YabsViewProxy.instance().addTab(i2, true);
-            Popup.notice(i2 + Messages.INSERTED.getValue());
         }
     }
 

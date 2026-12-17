@@ -152,7 +152,7 @@ final class Views {
      * in the system
      */
     private void showArchived(DatabaseObject owner, String archivePath, String stamp) {
-        File f = blank(archivePath) ? null : new File(archivePath.trim());
+        File f = g.localArchived(archivePath);
         if (f != null && f.isFile() && f.getName().toLowerCase().endsWith(".pdf")) {
             mpv5.ui.dialogs.PdfPreview.show(f, owner, null, stamp);
         } else {
@@ -333,7 +333,13 @@ final class Views {
                 }
                 DatabaseObject current = panel.getDataOwner();
                 if (current instanceof Item) {
-                    g.finalizeDocument((Item) current, null);
+                    //cannot be undone: ask first
+                    int ok = javax.swing.JOptionPane.showConfirmDialog(parent(panel),
+                            g.tr("views.confirmFinalize", str(((Item) current).__getCnumber())), g.tr("views.finalizeBtn"),
+                            javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
+                    if (ok == javax.swing.JOptionPane.YES_OPTION) {
+                        g.finalizeDocument((Item) current, null);
+                    }
                 }
             });
             finalizeNow.setToolTipText(g.tr("views.finalizeTooltip"));
@@ -391,7 +397,7 @@ final class Views {
         panel.setContentLocked(true);
         //print, PDF, preview and e-invoice open the archived file instead of creating a new one
         if (!blank(path)) {
-            panel.setLockedDocument(new File(path));
+            panel.setLockedDocument(g.localArchived(path));
         }
         // Core status header pill already communicates Paid/Cancelled; avoid duplicate plugin pill
         panel.setPluginBadge(null);

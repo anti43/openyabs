@@ -369,12 +369,7 @@ public final class SubItem extends DatabaseObject implements Triggerable {
             String defunit = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defunit");
             i.setMeasure(defunit);
         }
-        BigDecimal deftax = BigDecimal.ZERO;
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("deftax")) {
-            int taxid = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("deftax", 0);
-            deftax = Tax.getTaxValue(taxid);
-        }
-        i.setTaxpercentvalue(deftax);
+        i.setTaxpercentvalue(Tax.defaultValue());
 
         BigDecimal defdiscount = BigDecimal.ZERO;
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defdiscount")) {
@@ -493,12 +488,8 @@ public final class SubItem extends DatabaseObject implements Triggerable {
             String defunit = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defunit");
             i.setMeasure(defunit);
         }
-        BigDecimal deftax = BigDecimal.ZERO;
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("deftax")) {
-            int taxid = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("deftax", 0);
-            deftax = Tax.getTaxValue(taxid);
-            i.setTaxpercentvalue(deftax);
-        }
+        BigDecimal deftax = Tax.defaultValue();
+        i.setTaxpercentvalue(deftax);
         Double defcount = 1d;
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defcount")) {
             defcount = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defcount", 0d);
@@ -862,11 +853,7 @@ public final class SubItem extends DatabaseObject implements Triggerable {
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defunit")) {
             defunit = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defunit");
         }
-        BigDecimal deftax = BigDecimal.ZERO;
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("deftax")) {
-            int taxid = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("deftax", 0);
-            deftax = Tax.getTaxValue(taxid);
-        }
+        BigDecimal deftax = Tax.defaultValue();
         Double defcount = 1d;
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("defcount")) {
             defcount = mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("defcount", 0d);

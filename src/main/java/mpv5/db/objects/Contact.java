@@ -497,6 +497,7 @@ public class Contact extends DatabaseObject implements Formattable, Templateable
         } else {
             map.put("fullname", getCname());
         }
+        map.put("salutation", salutation(title, prename, getCname(), iscompany));
 
         return super.resolveReferences(map);
     }
@@ -846,5 +847,32 @@ public class Contact extends DatabaseObject implements Formattable, Templateable
                     phone.trim().isEmpty() ? null : phone, mail.isEmpty() ? null : mail));
         }
         return party;
+    }
+
+    /**
+     * The salutation of a letter: "Sehr geehrter Herr Becker," / "Sehr geehrte
+     * Frau ..." only when the title (Anrede) says so, else "Guten Tag Hans
+     * Becker,"; a company without a person "Sehr geehrte Damen und Herren,"
+     * (the gender flag is not used: it is not reliably set)
+     *
+     * @return the salutation with the comma
+     */
+    static String salutation(String title, String prename, String name, boolean company) {
+        String t = title == null ? "" : title.trim().toLowerCase(java.util.Locale.ROOT).replace(".", "");
+        String n = name == null ? "" : name.trim();
+        String p = prename == null ? "" : prename.trim();
+        //a company: its name is no person to address, unless the title names one
+        boolean titled = t.startsWith("herr") || t.equals("mr") || t.startsWith("mister")
+                || t.startsWith("frau") || t.equals("ms") || t.equals("mrs") || t.startsWith("miss");
+        if (!n.isEmpty() && (!company || titled)) {
+            if (t.startsWith("herr") || t.equals("mr") || t.startsWith("mister")) {
+                return String.format(Messages.CONTACT_SALUTATION_MR.toString(), n);
+            }
+            if (t.startsWith("frau") || t.equals("ms") || t.equals("mrs") || t.startsWith("miss")) {
+                return String.format(Messages.CONTACT_SALUTATION_MS.toString(), n);
+            }
+            return String.format(Messages.CONTACT_SALUTATION_NEUTRAL.toString(), (p + " " + n).trim());
+        }
+        return Messages.CONTACT_SALUTATION_COMPANY.toString();
     }
 }
