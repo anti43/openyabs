@@ -1354,7 +1354,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         } catch (Exception ignored) {
         }
 
-        String username = hasDatabaseConnection() ? User.getUsername(intaddedby_) : "";
+        String username = hasDatabaseConnection() ? User.getCreatorName(intaddedby_) : "";
         addedByLabel.setText(username);
         if (dateadded_ != null) {
             issueDateChooser.setDate(dateadded_);

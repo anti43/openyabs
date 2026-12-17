@@ -266,6 +266,21 @@ public final class GobdUtil {
      * @param d a date or a database value
      * @return yyyy-MM-dd, "" for null
      */
+    /**
+     * @return a point in time as "yyyy-MM-dd HH:mm:ss" (a database timestamp
+     * printed itself with ".0" at the end)
+     */
+    public static String fmtTime(Object d) {
+        if (d == null) {
+            return "";
+        }
+        if (d instanceof Date) {
+            return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format((Date) d);
+        }
+        String s = d.toString().trim();
+        return s.matches(".*\\d{2}:\\d{2}:\\d{2}\\.0+$") ? s.substring(0, s.lastIndexOf('.')) : s;
+    }
+
     public static String fmtDate(Object d) {
         if (d == null) {
             return "";

@@ -582,7 +582,8 @@ public class Product extends DatabaseObject implements Formattable, Templateable
     * @param intinventorytype {@code 1} when inventory tracking is enabled
     * @param stock current stock value
     * @param threshold warn threshold value
-    * @return true if inventory tracking is enabled on a product and stock &lt;= threshold
+    * @return true if inventory tracking is enabled on a product, a threshold
+    * above 0 is set and stock &lt;= threshold
     */
    public static boolean isBelowThreshold(int inttype, int intinventorytype, BigDecimal stock, BigDecimal threshold) {
       if (inttype != TYPE_PRODUCT || intinventorytype != 1) {
@@ -590,7 +591,8 @@ public class Product extends DatabaseObject implements Formattable, Templateable
       }
       BigDecimal s = stock != null ? stock : BigDecimal.ZERO;
       BigDecimal t = threshold != null ? threshold : BigDecimal.ZERO;
-      return s.compareTo(t) <= 0;
+      //no threshold (0), no warning: a new product with stock 0 has not "reached" anything
+      return t.signum() > 0 && s.compareTo(t) <= 0;
    }
 
    @Override

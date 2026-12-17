@@ -66,6 +66,57 @@ public class Tax extends DatabaseObject {
     }
 
     /**
+     * The rate new positions start with: the user's default rate (user
+     * property "deftax"); without one 0 % for a small business, otherwise the
+     * standard rate (the highest rate on file)
+     *
+     * @return the rate in percent, 0 if there is none
+     */
+    public static BigDecimal defaultValue() {
+        try {
+            mpv5.db.objects.User u = mpv5.db.objects.User.getCurrentUser();
+            if (u != null && u.getProperties().hasProperty("deftax")) {
+                int taxid = u.getProperties().getProperty("deftax", 0);
+                if (taxid > 0) {
+                    return getTaxValue(taxid);
+                }
+            }
+            if (mpv5.utils.export.SmallBusiness.isEnabled()) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal max = BigDecimal.ZERO;
+            for (Tax t : all()) {
+                if (t.__getTaxvalue() != null && t.__getTaxvalue().compareTo(max) > 0) {
+                    max = t.__getTaxvalue();
+                }
+            }
+            return max;
+        } catch (Exception e) {
+            Log.Debug(Tax.class, e.getMessage());
+            return BigDecimal.ZERO;
+        }
+    }
+
+    /**
+     * The id of the rate {@link #defaultValue()} returns
+     *
+     * @return the tax id, 1 if no rate matches
+     */
+    public static int defaultId() {
+        try {
+            BigDecimal v = defaultValue();
+            for (Tax t : all()) {
+                if (t.__getTaxvalue() != null && t.__getTaxvalue().compareTo(v) == 0) {
+                    return t.__getIDS();
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(Tax.class, e.getMessage());
+        }
+        return 1;
+    }
+
+    /**
      * Return the value for calculation, eg 1.19 for 19%
      * @param taxid
      * @return 

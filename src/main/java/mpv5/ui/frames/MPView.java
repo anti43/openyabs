@@ -1253,9 +1253,9 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                     if (sameRecord(item, panel.getDataOwner())) {
                         getTabPane().setSelectedIndex(i);
                         if (tabTitle == null) {
-                            getTabPane().setTitleAt(i, item.__getCname());
+                            getTabPane().setTitleAt(i, tabName(item));
                         } else {
-                            getTabPane().setTitleAt(i, tabTitle + ": " + item.__getCname());
+                            getTabPane().setTitleAt(i, tabTitle + ": " + tabName(item));
                         }
                         proceed = false;
                         break;
@@ -1268,9 +1268,9 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             if (item.hasView() && (forceNew || mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "norecycletabs"))) {
                 final DataPanel p = ((DataPanel) item.getView());
                 if (tabTitle == null) {
-                    addTab((JComponent) p, item.__getCname());
+                    addTab((JComponent) p, tabName(item));
                 } else {
-                    addTab((JComponent) p, tabTitle + ": " + item.__getCname());
+                    addTab((JComponent) p, tabTitle + ": " + tabName(item));
                 }
                 p.setDataOwner(item, true);
             } else if (item.hasView()) {
@@ -1287,9 +1287,9 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                             getTabPane().setSelectedIndex(i);
                             panel.setDataOwner(item, true);
                             if (tabTitle == null) {
-                                getTabPane().setTitleAt(i, item.__getCname());
+                                getTabPane().setTitleAt(i, tabName(item));
                             } else {
-                                getTabPane().setTitleAt(i, tabTitle + ": " + item.__getCname());
+                                getTabPane().setTitleAt(i, tabTitle + ": " + tabName(item));
                             }
                             found = true;
                             break;
@@ -1301,9 +1301,9 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                         final DataPanel p = (DataPanel) item.getView();
 
                         if (tabTitle == null) {
-                            addTab((JComponent) p, item.__getCname());
+                            addTab((JComponent) p, tabName(item));
                         } else {
-                            addTab((JComponent) p, tabTitle + ": " + item.__getCname());
+                            addTab((JComponent) p, tabTitle + ": " + tabName(item));
                         }
                         Runnable runnable = new Runnable() {
                             @Override
@@ -1314,9 +1314,9 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                         SwingUtilities.invokeLater(runnable);
                     } catch (ClassCastException e) {
                         if (tabTitle == null) {
-                            addTab(item.getView(), item.__getCname());
+                            addTab(item.getView(), tabName(item));
                         } else {
-                            addTab(item.getView(), tabTitle + ": " + item.__getCname());
+                            addTab(item.getView(), tabTitle + ": " + tabName(item));
                         }
                     }
                 }
@@ -1334,6 +1334,21 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
      * @param item
      * @return
      */
+    /**
+     * @return the title of the tab of a record: its name; a new document
+     * without one (e.g. started from a contact) "New: Invoice"
+     */
+    public static String tabName(DatabaseObject item) {
+        String n = item.__getCname();
+        if (n != null && !n.trim().isEmpty()) {
+            return n;
+        }
+        if (item instanceof mpv5.db.objects.Item) {
+            return Messages.ITEM_NEW + ": " + mpv5.db.objects.Item.getTypeString(((mpv5.db.objects.Item) item).__getInttype());
+        }
+        return n == null ? "" : n;
+    }
+
     @Override
     public DataPanel addTab(DatabaseObject item) {
         return addTab(item, null);

@@ -249,14 +249,20 @@ public class Scheduler extends Thread {
                         c = Context.getOrder();
                         ItemType = "order";
                         prop = "hideunattentedorders";
-                        opens.and(new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS));
+                        opens.or(
+                                new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_IN_PROGRESS, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_PAUSED, QueryParameter.EQUALS));
                         use = "useorders";
                         break;
                     case 2:
                         c = Context.getOffer();
                         ItemType = "offer";
                         prop = "hideunacceptedoffers";
-                        opens.and(new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS));
+                        opens.or(
+                                new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_IN_PROGRESS, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_PAUSED, QueryParameter.EQUALS));
                         use = "useoffers";
                         break;
                     case 3:
@@ -272,7 +278,10 @@ public class Scheduler extends Thread {
                         c = Context.getConfirmation();
                         ItemType = "confirmation";
                         prop = "hideunattentedconfirmations";
-                        opens.and(new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS));
+                        opens.or(
+                                new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_IN_PROGRESS, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_PAUSED, QueryParameter.EQUALS));
                         use = "useconfirmations";
                         break;
                     case 5:
@@ -286,14 +295,18 @@ public class Scheduler extends Thread {
                         c = Context.getPartPayment();
                         ItemType = "partial payment";
                         prop = "hideunattentedpartpayments";
-                        opens.and(new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS));
+                        opens.or(
+                                new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_FINISHED, QueryParameter.EQUALS));
                         use = "usepartpayment";
                         break;
                     case 7:
                         c = Context.getDeposit();
                         ItemType = "deposit";
                         prop = "hideunattenteddeposits";
-                        opens.and(new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS));
+                        opens.or(
+                                new QueryParameter(c, "intstatus", Item.STATUS_QUEUED, QueryParameter.EQUALS),
+                                new QueryParameter(c, "intstatus", Item.STATUS_FINISHED, QueryParameter.EQUALS));
                         use = "usedeposit";
                         break;
                 }

@@ -801,10 +801,11 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         if (selectedGroup instanceof Group && ((Group) selectedGroup).__getIDS() > 1) {
             m.append(((Group) selectedGroup).__getCname()).append("   ·   ");
         }
-        if (dateadded_ != null) {
+        //a record not saved yet has no date of creation (shown as 01.01.1970 before)
+        if (dateadded_ != null && dateadded_.getTime() > 86400000L) {
             m.append(DateConverter.getDefDateString(dateadded_));
         }
-        String by = User.getUsername(intaddedby_);
+        String by = User.getCreatorName(intaddedby_);
         if (by != null && by.length() > 0) {
             m.append(" · ").append(by);
         }

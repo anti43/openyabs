@@ -27,7 +27,6 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JTable;
 import mpv5.Main;
-import mpv5.db.common.ConnectionTypeHandler;
 import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.DatabaseSearch;
@@ -52,6 +51,10 @@ public class MPCombobox extends javax.swing.JPanel {
     private int sortmode = 0;
     private JTable table;
     private boolean instantiated;
+    /**
+     * Enter was pressed on an entry picked in the list
+     */
+    private boolean enterCommitsSelection;
     private DataPanel receiver;
     private String prevSearch = "";
     private ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -78,13 +81,28 @@ public class MPCombobox extends javax.swing.JPanel {
 
             @Override
             public void keyPressed(KeyEvent e) {
+                //Enter commits the entry picked in the list before the field changes (see keyReleased)
+                enterCommitsSelection = e.getKeyCode() == KeyEvent.VK_ENTER && isSelectionCommitted();
+            }
+
+            @Override
+            public void keyReleased(KeyEvent e) {
+                //what the user typed (the field shows the selected entry later)
+                Object typed = jComboBox1.getEditor().getItem();
+                typedText = typed == null ? "" : String.valueOf(typed);
+                //searched after the key changed the field: searching on key press used the text
+                //without the last character, and the result then put that older text back
                 int code = e.getKeyCode();
                 if (code == KeyEvent.VK_ESCAPE || code == KeyEvent.VK_TAB
                         || code == KeyEvent.VK_SHIFT || code == KeyEvent.VK_CONTROL
-                        || code == KeyEvent.VK_ALT || code == KeyEvent.VK_META) {
+                        || code == KeyEvent.VK_ALT || code == KeyEvent.VK_META
+                        || code == KeyEvent.VK_UP || code == KeyEvent.VK_DOWN
+                        || code == KeyEvent.VK_LEFT || code == KeyEvent.VK_RIGHT
+                        || code == KeyEvent.VK_PAGE_UP || code == KeyEvent.VK_PAGE_DOWN
+                        || code == KeyEvent.VK_HOME || code == KeyEvent.VK_END) {
                     return;
                 }
-                if (code == KeyEvent.VK_ENTER && isSelectionCommitted()) {
+                if (code == KeyEvent.VK_ENTER && enterCommitsSelection) {
                     //the user picked an entry of the list (e.g. with the arrow keys): Enter selects it,
                     //searching again for its text would replace the selection
                     return;
@@ -95,13 +113,6 @@ public class MPCombobox extends javax.swing.JPanel {
                     search();
                 }
                 jComboBox1.showPopup();
-            }
-
-            @Override
-            public void keyReleased(KeyEvent e) {
-                //what the user typed (the field shows the selected entry later)
-                Object typed = jComboBox1.getEditor().getItem();
-                typedText = typed == null ? "" : String.valueOf(typed);
             }
         });
 
@@ -216,7 +227,12 @@ public class MPCombobox extends javax.swing.JPanel {
                     Object[][] data = null;
                     if (getComboBox().isEditable()) {
                         if (getContext().equals(Context.getProduct())) {
-                            data = searcher().getValuesFor2("ids, " + ConnectionTypeHandler.concat("cname", "' '", ConnectionTypeHandler.getToChar("externalnetvalue")), String.valueOf(value), null, true, true);
+                            //name and net price, the price in the format of the user (0,50 instead of 0.5)
+                            Object[][] raw = searcher().getValuesFor2("ids, cname, externalnetvalue", String.valueOf(value), null, true, true);
+                            data = new Object[raw.length][];
+                            for (int i = 0; i < raw.length; i++) {
+                                data[i] = new Object[]{raw[i][0], productLabel(raw[i][1], raw[i][2])};
+                            }
                         } else if (((getContext().equals(Context.getCustomer()) || getContext().equals(Context.getManufacturer()) || getContext().equals(Context.getSupplier())) && mpv5.db.objects.User.getCurrentUser().getProperties().getProperty("org.openyabs.uiproperty", "companiesovernames")) || getContext().isCompany() == true) {
                             data = searcher().getValuesFor("ids, company", "company", value.toString(), true);
                         } else if (getContext().equals(Context.getCustomer()) || getContext().equals(Context.getManufacturer()) || getContext().equals(Context.getSupplier())) {
@@ -241,6 +257,23 @@ public class MPCombobox extends javax.swing.JPanel {
     }
 
     /**
+     * @return "name price" with the price formatted for the user
+     */
+    static String productLabel(Object name, Object price) {
+        String n = name == null ? "" : String.valueOf(name);
+        if (price == null) {
+            return n;
+        }
+        try {
+            java.math.BigDecimal p = price instanceof java.math.BigDecimal ? (java.math.BigDecimal) price
+                    : new java.math.BigDecimal(String.valueOf(price).trim());
+            return n + " " + mpv5.utils.numberformat.FormatNumber.formatDezimal(p);
+        } catch (Exception e) {
+            return n + " " + price;
+        }
+    }
+
+    /**
      * @return true if a record (valid id) is selected and the editor shows its
      * text unchanged
      */
@@ -259,6 +292,11 @@ public class MPCombobox extends javax.swing.JPanel {
      * Puts the search results into the list (on the EDT)
      */
     private void showResults(Object typed, Object[][] data, boolean hidePopup) {
+        Object now = jComboBox1.getEditor().getItem();
+        if (now != null && typed != null && !String.valueOf(now).equals(String.valueOf(typed))) {
+            //the user typed on meanwhile: a newer search follows, this result is outdated
+            return;
+        }
         jComboBox1.setSelectedItem(new MPComboBoxModelItem(-1, typed.toString()));
         if (data.length > 0) {
             jComboBox1.setModel(withAction(MPComboBoxModelItem.toModel(MPComboBoxModelItem.toItems(data, true, true))));

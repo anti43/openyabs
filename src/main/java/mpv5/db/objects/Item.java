@@ -1078,6 +1078,37 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
     }
 
     /**
+     * @return the payment terms of the invoice: those of the contact, else of
+     * the template, else of the company
+     * @throws Exception if the contact cannot be read
+     */
+    private mpv5.utils.export.PaymentTerms paymentTerms() throws Exception {
+        Contact contact = getContact();
+        Template template = null;
+        try {
+            template = mpv5.handler.TemplateHandler.loadTemplate((long) templateGroupIds(), __getInttype());
+        } catch (Exception e) {
+            Log.Debug(this, e.getMessage());
+        }
+        return mpv5.utils.export.PaymentTerms.forContact(contact,
+                contact.__getPayterm(), mpv5.utils.export.ZugpferdFile.paytermOf(template),
+                mpv5.utils.export.ZugpferdFile.companySettings());
+    }
+
+    /**
+     * @return the day the invoice is due (document date plus the payment
+     * term), null if it cannot be determined
+     */
+    public Date paymentDueDate() {
+        try {
+            return paymentTerms().dueDate(__getDateadded() != null ? __getDateadded() : new Date());
+        } catch (Exception e) {
+            Log.Debug(this, "Due date: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Template fields for the payment (account the customer pays to, payment
      * term, Skonto), as set for the contact in the tab "E-Invoice", defaults
      * from the company info: item.paymentiban, item.paymentbic,
@@ -1093,16 +1124,7 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
             map.put(k, "");
         }
         try {
-            Contact contact = getContact();
-            Template template = null;
-            try {
-                template = mpv5.handler.TemplateHandler.loadTemplate((long) templateGroupIds(), __getInttype());
-            } catch (Exception e) {
-                Log.Debug(this, e.getMessage());
-            }
-            mpv5.utils.export.PaymentTerms terms = mpv5.utils.export.PaymentTerms.forContact(contact,
-                    contact.__getPayterm(), mpv5.utils.export.ZugpferdFile.paytermOf(template),
-                    mpv5.utils.export.ZugpferdFile.companySettings());
+            mpv5.utils.export.PaymentTerms terms = paymentTerms();
             Date issue = __getDateadded() != null ? __getDateadded() : new Date();
             map.put("paymentdays", String.valueOf(terms.getDays()));
             map.put("paymentduedate", df.format(terms.dueDate(issue)));

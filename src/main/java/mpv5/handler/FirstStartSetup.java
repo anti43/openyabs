@@ -320,9 +320,41 @@ public final class FirstStartSetup {
         }
         //the rates of the installation: VAT category and country
         completeTaxRates();
+        localizeDefaults(german);
         step(progress, Step.TEMPLATES);
         //the demo templates, the demo invoice is the assigned invoice template
         importDemoTemplates(admin);
+    }
+
+    /**
+     * The rows a new database is created with carry English names (the
+     * database is installed before the language is chosen): the root group,
+     * product group and account get the names of the chosen language, the tax
+     * rates "Default 19%" etc. become "19 %". Only rows that still have the
+     * installation name are renamed.
+     *
+     * @param german the language chosen at the first start
+     */
+    public static void localizeDefaults(boolean german) {
+        java.util.List<Object[]> renames = new java.util.ArrayList<Object[]>();
+        if (german) {
+            renames.add(new Object[]{Context.getGroup(), "All Groups", "Alle Gruppen"});
+            renames.add(new Object[]{Context.getProductGroup(), "All Products", "Alle Artikel"});
+            renames.add(new Object[]{Context.getAccounts(), "All Accounts", "Alle Konten"});
+        }
+        for (String rate : new String[]{"0", "7", "19"}) {
+            renames.add(new Object[]{Context.getTaxes(), "Default " + rate + "%", rate + " %"});
+        }
+        for (Object[] r : renames) {
+            try {
+                QueryHandler.instanceOf().clone((Context) r[0]).freeUpdateQuery(
+                        "UPDATE %%tablename%% SET cname = '" + r[2] + "' WHERE cname = '" + r[1] + "'",
+                        mpv5.usermanagement.MPSecurityManager.CREATE_OR_DELETE, null);
+                DatabaseObject.clearCache((Context) r[0]);
+            } catch (Exception e) {
+                Log.Debug(FirstStartSetup.class, e);
+            }
+        }
     }
 
     /**
@@ -650,6 +682,20 @@ public final class FirstStartSetup {
         PREVIOUS_RELEASE.put("c8fc4418c809e6bbfe50836684df1dc17628e6feb45e89442bde512efae55c6a", "/extra/templates/demo-21.odt");
         PREVIOUS_RELEASE.put("53248d5c0834143c26c43e44588b2040f92948776a4d16df88764afb6c71df50", "/extra/templates/demo-22.odt");
         PREVIOUS_RELEASE.put("aa025a3732b290ece15292d45cc8335e96fd1ccd54685e15099af1a2994a24e6", INVOICE_TEMPLATE);
+        //before the company name (companyinfo.company), the postcode in the company address and the dunning letter with the open amount
+        PREVIOUS_RELEASE.put("10c7236c4a679e9bcad57490b76f18c0d3ee7b6bbb6a6575d960d41f36fa23af", SMALL_BUSINESS_INVOICE_TEMPLATE);
+        PREVIOUS_RELEASE.put("fb53300cafdbb15e200209960a1809a4a6f36e9be23227fd46ea0a1a5784da64", "/extra/templates/demo-00.odt");
+        PREVIOUS_RELEASE.put("30cd835ff46ff2c3120d806d5a76989836806f3e19a217b0acab404aa40f8b70", "/extra/templates/demo-01.odt");
+        PREVIOUS_RELEASE.put("b45ef59605d8ab72ad0785568d9a6da77bb8f03641b0ab463bbc0cacbe6350b1", "/extra/templates/demo-02.odt");
+        PREVIOUS_RELEASE.put("4b767149a23c329580fbfd2c1ca47367995cd5ba0f577ab721e74aaf15284649", "/extra/templates/demo-03.odt");
+        PREVIOUS_RELEASE.put("d1ad90206ee8451f62833a0b4351ccb8ab876b17f7fbebf08725d442e2947b91", "/extra/templates/demo-04.odt");
+        PREVIOUS_RELEASE.put("590526c8c6b1fb7c4f9cadf157375700eec9f28433b00f529f0afa9618989f83", "/extra/templates/demo-05.odt");
+        PREVIOUS_RELEASE.put("e2aeb6273ed47c68df588c3183d10ac05fca21974007dc86a6e84e1aee3fb0d6", "/extra/templates/demo-06.odt");
+        PREVIOUS_RELEASE.put("360677a22864ed958dd0ba553ab12ba800d101a8952d603120a01fa28f9a9a44", "/extra/templates/demo-11.odt");
+        PREVIOUS_RELEASE.put("bd2bc66600ecd16d89f75c0475d1470f49633be20d9c82f768ae0e5147ccf3f4", "/extra/templates/demo-20.odt");
+        PREVIOUS_RELEASE.put("0a4f42017dd060de689c96116f9d32e18658d6189638815f517082505c9380f9", "/extra/templates/demo-21.odt");
+        PREVIOUS_RELEASE.put("d1fc5c2396c5555268c923a42cc88d61542d6e1956cafa447d5e96803f3a8998", "/extra/templates/demo-22.odt");
+        PREVIOUS_RELEASE.put("b84fec547cf7d88096b6ab72046197195c50d607133b15cec4ea8b565f7c473e", INVOICE_TEMPLATE);
     }
 
     static {

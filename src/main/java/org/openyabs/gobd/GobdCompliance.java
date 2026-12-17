@@ -112,6 +112,8 @@ public final class GobdCompliance implements YabsExtension {
         g.logStarted(version());
         final Audit audit = new Audit(g);
         final Pages pages = new Pages(g);
+        //from the message "archived original not found": set up the archive folder
+        g.openSettings = () -> javax.swing.SwingUtilities.invokeLater(() -> yabs.openTab(g.tr("tab.settings"), pages.settingsPage()));
         final Views views = new Views(g);
 
         yabs.addRecordModifier(g.modifier());

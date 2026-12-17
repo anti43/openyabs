@@ -165,6 +165,23 @@ public class Popup {
     }
 
     /**
+     * A dialog with the given buttons
+     *
+     * @param text
+     * @param label the title
+     * @param options the button labels, the first is the default
+     * @return the index of the chosen button, -1 if closed (or silent)
+     */
+    public static int choose(Object text, Object label, String... options) {
+        if (silent(text)) {
+            return -1;
+        }
+        return onEdt(() -> JOptionPane.showOptionDialog(owner(), prepareText(String.valueOf(text)), String.valueOf(label),
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                new javax.swing.ImageIcon(new Popup().getClass().getResource("/images/32/warning.png")), options, options[0]), -1);
+    }
+
+    /**
      * A Ok or Cancel -dialog
      * @param text
      * @param label

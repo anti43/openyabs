@@ -100,7 +100,10 @@ class WarehouseTest {
         Map<Integer, BigDecimal> at = Warehouse.stockOf(conn, 2);
         same("12", at.get(main));
         List<Warehouse.Stock> stock = Warehouse.stock(conn);
-        assertEquals(2, stock.size(), "products with stock, tracking or movements");
+        assertEquals(1, stock.size(), "products with stock, tracking or movements");
+        assertEquals(2, stock.get(0).productId);
+        assertEquals(main, stock.get(0).locationId);
+        same("12", stock.get(0).quantity);
         Warehouse.Summary s = Warehouse.summary(conn, LocalDate.now());
         assertEquals(1, s.locations);
         assertEquals(1, s.productsInStock);
@@ -166,7 +169,7 @@ class WarehouseTest {
         assertTrue(Warehouse.deleteLocation(conn, empty));
         assertEquals(2, Warehouse.locations(conn).size());
         assertEquals("Lager", Warehouse.locations(conn).get(0).name);
-        assertEquals(4, Warehouse.summary(conn, LocalDate.now()).today, "transfers count once");
+        assertEquals(2, Warehouse.summary(conn, LocalDate.now()).today, "movements of today");
     }
 
     @Test

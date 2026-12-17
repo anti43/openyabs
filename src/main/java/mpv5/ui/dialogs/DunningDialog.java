@@ -117,7 +117,7 @@ public final class DunningDialog extends JDialog {
 
         JPanel top = new JPanel(new BorderLayout(0, ModernTheme.px(4)));
         top.setOpaque(false);
-        top.add(ModernTheme.heading(Messages.DUNNING_TITLE + ": " + invoice.__getCname()), BorderLayout.NORTH);
+        top.add(ModernTheme.heading(Messages.DUNNING_TITLE + ": " + invoice.__getCnumber()), BorderLayout.NORTH);
         JLabel info = new JLabel("<html><div style='width:" + ModernTheme.px(460) + "px'>"
                 + Messages.DUNNING_INFO.toString().replace("&", "&amp;").replace("<", "&lt;") + "</div></html>");
         info.setForeground(ModernTheme.muted());
@@ -319,12 +319,34 @@ public final class DunningDialog extends JDialog {
         return v == null ? 0d : FormatNumber.round(v).doubleValue();
     }
 
+    /**
+     * A new dunning letter for an invoice that is not due yet or has nothing
+     * open is asked for
+     *
+     * @return true to go on
+     */
+    private boolean dunningMakesSense() {
+        if (mpv5.handler.Payments.open(invoice).signum() == 0) {
+            return Popup.Y_N_dialog(this, String.format(Messages.DUNNING_NOTHING_OPEN.toString(), invoice.__getCnumber()), Messages.DUNNING_TITLE);
+        }
+        java.util.Date due = invoice.paymentDueDate();
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        if (due != null && new java.util.Date(due.getTime()).toInstant().atZone(zone).toLocalDate().isAfter(java.time.LocalDate.now(zone))) {
+            return Popup.Y_N_dialog(this, String.format(Messages.DUNNING_NOT_DUE.toString(), invoice.__getCnumber(),
+                    mpv5.utils.date.DateConverter.getDefDateString(due)), Messages.DUNNING_TITLE);
+        }
+        return true;
+    }
+
     private void save() {
         if (!(stage.getSelectedItem() instanceof Stage)) {
             Popup.notice(this, Messages.DUNNING_NO_STAGE);
             return;
         }
         Stage s = (Stage) stage.getSelectedItem();
+        if (selected == null && !dunningMakesSense()) {
+            return;
+        }
         Reminder r = selected != null ? selected : new Reminder();
         r.setDescription(text.getText());
         r.setExtravalue(fee());
@@ -403,6 +425,10 @@ public final class DunningDialog extends JDialog {
         final Map<String, Object> extra = new HashMap<String, Object>();
         extra.put("reminder.stage", stageName(r.__getStagesids()));
         extra.put("reminder.count", reminders.size());
+        //fee and the amount to pay (open amount plus fee), formatted as currency
+        BigDecimal feeValue = BigDecimal.valueOf(r.__getExtravalue());
+        extra.put("reminder.extravaluef", FormatNumber.formatLokalCurrency(feeValue));
+        extra.put("reminder.totalf", FormatNumber.formatLokalCurrency(mpv5.handler.Payments.open(invoice).add(feeValue)));
         if (inPreview) {
             final PreviewWaiter waiter = new PreviewWaiter();
             waiter.setDataOwner(r);
