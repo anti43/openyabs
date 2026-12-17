@@ -543,6 +543,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unterstützte-einheiten-unece-recommendation-2021" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unterstützte Einheiten (UN/ECE Recommendation 20/21)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#berechnung-der-beträge" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2541,6 +2552,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unterstützte-einheiten-unece-recommendation-2021" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unterstützte Einheiten (UN/ECE Recommendation 20/21)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#berechnung-der-beträge" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2801,10 +2823,145 @@ Angebote, Aufträge, Lieferscheine usw. werden immer als PDF versendet.
 - <strong>Positionen:</strong>
   - Textzeilen und Zeilen mit Menge 0 werden übersprungen.
   - Rabatte werden als Positionsnachlass übertragen.
-  - Einheiten werden auf UN/ECE-Codes abgebildet: <code>Stk</code> → C62, <code>Std.</code> → HUR, <code>pauschal</code> → LS usw. Unbekannte Einheiten werden C62.
+  - Einheiten werden auf UN/ECE-Codes abgebildet (siehe <a href="#unterstützte-einheiten-unece-recommendation-2021">Unterstützte Einheiten</a>). Unbekannte Einheiten werden zu <code>C62</code> (Stück).
   - <strong>Zolldaten am Produkt (<code>BT-158</code> / <code>BT-159</code>):</strong> Zolltarifnummer / HS-Code (<code>hscode</code>, 4–11 Ziffern) wird als <code>&lt;ram:DesignatedProductClassification&gt;&lt;ram:ClassCode listID="HS"&gt;</code> und das Ursprungsland (<code>origincountry</code>, ISO-3166-Alpha-2) als <code>&lt;ram:OriginTradeCountry&gt;&lt;ram:ID&gt;</code> ausgegeben (Eingabe in der modernen Produktansicht unter <em>Einordnung</em>). Bei Auslandsrechnungen mit reinen Freitext-Positionen ohne verknüpftes Produkt erscheint beim Speichern ein Hinweis (nicht bei Reverse-Charge-Dienstleistungen <code>AE</code>).
 - <strong>Zoll- und Ausfuhrangaben (<code>BT-21 = CUS</code>):</strong> Incoterms® (Eigenschaft <code>incoterms</code> an Beleg oder Kontakt) sowie <code>netweight</code>, <code>grossweight</code> und <code>packages</code> am Beleg werden als EN-16931-Zollvermerke (<code>CUS</code>) in die E-Rechnung übernommen.
 - <strong>0 % USt.:</strong> Positionen ohne Umsatzsteuer erhalten die Kategorie „E“ (steuerbefreit) mit dem Befreiungsgrund aus der Benutzereigenschaft <code>companyinfo.taxexemptionreason</code>. Dafür gibt es in der Firmeninformation noch kein eigenes Feld. Ohne diese Eigenschaft lautet der Grund „Umsatzsteuerbefreit“. Für Kleinunternehmer kann hier z.B. „Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG“ eingetragen werden.</p>
+<h3 id="unterstützte-einheiten-unece-recommendation-2021">Unterstützte Einheiten (UN/ECE Recommendation 20/21)<a class="headerlink" href="#unterstützte-einheiten-unece-recommendation-2021" title="Permanent link">&para;</a></h3>
+<p>YaBS übersetzt die in den Positionen eingetragenen Einheiten (Groß-/Kleinschreibung egal) automatisch in den passenden <strong>UN/ECE Recommendation 20</strong>-Code.</p>
+<blockquote>
+<p><strong>Hinweis (Agrar-Einheiten <code>ha</code> / Hektar):</strong> Ein Fehler bei der Zuordnung von Hektar (<code>ha</code> → <code>HAR</code>, zuvor fälschlich als <code>C62</code> exportiert) ist seit <strong>Version 2.0.39</strong> behoben.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Kategorie</th>
+<th>Eingabe in YaBS (Auswahl)</th>
+<th>UN/ECE-Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stück / Einheit</strong></td>
+<td><code>Stk</code>, <code>Stk.</code>, <code>Stück</code>, <code>Stueck</code>, <code>St</code>, <code>St.</code>, <code>pcs</code>, <code>pc</code>, <code>piece</code>, <code>pieces</code>, <code>x</code>, <code>Einheit</code>, <code>unit</code></td>
+<td><code>C62</code></td>
+</tr>
+<tr>
+<td><strong>Zeit</strong></td>
+<td><code>h</code>, <code>Std</code>, <code>Std.</code>, <code>Stunde</code>, <code>Stunden</code>, <code>hour</code>, <code>hours</code>, <code>hr</code>, <code>hrs</code></td>
+<td><code>HUR</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>min</code>, <code>min.</code>, <code>Minute</code>, <code>Minuten</code>, <code>minutes</code></td>
+<td><code>MIN</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Tag</code>, <code>Tage</code>, <code>day</code>, <code>days</code>, <code>d</code>, <code>PT</code>, <code>Personentag</code>, <code>Personentage</code></td>
+<td><code>DAY</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Woche</code>, <code>Wochen</code>, <code>week</code>, <code>weeks</code></td>
+<td><code>WEE</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Monat</code>, <code>Monate</code>, <code>month</code>, <code>months</code>, <code>mon</code></td>
+<td><code>MON</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Jahr</code>, <code>Jahre</code>, <code>year</code>, <code>years</code></td>
+<td><code>ANN</code></td>
+</tr>
+<tr>
+<td><strong>Gewicht</strong></td>
+<td><code>kg</code></td>
+<td><code>KGM</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>g</code></td>
+<td><code>GRM</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>t</code></td>
+<td><code>TNE</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>dt</code>, <code>dz</code>, <code>Dezitonne</code>, <code>Doppelzentner</code></td>
+<td><code>DTN</code></td>
+</tr>
+<tr>
+<td><strong>Länge</strong></td>
+<td><code>m</code> / <code>km</code> / <code>cm</code> / <code>mm</code></td>
+<td><code>MTR</code> / <code>KMT</code> / <code>CMT</code> / <code>MMT</code></td>
+</tr>
+<tr>
+<td><strong>Fläche</strong></td>
+<td><code>m2</code>, <code>m²</code>, <code>qm</code></td>
+<td><code>MTK</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>ha</code>, <code>Hektar</code>, <code>hectare</code>, <code>hectares</code></td>
+<td><code>HAR</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>a</code>, <code>ar</code>, <code>are</code></td>
+<td><code>ARE</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>km2</code>, <code>km²</code>, <code>qkm</code></td>
+<td><code>KMK</code></td>
+</tr>
+<tr>
+<td><strong>Volumen</strong></td>
+<td><code>m3</code>, <code>m³</code>, <code>cbm</code></td>
+<td><code>MTQ</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>l</code>, <code>Liter</code></td>
+<td><code>LTR</code></td>
+</tr>
+<tr>
+<td><strong>Energie</strong></td>
+<td><code>kWh</code></td>
+<td><code>KWH</code></td>
+</tr>
+<tr>
+<td><strong>Pauschale / Gebinde</strong></td>
+<td><code>pauschal</code>, <code>psch</code>, <code>psch.</code>, <code>pausch.</code>, <code>Pauschale</code>, <code>lump sum</code>, <code>flat</code></td>
+<td><code>LS</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Set</code>, <code>Sets</code>, <code>Satz</code></td>
+<td><code>SET</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Paar</code>, <code>pair</code></td>
+<td><code>PR</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Pack</code>, <code>Packung</code>, <code>pkg</code>, <code>Paket</code></td>
+<td><code>PK</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Direkte UN/ECE-Codes:</strong> Standardcodes nach UN/ECE Recommendation 20/21 (z. B. <code>C62</code>, <code>H87</code>, <code>EA</code>, <code>HAR</code>, <code>ARE</code>, <code>KGM</code>, <code>MTR</code>, <code>LTR</code>, <code>KWH</code>, <code>MWH</code>, <code>XPK</code>, <code>XBX</code>, <code>XPL</code>, <code>E48</code> usw.) werden direkt übernommen, wenn sie genau so eingetragen sind.</li>
+<li><strong>Unbekannte Einheiten:</strong> Nicht erkannte Bezeichnungen fallen auf <code>C62</code> (Stück) zurück.</li>
+</ul>
 <h3 id="berechnung-der-beträge">Berechnung der Beträge<a class="headerlink" href="#berechnung-der-beträge" title="Permanent link">&para;</a></h3>
 <p>YaBS rechnet Rechnungsbeträge nach EN 16931, genau wie die E-Rechnung:</p>
 <ol>
