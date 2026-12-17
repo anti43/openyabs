@@ -16,6 +16,7 @@ class FavouriteViewsTest {
     void storedInTheOrderOfTheViews() {
         assertEquals("homescreen,warehouse", Favourite.joinViews(Arrays.asList(View.WAREHOUSE, View.HOMESCREEN)));
         assertEquals(Arrays.asList(View.HOMESCREEN, View.JOURNAL), Favourite.parseViews("journal, HOMESCREEN"));
+        assertEquals("journal,contacts,products", Favourite.joinViews(Arrays.asList(View.PRODUCTS, View.CONTACTS, View.JOURNAL)));
     }
 
     @Test

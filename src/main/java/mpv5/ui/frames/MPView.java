@@ -592,7 +592,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             }
             javax.swing.JMenu mark = new javax.swing.JMenu(Messages.FAVOURITES_VIEWS.toString());
             mark.setName("favouriteViews");
-            java.util.List<Favourite.View> marked = Favourite.isViewsChosen() ? views : java.util.Collections.singletonList(Favourite.View.HOMESCREEN);
+            java.util.List<Favourite.View> marked = views;
             for (final Favourite.View v : Favourite.View.values()) {
                 if (v == Favourite.View.WAREHOUSE && !mpv5.handler.Warehouse.available()) {
                     continue;
@@ -1489,13 +1489,18 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                 return Messages.HOMESCREEN.toString();
             case JOURNAL:
                 return jButton17.getText();
+            case CONTACTS:
+                return Messages.CONTACTS_LIST.toString();
+            case PRODUCTS:
+                return Messages.PRODUCTS_TITLE.toString();
             default:
                 return Messages.WAREHOUSE_TAB_TITLE.toString();
         }
     }
 
     /**
-     * Opens a view which can be a favourite (dashboard, journal, warehouse)
+     * Opens a view which can be a favourite (dashboard, journal, contact
+     * list, product list, warehouse)
      *
      * @param v
      */
@@ -1506,6 +1511,13 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
                 break;
             case JOURNAL:
                 addOrShowTab(JournalPanel.instanceOf(), jButton17.getText());
+                break;
+            case CONTACTS:
+                //the contact list as from the navigation (customers)
+                jButton5ActionPerformed(null);
+                break;
+            case PRODUCTS:
+                sproductsActionPerformed(null);
                 break;
             default:
                 if (mpv5.handler.Warehouse.available()) {
