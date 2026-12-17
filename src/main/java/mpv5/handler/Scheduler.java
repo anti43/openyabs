@@ -52,6 +52,9 @@ public class Scheduler extends Thread {
         }
         if (User.getCurrentUser().getProperties().getProperty(homescreen, "disable", false)) {
             Log.Debug(this, "Homescreen disabled by configuration");
+        } else if (!mpv5.db.objects.Favourite.isHomescreenAtStart()) {
+            //the user chose favourite views: the dashboard opens with the favourites, if it is one
+            Log.Debug(this, "Homescreen only as favourite view");
         } else {
             mpv5.YabsViewProxy.instance().getIdentifierView().addOrShowTab(homescreen, Messages.HOMESCREEN.toString());
         }
