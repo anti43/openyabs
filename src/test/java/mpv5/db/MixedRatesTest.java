@@ -108,6 +108,15 @@ class MixedRatesTest {
             admin.changeProperty("companyinfo." + kv[0], kv[1]);
         }
         admin.saveProperties();
+        //The mixed invoice deliberately contains a tax-free 0 % position.
+        //Make that rate's legal exemption explicit, as GoBD finalization requires.
+        for (mpv5.db.objects.Tax tax : mpv5.db.objects.Tax.all()) {
+            if (tax.__getTaxvalue() != null && tax.__getTaxvalue().signum() == 0) {
+                tax.setCategorycode("E");
+                tax.setExemptionnote("Steuerfreie Leistung");
+                assertTrue(tax.save(true));
+            }
+        }
         if (afterInstall != null) {
             afterInstall.call();
         }

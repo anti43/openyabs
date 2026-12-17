@@ -48,7 +48,8 @@ class MixedRatesGobdTest {
             javax.swing.SwingUtilities.invokeAndWait(() -> { });
         }
         Object g = field(gobd[0].extension, "gobd");
-        assertEquals(1, n("SELECT COUNT(*) FROM gobd_document_lock WHERE document_id = " + invoice.__getIDS()), "finalized on export");
+        assertEquals(1, n("SELECT COUNT(*) FROM gobd_document_lock WHERE document_id = " + invoice.__getIDS()),
+                "finalized on export: " + field(g, "lastError"));
         assertEquals(n("SELECT COUNT(*) FROM expense_receipts"), n("SELECT COUNT(*) FROM gobd_receipt"), "expense receipts chained");
         assertEquals(n("SELECT COUNT(*) FROM revenue_receipts"), n("SELECT COUNT(*) FROM gobd_revenue_receipt"), "income receipts chained");
         assertEquals(1, n("SELECT COUNT(*) FROM gobd_income_lock"), "the income booked in parts is locked once (one file)");
