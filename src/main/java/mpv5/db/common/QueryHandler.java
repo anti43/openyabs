@@ -130,7 +130,7 @@ public class QueryHandler implements Cloneable {
         return instanceOf().clone(c);
     }
     private DataPanel viewToBeNotified = null;
-//   private static Integer ROW_LIMIT = null;
+    //   private static Integer ROW_LIMIT = null;
     private volatile int limit = 0;
     private boolean runInBackground = false;
     private static PreparedStatement ivpps;
@@ -1505,7 +1505,7 @@ public class QueryHandler implements Cloneable {
             } catch (Exception ex) {
                 Log.Debug(this, "Datenbankfehler: " + uvpquery);
                 Log.Debug(this, ex);
-               //Popup.error(ex);
+                //Popup.error(ex);
                 jobmessage = Messages.ERROR_OCCURED.toString();
             } finally {
                 stop();
@@ -1821,7 +1821,7 @@ public class QueryHandler implements Cloneable {
         for (int attempt = 0; attempt < 2; attempt++) {
             ensureOpen();
             try (PreparedStatement ps = sqlConn.prepareStatement("SELECT CURRENT_TIMESTAMP FROM " + userTable());
-                    ResultSet rs = ps.executeQuery()) {
+                 ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     java.sql.Timestamp t = rs.getTimestamp(1);
                     return t == null ? null : t.getTime();
@@ -1848,8 +1848,8 @@ public class QueryHandler implements Cloneable {
             ensureOpen();
             try (PreparedStatement ps = sqlConn.prepareStatement(
                     "SELECT l.usersids, u.cname, l.reserve1, l.reserve2 FROM " + lockTable() + " l LEFT JOIN "
-                    + userTable() + " u ON u.ids = l.usersids"
-                    + " WHERE l.cname = ? AND l.rowid = ? ORDER BY l.ids")) {
+                            + userTable() + " u ON u.ids = l.usersids"
+                            + " WHERE l.cname = ? AND l.rowid = ? ORDER BY l.ids")) {
                 ps.setString(1, context.getDbIdentity());
                 ps.setLong(2, id);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -1935,7 +1935,7 @@ public class QueryHandler implements Cloneable {
     private void deleteAbandonedLock(String table, int id, String beat) {
         try (PreparedStatement ps = sqlConn.prepareStatement(
                 "DELETE FROM " + lockTable() + " WHERE cname = ? AND rowid = ? AND "
-                + (beat == null ? "reserve2 IS NULL" : "reserve2 = ?"))) {
+                        + (beat == null ? "reserve2 IS NULL" : "reserve2 = ?"))) {
             ps.setString(1, table);
             ps.setLong(2, id);
             if (beat != null) {
@@ -2412,7 +2412,7 @@ public class QueryHandler implements Cloneable {
         while (set.next()) {
             spalten = new ArrayList();
             for (int i = 1; i <= rsmd.getColumnCount(); i++) {
-                Object o = set.getObject(i);
+                Object o = jdbcValue(set.getObject(i));
                 spalten.add(o instanceof String ? rescapeBackslashes((String) o) : o);
             }
             zeilen.add(spalten);
@@ -2892,7 +2892,7 @@ public class QueryHandler implements Cloneable {
                         while (resultSet.next()) {
                             spalten = new ArrayList();
                             for (int i = 1; i <= rsmd.getColumnCount(); i++) {
-                                Object object = resultSet.getObject(i);
+                                Object object = jdbcValue(resultSet.getObject(i));
                                 if (object instanceof String && unescape) {
                                     object = rescapeBackslashes((String) object);
                                 } else if (object instanceof java.sql.Clob) {
@@ -3182,7 +3182,7 @@ public class QueryHandler implements Cloneable {
                     while (resultSet.next()) {
                         spalten = new ArrayList<Object>();
                         for (int i = 1; i <= rsmd.getColumnCount(); i++) {
-                            Object object = resultSet.getObject(i);
+                            Object object = jdbcValue(resultSet.getObject(i));
                             if (object instanceof String && unescape) {
                                 object = rescapeBackslashes((String) object);
                             } else if (object instanceof java.sql.Clob) {
@@ -3284,7 +3284,7 @@ public class QueryHandler implements Cloneable {
                 int fileLength = (int) file.length();
                 String candidate = RandomText.getText(23);
                 try (java.io.InputStream fin = new java.io.FileInputStream(file);
-                        PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
+                     PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
                     ps.setString(1, candidate);
                     ps.setBinaryStream(2, fin, fileLength);
                     ps.setDate(3, new java.sql.Date(new Date().getTime()));
@@ -3372,7 +3372,7 @@ public class QueryHandler implements Cloneable {
             } catch (SQLException ex) {
                 Log.Debug(this, ex);
                 if (list == null || list.isEmpty()) {
-                   // Popup.error(ex);
+                    // Popup.error(ex);
                 }
                 jobmessage = Messages.ERROR_OCCURED.toString();
             } finally {
@@ -3715,7 +3715,7 @@ public class QueryHandler implements Cloneable {
                     int fileLength = (int) file.length();
                     String generated = RandomText.getText(23);
                     try (java.io.InputStream fin = new java.io.FileInputStream(file);
-                            PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
+                         PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
                         ps.setString(1, generated);
                         ps.setLong(4, file.length());
                         ps.setDate(3, new java.sql.Date(new Date().getTime()));
@@ -3829,7 +3829,7 @@ public class QueryHandler implements Cloneable {
                     int fileLength = (int) file.length();
                     name = RandomText.getText(23);
                     try (java.io.InputStream fin = new java.io.FileInputStream(file);
-                            PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
+                         PreparedStatement ps = sqlConn.prepareStatement(query, DatabaseConnection.generatedKeys(query))) {
                         ps.setBinaryStream(1, fin, fileLength);
                         ps.setString(2, cname);
                         ps.execute();
@@ -3916,5 +3916,31 @@ public class QueryHandler implements Cloneable {
             Log.Debug(QueryHandler.class, ex.getLocalizedMessage());
             return false;
         }
+    }
+
+    /**
+     * Newer JDBC drivers (MySQL Connector/J 8, ...) return java.time values for
+     * DATETIME / DATE / TIME columns; YaBS expects java.util.Date everywhere
+     * (casts, date renderers of tables). They become the java.sql types older
+     * drivers returned (subclasses of java.util.Date).
+     *
+     * @param o a value of a result set
+     * @return o, java.time values as java.sql.Timestamp / Date / Time
+     */
+    public static Object jdbcValue(Object o) {
+        if (o instanceof java.time.LocalDateTime) {
+            return java.sql.Timestamp.valueOf((java.time.LocalDateTime) o);
+        } else if (o instanceof java.time.LocalDate) {
+            return java.sql.Date.valueOf((java.time.LocalDate) o);
+        } else if (o instanceof java.time.LocalTime) {
+            return java.sql.Time.valueOf((java.time.LocalTime) o);
+        } else if (o instanceof java.time.OffsetDateTime) {
+            return java.sql.Timestamp.from(((java.time.OffsetDateTime) o).toInstant());
+        } else if (o instanceof java.time.ZonedDateTime) {
+            return java.sql.Timestamp.from(((java.time.ZonedDateTime) o).toInstant());
+        } else if (o instanceof java.time.Instant) {
+            return java.sql.Timestamp.from((java.time.Instant) o);
+        }
+        return o;
     }
 }
