@@ -65,7 +65,6 @@ import mpv5.ui.dialogs.Wizard;
 import mpv5.db.objects.User;
 import mpv5.db.objects.ValueProperty;
 import mpv5.globals.GlobalSettings;
-import mpv5.handler.Scheduler;
 import mpv5.i18n.LanguageManager;
 import mpv5.pluginhandling.UserPlugin;
 import mpv5.server.MPServer;
@@ -557,6 +556,31 @@ public class Main implements Runnable {
      * True if a Solaris distribution has been detected
      */
     public static boolean osIsSolaris = false;
+
+    /**
+     * "Open favourites at start" (Favourites menu): once the application is
+     * ready, the favourite records and views (dashboard, journal, lists ...)
+     * are opened in tabs
+     */
+    private static void openFavouritesAtStart() {
+        Thread t = new Thread(() -> {
+            //wait for the application without burning a CPU core
+            while (!YabsApplication.getApplication().isReady()) {
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+            if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof MPView) {
+                final MPView view = (MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
+                javax.swing.SwingUtilities.invokeLater(view::openFavouritesAtStart);
+            }
+        }, "Favourites at start");
+        t.setDaemon(true);
+        t.start();
+    }
 
     private static void getOS() {
         String os = System.getProperties().getProperty("os.name").toLowerCase();
@@ -1167,11 +1191,7 @@ public class Main implements Runnable {
         }
 
         if (!HEADLESS) {
-            try {
-                (new Scheduler()).start();
-            } catch (Exception e) {
-                Log.Debug(e);
-            }
+            openFavouritesAtStart();
             try {
                 mpv5.handler.ZugpferdExpenseImport.startAutoImport();
             } catch (Exception e) {

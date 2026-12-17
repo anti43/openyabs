@@ -8,7 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashSet;
-import mpv5.YabsApplication;
+
 import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.NodataFoundException;
@@ -28,34 +28,12 @@ import mpv5.utils.date.vTimeframe;
 /**
  * This class handles the scheduled events
  */
-public class Scheduler extends Thread {
+public class Scheduler {
 
     private HomeScreen homescreen;
 
     public Scheduler() {
         homescreen = HomeScreen.getInstance();
-    }
-
-    @Override
-    @SuppressWarnings("empty-statement")
-    public void run() {
-        //the dashboard loads its data in the background itself (HomeScreen.refresh, started by
-        //getInstance in the constructor): no extra queries before it is shown (issue #159)
-        //wait for the application without burning a CPU core (was an empty busy loop)
-        while (!YabsApplication.getApplication().isReady()) {
-            try {
-                Thread.sleep(100);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-        }
-
-        if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof mpv5.ui.frames.MPView) {
-            final mpv5.ui.frames.MPView view = (mpv5.ui.frames.MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
-            //"Open favourites at start" (Favourites menu, control panel): they stay in front
-            javax.swing.SwingUtilities.invokeLater(view::openFavouritesAtStart);
-        }
     }
 
     /**

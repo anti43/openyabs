@@ -131,7 +131,7 @@ public class Favourite extends DatabaseObject {
      * favourites at the start
      */
     public enum View {
-        HOMESCREEN, JOURNAL, WAREHOUSE;
+        HOMESCREEN, JOURNAL, CONTACTS, PRODUCTS, WAREHOUSE;
 
         String key() {
             return name().toLowerCase(java.util.Locale.ROOT);
@@ -140,7 +140,7 @@ public class Favourite extends DatabaseObject {
 
     /**
      * The user setting with the favourite views (comma separated); not set:
-     * nothing chosen yet, the dashboard opens at the start as always
+     * no favourite views
      */
     public static final String VIEWS = "favouriteviews";
 
@@ -195,25 +195,16 @@ public class Favourite extends DatabaseObject {
     /**
      * @param view
      * @param favourite mark (true) or unmark the view as favourite (saved
-     * right away); the first change starts from the dashboard, which opened
-     * at the start before
+     * right away)
      */
     public static void setView(View view, boolean favourite) {
-        java.util.Set<View> views = new java.util.HashSet<View>(isViewsChosen() ? getViews() : java.util.Collections.singletonList(View.HOMESCREEN));
+        java.util.Set<View> views = new java.util.HashSet<View>(getViews());
         if (favourite) {
             views.add(view);
         } else {
             views.remove(view);
         }
         mpv5.db.objects.User.getCurrentUser().setPropertyAndSave(OPEN_AT_START_PREFIX + "$" + VIEWS, joinViews(views));
-    }
-
-    /**
-     * @return true: the dashboard is opened by the scheduler at the start as
-     * always (nothing chosen yet); false: only as favourite view
-     */
-    public static boolean isHomescreenAtStart() {
-        return !isViewsChosen();
     }
 
     /**
