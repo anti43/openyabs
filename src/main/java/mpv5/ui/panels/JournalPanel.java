@@ -1637,6 +1637,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 new Class[]{DatabaseObject.class, String.class, String.class, String.class, String.class, String.class, Date.class, String.class,
                     String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class, String.class}));
         tableLayout.applyAfterModelChange();
+        hideInternalIdColumn();
         applyFind();
 
         Totals t = totals;
@@ -1675,6 +1676,14 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
     private void arrangeColumns() {
         moveToView(9, 0);
         moveToView(11, 3);
+        hideInternalIdColumn();
+    }
+
+    private void hideInternalIdColumn() {
+        int idCol = jTable1.convertColumnIndexToView(0);
+        if (idCol >= 0) {
+            jTable1.removeColumn(jTable1.getColumnModel().getColumn(idCol));
+        }
     }
 
     /**

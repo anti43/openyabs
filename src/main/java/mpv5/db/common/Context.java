@@ -251,7 +251,7 @@ public class Context implements Serializable, Comparable<Context> {
             + Context.IDENTITY_ITEMS + "." + "{date}," 
             + Context.IDENTITY_GROUPS + "." + "CNAME," 
             + Context.IDENTITY_ACCOUNTS + "." + "cname," 
-            + Context.IDENTITY_ITEMS + "." + "CNAME," 
+            + Context.IDENTITY_ITEMS + "." + "cnumber," 
             + Context.IDENTITY_ITEMS + "." + "inttype," 
             + Context.IDENTITY_ITEMS + "." + "intstatus,(" 
                 + Context.IDENTITY_ITEMS + "." + "netvalue-" 
@@ -260,7 +260,8 @@ public class Context implements Serializable, Comparable<Context> {
                 + Context.IDENTITY_ITEMS + "." + "netvalue +" 
                 + Context.IDENTITY_ITEMS + "." + "taxvalue -" 
                 + Context.IDENTITY_ITEMS + "." + "discountvalue)," 
-            + Context.IDENTITY_ITEMS + "." + "discountvalue, ''";
+            + Context.IDENTITY_ITEMS + "." + "discountvalue,"
+            + Context.IDENTITY_ITEMS + "." + "CNAME";
     public static String DETAILS_JOURNAL2 
             = Context.IDENTITY_REVENUE + "." + "IDS," 
             + Context.IDENTITY_CONTACTS + "." + "cname," 

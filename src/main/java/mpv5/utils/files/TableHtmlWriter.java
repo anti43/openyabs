@@ -61,20 +61,20 @@ public class TableHtmlWriter {
      * @param showVerticalLines
      */
     public TableHtmlWriter(JTable model, File file, boolean showHorizontalLines, boolean showVerticalLines) {
-        Object[][] obj = new Object[model.getRowCount()][model.getColumnCount()-1];
+        Object[][] obj = new Object[model.getRowCount()][model.getColumnCount()];
 
         for (int k = 0; k < obj.length; k++) {
-            for (int l = 1; l < obj[k].length; l++) {
+            for (int l = 0; l < obj[k].length; l++) {
                 if (model.getValueAt(k, l) instanceof Date) {
-                    obj[k][l - 1] = DateConverter.getDefDateString((Date) model.getValueAt(k, l));
+                    obj[k][l] = DateConverter.getDefDateString((Date) model.getValueAt(k, l));
                 } else {
-                    obj[k][l - 1] = model.getValueAt(k, l);
+                    obj[k][l] = model.getValueAt(k, l);
                 }
             }
         }
-        String[] head = new String[model.getColumnCount()-1];
-        for (int i = 1; i < head.length; i++) {
-            head[i - 1] = model.getColumnName(i);
+        String[] head = new String[model.getColumnCount()];
+        for (int i = 0; i < head.length; i++) {
+            head[i] = model.getColumnName(i);
         }
         this.header = head;
         this.model = obj;

@@ -446,9 +446,9 @@ public final class JournalLoader {
                 e.description = str(r[16]);
                 break;
             default:
-                if (GlobalSettings.getBooleanProperty("org.openyabs.exportproperty.showitemasdesc")) { //NOI18N
-                    e.description = String.valueOf(obj);
-                }
+                e.description = GlobalSettings.getBooleanProperty("org.openyabs.exportproperty.showitemasdesc") //NOI18N
+                        ? String.valueOf(obj)
+                        : str(r[16]);
         }
         return e;
     }
