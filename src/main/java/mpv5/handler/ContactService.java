@@ -110,8 +110,19 @@ public final class ContactService {
         if (related.isItem()) {
             Object[][] data = new DatabaseSearch(related.getContext())
                     .getValuesFor(Context.DEFAULT_ITEM_SEARCH, "contactsids", contact.__getIDS());
-            MPTableModel mod = new MPTableModel(withDetails(related, data), withDetailsHeader(Headers.ITEM_DEFAULT.getValue()));
-            mod.setTypes(new Class[]{Integer.class, Object.class, Date.class, Double.class, String.class});
+            Object[][] rows = withDetails(related, data);
+            //the date column must hold java.util.Date: JDBC drivers return LocalDateTime, LocalDate or text
+            //(MySQL Connector/J 8); anything else made the date renderer throw while painting, which left
+            //parts of the contact view unpainted
+            boolean dates = true;
+            for (Object[] row : rows) {
+                if (row.length > 2) {
+                    row[2] = toDate(row[2]);
+                    dates &= row[2] == null || row[2] instanceof Date;
+                }
+            }
+            MPTableModel mod = new MPTableModel(rows, withDetailsHeader(Headers.ITEM_DEFAULT.getValue()));
+            mod.setTypes(new Class[]{Integer.class, Object.class, dates ? Date.class : Object.class, Double.class, String.class});
             return mod;
         } else if (related == Related.ACTIVITIES) {
             Object[][] data = new DatabaseSearch(related.getContext(), 1000)
@@ -122,6 +133,45 @@ public final class ContactService {
                     .getValuesFor(Context.DEFAULT_PRODUCT_SEARCH, new String[]{"manufacturersids", "suppliersids"}, contact.__getIDS());
             return new MPTableModel(data, Headers.PRODUCT_DEFAULT);
         }
+    }
+
+    /**
+     * @param v a date from the database
+     * @return v as java.util.Date if it is one (Date, LocalDate, LocalDateTime,
+     * OffsetDateTime, ZonedDateTime, Instant or a parseable text), else v
+     */
+    static Object toDate(Object v) {
+        if (v == null || v instanceof Date) {
+            return v;
+        }
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        if (v instanceof java.time.LocalDateTime) {
+            return Date.from(((java.time.LocalDateTime) v).atZone(zone).toInstant());
+        } else if (v instanceof java.time.LocalDate) {
+            return Date.from(((java.time.LocalDate) v).atStartOfDay(zone).toInstant());
+        } else if (v instanceof java.time.OffsetDateTime) {
+            return Date.from(((java.time.OffsetDateTime) v).toInstant());
+        } else if (v instanceof java.time.ZonedDateTime) {
+            return Date.from(((java.time.ZonedDateTime) v).toInstant());
+        } else if (v instanceof java.time.Instant) {
+            return Date.from((java.time.Instant) v);
+        }
+        String t = String.valueOf(v).trim();
+        if (t.isEmpty()) {
+            return null;
+        }
+        try {
+            return toDate(java.time.LocalDateTime.parse(t.replace(' ', 'T')));
+        } catch (java.time.format.DateTimeParseException e) {
+            //not ISO with time
+        }
+        try {
+            return toDate(java.time.LocalDate.parse(t));
+        } catch (java.time.format.DateTimeParseException e) {
+            //not ISO
+        }
+        Date d = mpv5.utils.date.DateConverter.getDate(t);
+        return d == null ? v : d;
     }
 
     /**
@@ -203,7 +253,7 @@ public final class ContactService {
             try {
                 Object[][] positions = QueryHandler.instanceOf().clone(context).freeSelectQuery(
                         "SELECT " + parent + ", quantityvalue, measure, description, cname FROM %%tablename%%"
-                        + " WHERE " + parent + " IN (" + in + ") AND invisible = 0 ORDER BY " + order,
+                                + " WHERE " + parent + " IN (" + in + ") AND invisible = 0 ORDER BY " + order,
                         mpv5.usermanagement.MPSecurityManager.VIEW, null).getData();
                 java.util.Map<Integer, List<Object[]>> byParent = new java.util.LinkedHashMap<Integer, List<Object[]>>();
                 for (Object[] p : positions == null ? new Object[0][] : positions) {
@@ -843,7 +893,7 @@ public final class ContactService {
      * @param skontoDays
      */
     public static void saveEInvoiceSettings(Contact contact, mpv5.utils.export.EInvoiceDelivery delivery, String leitweg,
-            String accountIban, boolean immediate, String skontoPercent, String skontoDays) {
+                                            String accountIban, boolean immediate, String skontoPercent, String skontoDays) {
         if (contact == null || !contact.isExisting()) {
             return;
         }

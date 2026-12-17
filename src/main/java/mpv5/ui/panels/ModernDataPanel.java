@@ -142,6 +142,7 @@ public abstract class ModernDataPanel extends JPanel implements DataPanel, Scrol
         s.getViewport().setOpaque(true);
         s.getViewport().setBackground(ModernTheme.background());
         s.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
+        s.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
         return s;
     }
 
