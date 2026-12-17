@@ -127,6 +127,96 @@ public class Favourite extends DatabaseObject {
     }
 
     /**
+     * The views (no records) a user can mark as favourite: opened with the
+     * favourites at the start
+     */
+    public enum View {
+        HOMESCREEN, JOURNAL, WAREHOUSE;
+
+        String key() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    /**
+     * The user setting with the favourite views (comma separated); not set:
+     * nothing chosen yet, the dashboard opens at the start as always
+     */
+    public static final String VIEWS = "favouriteviews";
+
+    /**
+     * @return true if the user has chosen the favourite views (also: none)
+     */
+    public static boolean isViewsChosen() {
+        try {
+            return mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty(OPEN_AT_START_PREFIX + "$" + VIEWS);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * @return the favourite views of the user, in the order of {@link View}
+     */
+    public static java.util.List<View> getViews() {
+        java.util.List<View> l = new java.util.ArrayList<View>();
+        if (!isViewsChosen()) {
+            return l;
+        }
+        String v = String.valueOf(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(OPEN_AT_START_PREFIX + "$" + VIEWS));
+        return parseViews(v);
+    }
+
+    static java.util.List<View> parseViews(String v) {
+        java.util.List<View> l = new java.util.ArrayList<View>();
+        java.util.Set<String> keys = new java.util.HashSet<String>();
+        for (String k : String.valueOf(v).split(",")) {
+            keys.add(k.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        for (View view : View.values()) {
+            if (keys.contains(view.key())) {
+                l.add(view);
+            }
+        }
+        return l;
+    }
+
+    static String joinViews(java.util.Collection<View> views) {
+        StringBuilder b = new StringBuilder();
+        for (View view : View.values()) {
+            if (views.contains(view)) {
+                b.append(b.length() > 0 ? "," : "").append(view.key());
+            }
+        }
+        //"none" instead of an empty value: a chosen empty list (an empty text may not be stored)
+        return b.length() == 0 ? "none" : b.toString();
+    }
+
+    /**
+     * @param view
+     * @param favourite mark (true) or unmark the view as favourite (saved
+     * right away); the first change starts from the dashboard, which opened
+     * at the start before
+     */
+    public static void setView(View view, boolean favourite) {
+        java.util.Set<View> views = new java.util.HashSet<View>(isViewsChosen() ? getViews() : java.util.Collections.singletonList(View.HOMESCREEN));
+        if (favourite) {
+            views.add(view);
+        } else {
+            views.remove(view);
+        }
+        mpv5.db.objects.User.getCurrentUser().setPropertyAndSave(OPEN_AT_START_PREFIX + "$" + VIEWS, joinViews(views));
+    }
+
+    /**
+     * @return true: the dashboard is opened by the scheduler at the start as
+     * always (nothing chosen yet); false: only as favourite view
+     */
+    public static boolean isHomescreenAtStart() {
+        return !isViewsChosen();
+    }
+
+    /**
      * 
      * @return The favourites list of the current logged in user
      */

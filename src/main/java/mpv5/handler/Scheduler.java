@@ -44,23 +44,17 @@ public class Scheduler extends Thread {
         //wait for the application without burning a CPU core (was an empty busy loop)
         while (!YabsApplication.getApplication().isReady()) {
             try {
-                Thread.sleep(10);
+                Thread.sleep(100);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
             }
         }
-        if (User.getCurrentUser().getProperties().getProperty(homescreen, "disable", false)) {
-            Log.Debug(this, "Homescreen disabled by configuration");
-        } else {
-            mpv5.YabsViewProxy.instance().getIdentifierView().addOrShowTab(homescreen, Messages.HOMESCREEN.toString());
-        }
+
         if (mpv5.YabsViewProxy.instance().getIdentifierView() instanceof mpv5.ui.frames.MPView) {
             final mpv5.ui.frames.MPView view = (mpv5.ui.frames.MPView) mpv5.YabsViewProxy.instance().getIdentifierView();
             //"Open favourites at start" (Favourites menu, control panel): they stay in front
             javax.swing.SwingUtilities.invokeLater(view::openFavouritesAtStart);
-            //the welcome screen (license) stays in front at the start, the dashboard is the next tab
-            view.showStartPage(homescreen);
         }
     }
 

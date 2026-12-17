@@ -577,9 +577,35 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             }
         }
         if (getFavMenu() != null) {
+            //the favourite views: open them; below a submenu to mark them
+            java.util.List<Favourite.View> views = Favourite.getViews();
+            if (!views.isEmpty() && getFavMenu().getItemCount() > 0) {
+                getFavMenu().addSeparator();
+            }
+            for (final Favourite.View v : views) {
+                javax.swing.JMenuItem open = new javax.swing.JMenuItem(viewName(v));
+                open.addActionListener(e -> openView(v));
+                getFavMenu().add(open);
+            }
             if (getFavMenu().getItemCount() > 0) {
                 getFavMenu().addSeparator();
             }
+            javax.swing.JMenu mark = new javax.swing.JMenu(Messages.FAVOURITES_VIEWS.toString());
+            mark.setName("favouriteViews");
+            java.util.List<Favourite.View> marked = Favourite.isViewsChosen() ? views : java.util.Collections.singletonList(Favourite.View.HOMESCREEN);
+            for (final Favourite.View v : Favourite.View.values()) {
+                if (v == Favourite.View.WAREHOUSE && !mpv5.handler.Warehouse.available()) {
+                    continue;
+                }
+                final javax.swing.JCheckBoxMenuItem c = new javax.swing.JCheckBoxMenuItem(viewName(v));
+                c.setSelected(marked.contains(v));
+                c.addActionListener(e -> {
+                    Favourite.setView(v, c.isSelected());
+                    reloadFavorites();
+                });
+                mark.add(c);
+            }
+            getFavMenu().add(mark);
             final javax.swing.JCheckBoxMenuItem atStart = new javax.swing.JCheckBoxMenuItem(Messages.FAVOURITES_OPEN_AT_START.toString());
             atStart.setName("favouritesOpenAtStart");
             atStart.setSelected(Favourite.isOpenAtStart());
@@ -1436,6 +1462,13 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         if (!Favourite.isOpenAtStart()) {
             return;
         }
+        for (Favourite.View v : Favourite.getViews()) {
+            try {
+                openView(v);
+            } catch (Exception ex) {
+                Log.Debug(this, ex.getMessage());
+            }
+        }
         Favourite[] favs = Favourite.getUserFavourites();
         for (Favourite fav : favs) {
             try {
@@ -1443,6 +1476,41 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             } catch (Exception ex) {
                 Log.Debug(this, ex.getMessage());
             }
+        }
+    }
+
+    /**
+     * @param v a view which can be a favourite
+     * @return its name (as in the navigation)
+     */
+    public String viewName(Favourite.View v) {
+        switch (v) {
+            case HOMESCREEN:
+                return Messages.HOMESCREEN.toString();
+            case JOURNAL:
+                return jButton17.getText();
+            default:
+                return Messages.WAREHOUSE_TAB_TITLE.toString();
+        }
+    }
+
+    /**
+     * Opens a view which can be a favourite (dashboard, journal, warehouse)
+     *
+     * @param v
+     */
+    public void openView(Favourite.View v) {
+        switch (v) {
+            case HOMESCREEN:
+                Scheduler.openHomeScreen(true);
+                break;
+            case JOURNAL:
+                addOrShowTab(JournalPanel.instanceOf(), jButton17.getText());
+                break;
+            default:
+                if (mpv5.handler.Warehouse.available()) {
+                    mpv5.ui.panels.WarehousePanel.open();
+                }
         }
     }
 
