@@ -49,9 +49,11 @@ def fields(table, prefix):
 
 # formatted helpers known from the bundled template / docs
 ITEM_EXTRA = ['item.servicedate', 'item.netvaluef', 'item.taxvaluef', 'item.grosvaluef', 'item.discountvaluef', 'item.discountnetdifferencef',
-              'item.contact.fullname', 'item.contact.invoiceaddress.street', 'item.contact.invoiceaddress.zip',
+              'item.contact.fullname', 'item.contact.invoiceaddress.company', 'item.contact.invoiceaddress.title',
+              'item.contact.invoiceaddress.fullname', 'item.contact.invoiceaddress.street', 'item.contact.invoiceaddress.zip',
               'item.contact.invoiceaddress.city', 'item.contact.invoiceaddress.country',
-              'item.contact.deliveryaddress.company', 'item.contact.deliveryaddress.cname', 'item.contact.deliveryaddress.street',
+              'item.contact.deliveryaddress.company', 'item.contact.deliveryaddress.title', 'item.contact.deliveryaddress.fullname',
+              'item.contact.deliveryaddress.cname', 'item.contact.deliveryaddress.street',
               'item.contact.deliveryaddress.zip', 'item.contact.deliveryaddress.city', 'item.contact.deliveryaddress.country',
               'item.paymentiban', 'item.paymentbic', 'item.paymentbank', 'item.paymentaccountname', 'item.paymentdays',
               'item.paymentduedate', 'item.paymentterms', 'item.skontopercent', 'item.skontodays', 'item.skontodate',
@@ -81,6 +83,23 @@ SPACER_BEFORE_TERM = ('<text:p text:style-name="P9"/><text:p text:style-name="P9
                       '<text:placeholder text:placeholder-type="text">&lt;item.contact.zahlungsziel&gt;')
 assert content.count(SPACER_BEFORE_TERM) == 1, content.count(SPACER_BEFORE_TERM)
 content = content.replace(SPACER_BEFORE_TERM, SPACER_BEFORE_TERM[len('<text:p text:style-name="P9"/>'):])
+# the address window: a company or club is the addressee (UStG § 14: the name of the recipient), the
+# person below it. All lines from the invoice address of the contact (an additional address of the type
+# invoice or both; without one the main data of the contact): line 1 the company (empty for private
+# persons), line 2 the title with the name of the person, then street, postcode/city, country. Same
+# number of lines as before (title / name). The delivery note takes the delivery address (make()).
+ADDRESS_NAME = ('<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.title&gt;</text:placeholder></text:p>'
+                '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.fullname&gt;</text:placeholder></text:p>')
+assert content.count(ADDRESS_NAME) == 1
+content = content.replace(ADDRESS_NAME,
+                          '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.invoiceaddress.company&gt;</text:placeholder></text:p>'
+                          '<text:p text:style-name="P11"><text:placeholder text:placeholder-type="text">&lt;item.contact.invoiceaddress.title&gt;</text:placeholder> '
+                          '<text:placeholder text:placeholder-type="text">&lt;item.contact.invoiceaddress.fullname&gt;</text:placeholder></text:p>')
+ADDRESS_BLOCK = re.compile(r'&lt;item\.contact\.invoiceaddress\.company&gt;.*?&lt;item\.contact\.invoiceaddress\.country&gt;', re.S)
+assert len(ADDRESS_BLOCK.findall(content)) == 1
+def delivery_address(c):
+    # the delivery note goes to the delivery address
+    return ADDRESS_BLOCK.sub(lambda m: m.group(0).replace('.invoiceaddress.', '.deliveryaddress.'), c, 1)
 
 ph = lambda n: '<text:placeholder text:placeholder-type="text">&lt;%s&gt;</text:placeholder>' % n
 def esc(s): return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
@@ -468,6 +487,8 @@ def make(fname, title, kind, groups, prefix=None, cprefix=None, blocks=None, tot
             c = service_date(c)
         if tid == 20:
             c = corrected_invoice(c)
+        if tid == 3:
+            c = delivery_address(c)
     if prefix:
         c = c.replace('&lt;item.contact.', '&lt;' + cprefix).replace('&lt;item.', '&lt;' + prefix)
     c = c.replace('</office:automatic-styles>', STYLES + BSTYLES + ('' if kind == 'journal' else BARCODE_STYLES) + '</office:automatic-styles>', 1)
