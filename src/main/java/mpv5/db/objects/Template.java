@@ -241,9 +241,15 @@ public class Template extends DatabaseObject {
         }
         if (file == null) {
             try {
+                File baseDir = FileDirectoryHandler.getTempDirAsFile().getCanonicalFile();
+                String generatedName = "~" + RandomText.getText() + "_" + safeName(getCname());
+                File targetFile = new File(baseDir, generatedName).getCanonicalFile();
+                String basePath = baseDir.getPath() + File.separator;
+                if (!targetFile.getPath().startsWith(basePath)) {
+                    throw new SecurityException("Invalid template cache path");
+                }
                 file = QueryHandler.instanceOf().clone(Context.getFiles()).
-                        retrieveFile(filename,
-                        new File(FileDirectoryHandler.getTempDir() + "~" + RandomText.getText() + "_" + safeName(getCname())));
+                        retrieveFile(filename, targetFile);
                 file.deleteOnExit();
             } catch (Exception e) {
                 //never delete the template because its file could not be read (once)
