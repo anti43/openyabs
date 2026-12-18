@@ -1401,13 +1401,15 @@ public class ZugpferdFile implements Waitable {
     }
     private static final Map<String, String> UNITS = new HashMap<String, String>();
     /**
-     * UN/ECE Recommendation 20/21 codes accepted as they are
+     * UN/ECE Recommendation 20/21 codes accepted as they are: only codes of the
+     * EN 16931 code list (BR-CL-23, Factur-X code list 8); not in it: HAR, ARE,
+     * PK, NPR, KTM, D64
      */
     private static final Set<String> UNIT_CODES = new HashSet<String>(Arrays.asList(
             "C62", "H87", "EA", "XPP", "XPK", "XBX", "XCT", "XPA", "XRO", "XBG", "XBO", "XCN", "XPL", "E48", "P1", "LS",
-            "SET", "PR", "PK", "NAR", "NPR", "SEC", "MIN", "HUR", "DAY", "WEE", "MON", "ANN", "QAN",
-            "KGM", "GRM", "MGM", "TNE", "DTN", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "HAR", "ARE", "MTQ", "CMQ",
-            "LTR", "MLT", "HLT", "KWH", "MWH", "KWT", "WTT", "KVA", "AMP", "VLT", "KTM", "KMH", "TKM", "D64",
+            "SET", "PR", "NAR", "SEC", "MIN", "HUR", "DAY", "WEE", "MON", "ANN", "QAN",
+            "KGM", "GRM", "MGM", "TNE", "DTN", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "H18", "DAA", "MTQ", "CMQ",
+            "LTR", "MLT", "HLT", "KWH", "MWH", "KWT", "WTT", "KVA", "AMP", "VLT", "KMH", "TKM",
             "ZP", "ZZ", "A9", "E49", "E50", "E51", "E53", "KT", "KMQ", "B4", "LBR", "ONZ", "FOT", "INH", "GLL"));
 
     static {
@@ -1423,8 +1425,8 @@ public class ZugpferdFile implements Waitable {
             {"KGM", "kg"}, {"GRM", "g"}, {"TNE", "t"},
             {"MTR", "m"}, {"KMT", "km"}, {"CMT", "cm"}, {"MMT", "mm"},
             {"MTK", "m2", "m²", "qm"}, {"MTQ", "m3", "m³", "cbm"},
-            {"HAR", "ha", "hektar", "hectare", "hectares"},
-            {"ARE", "a", "ar", "are"},
+            //hectare: H18 (square hectometre); HAR is no code of the EN 16931 code list
+            {"H18", "ha", "hektar", "hectare", "hectares", "har"},
             {"KMK", "km2", "km²", "qkm"},
             {"DTN", "dt", "dz", "dezitonne", "doppelzentner"},
             {"LTR", "l", "liter"},
@@ -1432,7 +1434,8 @@ public class ZugpferdFile implements Waitable {
             {"LS", "pauschal", "psch", "psch.", "pausch.", "pauschale", "lump sum", "flat"},
             {"SET", "set", "sets", "satz"},
             {"PR", "paar", "pair"},
-            {"PK", "pack", "packung", "pkg", "paket"}
+            //package: XPK (Rec. 21); PK is no code of the EN 16931 code list
+            {"XPK", "pack", "packung", "pkg", "paket", "pk"}
         };
         for (String[] row : u) {
             for (int i = 1; i < row.length; i++) {
@@ -1448,6 +1451,16 @@ public class ZugpferdFile implements Waitable {
      * @param measure
      * @return
      */
+    /**
+     * @return all unit codes YaBS writes (for the check against the code list)
+     */
+    static Set<String> unitCodes() {
+        Set<String> all = new HashSet<String>(UNIT_CODES);
+        all.addAll(UNITS.values());
+        all.add("C62");
+        return all;
+    }
+
     public static String toUnitCode(String measure) {
         if (isEmpty(measure)) {
             return "C62";

@@ -118,17 +118,17 @@ class ZugpferdFileTest {
         assertEquals("C62", ZugpferdFile.toUnitCode("Stück"));
         assertEquals("LS", ZugpferdFile.toUnitCode("pauschal"));
         assertEquals("KGM", ZugpferdFile.toUnitCode("KGM"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("ha"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("Ha"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("HA"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode(" ha "));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("Hektar"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("HAR"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("hectare"));
-        assertEquals("HAR", ZugpferdFile.toUnitCode("hectares"));
-        assertEquals("ARE", ZugpferdFile.toUnitCode("ar"));
-        assertEquals("ARE", ZugpferdFile.toUnitCode("are"));
-        assertEquals("ARE", ZugpferdFile.toUnitCode("a"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("ha"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("Ha"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("HA"));
+        assertEquals("H18", ZugpferdFile.toUnitCode(" ha "));
+        assertEquals("H18", ZugpferdFile.toUnitCode("Hektar"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("HAR"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("hectare"));
+        assertEquals("H18", ZugpferdFile.toUnitCode("hectares"));
+        //are: no code in the EN 16931 code list
+        assertEquals("C62", ZugpferdFile.toUnitCode("ar"));
+        assertEquals("C62", ZugpferdFile.toUnitCode("ARE"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("m2"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("m²"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("qm"));
@@ -983,5 +983,31 @@ class ZugpferdFileTest {
         EInvoiceValidator.Result result = EInvoiceValidator.validate(file);
         Files.write(new File(file.getPath() + ".report.xml").toPath(), result.getReport().getBytes(StandardCharsets.UTF_8));
         assertTrue(result.isValid(), file.getName() + ": " + result.getErrors());
+    }
+
+    /**
+     * BR-CL-23 / FX-SCH-A-000612: every unit code YaBS writes is in the code
+     * list of the bundled validator (Factur-X EN16931, list 8)
+     */
+    @Test
+    void unitCodesAreInTheCodeListOfTheValidator() throws Exception {
+        java.io.InputStream in = ZugpferdFile.class.getResourceAsStream("/xslt/ZF_250/FACTUR-X_EN16931_codedb.xml");
+        org.junit.jupiter.api.Assumptions.assumeTrue(in != null, "validator code list not on the class path");
+        org.w3c.dom.Document d = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
+        java.util.Set<String> allowed = new java.util.HashSet<String>();
+        org.w3c.dom.NodeList lists = d.getElementsByTagName("cl");
+        for (int i = 0; i < lists.getLength(); i++) {
+            org.w3c.dom.Element cl = (org.w3c.dom.Element) lists.item(i);
+            if ("8".equals(cl.getAttribute("id"))) {
+                org.w3c.dom.NodeList e = cl.getElementsByTagName("enumeration");
+                for (int j = 0; j < e.getLength(); j++) {
+                    allowed.add(((org.w3c.dom.Element) e.item(j)).getAttribute("value"));
+                }
+            }
+        }
+        assertTrue(allowed.size() > 100, "code list 8 found");
+        java.util.Set<String> unknown = new java.util.TreeSet<String>(ZugpferdFile.unitCodes());
+        unknown.removeAll(allowed);
+        assertTrue(unknown.isEmpty(), "unit codes not in the code list: " + unknown);
     }
 }
