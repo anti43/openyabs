@@ -1463,6 +1463,30 @@ public class ZugpferdFile implements Waitable {
         return all;
     }
 
+    /**
+     * Units offered in the unit drop downs: each maps to a valid UN/ECE Rec 20
+     * code in the e-invoice
+     */
+    public static final String[] SUGGESTED_UNITS = {
+        "Stk", "Std", "Min", "Tag", "Woche", "Monat", "Jahr", "pauschal",
+        "kg", "g", "t", "dt", "m", "km", "cm", "mm", "m²", "m³", "km²",
+        "ha", "a", "l", "kWh", "Set", "Paar", "Paket"};
+
+    /**
+     * @param measure
+     * @return true if the unit is empty or maps to a unit code other than the
+     * fallback "C62" for unknown units
+     */
+    public static boolean isMappedUnit(String measure) {
+        if (isEmpty(measure)) {
+            return true;
+        }
+        String m = measure.trim();
+        return UNITS.containsKey(m.toLowerCase(Locale.ROOT))
+                || UNIT_CODES.contains(m.toUpperCase(Locale.ROOT))
+                || "C62".equalsIgnoreCase(m);
+    }
+
     public static String toUnitCode(String measure) {
         if (isEmpty(measure)) {
             return "C62";

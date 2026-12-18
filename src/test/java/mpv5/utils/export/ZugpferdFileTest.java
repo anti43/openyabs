@@ -1011,4 +1011,15 @@ class ZugpferdFileTest {
         unknown.removeAll(allowed);
         assertTrue(unknown.isEmpty(), "unit codes not in the code list: " + unknown);
     }
+
+    @Test
+    public void suggestedUnitsAreMapped() {
+        for (String u : ZugpferdFile.SUGGESTED_UNITS) {
+            assertTrue(ZugpferdFile.isMappedUnit(u), u);
+            assertTrue(ZugpferdFile.unitCodes().contains(ZugpferdFile.toUnitCode(u)), u);
+        }
+        assertTrue(ZugpferdFile.isMappedUnit(""));
+        assertTrue(ZugpferdFile.isMappedUnit("H18"));
+        assertFalse(ZugpferdFile.isMappedUnit("Kiste"));
+    }
 }

@@ -87,7 +87,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
         jButton3 = new javax.swing.JButton();
         defs = new javax.swing.JPanel();
         defcount = new mpv5.ui.beans.LabeledTextField();
-        defunit = new mpv5.ui.beans.LabeledTextField();
+        defunit = new mpv5.ui.beans.LabeledUnitField();
         deftax = new mpv5.ui.beans.LabeledCombobox();
         shiptax = new mpv5.ui.beans.LabeledCombobox();
         format = new mpv5.ui.beans.LabeledTextField();
@@ -833,7 +833,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
     private mpv5.ui.beans.LabeledTextField defcount;
     private javax.swing.JPanel defs;
     private mpv5.ui.beans.LabeledCombobox deftax;
-    private mpv5.ui.beans.LabeledTextField defunit;
+    private mpv5.ui.beans.LabeledUnitField defunit;
     private javax.swing.JCheckBox description;
     private mpv5.ui.beans.LabeledTextField dtabankaccount;
     private mpv5.ui.beans.LabeledTextField dtabankcountry;
@@ -910,6 +910,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(Context.getProduct() + LightMPComboBox.VALUE_SEARCHFIELDS, format.getText());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(defcount.getName(), defcount.getText());
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(defunit.getName(), defunit.getText());
+            mpv5.ui.beans.UnitComboBox.warnIfUnmapped(this, defunit.getText());
             //the file name defaults: in "Folders & file paths" (FilenamePattern)
 //            mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty(savedir.getName(), savedir.get_Text(false));
             mpv5.db.objects.User.getCurrentUser().getProperties().changeProperty("org.openyabs.uiproperty", "norecycletabs", tabs.isSelected());
@@ -1283,10 +1284,10 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
             defcount.setText("1");
         }
 
-        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty(defcount.getName())) {
-            defcount.setText(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(defcount.getName()));
+        if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty(defunit.getName())) {
+            defunit.setText(mpv5.db.objects.User.getCurrentUser().getProperties().getProperty(defunit.getName()));
         } else {
-            defcount.setText("1");
+            defunit.setText("");
         }
 
         if (mpv5.db.objects.User.getCurrentUser().getProperties().hasProperty("smtp.host")) {
