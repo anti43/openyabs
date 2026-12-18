@@ -1402,13 +1402,13 @@ public class ZugpferdFile implements Waitable {
     private static final Map<String, String> UNITS = new HashMap<String, String>();
     /**
      * UN/ECE Recommendation 20/21 codes accepted as they are: only codes of the
-     * EN 16931 code list (BR-CL-23, Factur-X code list 8); not in it: HAR, ARE,
-     * PK, NPR, KTM, D64
+     * EN 16931 code list (BR-CL-23, Factur-X code list 8); not in it: HAR, ARE
+     * (deprecated in Rec. 20: H18, H16), PK, NPR, KTM, D64
      */
     private static final Set<String> UNIT_CODES = new HashSet<String>(Arrays.asList(
             "C62", "H87", "EA", "XPP", "XPK", "XBX", "XCT", "XPA", "XRO", "XBG", "XBO", "XCN", "XPL", "E48", "P1", "LS",
             "SET", "PR", "NAR", "SEC", "MIN", "HUR", "DAY", "WEE", "MON", "ANN", "QAN",
-            "KGM", "GRM", "MGM", "TNE", "DTN", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "H18", "DAA", "MTQ", "CMQ",
+            "KGM", "GRM", "MGM", "TNE", "DTN", "MTR", "KMT", "CMT", "MMT", "DMT", "MTK", "CMK", "KMK", "H18", "H16", "DAA", "MTQ", "CMQ",
             "LTR", "MLT", "HLT", "KWH", "MWH", "KWT", "WTT", "KVA", "AMP", "VLT", "KMH", "TKM",
             "ZP", "ZZ", "A9", "E49", "E50", "E51", "E53", "KT", "KMQ", "B4", "LBR", "ONZ", "FOT", "INH", "GLL"));
 
@@ -1425,8 +1425,10 @@ public class ZugpferdFile implements Waitable {
             {"KGM", "kg"}, {"GRM", "g"}, {"TNE", "t"},
             {"MTR", "m"}, {"KMT", "km"}, {"CMT", "cm"}, {"MMT", "mm"},
             {"MTK", "m2", "m²", "qm"}, {"MTQ", "m3", "m³", "cbm"},
-            //hectare: H18 (square hectometre); HAR is no code of the EN 16931 code list
+            //hectare: H18 (square hectometre), are: H16 (square decametre); HAR and ARE are
+            //deprecated in Rec. 20 and not in the EN 16931 code list
             {"H18", "ha", "hektar", "hectare", "hectares", "har"},
+            {"H16", "a", "ar", "are"},
             {"KMK", "km2", "km²", "qkm"},
             {"DTN", "dt", "dz", "dezitonne", "doppelzentner"},
             {"LTR", "l", "liter"},

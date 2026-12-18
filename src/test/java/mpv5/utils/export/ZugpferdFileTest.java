@@ -126,9 +126,10 @@ class ZugpferdFileTest {
         assertEquals("H18", ZugpferdFile.toUnitCode("HAR"));
         assertEquals("H18", ZugpferdFile.toUnitCode("hectare"));
         assertEquals("H18", ZugpferdFile.toUnitCode("hectares"));
-        //are: no code in the EN 16931 code list
-        assertEquals("C62", ZugpferdFile.toUnitCode("ar"));
-        assertEquals("C62", ZugpferdFile.toUnitCode("ARE"));
+        //are: H16 (square decametre), ARE is deprecated
+        assertEquals("H16", ZugpferdFile.toUnitCode("ar"));
+        assertEquals("H16", ZugpferdFile.toUnitCode("ARE"));
+        assertEquals("H16", ZugpferdFile.toUnitCode("a"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("m2"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("m²"));
         assertEquals("MTK", ZugpferdFile.toUnitCode("qm"));
