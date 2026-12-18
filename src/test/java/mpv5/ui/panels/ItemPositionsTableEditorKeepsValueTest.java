@@ -3,7 +3,9 @@ package mpv5.ui.panels;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Component;
 import java.math.BigDecimal;
+import javax.swing.JComboBox;
 import javax.swing.JTable;
 import javax.swing.text.JTextComponent;
 import mpv5.utils.models.MPTableModel;
@@ -34,7 +36,12 @@ class ItemPositionsTableEditorKeepsValueTest {
     private static JTextComponent edit(ItemPositionsTable positions, int column) {
         JTable t = positions.getTable();
         assertTrue(t.editCellAt(0, t.convertColumnIndexToView(column)), "editor of column " + column);
-        return (JTextComponent) t.getEditorComponent();
+        Component c = t.getEditorComponent();
+        if (c instanceof JComboBox) {
+            //the unit column has an editable drop down
+            c = ((JComboBox<?>) c).getEditor().getEditorComponent();
+        }
+        return (JTextComponent) c;
     }
 
     private static BigDecimal number(ItemPositionsTable positions, int column) {
