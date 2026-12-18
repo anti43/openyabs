@@ -1433,7 +1433,7 @@ public class ZugpferdFile implements Waitable {
             {"DTN", "dt", "dz", "dezitonne", "doppelzentner"},
             {"LTR", "l", "liter"},
             {"KWH", "kwh"},
-            {"LS", "pauschal", "psch", "psch.", "pausch.", "pauschale", "lump sum", "flat"},
+            {"LS", "pauschal", "psch", "psch.", "pausch.", "pauschale", "lump sum", "flat", "flat rate"},
             {"SET", "set", "sets", "satz"},
             {"PR", "paar", "pair"},
             //package: XPK (Rec. 21); PK is no code of the EN 16931 code list
@@ -1471,6 +1471,23 @@ public class ZugpferdFile implements Waitable {
         "Stk", "Std", "Min", "Tag", "Woche", "Monat", "Jahr", "pauschal",
         "kg", "g", "t", "dt", "m", "km", "cm", "mm", "m²", "m³", "km²",
         "ha", "a", "l", "kWh", "Set", "Paar", "Paket"};
+
+    /**
+     * English units offered in the unit drop downs (see
+     * {@link #SUGGESTED_UNITS})
+     */
+    public static final String[] SUGGESTED_UNITS_EN = {
+        "pcs", "h", "min", "day", "week", "month", "year", "flat rate",
+        "kg", "g", "t", "dt", "m", "km", "cm", "mm", "m²", "m³", "km²",
+        "ha", "a", "l", "kWh", "set", "pair", "pack"};
+
+    /**
+     * @return the units for the drop downs in the language of the default
+     * locale (German or English)
+     */
+    public static String[] suggestedUnits() {
+        return "de".equals(Locale.getDefault().getLanguage()) ? SUGGESTED_UNITS : SUGGESTED_UNITS_EN;
+    }
 
     /**
      * @param measure

@@ -21,7 +21,7 @@ public class UnitComboBox extends JComboBox<String> {
     private static final long serialVersionUID = 1L;
 
     public UnitComboBox() {
-        super(ZugpferdFile.SUGGESTED_UNITS);
+        super(ZugpferdFile.suggestedUnits());
         setEditable(true);
         setSelectedItem("");
     }

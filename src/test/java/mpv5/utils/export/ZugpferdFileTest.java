@@ -1014,7 +1014,9 @@ class ZugpferdFileTest {
 
     @Test
     public void suggestedUnitsAreMapped() {
-        for (String u : ZugpferdFile.SUGGESTED_UNITS) {
+        java.util.List<String> all = new java.util.ArrayList<String>(java.util.Arrays.asList(ZugpferdFile.SUGGESTED_UNITS));
+        all.addAll(java.util.Arrays.asList(ZugpferdFile.SUGGESTED_UNITS_EN));
+        for (String u : all) {
             assertTrue(ZugpferdFile.isMappedUnit(u), u);
             assertTrue(ZugpferdFile.unitCodes().contains(ZugpferdFile.toUnitCode(u)), u);
         }
