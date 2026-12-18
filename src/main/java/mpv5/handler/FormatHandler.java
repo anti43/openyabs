@@ -520,6 +520,11 @@ public class FormatHandler {
             if (s.contains("/")) {
                 s = s.substring(s.lastIndexOf("/") + 1);
             }
+        } else if (source instanceof mpv5.db.objects.Item
+                && ((mpv5.db.objects.Item) source).__getCnumber() != null
+                && ((mpv5.db.objects.Item) source).__getCnumber().trim().length() > 0) {
+            //no pattern: the number of the document, not its description
+            return ((mpv5.db.objects.Item) source).__getCnumber().trim();
         } else {
             s = source.toString();
         }

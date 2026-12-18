@@ -198,10 +198,8 @@ public class PrintJob implements Waiter {
                     print((File) object);
                 }
             }
-        } catch (FileNotFoundException fileNotFoundException) {
+        } catch (FileNotFoundException | PrintException fileNotFoundException) {
             Log.Debug(this, fileNotFoundException);
-        } catch (PrintException printException) {
-            Log.Debug(this, printException);
         }
     }
 }
