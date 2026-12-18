@@ -609,6 +609,7 @@ public enum Messages {
     ITEM_DUPLICATE("Duplicate"),
     ITEM_CLEAR("Clear row"),
     POS_UNIT("Unit"),
+    POS_UNIT_UNMAPPED("The unit \"{0}\" is not a known unit: it becomes \"Stk\" (piece, C62) in the e-invoice."),
     POS_COUNT("Quantity"),
     POS_TAX("Tax rate"),
     POS_FIELD_NAME("Product name"),

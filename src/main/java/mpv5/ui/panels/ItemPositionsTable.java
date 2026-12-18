@@ -1488,7 +1488,7 @@ public class ItemPositionsTable extends JPanel {
         listenedModel = getModel();
         listenedModel.addTableModelListener(dockedModelListener);
 
-        itemtable.getColumnModel().getColumn(3).setCellEditor(new LazyCellEditor(new JTextField()));
+        itemtable.getColumnModel().getColumn(3).setCellEditor(new mpv5.ui.beans.UnitComboBox.CellEditor());
         String quantXnet = "[2]*[5]" + (calcoptionalcol ? "*[14]" : "");
 
         itemMultiplier = new DynamicTableCalculator(itemtable, "((" + quantXnet + ")-(" + quantXnet + "%[15]))+((" + quantXnet + ")-(" + quantXnet + "%[15]))%[6]", new int[]{7});
