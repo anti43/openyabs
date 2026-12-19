@@ -1352,6 +1352,8 @@ public enum Messages {
     MASSEXPORT_EINVOICE_CHECKING("creating and checking the e-invoice ..."),
     BANKACCOUNT_BANK("Bank"),
     BANKACCOUNT_OWNER("Account holder"),
+    ACTION_SAVE_FILE("Save as file"),
+    ACTION_SAVE_AS("Save as"),
     BANKACCOUNT_OWNER_TOOLTIP("Name of the account holder as registered at the bank, if it differs from the company name. SEPA transfers check the recipient name against the account (QR code, e-invoice, direct debit). Empty: the company name, otherwise first name and name."),
     CONTACT_BANKOWNER_TOOLTIP("Name of the account holder as registered at the bank, if it differs from the contact's name (e.g. for SEPA direct debits). Empty: first name and name, otherwise the company."),
     CONTACT_OVERVIEW("Overview"),
