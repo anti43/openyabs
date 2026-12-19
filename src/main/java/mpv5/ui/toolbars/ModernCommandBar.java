@@ -301,9 +301,6 @@ public class ModernCommandBar extends JPanel {
         JMenuItem pdf = menuItem(text("DataPanelTB.pdfButton.toolTipText"), "/images/16/fileexport.png", PDF);
         pdf.addActionListener(e -> RecordActions.pdf(view));
         pdf.setVisible(exportable);
-        JMenuItem odt = menuItem(text("DataPanelTB.odtButton.toolTipText"), null, null);
-        odt.setVisible(exportable);
-        odt.addActionListener(e -> RecordActions.odt(view));
         output.add(mail);
         output.add(print);
         output.add(preview);
@@ -311,7 +308,6 @@ public class ModernCommandBar extends JPanel {
             output.addSeparator();
         }
         output.add(pdf);
-        output.add(odt);
         JButton outputButton = button(Messages.ACTION_OUTPUT.toString() + " \u25BE", "/images/22/fileprint.png",
                 Messages.ACTION_OUTPUT_TIP.toString());
         //Alt+A: the menu from the keyboard

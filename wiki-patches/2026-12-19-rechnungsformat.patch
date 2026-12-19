@@ -1,0 +1,40 @@
+From 01abbe0ff8ed551f79dec0eb8f157f9b5f815671 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 20:36:57 +0000
+Subject: [PATCH] E-Rechnung: field "Rechnungsformat" (was "Rechnungen per
+ E-Mail")
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjwmURCUhU3dHrE7qw5
+---
+ E-Rechnung.md | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/E-Rechnung.md b/E-Rechnung.md
+index 8a7c864..91b5d81 100644
+--- a/E-Rechnung.md
++++ b/E-Rechnung.md
+@@ -158,7 +158,7 @@ Schaltfläche **E-Rechnung > E-Rechnung prüfen…**.
+ 
+ ### Einstellung pro Kunde
+ 
+-Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungen per E-Mail“**:
++Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungsformat“**:
+ 
+ - **PDF (normal):** Standard für alle Kontakte ohne eigene Einstellung
+ - **ZUGFeRD (PDF mit eingebetteter E-Rechnung)**
+@@ -166,8 +166,9 @@ Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungen per E-Mail“**:
+ - **PDF + XRechnung (XML)**
+ 
+ Die Einstellung und die Leitweg-ID werden beim **Speichern des Kontakts**
+-übernommen. Sie gelten für den Einzelversand aus der Rechnung und für den
+-Serienversand.
++übernommen. Das Rechnungsformat gilt für den Einzelversand aus der Rechnung,
++für den Serienversand, für den PDF-Export bzw. das Speichern der Rechnung und
++für das Archiv.
+ 
+ ### Einzelversand (aus der Rechnung)
+ 
+-- 
+2.43.0
+

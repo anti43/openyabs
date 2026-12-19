@@ -2442,10 +2442,9 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                     null, Messages.EMAIL_SEND.getValue(),
                     Messages.SEPA_DD_CREATE.getValue(),
                     Messages.PDF_CREATE.getValue(),
-                    Messages.ODT_CREATE.getValue(),
                     null, Messages.MARK_PAID.toString()},
                 new java.awt.event.ActionListener[]{e -> setData(), null, e -> email(), e -> sepa(),
-                    e -> export(true), e -> export(false), null, e -> setPaid()});
+                    e -> export(true), null, e -> setPaid()});
     }
 
     /**
