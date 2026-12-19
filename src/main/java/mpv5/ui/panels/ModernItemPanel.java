@@ -633,6 +633,11 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         tb.addAction(markPaidButton, null);
         //a setting of print / PDF: in the "More" menu of the bar at the top
         tb.addMoreItem(printWithConfirmation);
+        //the entries of the history table for this document (who created / changed it when)
+        JMenuItem history = new JMenuItem(Messages.ACTION_HISTORY.toString());
+        history.setToolTipText(Messages.ACTION_HISTORY_TIP.toString());
+        history.addActionListener(e -> showHistory());
+        tb.addMoreItem(history);
 
         //"Ausgabe" menu of the bar at the top: save in another format than the one of the
         //customer, the archived file of a locked document and checking an e-invoice file
@@ -2813,6 +2818,18 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     dataOwner.toPdf(true, appendedConfirmation());
             }
         }
+    }
+
+    /**
+     * The history of this document in a tab of its own
+     */
+    private void showHistory() {
+        if (dataOwner == null || !dataOwner.isExisting()) {
+            mpv5.ui.dialogs.Notificator.raiseNotification(Messages.ACTION_HISTORY_UNSAVED.toString(), true);
+            return;
+        }
+        mpv5.YabsViewProxy.instance().getIdentifierView().addTab(new HistoryPanel(dataOwner),
+                Messages.ACTION_HISTORY + ": " + mpv5.ui.frames.MPView.tabName(dataOwner));
     }
 
     /**
