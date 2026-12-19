@@ -1,14 +1,16 @@
-From b58e371bef228b1c2c436c9f2b61cb3eec95a8bf Mon Sep 17 00:00:00 2001
+From 2abb9a70b0c1fe46236399ad4676d01457fe356f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sat, 19 Dec 2026 20:36:57 +0000
-Subject: [PATCH] E-Rechnung: field "Rechnungsformat", output menu instead of
- the e-invoice menu
+Subject: [PATCH] E-Rechnung: field "Rechnungsformat", menu "Ausgabe"; "Kopie
+ anlegen"
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01UcqfjwmURCUhU3dHrE7qw5
 ---
- E-Rechnung.md | 36 +++++++++++++++++++++++++++++-------
- 1 file changed, 29 insertions(+), 7 deletions(-)
+ E-Rechnung.md              | 36 +++++++++++++++++++++++++++++-------
+ Hinweise-und-Neuerungen.md |  6 +++---
+ YaBS-Beschreibung.md       |  2 +-
+ 3 files changed, 33 insertions(+), 11 deletions(-)
 
 diff --git a/E-Rechnung.md b/E-Rechnung.md
 index 8a7c864..1914ca3 100644
@@ -85,6 +87,47 @@ index 8a7c864..1914ca3 100644
     - optional zusätzlich mit einem externen Validator prüfen, z.B. dem KoSIT-Validator oder dem Prüfwerkzeug Ihrer Buchhaltungssoftware.
  6. **Rechnungsvorlage:** Für ZUGFeRD werden alle Schriften eingebettet. Ist eine Schrift der Vorlage nicht installiert, nimmt YaBS eine metrisch passende Ersatzschrift (z.B. Liberation statt Arial). Bei sehr speziellen Schriften die Vorlage auf eine installierte Schrift umstellen.
  
+diff --git a/Hinweise-und-Neuerungen.md b/Hinweise-und-Neuerungen.md
+index 91d967d..1ce1a51 100644
+--- a/Hinweise-und-Neuerungen.md
++++ b/Hinweise-und-Neuerungen.md
+@@ -46,12 +46,12 @@ Alle Aktionen zum ganzen Datensatz stehen in einer Befehlsleiste oben: Suche, *S
+ 
+ ![Befehlsleiste einer Rechnung mit geöffnetem Menü Ausgabe: E-Mail, Drucken, Vorschau, PDF und ODT mit Tastenkürzeln](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-output-menu-de.png)
+ 
+-![Menü Mehr einer Rechnung: Mit Auftragsbestätigung drucken, Als Kopie speichern, Ablage, Sperren, Tastenkürzel und Löschen](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-more-menu-de.png)
++![Menü Mehr einer Rechnung: Mit Auftragsbestätigung drucken, Kopie anlegen, Ablage, Sperren, Tastenkürzel und Löschen](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-more-menu-de.png)
+ 
+ | Kürzel | Aktion |
+ |---|---|
+ | Strg+S | Speichern |
+-| Strg+Umschalt+S | Als neu speichern |
++| Strg+Umschalt+S | Kopie anlegen |
+ | Strg+R | Änderungen verwerfen |
+ | Strg+P / Strg+Umschalt+P | Drucken / PDF |
+ | Strg+Alt+P | Vorschau |
+@@ -66,7 +66,7 @@ Alle Aktionen zum ganzen Datensatz stehen in einer Befehlsleiste oben: Suche, *S
+ 
+ **Löschen** fragt mit einer Liste nach, was mitgelöscht wird: was in den Papierkorb geht (beim Kontakt auch alle Angebote, Aufträge, Rechnungen, Gutschriften und deren Positionen), was endgültig gelöscht wird (gespeicherte Einstellungen wie Leitweg-ID und Zahlungsbedingungen, Staffelpreise eines Produkts) und was erhalten bleibt (Adressen, Dateien, Tätigkeitslisten, Positionen mit dem Produkt). *Abbrechen* ist vorgewählt.
+ 
+-**Alle Tastenkürzel** zeigt *Hilfe > Tastenkürzel* (Strg+F1); die Kürzel des Menüs werden dort direkt aus dem Menü gelesen. Im Hauptmenü: *Beenden* Strg+Q, *Als neu speichern* Strg+Umschalt+S, *Kopieren* in die Ablage Strg+C und *Einfügen* Strg+V (in Textfeldern und Tabellen: Text kopieren/einfügen), *Alle Registerkarten schließen* Strg+Umschalt+W, Log-Konsole Strg+L.
++**Alle Tastenkürzel** zeigt *Hilfe > Tastenkürzel* (Strg+F1); die Kürzel des Menüs werden dort direkt aus dem Menü gelesen. Im Hauptmenü: *Beenden* Strg+Q, *Kopie anlegen* Strg+Umschalt+S, *Kopieren* in die Ablage Strg+C und *Einfügen* Strg+V (in Textfeldern und Tabellen: Text kopieren/einfügen), *Alle Registerkarten schließen* Strg+Umschalt+W, Log-Konsole Strg+L.
+ 
+ In der modernen Belegansicht stehen Kunde, Belegdaten, Termine, Freitext, Dateien und Eigenschaften in Karten, die Positionen mit den Summen (Netto − Rabatt + Steuer = **Gesamt**) bilden den Hauptbereich. Die Kopfzeile zeigt Belegart, Nummer und Name, den Kunden und das Datum (der Status steht im Feld *Status*). In der Leiste über den Positionen fasst *Erstellen ▾* Lieferschein und Auftragsbestätigung sowie Auftrag, Rechnung, Abschlagsrechnung, Gutschrift, Storno, Mahnung und wiederkehrende Rechnung zusammen; daneben E-Rechnung, Vergleich mit dem Auftrag und referenzierte Belege. *Als bezahlt markieren* steht in der Befehlsleiste oben, *Mit Auftragsbestätigung drucken* unter *Mehr ▾*. Strg+F springt in die Positionen.
+ 
+diff --git a/YaBS-Beschreibung.md b/YaBS-Beschreibung.md
+index 8822abd..18355ef 100644
+--- a/YaBS-Beschreibung.md
++++ b/YaBS-Beschreibung.md
+@@ -176,7 +176,7 @@ Eine kaufmännische Software darf nicht runden wie ein Taschenrechner. YaBS rech
+ - **Papierkorb & Historie**: Versehentlich gelöschte Einträge landen im Papierkorb und können jederzeit wiederhergestellt werden.
+ - **Vollständige Tastaturbedienung**: Schnelles Arbeiten ohne Maus über standardisierte Shortcuts (`Strg+S` Speichern, `Strg+P` Drucken, `Strg+Shift+P` PDF, `Strg+E` Mail).
+ - **Datumsfelder mit Schnelltippen**: Kurzeingaben wie `1.2.` (dieses Jahr), `010226`, `5` (5. des Monats), `+7` (in einer Woche) oder `h` / `heute`.
+-- **Als neu speichern (`Strg+Shift+S`)**: Öffnet eine ungespeicherte Kopie eines Belegs oder Artikels in einem neuen Tab zum schnellen Weiterbearbeiten.
++- **Kopie anlegen (`Strg+Shift+S`)**: Öffnet eine ungespeicherte Kopie eines Belegs oder Artikels in einem neuen Tab zum schnellen Weiterbearbeiten.
+ - **Zoom wie im Browser**: Mit `Strg +`, `Strg −` und `Strg 0` die gesamte Oberfläche stufenlos von 80 % bis 200 % vergrößern.
+ 
+ ## Kasse für die Ladentheke (erster Entwurf)
 -- 
 2.43.0
 

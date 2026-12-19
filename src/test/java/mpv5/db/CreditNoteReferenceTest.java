@@ -42,6 +42,7 @@ class CreditNoteReferenceTest {
         Item inv = (Item) DatabaseObject.getObject(Context.getInvoice());
         inv.setContactsids(c.__getIDS());
         inv.setCname("Beratung");
+        inv.setDescription("Wir berechnen Ihnen:");
         inv.setInttype(Item.TYPE_INVOICE);
         inv.setDateadded(cal.getTime());
         inv.setAccountsids(1);
@@ -56,6 +57,8 @@ class CreditNoteReferenceTest {
         assertNotNull(credit);
         Item saved = (Item) DatabaseObject.getObject(Context.getCredit(), credit.__getIDS());
         assertEquals(inv.__getIDS(), saved.__getRefinvoiceids(), "the corrected invoice is stored");
+        assertEquals(String.format(mpv5.globals.Messages.ITEM_COPY_OF.toString(), Item.getTypeString(Item.TYPE_INVOICE),
+                inv.__getCnumber()), saved.__getDescription(), "description: copy of the source, not its description");
         assertNotNull(saved.getCorrectedInvoice());
         assertEquals(inv.__getCnumber(), saved.getCorrectedInvoice().__getCnumber());
         assertTrue(ZugpferdFile.supports(saved), "credit notes can be e-invoices");

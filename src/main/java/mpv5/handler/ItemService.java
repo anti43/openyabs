@@ -258,9 +258,24 @@ public final class ItemService {
         }
     }
 
+    /**
+     * The description of a document created from another one (offer, order,
+     * invoice ... from the menu "Erstellen") is "Kopie von Angebot A-0012"
+     * instead of the description of the source
+     */
+    static void describeAsCopy(Item source, Item copy) {
+        String number = source.__getCnumber() == null ? "" : source.__getCnumber().trim();
+        if (number.isEmpty()) {
+            number = source.getCname() == null ? "" : source.getCname().trim();
+        }
+        copy.setDescription(String.format(Messages.ITEM_COPY_OF.toString(),
+                Item.getTypeString(source.__getInttype()), number).trim());
+    }
+
     public static Item toOrder(Item source, MPTableModel positions) {
         Item i2 = (Item) source.clone(Context.getOrder());
         resetDefaultName(source, i2);
+        describeAsCopy(source, i2);
         i2.setInttype(Item.TYPE_ORDER);
         i2.setIDS(-1);
         i2.defineFormatHandler(new FormatHandler(i2));
@@ -280,6 +295,7 @@ public final class ItemService {
     public static Item toOffer(Item source, MPTableModel positions) {
         Item i2 = (Item) source.clone(Context.getOffer());
         resetDefaultName(source, i2);
+        describeAsCopy(source, i2);
         i2.setInttype(Item.TYPE_OFFER);
         i2.setIntstatus(Item.STATUS_IN_PROGRESS);
         i2.setIDS(-1);
@@ -449,6 +465,7 @@ public final class ItemService {
             case Item.TYPE_CREDIT:
                 i2 = (Item) source.clone(contextOf(itemType));
                 resetDefaultName(source, i2);
+                describeAsCopy(source, i2);
                 break;
             default:
                 return null;
