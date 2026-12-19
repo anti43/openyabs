@@ -794,7 +794,7 @@ public class ControlPanel_Userproperties extends javax.swing.JPanel implements C
                     this.smtphost.getText(),
                     this.smtpport.getText(),
                     this.smtpuser.getText(),
-                    this.smtppw.getText(),
+                    new String(this.smtppw.getPassword()),
                     this.smtptls.isSelected(),
                     this.smtpssl.isSelected(),
                     this.smtps.isSelected(),

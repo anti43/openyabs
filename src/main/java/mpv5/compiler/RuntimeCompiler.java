@@ -15,7 +15,8 @@
  *      along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
 package mpv5.compiler;
-/*
+
+import mpv5.utils.reflection.Instantiator;/*
  * Original code:
  *
  * Copyright: (c) 2009 Roedy Green, Canadian Mind Products, http://mindprod.com
@@ -125,7 +126,7 @@ public final class RuntimeCompiler {
      * @throws IllegalAccessException
      */
     public static Object getObjectFor(Class clazz) throws InstantiationException, IllegalAccessException {
-        return clazz.newInstance();
+        return Instantiator.newInstance(clazz);
     }
 }
 

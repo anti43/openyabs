@@ -19,7 +19,7 @@ package mpv5.handler;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import mpv5.globals.LocalSettings;
 import mpv5.globals.VersionInfo;
@@ -98,7 +98,7 @@ public final class UpdateCheck {
         //always in the log (any log level): when YaBS goes online, and what it got
         Log.Print("Update check: GET " + LATEST);
         try {
-            con = (HttpURLConnection) new URL(LATEST).openConnection();
+            con = (HttpURLConnection) URI.create(LATEST).toURL().openConnection();
             con.setConnectTimeout(5000);
             con.setReadTimeout(5000);
             con.setRequestProperty("Accept", "application/vnd.github+json");

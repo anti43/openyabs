@@ -106,18 +106,6 @@ public class Log {
    }
 
    /**
-    *
-    * @param source
-    * @param message
-    * @param alwaysToKonsole
-    * @deprecated Replaced *
-    * with <code>Debug(Object source, Object message)</code>
-    */
-   public static void Debug(Object source, Object message, boolean alwaysToKonsole) {
-      Debug(source, message);
-   }
-
-   /**
     * The main debug method. Logs the given message depending on the current Log
     * level.<br/><br/> <li>LOGLEVEL_NONE = no logging</li> <li>LOGLEVEL_HIGH =
     * basic logging</li> <li>LOGLEVEL_DEBUG = verbose logging</li>

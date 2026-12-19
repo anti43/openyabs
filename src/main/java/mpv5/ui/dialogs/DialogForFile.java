@@ -71,7 +71,7 @@ public class DialogForFile extends JFileChooser implements Waiter {
    };
    public static FileFilter TEMPLATE_FILES = new FileFilter() {
       public boolean accept(File f) {
-         return mpv5.handler.TemplateImportService.isTemplateFileName(f.getName()) /*|| f.getName().toLowerCase().endsWith(".pdf") */
+         return mpv5.handler.TemplateImportService.isTemplateFileName(f.getName())
                  || f.isDirectory();
       }
 

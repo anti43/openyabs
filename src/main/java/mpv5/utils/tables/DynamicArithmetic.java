@@ -18,6 +18,7 @@
 package mpv5.utils.tables;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import mpv5.globals.Constants;
@@ -170,7 +171,7 @@ class DynamicArithmetic {
                         if (k == 0) {
                             tmp = val;
                         } else {
-                            tmp = tmp.divide(val, 9, BigDecimal.ROUND_HALF_UP);
+                            tmp = tmp.divide(val, 9, RoundingMode.HALF_UP);
                         }
                     }
                     if (openTerms == 0) {
@@ -183,7 +184,7 @@ class DynamicArithmetic {
                         if (k == 0) {
                             tmp = val;
                         } else {
-                            tmp = tmp.divide(val, 9, BigDecimal.ROUND_HALF_UP);
+                            tmp = tmp.divide(val, 9, RoundingMode.HALF_UP);
                         }
                     }
                     if (openTerms == 0) {
@@ -210,8 +211,8 @@ class DynamicArithmetic {
                             tmp = val;
                         } else {
                             BigDecimal a=tmp;
-                            tmp = tmp.multiply(val).divide(hundert, 9, BigDecimal.ROUND_HALF_UP);
-                            //Log.Debug(this, tmp+" = "+a+".multiply("+val+").divide(hundert, 9, BigDecimal.ROUND_HALF_UP);");
+                            tmp = tmp.multiply(val).divide(hundert, 9, RoundingMode.HALF_UP);
+                            //Log.Debug(this, tmp+" = "+a+".multiply("+val+").divide(hundert, 9, RoundingMode.HALF_UP);");
                         }
                     }
                     if (openTerms == 0) {

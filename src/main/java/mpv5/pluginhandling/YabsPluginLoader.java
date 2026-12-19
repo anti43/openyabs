@@ -16,6 +16,7 @@
  */
 package mpv5.pluginhandling;
 
+import mpv5.utils.reflection.Instantiator;
 import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -24,6 +25,7 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.net.URLStreamHandlerFactory;
@@ -172,10 +174,10 @@ public class YabsPluginLoader {
      */
     public static YabsPlugin checkPlugin(final File pluginCandidate) {
         try {
-            URL[] urls = {new URL("jar:file:" + pluginCandidate + "!/")};
+            URL[] urls = {URI.create("jar:" + pluginCandidate.toURI() + "!/").toURL()};
             URLClassLoader loader = new AddURLClassLoader(urls, Main.getApplication().getClass().getClassLoader());
             Class c = loader.loadClass(Constants.PLUGIN_LOAD_CLASS);
-            Object o = c.newInstance();
+            Object o = Instantiator.newInstance(c);
             Log.Print(Arrays.asList(o.getClass().getInterfaces()));
             return (YabsPlugin) o;
         } catch (Exception malformedURLException) {

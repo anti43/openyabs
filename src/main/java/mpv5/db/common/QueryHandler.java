@@ -247,19 +247,6 @@ public class QueryHandler implements Cloneable {
     }
 
     /**
-     * Set the global row limit for select queries. 0 is unlimited.
-     *
-     * @param limit
-     * @deprecated does not do anything anymore
-     */
-    public static synchronized void setRowLimit(int limit) {
-//      if (ROW_LIMIT == null || limit > ROW_LIMIT || limit < ROW_LIMIT) {
-//         Log.Debug(QueryHandler.class, "Setting global row limit to: " + limit);
-//         ROW_LIMIT = limit;
-//      }
-    }
-
-    /**
      * <b>Do not use this during 'normal' program operation.</b>
      *
      * @see QueryHandler#instanceOf() instead
@@ -2355,81 +2342,6 @@ public class QueryHandler implements Cloneable {
         String query = "SELECT " + what + " FROM " + table + " " + context.getReferences() + wher + ord;
 
         return freeSelectQuery(query, mpv5.usermanagement.MPSecurityManager.VIEW, null).getData();
-    }
-
-    /**
-     * Creates a {@link PreparedStatement}
-     *
-     * @param columns
-     * @param conditionColumns
-     * @param order
-     * @param like
-     * @return A {@link PreparedStatement}
-     * @throws SQLException
-     */
-    public PreparedStatement buildPreparedSelectStatement(String columns[], String[] conditionColumns, String order, boolean like) throws SQLException {
-
-        String sql = buildQuery(columns, conditionColumns, order, like, "OR");
-        return sqlConn.prepareStatement(sql, DatabaseConnection.generatedKeys(sql));
-    }
-
-    /**
-     * Executes the given statement
-     *
-     * @param statement
-     * @param values Length must match the conditionColumns argument of the
-     * build call of the statement
-     * @return
-     * @throws java.sql.SQLException <i><b>Omits trashed datasets
-     * implicitly</b></i>possible not returning the desired results yet
-     */
-    @SuppressWarnings("unchecked")
-    @Deprecated
-    public ReturnValue executeStatement(PreparedStatement statement, Object[] values) throws SQLException {
-
-        if (values != null) {
-            for (int i = 0; i < values.length; i++) {
-                Object object = values[i];
-                statement.setObject(i + 1, object);
-            }
-        }
-
-        ResultSet set = statement.executeQuery();
-        ReturnValue val = new ReturnValue();
-        ArrayList spalten = new ArrayList();
-        ArrayList zeilen = new ArrayList();
-        ResultSetMetaData rsmd = set.getMetaData();
-        ResultSet keys = statement.getGeneratedKeys();
-        int id = 0;
-        if (keys != null && keys.next()) {
-            id = keys.getInt(1);
-        }
-        String[] columnnames = new String[rsmd.getColumnCount()];
-        for (int i = 1; i <= rsmd.getColumnCount(); i++) {
-            columnnames[i - 1] = rsmd.getColumnName(i);
-        }
-
-        while (set.next()) {
-            spalten = new ArrayList();
-            for (int i = 1; i <= rsmd.getColumnCount(); i++) {
-                Object o = jdbcValue(set.getObject(i));
-                spalten.add(o instanceof String ? rescapeBackslashes((String) o) : o);
-            }
-            zeilen.add(spalten);
-        }
-        Object[][] data = new Object[zeilen.size()][spalten.size()];
-        ArrayList z;
-
-        for (int h = 0; h < zeilen.size(); h++) {
-            z = (ArrayList) zeilen.get(h);
-            for (int i = 0; i < spalten.size(); i++) {
-                data[h][i] = z.get(i);
-            }
-        }
-        val.setData(data);
-        val.setColumnnames(columnnames);
-        val.setId(id);
-        return val;
     }
 
     /**

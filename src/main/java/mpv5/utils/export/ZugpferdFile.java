@@ -1380,7 +1380,7 @@ public class ZugpferdFile implements Waitable {
             return "UK".equals(upper) ? "GB" : ISO_COUNTRIES.contains(upper) ? upper : "";
         }
         for (String iso : ISO_COUNTRIES) {
-            Locale l = new Locale("", iso);
+            Locale l = Locale.of("", iso);
             if (c.equalsIgnoreCase(l.getDisplayCountry(Locale.ENGLISH))
                     || c.equalsIgnoreCase(l.getDisplayCountry(Locale.GERMAN))
                     || upper.equals(l.getISO3Country())) {

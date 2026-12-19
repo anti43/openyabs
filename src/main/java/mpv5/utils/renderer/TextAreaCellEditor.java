@@ -24,7 +24,6 @@ import mpv5.logging.Log;
 
 //~--- JDK imports ------------------------------------------------------------
 
-import java.applet.Applet;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -288,13 +287,13 @@ public class TextAreaCellEditor extends DefaultCellEditor implements ActionListe
         }
         Container root = null;
 
-        if ((c instanceof Window) || (c instanceof Applet)) {
+        if (c instanceof Window) {
             root = (Container) c;
         } else {
             Container parent;
 
             for (parent = c.getParent(); parent != null; parent = parent.getParent()) {
-                if ((parent instanceof Window) || (parent instanceof Applet)) {
+                if (parent instanceof Window) {
                     root = parent;
 
                     break;

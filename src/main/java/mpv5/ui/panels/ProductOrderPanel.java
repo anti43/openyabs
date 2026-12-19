@@ -152,7 +152,7 @@ public class ProductOrderPanel extends javax.swing.JPanel implements DataPanel, 
         KeyStroke tab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0);
         Action oldAction = itemtable.getActionMap().get(inputMap.get(tab));
         itemtable.getActionMap().put(inputMap.get(tab), new TableTabAction(notes, oldAction, false));
-        KeyStroke shifttab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_MASK);
+        KeyStroke shifttab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK);
         oldAction = itemtable.getActionMap().get(inputMap.get(shifttab));
         itemtable.getActionMap().put(inputMap.get(shifttab), new TableTabAction(date3, oldAction, true));
 

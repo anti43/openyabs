@@ -37,13 +37,6 @@ public class QueryCriteria {
     private String FIELD_SEPARATOR = "<SepaRatoR>";
     private boolean in;
 
-    
-    /**
-     * @deprecated You MUST add at least one and criteria
-     */
-    public QueryCriteria() {
-    }
-
     /**
      * Convenience constructor, calls add(string, value)
      * @param <T>

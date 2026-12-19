@@ -1,5 +1,7 @@
 package mpv5.db.migration;
 
+import mpv5.utils.reflection.Instantiator;
+
 import java.sql.Blob;
 import java.io.File;
 import java.sql.DatabaseMetaData;
@@ -45,7 +47,7 @@ public class MySQLToMySQL {
             InstantiationException,
             SQLException,
             IllegalAccessException {
-        Class.forName(DRV).newInstance();
+        Instantiator.newInstance(Class.forName(DRV));
         con = DriverManager.getConnection(Url);
     }
 

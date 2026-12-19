@@ -10,7 +10,6 @@
  */
 package mpv5.ui.beans;
 
-import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Arrays;
@@ -279,10 +278,6 @@ public class LabeledCombobox extends javax.swing.JPanel {
         jLabel1.setText(_label);
         this.setToolTipText(_text);
         jLabel1.setToolTipText(_text);
-    }
-
-    @Deprecated
-    public void set_LabelFont(Font font) {
     }
 
     @Override

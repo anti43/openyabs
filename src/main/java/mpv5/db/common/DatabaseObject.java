@@ -16,6 +16,7 @@
  */
 package mpv5.db.common;
 
+import mpv5.utils.reflection.Instantiator;
 import groovy.lang.GroovyShell;
 import groovy.lang.Binding;
 import java.awt.Color;
@@ -216,36 +217,6 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.METHOD)
     public @interface Relation {
-
-        boolean value();
-    }
-
-    /**
-     * If set, the auto-database-schema creator will create a foreign key
-     * reference to the {@link Context} with the given id. To be one of {@link Context#getId()
-     * }.
-     *
-     * @deprecated not yet implemented
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    public @interface References {
-
-        int value();
-    }
-
-    /**
-     * If set, the auto-database-schema creator will create a ON DELETE CASCADE
-     * reference to any {@link Context}s which have been annotated via the
-     *
-     * @References annotation on this method To be one of {@link Context#getId()
-     * }.
-     *
-     * @deprecated not yet implemented
-     */
-    @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.METHOD)
-    public @interface Cascade {
 
         boolean value();
     }
@@ -678,8 +649,8 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                             Log.Debug(this, "Set : " + method + " with value: 0");
                             method.invoke(this, BigDecimal.ZERO);
                         } else {
-                            Log.Debug(this, "Set : " + method + " with value: " + method.getParameterTypes()[0].newInstance());
-                            method.invoke(this, method.getParameterTypes()[0].newInstance());
+                            Log.Debug(this, "Set : " + method + " with value: " + Instantiator.newInstance(method.getParameterTypes()[0]));
+                            method.invoke(this, Instantiator.newInstance(method.getParameterTypes()[0]));
                         }
                     }
                 } catch (IllegalArgumentException ex) {
@@ -1808,7 +1779,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
             }
             if (cdo == null) {
                 try {
-                    Object obj = context.getIdentityClass().newInstance();
+                    Object obj = Instantiator.newInstance(context.getIdentityClass());
                     ((DatabaseObject) obj).IDENTITY = new Entity<>(context, -1);
                     ((DatabaseObject) obj).fetchDataOf(id, includeInvisible);
                     cacheObject((DatabaseObject) obj);
@@ -1837,7 +1808,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      */
     public static DatabaseObject getObject(Context context, String cname) throws NodataFoundException {
         try {
-            Object obj = context.getIdentityClass().newInstance();
+            Object obj = Instantiator.newInstance(context.getIdentityClass());
             ((DatabaseObject) obj).IDENTITY = new Entity<>(context, -1);
             if (((DatabaseObject) obj).fetchDataOf(cname)) {
                 cacheObject((DatabaseObject) obj);
@@ -1865,7 +1836,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      */
     public static DatabaseObject getObject(Context context, String column, Object value) throws NodataFoundException {
         try {
-            Object obj = context.getIdentityClass().newInstance();
+            Object obj = Instantiator.newInstance(context.getIdentityClass());
             ((DatabaseObject) obj).IDENTITY = new Entity<>(context, -1);
             if (((DatabaseObject) obj).fetchDataOf(column, value)) {
                 cacheObject((DatabaseObject) obj);
@@ -1893,7 +1864,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
 
         if (context.getIdentityClass() != null) {
             try {
-                Object obj = context.getIdentityClass().newInstance();
+                Object obj = Instantiator.newInstance(context.getIdentityClass());
                 ((DatabaseObject) obj).IDENTITY = new Entity<>(context, -1);
                 ((DatabaseObject) obj).setIDS(0);
                 return (DatabaseObject) obj;
@@ -2199,38 +2170,6 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 list.add((T) getObject(inReference, id));
             }
         }
-        return list;
-    }
-
-    /**
-     * Returns objects which match the given Context and are created within the
-     * given timeframe
-     *
-     * @param <T>
-     * @param context
-     * @param timeframe
-     * @return
-     * @throws NodataFoundException
-     * @deprecated Not using caches, this may well get slow
-     */
-    @SuppressWarnings("unchecked")
-    @Deprecated()
-    public static <T extends DatabaseObject> ArrayList< T> getObjects(Context context, vTimeframe timeframe) throws NodataFoundException {
-
-        ReturnValue data = data = QueryHandler.instanceOf().clone(context).select("*", new QueryCriteria2(), timeframe);
-
-        DatabaseObject template = getObject(context);
-        ArrayList<T> list = new ArrayList<T>(0);
-
-        if (data.hasData()) {
-            DatabaseObject[] f = explode(data, template, false, true);
-            for (int i = 0; i < f.length; i++) {
-                DatabaseObject databaseObject = f[i];
-                list.add((T) databaseObject);
-            }
-        }
-
-        Log.Debug(DatabaseObject.class, "Rows found: " + data.getData().length);
         return list;
     }
 

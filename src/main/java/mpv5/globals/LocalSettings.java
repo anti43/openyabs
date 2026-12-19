@@ -531,26 +531,6 @@ public class LocalSettings {
     }
 
     /**
-     * Find all locally available connections
-     * @return
-     * @throws Exception
-     * @deprecated named instances not supported yet
-     */
-    public static Map<Integer, String> getConnections() throws Exception {
-        Map<Integer, String> list = new TreeMap<Integer, String>();
-
-        XMLReader read = new XMLReader();
-        read.newDoc(new File(Main.SETTINGS_FILE), false);
-        cookies = (Vector<PropertyStore>) read.readInto("localsettings", "connection");
-        for (int i = 0; i < cookies.size(); i++) {
-            PropertyStore propertyStore = cookies.get(i);
-            list.put(propertyStore.getProperty("nodeid", 0), propertyStore.getProperty("nodename"));
-        }
-
-        return list;
-    }
-
-    /**
      * Removes a connection instance from the local settings file
      * @param forConnId
      * @throws Exception

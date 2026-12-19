@@ -16,6 +16,7 @@
  */
 package mpv5.utils.models;
 
+import mpv5.utils.reflection.Instantiator;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Vector;
@@ -432,7 +433,7 @@ public class MPComboBoxModelItem extends DefaultComboBoxModel implements Compara
      */
     public Object getInstanceOfIDClass() {
         try {
-            return getIDClass().newInstance();
+            return Instantiator.newInstance(getIDClass());
         } catch (InstantiationException ex) {
             mpv5.logging.Log.Debug(ex);//Logger.getLogger(MPComboBoxModelItem.class.getName()).log(Level.SEVERE, null, ex);
         } catch (IllegalAccessException ex) {

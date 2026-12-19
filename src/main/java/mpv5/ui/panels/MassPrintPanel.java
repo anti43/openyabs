@@ -455,7 +455,7 @@ public class MassPrintPanel
 
             @Override
             public void run() {
-                Object[] sel = contactlist.getSelectedValues();
+                Object[] sel = contactlist.getSelectedValuesList().toArray();
                 Template tpl = (Template) templates.getSelectedItem();
                 HashMap<String, Object> hm1;
                 List<File> files = new ArrayList<File>();
@@ -497,7 +497,7 @@ public class MassPrintPanel
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        final Object[] sel = contactlist.getSelectedValues();
+        final Object[] sel = contactlist.getSelectedValuesList().toArray();
         final Template tpl = (Template) templates.getSelectedItem();
         if (tpl == null) {
             Popup.error(this, Messages.NO_TEMPLATE_DEFINDED.toString());

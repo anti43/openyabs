@@ -1,5 +1,7 @@
 package mpv5.db.migration;
 
+import mpv5.utils.reflection.Instantiator;
+
 import java.io.File;
 import java.sql.DatabaseMetaData;
 import java.sql.Connection;
@@ -43,7 +45,7 @@ public class MySQLToDerby {
             InstantiationException,
             SQLException,
             IllegalAccessException {
-        Class.forName(DRV).newInstance();
+        Instantiator.newInstance(Class.forName(DRV));
         con = DriverManager.getConnection(Url);
     }
 
@@ -275,7 +277,7 @@ public class MySQLToDerby {
         int lastProgress = 0;
         try {
             String cstring = "jdbc:derby:" + file.getAbsolutePath() + File.separator + DBNAME + ";create=true;";
-            Class.forName(DRV).newInstance();
+            Instantiator.newInstance(Class.forName(DRV));
             pm.setNote(Messages.INIT_TMP_DERBY.toString());
             derby = DriverManager.getConnection(cstring);
             stm = derby.createStatement();

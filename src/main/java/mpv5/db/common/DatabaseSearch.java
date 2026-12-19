@@ -13,7 +13,6 @@ import mpv5.db.objects.Group;
 import mpv5.db.objects.User;
 import mpv5.logging.Log;
 import mpv5.usermanagement.MPSecurityManager;
-import mpv5.utils.arrays.ArrayUtilities;
 
 /**
  *
@@ -73,38 +72,6 @@ public class DatabaseSearch {
      */
     public Object[][] getValuesFor() {
         return QueryHandler.instanceOf().clone(context, ROWLIMIT).select("*", (String[]) null);
-    }
-
-    /**
-     * Do a fulltextsearch
-     *
-     * @param val
-     * @return The result
-     * @deprecated SLOW
-     */
-    @Deprecated
-    @SuppressWarnings("unchecked")
-    public Object[][] getFulltextSearchvaluesFor(String val) {
-        Log.Debug(this, "Fulltextlookup for " + val);
-        ArrayList<Context> contexts = Context.getSearchableContexts();
-        Object[][] data = new Object[][]{};
-        for (int i = 0; i < contexts.size(); i++) {
-            try {
-                Context contx = contexts.get(i);
-                ReturnValue rdata = QueryHandler.instanceOf().freeQuery(QueryHandler.instanceOf().clone(contx, ROWLIMIT).buildQuery(val, DatabaseObject.getObject(contx).getStringVars().toArray(new String[]{})), MPSecurityManager.VIEW, null);
-                Object[][] ndata = rdata.getData();
-//                Log.PrintArray(ndata);
-                Object[] idcol = new Object[ndata.length];
-                for (int j = 0; j < idcol.length; j++) {
-                    idcol[j] = new DatabaseObject.Entity(contx, Integer.valueOf(ndata[j][0].toString()));
-                }
-                ndata = ArrayUtilities.replaceColumn(ndata, 0, idcol);
-                data = ArrayUtilities.merge(data, ndata);
-            } catch (Exception e) {
-                Log.Debug(e);
-            }
-        }
-        return data;
     }
 
     /**

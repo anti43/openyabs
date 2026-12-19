@@ -619,7 +619,7 @@ public abstract class FileDirectoryHandler {
         URLConnection conn = null;
         InputStream in = null;
         try {
-            URL url = new URL(address);
+            URL url = URI.create(address).toURL();
             out = new BufferedOutputStream(
                     new FileOutputStream(localFileName));
             conn = url.openConnection();

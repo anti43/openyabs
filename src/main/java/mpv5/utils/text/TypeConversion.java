@@ -90,9 +90,9 @@ public class TypeConversion {
             if (country.equalsIgnoreCase("UK")) {
                 country = "GB";
             }
-            return new Locale(lang.toLowerCase(), country.toUpperCase());
+            return Locale.of(lang.toLowerCase(), country.toUpperCase());
         } else {
-            return new Locale(lang.toLowerCase());
+            return Locale.of(lang.toLowerCase());
         }
     }
 

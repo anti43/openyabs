@@ -95,18 +95,6 @@ public abstract class VariablesHandler {
     }
 
     //special
-    /**
-     * Determines the specific variables for the given
-     * {@link DatabaseObject}
-     *
-     * @param target
-     * @return
-     * @deprecated
-     */
-    public static String[] getSpecialVarsOf(DatabaseObject target) {
-        return specialVarsOf(target, target.getValues());
-    }
-
     private static String[] specialVarsOf(DatabaseObject target, List<String[]> vars) {
         String[] svars = new String[vars.size()];
         if (!(target instanceof SubItem)) {//No subitems, takes ages

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.StringTokenizer;
 import mpv5.Main;
 import mpv5.db.objects.User;
 import mpv5.globals.LocalSettings;
@@ -98,7 +99,7 @@ public class FileExecutor {
         File workDir = new File(Main.MPPATH);
 
         try {
-            Process p = Runtime.getRuntime().exec(command, null, workDir);
+            Process p = Runtime.getRuntime().exec(tokenize(command), null, workDir);
             Main.addProcessToClose(p);
             int exitval = p.waitFor();
             if (exitval == 0) {
@@ -149,7 +150,7 @@ public class FileExecutor {
         File workDir = new File(Main.MPPATH);
         Log.Debug(FileExecutor.class, command);
         try {
-            Process p = Runtime.getRuntime().exec(command, null, workDir);
+            Process p = Runtime.getRuntime().exec(tokenize(command), null, workDir);
             Main.addProcessToClose(p);
             int exitval = p.waitFor();
             if (exitval == 0) {
@@ -166,5 +167,21 @@ public class FileExecutor {
         } catch (Exception e) {
             Log.Debug(e);
         }
+    }
+
+    /**
+     * Splits a command line at white space into its arguments, the same way
+     * the deprecated {@link Runtime#exec(String)} does.
+     *
+     * @param command
+     * @return the command and its arguments
+     */
+    public static String[] tokenize(String command) {
+        StringTokenizer st = new StringTokenizer(command);
+        String[] cmdarray = new String[st.countTokens()];
+        for (int i = 0; st.hasMoreTokens(); i++) {
+            cmdarray[i] = st.nextToken();
+        }
+        return cmdarray;
     }
 }

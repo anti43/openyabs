@@ -4,6 +4,7 @@
  */
 package mpv5.db.common;
 
+import mpv5.utils.reflection.Instantiator;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverManager;
@@ -125,7 +126,7 @@ public class DatabaseConnection {
          DatabaseConnection.password = password;
          DatabaseConnection.prefix = safePrefix;
 
-         DriverManager.registerDriver((Driver) Class.forName(getCtype().getDriver()).newInstance());
+         DriverManager.registerDriver((Driver) Instantiator.newInstance(Class.forName(getCtype().getDriver())));
          Log.Debug(this, "Driver: " + getCtype().getDriver());
       } catch (Exception ex) {
          Log.Debug(this, ex);
@@ -211,7 +212,7 @@ public class DatabaseConnection {
          Log.Debug(this, "Datenbanktreiber: " + getCtype().getDriver());
 
          try {
-            Class.forName(getCtype().getDriver()).newInstance();
+            Instantiator.newInstance(Class.forName(getCtype().getDriver()));
          } catch (ClassNotFoundException ex) {
 //                Popup.error(ex);
             //possibly not fatal, driver can have a different class [org.apache.derby.jdbc.ClientDriver,org.apache.derby.jdbc.EmbeddedDriver]

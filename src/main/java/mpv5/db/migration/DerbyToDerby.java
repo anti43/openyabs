@@ -1,5 +1,7 @@
 package mpv5.db.migration;
 
+import mpv5.utils.reflection.Instantiator;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -31,7 +33,7 @@ public class DerbyToDerby {
             InstantiationException,
             SQLException,
             IllegalAccessException {
-        Class.forName(DRV).newInstance();
+        Instantiator.newInstance(Class.forName(DRV));
         con = DriverManager.getConnection(Url);
     }
 
