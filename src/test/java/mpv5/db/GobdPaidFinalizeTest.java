@@ -175,7 +175,7 @@ class GobdPaidFinalizeTest {
                 "fully paid invoice must be auto-finalized");
 
         // Case C: paid invoice with missing mandatory customer address saves cleanly without breaking or throwing
-        Item inv3 = createInvoice(incompleteCustomer, "RE-INC-003", "Bar", new BigDecimal("50.00"), Item.STATUS_IN_PROGRESS);
+        Item inv3 = createInvoice(incompleteCustomer, "RE-INC-003", "Bar", new BigDecimal("300.00"), Item.STATUS_IN_PROGRESS);
         inv3.setIntstatus(Item.STATUS_PAID);
         assertTrue(Popup.silently(() -> inv3.save(true)), "incomplete paid invoice save must succeed without blocking dialog");
         assertEquals(Item.STATUS_PAID, ((Item) DatabaseObject.getObject(Context.getInvoice(), inv3.__getIDS())).__getIntstatus());
