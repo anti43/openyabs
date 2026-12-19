@@ -604,6 +604,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#menü-ausgabe-in-der-rechnung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menü „Ausgabe“ in der Rechnung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#einzelversand-aus-der-rechnung" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2613,6 +2624,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#menü-ausgabe-in-der-rechnung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menü „Ausgabe“ in der Rechnung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#einzelversand-aus-der-rechnung" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2986,11 +3008,11 @@ Angebote, Aufträge, Lieferscheine usw. werden immer als PDF versendet.
 </ol>
 <p>Die Meldungen werden, soweit bekannt, in Handlungsanweisungen übersetzt (z.B. „USt-IdNr. im Format DE123456789 eintragen …“). Die Regelnummer steht jeweils in Klammern.</p>
 <p>Eine einzelne Datei lässt sich jederzeit prüfen, z.B. vor dem manuellen Versand: in einer Rechnung
-Schaltfläche <strong>E-Rechnung &gt; E-Rechnung prüfen…</strong>.</p>
+Menü <strong>Ausgabe &gt; E-Rechnung prüfen…</strong>.</p>
 <hr />
 <h2 id="3-versand-per-e-mail">3. Versand per E-Mail<a class="headerlink" href="#3-versand-per-e-mail" title="Permanent link">&para;</a></h2>
 <h3 id="einstellung-pro-kunde">Einstellung pro Kunde<a class="headerlink" href="#einstellung-pro-kunde" title="Permanent link">&para;</a></h3>
-<p>Im Kontakt, Reiter <strong>„E-Rechnung“</strong>, Feld <strong>„Rechnungen per E-Mail“</strong>:</p>
+<p>Im Kontakt, Reiter <strong>„E-Rechnung“</strong>, Feld <strong>„Rechnungsformat“</strong>:</p>
 <ul>
 <li><strong>PDF (normal):</strong> Standard für alle Kontakte ohne eigene Einstellung</li>
 <li><strong>ZUGFeRD (PDF mit eingebetteter E-Rechnung)</strong></li>
@@ -2998,8 +3020,28 @@ Schaltfläche <strong>E-Rechnung &gt; E-Rechnung prüfen…</strong>.</p>
 <li><strong>PDF + XRechnung (XML)</strong></li>
 </ul>
 <p>Die Einstellung und die Leitweg-ID werden beim <strong>Speichern des Kontakts</strong>
-übernommen. Sie gelten für den Einzelversand aus der Rechnung und für den
-Serienversand.</p>
+übernommen. Das Rechnungsformat gilt für den Einzelversand aus der Rechnung,
+für den Serienversand, für den PDF-Export bzw. das Speichern der Rechnung und
+für das Archiv.</p>
+<h3 id="menü-ausgabe-in-der-rechnung">Menü „Ausgabe“ in der Rechnung<a class="headerlink" href="#menü-ausgabe-in-der-rechnung" title="Permanent link">&para;</a></h3>
+<p>Alle Ausgaben einer Rechnung stehen im Menü <strong>Ausgabe ▾</strong> der Befehlsleiste
+(Alt+A). In Klammern steht jeweils das Format, das herauskommt – das
+Rechnungsformat des Kunden, sonst der Standard aus der Firmeninformation:</p>
+<ul>
+<li><strong>per Mail verschicken (ZUGFeRD)</strong> – Anhänge im Format des Kunden.</li>
+<li><strong>Drucken</strong>, <strong>Vorschau</strong> – immer das Dokument aus der Vorlage.</li>
+<li><strong>Als Datei speichern (ZUGFeRD)</strong> – speichert im Format des Kunden: PDF,
+  ZUGFeRD-PDF, die XRechnung-XML oder PDF und XML.</li>
+<li><strong>Speichern als ▸</strong> PDF (normal) / ZUGFeRD / XRechnung (nur XML) /
+  PDF + XRechnung (XML) – einmalig ein anderes Format, z.B. eine XRechnung für
+  das Portal einer Behörde.</li>
+<li><strong>Archivierte Datei öffnen</strong> – nur bei festgeschriebenen Rechnungen (GoBD):
+  die archivierte Originaldatei, keine neu erzeugte.</li>
+<li><strong>E-Rechnung prüfen…</strong> – eine beliebige ZUGFeRD- oder XRechnung-Datei mit dem
+  offiziellen Validator prüfen.</li>
+</ul>
+<p>Bei Angeboten, Aufträgen usw. gibt es keine E-Rechnung: dort wird immer das
+PDF der Vorlage gespeichert und gesendet.</p>
 <h3 id="einzelversand-aus-der-rechnung">Einzelversand (aus der Rechnung)<a class="headerlink" href="#einzelversand-aus-der-rechnung" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Ablauf:</strong> YaBS erstellt die Anhänge im gewählten Format, prüft sie und sendet die E-Mail mit der gewählten E-Mail-Vorlage.</li>
@@ -3052,8 +3094,8 @@ Am einfachsten ist eine <strong>Bcc-Kopie an ein Archivpostfach</strong>:</p>
 <li><strong>Ungültige oder doppelte Adressen</strong> werden beim Versand ausgelassen.</li>
 <li><strong>Revisionssicher ist das noch nicht:</strong> Ein Archivpostfach allein ist kein revisionssicheres Archiv. Ob es den GoBD genügt (Unveränderbarkeit, Verfahrensdokumentation), mit der Steuerberatung klären. Viele Archiv- und DMS-Lösungen nehmen E-Mails über eine solche Adresse direkt entgegen.</li>
 </ul>
-<p><strong>Ablage im Archivordner (wie die PDFs):</strong> Über die Schaltfläche <em>E-Rechnung &gt;
-XRechnung (XML)</em> bzw. <em>ZUGFeRD (PDF…)</em> in der Rechnung schlägt der
+<p><strong>Ablage im Archivordner (wie die PDFs):</strong> Über <em>Ausgabe &gt; Als Datei speichern</em>
+bzw. <em>Ausgabe &gt; Speichern als ▸</em> in der Rechnung schlägt der
 Speichern-Dialog denselben Ordner und Dateinamen vor wie der PDF-Export
 (<em>Benutzereinstellungen &gt; Filename Defaults</em>; Schrägstriche ergeben
 Unterordner). Wird dieser Ordner z.B. mit einer Cloud synchronisiert, liegen
@@ -3074,7 +3116,7 @@ E-Rechnung (XML bzw. ZUGFeRD) das maßgebliche Dokument.</p>
 3. <strong>Öffentliche Auftraggeber:</strong> Leitweg-ID im Reiter „E-Rechnung“ eintragen und den Einreichungsweg klären (Portal, Peppol, E-Mail).
 4. <strong>Format wählen:</strong> im Reiter „E-Rechnung“ das gewünschte Format einstellen. Für B2B-Kunden ist ZUGFeRD meist die passende Wahl.
 5. <strong>Testen:</strong>
-   - eine Testrechnung an sich selbst senden und den Anhang mit <em>E-Rechnung &gt; E-Rechnung prüfen…</em> kontrollieren;
+   - eine Testrechnung an sich selbst senden und den Anhang mit <em>Ausgabe &gt; E-Rechnung prüfen…</em> kontrollieren;
    - optional zusätzlich mit einem externen Validator prüfen, z.B. dem KoSIT-Validator oder dem Prüfwerkzeug Ihrer Buchhaltungssoftware.
 6. <strong>Rechnungsvorlage:</strong> Für ZUGFeRD werden alle Schriften eingebettet. Ist eine Schrift der Vorlage nicht installiert, nimmt YaBS eine metrisch passende Ersatzschrift (z.B. Liberation statt Arial). Bei sehr speziellen Schriften die Vorlage auf eine installierte Schrift umstellen.</p>
 <hr />

@@ -2804,7 +2804,7 @@
 <ol>
 <li><strong>Nummer:</strong> Ohne endgültige Nummer (leer, <code>ENTWURF…</code>, <code>DRAFT…</code>) vergibt das Plugin die nächste Nummer im Nummernformat der Belegart (<em>Systemsteuerung › Formate</em>); ist dort keines festgelegt, <code>RE-JJJJ-NNNNN</code> (Gutschriften <code>ST-JJJJ-NNNNN</code>). Das Jahr ist das des Rechnungsdatums.</li>
 <li><strong>Status</strong> wird auf <em>erledigt</em> gesetzt, das Enddatum gesetzt, falls leer.</li>
-<li><strong>Pflichtangaben (§ 14 Abs. 4 UStG):</strong> Nummer, Ausstellungsdatum, Leistungsdatum, Kontakt mit Straße und Ort, Beträge, mindestens eine Position. Fehlt etwas, wird nicht festgeschrieben.</li>
+<li><strong>Pflichtangaben (§ 14 Abs. 4 UStG):</strong> Nummer, Ausstellungsdatum, Leistungsdatum, Kontakt mit Straße und Ort, Beträge, mindestens eine Position. Fehlt etwas, wird nicht festgeschrieben. Ausnahme <strong>Kleinbetragsrechnung</strong> (bis 250 € brutto, § 33 UStDV): Kontakt und Anschrift sind keine Pflicht, z.B. beim Barverkauf.</li>
 <li><strong>Archiv:</strong> Die zuletzt erzeugte Datei (ZUGFeRD-PDF oder XRechnung-XML) wird schreibgeschützt nach <code>&lt;Archivordner&gt;/&lt;Jahr&gt;/</code> kopiert; ohne Datei schreibt das Plugin ein XML mit den Belegdaten.</li>
 <li><strong>Hash-Kette</strong> und Snapshots werden in <code>gobd_document_lock</code> gespeichert, der Vorgang als <code>FINALIZED</code> protokolliert, der geöffnete Beleg sofort gesperrt angezeigt.</li>
 </ol>

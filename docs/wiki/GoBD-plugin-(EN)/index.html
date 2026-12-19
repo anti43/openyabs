@@ -2804,7 +2804,7 @@
 <ol>
 <li><strong>Number:</strong> without a final number (empty, <code>ENTWURF…</code>, <code>DRAFT…</code>) the plugin assigns the next number in the number format of the document type (<em>Control panel › Formats</em>); if none is set there, <code>RE-YYYY-NNNNN</code> (credit notes <code>ST-YYYY-NNNNN</code>). The year is the one of the invoice date.</li>
 <li><strong>Status</strong> finished; the end date is set if empty.</li>
-<li><strong>Mandatory data (§ 14 (4) UStG):</strong> number, issue date, delivery date, contact with street and city, amounts, at least one position. If something is missing, nothing is finalized.</li>
+<li><strong>Mandatory data (§ 14 (4) UStG):</strong> number, issue date, delivery date, contact with street and city, amounts, at least one position. If something is missing, nothing is finalized. Exception <strong>small-amount invoice</strong> (up to 250 EUR gross, § 33 UStDV): contact and address are not mandatory, e.g. for a cash sale.</li>
 <li><strong>Archive:</strong> the file just created (ZUGFeRD PDF or XRechnung XML) is copied read only to <code>&lt;archive folder&gt;/&lt;year&gt;/</code>; without a file the plugin writes an XML with the data of the document.</li>
 <li><strong>Hash chain</strong> and snapshots are stored in <code>gobd_document_lock</code>, the action is logged as <code>FINALIZED</code>, and the open document is shown locked at once.</li>
 </ol>
