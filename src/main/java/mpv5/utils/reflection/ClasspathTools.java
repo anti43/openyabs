@@ -93,7 +93,7 @@ public class ClasspathTools {
         }
         String manifestPath = classPath.substring(0, classPath.lastIndexOf("!") + 1)
                 + "/META-INF/MANIFEST.MF";
-        Manifest manifest = new Manifest(new URL(manifestPath).openStream());
+        Manifest manifest = new Manifest(URI.create(manifestPath).toURL().openStream());
         Attributes attr = manifest.getMainAttributes();
 
         String value = attr.getValue("Class-Path");

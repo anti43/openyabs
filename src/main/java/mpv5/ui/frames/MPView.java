@@ -480,16 +480,6 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
     }
 
     /**
-     *
-     * @return The currently logged in user
-     * @deprecated Use User.getCurrentUser instead
-     */
-    @Deprecated
-    public static User getUser() {
-        return mpv5.db.objects.User.getCurrentUser();
-    }
-
-    /**
      * Sets the cursor to waiting state if true
      *
      * @param truee
@@ -2206,7 +2196,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         fileMenu.setText(bundle.getString("MPView.fileMenu.text_1")); // NOI18N
         fileMenu.setName("fileMenu"); // NOI18N
 
-        jMenuItem33.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem33.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem33.setText(bundle.getString("MPView.jMenu14.text") + " \u2026"); // NOI18N
         jMenuItem33.setName("jMenuItem33"); // NOI18N
         jMenuItem33.addActionListener(new java.awt.event.ActionListener() {
@@ -2216,7 +2206,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         fileMenu.add(jMenuItem33);
 
-        jMenuItem13.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem13.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem13.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/filesave.png"))); // NOI18N
         jMenuItem13.setText(bundle.getString("MPView.jMenuItem13.text")); // NOI18N
         jMenuItem13.setName("jMenuItem13"); // NOI18N
@@ -2227,7 +2217,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         fileMenu.add(jMenuItem13);
 
-        jMenuItem14.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.SHIFT_MASK | java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem14.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_S, java.awt.event.InputEvent.SHIFT_DOWN_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem14.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/filesaveas.png"))); // NOI18N
         jMenuItem14.setText(Messages.ACTION_SAVE_AS_NEW.toString()); // NOI18N
         jMenuItem14.setName("jMenuItem14"); // NOI18N
@@ -2241,7 +2231,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jSeparator3.setName("jSeparator3"); // NOI18N
         fileMenu.add(jSeparator3);
 
-        jMenuItem6.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_P, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem6.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_P, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem6.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/22/printer1.png"))); // NOI18N
         jMenuItem6.setText(bundle.getString("MPView.jMenuItem6.text")); // NOI18N
         jMenuItem6.setName("jMenuItem6"); // NOI18N
@@ -2416,7 +2406,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jSeparator9.setName("jSeparator9"); // NOI18N
         fileMenu.add(jSeparator9);
 
-        jMenuItem12.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Q, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem12.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Q, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem12.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/remove.png"))); // NOI18N
         jMenuItem12.setText(bundle.getString("MPView.jMenuItem12.text")); // NOI18N
         jMenuItem12.setName("jMenuItem12"); // NOI18N
@@ -2432,7 +2422,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         editMenu.setText(bundle.getString("MPView.editMenu.text")); // NOI18N
         editMenu.setName("editMenu"); // NOI18N
 
-        jMenuItem15.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_R, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem15.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_R, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem15.setText(bundle.getString("MPView.jMenuItem15.text")); // NOI18N
         jMenuItem15.setName("jMenuItem15"); // NOI18N
         jMenuItem15.addActionListener(new java.awt.event.ActionListener() {
@@ -2445,7 +2435,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jSeparator4.setName("jSeparator4"); // NOI18N
         editMenu.add(jSeparator4);
 
-        jMenuItem9.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_C, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem9.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_C, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem9.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/editcopy.png"))); // NOI18N
         jMenuItem9.setText(bundle.getString("MPView.jMenuItem9.text")); // NOI18N
         jMenuItem9.setName("jMenuItem9"); // NOI18N
@@ -2456,7 +2446,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         editMenu.add(jMenuItem9);
 
-        jMenuItem16.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem16.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem16.setText(bundle.getString("MPView.jMenuItem16.text")); // NOI18N
         jMenuItem16.setName("jMenuItem16"); // NOI18N
         jMenuItem16.addActionListener(new java.awt.event.ActionListener() {
@@ -2469,7 +2459,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jSeparator5.setName("jSeparator5"); // NOI18N
         editMenu.add(jSeparator5);
 
-        jMenuItem17.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem17.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem17.setText(bundle.getString("MPView.jMenuItem17.text")); // NOI18N
         jMenuItem17.setName("jMenuItem17"); // NOI18N
         jMenuItem17.addActionListener(new java.awt.event.ActionListener() {
@@ -2531,7 +2521,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jMenu15.setText(bundle.getString("MPView.jMenu15.text")); // NOI18N
         jMenu15.setName("jMenu15"); // NOI18N
 
-        jMenuItem35.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_W, java.awt.event.InputEvent.SHIFT_MASK | java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem35.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_W, java.awt.event.InputEvent.SHIFT_DOWN_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem35.setText(bundle.getString("MPView.jMenuItem35.text")); // NOI18N
         jMenuItem35.setName("jMenuItem35"); // NOI18N
         jMenuItem35.addActionListener(new java.awt.event.ActionListener() {
@@ -2541,7 +2531,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         jMenu15.add(jMenuItem35);
 
-        jMenuItem36.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_M, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem36.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_M, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem36.setText(bundle.getString("MPView.jMenuItem36.text")); // NOI18N
         jMenuItem36.setName("jMenuItem36"); // NOI18N
         jMenuItem36.addActionListener(new java.awt.event.ActionListener() {
@@ -2610,7 +2600,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         jMenu3.setText(bundle.getString("MPView.jMenu3.text")); // NOI18N
         jMenu3.setName("jMenu3"); // NOI18N
 
-        jMenuItem18.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem18.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem18.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/fileexport.png"))); // NOI18N
         jMenuItem18.setText(bundle.getString("MPView.jMenuItem18.text")); // NOI18N
         jMenuItem18.setName("jMenuItem18"); // NOI18N
@@ -2621,7 +2611,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         jMenu3.add(jMenuItem18);
 
-        jMenuItem37.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F10, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem37.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F10, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem37.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/cal.png"))); // NOI18N
         jMenuItem37.setText(bundle.getString("MPView.jMenuItem37.text")); // NOI18N
         jMenuItem37.setName("jMenuItem37"); // NOI18N
@@ -2632,7 +2622,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         jMenu3.add(jMenuItem37);
 
-        jMenuItem46.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F11, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem46.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F11, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem46.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/editpaste.png"))); // NOI18N
         jMenuItem46.setText(bundle.getString("MPView.jMenuItem46.text_1")); // NOI18N
         jMenuItem46.setName("jMenuItem46"); // NOI18N
@@ -2730,7 +2720,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         });
         jMenu6.add(jMenuItem7);
 
-        jMenuItem5.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Y, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem5.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Y, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem5.setText(bundle.getString("MPView.jMenuItem5.text")); // NOI18N
         jMenuItem5.setName("jMenuItem5"); // NOI18N
         jMenuItem5.addActionListener(new java.awt.event.ActionListener() {
@@ -2757,7 +2747,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             }
         });
 
-        jMenuItem10.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_L, java.awt.event.InputEvent.CTRL_MASK));
+        jMenuItem10.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_L, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         jMenuItem10.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/16/cal.png"))); // NOI18N
         jMenuItem10.setText(bundle.getString("MPView.jMenuItem10.text")); // NOI18N
         jMenuItem10.setName("jMenuItem10"); // NOI18N
@@ -3030,7 +3020,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
     private void calculatorButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_calculatorButtonActionPerformed
         if (LocalSettings.hasProperty(LocalSettings.CALCULATOR) && LocalSettings.getProperty(LocalSettings.CALCULATOR).length() >= 1) {
             try {
-                Runtime.getRuntime().exec(LocalSettings.getProperty(LocalSettings.CALCULATOR));
+                Runtime.getRuntime().exec(mpv5.utils.files.FileExecutor.tokenize(LocalSettings.getProperty(LocalSettings.CALCULATOR)));
             } catch (Exception e) {
                 Popup.error(e);
                 Log.Debug(e);

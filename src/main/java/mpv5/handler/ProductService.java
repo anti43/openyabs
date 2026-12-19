@@ -508,7 +508,7 @@ public final class ProductService {
         List<OriginCountryOption> countries = new ArrayList<OriginCountryOption>();
         java.util.Locale displayLocale = java.util.Locale.getDefault();
         for (String iso : java.util.Locale.getISOCountries()) {
-            String name = new java.util.Locale("", iso).getDisplayCountry(displayLocale);
+            String name = java.util.Locale.of("", iso).getDisplayCountry(displayLocale);
             if (name == null || name.trim().isEmpty()) {
                 name = iso;
             }

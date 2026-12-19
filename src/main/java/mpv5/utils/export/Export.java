@@ -971,28 +971,6 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         return ex;
     }
 
-    /**
-     * (Pre)load a template. Do not run this from the EDT, as the fetching of
-     * the templatefile from the database might take a while.
-     *
-     * @param dataOwner
-     * @return
-     * @deprecated DO NOT use this anymore, will always return NULL
-     */
-    public static Template loadTemplate(final DatabaseObject dataOwner) {
-//        Template preloadedTemplate;
-//        preloadedTemplate = TemplateHandler.loadTemplate(dataOwner);
-//        Exportable preloadedExportFile;
-//        if (preloadedTemplate != null) {
-//            try {
-//                preloadedExportFile = preloadedTemplate.getExFile();
-//            } catch (Exception e) {
-//                Log.Debug(e);
-//            }
-//        }
-        return null;
-    }
-
     /*
      * Prints a screen capture of the given component
      */

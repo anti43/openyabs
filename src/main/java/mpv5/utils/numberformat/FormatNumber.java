@@ -86,7 +86,7 @@ public class FormatNumber {
 
     /**
      * Rounds a number up to two fraction digits
-     * {BigDecimal.ROUND_HALF_UP}
+     * {@link java.math.RoundingMode#HALF_UP}
      *
      * @param number
      * @return

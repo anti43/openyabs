@@ -17,6 +17,7 @@
 package mpv5.db.objects;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -880,7 +881,7 @@ public final class SubItem extends DatabaseObject implements Triggerable {
             data[4] = __getDescription();
             data[5] = __getExternalvalue();
             data[6] = __getTaxpercentvalue();
-            data[7] = __getQuantityvalue().multiply(__getExternalvalue().multiply(((__getTaxpercentvalue().divide(Constants.BD100, 9, BigDecimal.ROUND_HALF_UP).add(BigDecimal.ONE)))));
+            data[7] = __getQuantityvalue().multiply(__getExternalvalue().multiply(((__getTaxpercentvalue().divide(Constants.BD100, 9, RoundingMode.HALF_UP).add(BigDecimal.ONE)))));
             data[8] = 0.0;
             data[9] = 0.0;
             if (__getOriginalproductsids() > 0) {
@@ -1256,7 +1257,7 @@ public final class SubItem extends DatabaseObject implements Triggerable {
                 //price with 4 decimals; a unit price rounded to 2 decimals times the quantity
                 //differed (7 x 1,13 - 5 %: 7,49 instead of 7,51)
                 BigDecimal net = mpv5.utils.numberformat.InvoiceMath.lineNet(quantity, price, lineDiscount);
-                price = net.divide(quantity, 4, BigDecimal.ROUND_HALF_UP);
+                price = net.divide(quantity, 4, RoundingMode.HALF_UP);
                 lineDiscount = null;
             }
         }
@@ -1307,9 +1308,9 @@ public final class SubItem extends DatabaseObject implements Triggerable {
             //Mustang 2.26 treats line allowances as absolute amount for the whole line
             //(2.15 applied them per unit) - covered by ZugpferdFileTest
             BigDecimal amount = quantity.multiply(price).multiply(lineDiscount)
-                    .divide(BD100, 2, BigDecimal.ROUND_HALF_UP);
+                    .divide(BD100, 2, RoundingMode.HALF_UP);
             line.addAllowance(new org.mustangproject.Allowance(amount)
-                    .setTaxPercent(tax)
+                    .setTaxRateApplicablePercent(tax)
                     .setReason(Messages.ZUGFERD_DISCOUNT + " " + lineDiscount.stripTrailingZeros().toPlainString() + "%"));
         }
         return line;

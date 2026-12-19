@@ -17,6 +17,7 @@
 package mpv5.db.objects;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import javax.swing.JComponent;
 
 import mpv5.db.common.Context;
@@ -122,7 +123,7 @@ public class Tax extends DatabaseObject {
      * @return 
      */
     public static BigDecimal getCalculationValue(Integer taxid) {
-        return getTaxValue(taxid).divide(Constants.BD100, 9, BigDecimal.ROUND_HALF_UP).add(BigDecimal.ONE);
+        return getTaxValue(taxid).divide(Constants.BD100, 9, RoundingMode.HALF_UP).add(BigDecimal.ONE);
     }
 
     /**

@@ -246,7 +246,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
         KeyStroke tab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0);
         Action oldAction = itemtable.getActionMap().get(inputMap.get(tab));
         itemtable.getActionMap().put(inputMap.get(tab), new TableTabAction(notes, oldAction, false));
-        KeyStroke shifttab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_MASK);
+        KeyStroke shifttab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK);
         oldAction = itemtable.getActionMap().get(inputMap.get(shifttab));
         itemtable.getActionMap().put(inputMap.get(shifttab), new TableTabAction(date3, oldAction, true));
 
@@ -1225,7 +1225,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
         number.setName("number"); // NOI18N
         number.setPreferredSize(new java.awt.Dimension(300, 23));
 
-        button_order2.setLabel(bundle.getString("ItemPanel2.button_order2.label")); // NOI18N
+        button_order2.setText(bundle.getString("ItemPanel2.button_order2.label")); // NOI18N
         button_order2.setMaximumSize(new java.awt.Dimension(23, 23));
         button_order2.setMinimumSize(new java.awt.Dimension(23, 23));
         button_order2.setName("button_order2"); // NOI18N

@@ -308,7 +308,7 @@ public class ControlPanel_ClassicPlugins extends javax.swing.JPanel implements C
             Log.Debug(ex);
         }
 
-        Object[] plugs = list.getSelectedValues();
+        Object[] plugs = list.getSelectedValuesList().toArray();
 
         for (int i = 0; i < plugs.length; i++) {
             Plugin gin = (Plugin) plugs[i];
@@ -323,7 +323,7 @@ public class ControlPanel_ClassicPlugins extends javax.swing.JPanel implements C
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
 
-        Object[] plugs = list.getSelectedValues();
+        Object[] plugs = list.getSelectedValuesList().toArray();
         for (int i = 0; i < plugs.length; i++) {
             Plugin gin = (Plugin) plugs[i];
             try {

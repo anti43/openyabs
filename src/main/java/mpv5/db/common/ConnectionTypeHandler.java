@@ -18,7 +18,6 @@ package mpv5.db.common;
 
 import mpv5.logging.Log;
 import java.io.File;
-import java.io.IOException;
 
 import mpv5.globals.LocalSettings;
 import mpv5.globals.Messages;
@@ -82,10 +81,6 @@ public class ConnectionTypeHandler {
     public static boolean isEmbedded() {
         return isDerbyLike();
     }
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    public static File DERBY_FILE = null;
-    public static File MYSQL_FILE = null;
-    public static File CUSTOM_FILE = null;
 
     public static String getDriverName() {
         return CONNECTION_STRING;
@@ -197,40 +192,6 @@ public class ConnectionTypeHandler {
                 break;
         }
         return CONNECTION_STRING;
-    }
-
-    /**
-     * Get the SQL command for creating the tables - for the choosen driver
-     * @return The SQL command for creating the tables
-     * @deprecated Will always return null. Use {@link DatabaseInstallation#getStructure()} instead.
-     */
-    @Deprecated
-    public String[] getTableCreating_SQLCommand() {
-        File filen = null;
-        switch (PREDEFINED_DRVER) {
-            case DERBY:
-                filen = DERBY_FILE;
-                break;
-            case MYSQL:
-                filen = MYSQL_FILE;
-                break;
-            case CUSTOM:
-                filen = CUSTOM_FILE;
-                break;
-        }
-        try {
-
-            Log.Debug(this, "SQL Datei: " + filen.getCanonicalPath());
-        } catch (IOException ex) {
-            Log.Debug(this, ex);
-        }
-//        if (filen.exists()) {
-//            return new FileReaderWriter(filen).readLines();
-//        } else {
-//            Log.Debug(this, "SQL Datei " + filen.getName() + " not found. Trying in-build SQL Script.");
-//            return Struktur.SQL_COMMAND;
-//        }
-        return null;
     }
 
     /**

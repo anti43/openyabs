@@ -17,6 +17,7 @@
 package mpv5.db.objects;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -430,7 +431,7 @@ public final class ActivityListSubItem extends DatabaseObject {
     }
 
     private static void calculate(ActivityListSubItem s) {
-        s.setTotalbrutvalue(s.quantityvalue.multiply(s.__getInternalvalue()).multiply(s.taxpercentvalue.divide(new BigDecimal(100), 9, BigDecimal.ROUND_HALF_UP).add(new BigDecimal(1))));
+        s.setTotalbrutvalue(s.quantityvalue.multiply(s.__getInternalvalue()).multiply(s.taxpercentvalue.divide(new BigDecimal(100), 9, RoundingMode.HALF_UP).add(new BigDecimal(1))));
     }
 
     @Override

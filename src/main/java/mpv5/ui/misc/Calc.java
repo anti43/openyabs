@@ -38,7 +38,6 @@ package mpv5.ui.misc;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Event;
 import java.awt.Font;
 
 import java.awt.event.ActionEvent;
@@ -1098,7 +1097,7 @@ public class Calc extends JLabel implements ActionListener,KeyListener {
         //This condition is different from the others because it tests for the
         //Enter key being pressed, and this is pre-built into the Event evt
         //object
-        if (currchar == Event.ENTER) {
+        if (currchar == KeyEvent.VK_ENTER) {
             OperatorButton(14);
         }
 

@@ -22,6 +22,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -725,7 +727,13 @@ public final class PluginUpdateCheck {
     }
 
     private static byte[] get(String url, String accept, int max) throws IOException {
-        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        URL u;
+        try {
+            u = URI.create(url).toURL();
+        } catch (IllegalArgumentException e) {
+            throw new MalformedURLException(url + ": " + e.getMessage());
+        }
+        HttpURLConnection con = (HttpURLConnection) u.openConnection();
         try {
             con.setConnectTimeout(5000);
             con.setReadTimeout(30000);

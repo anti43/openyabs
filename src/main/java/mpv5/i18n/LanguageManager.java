@@ -132,7 +132,7 @@ public class LanguageManager {
         if (code.isEmpty()) {
             return name;
         }
-        String d = new Locale("", code).getDisplayCountry(locale);
+        String d = Locale.of("", code).getDisplayCountry(locale);
         return d == null || d.isEmpty() || d.equals(code) ? name : d;
     }
 

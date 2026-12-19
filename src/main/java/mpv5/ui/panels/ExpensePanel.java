@@ -1079,8 +1079,8 @@ public class ExpensePanel extends javax.swing.JPanel implements DataPanel {
         QueryCriteria2 itemsParams = new QueryCriteria2();
         Object[][] obj = new Object[0][0];
         ArrayList<QueryParameter> l1 = new ArrayList<QueryParameter>();
-        for (int i = 0; i < jList1.getSelectedValues().length; i++) {
-            l1.add(new QueryParameter(Context.getExpense(), "accountsids", ((Account) jList1.getSelectedValues()[i]).__getIDS(), QueryParameter.EQUALS)); //NOI18N
+        for (Object selected : jList1.getSelectedValuesList()) {
+            l1.add(new QueryParameter(Context.getExpense(), "accountsids", ((Account) selected).__getIDS(), QueryParameter.EQUALS)); //NOI18N
         }
         if (l1.size() > 1) {
             itemsParams.or(l1);

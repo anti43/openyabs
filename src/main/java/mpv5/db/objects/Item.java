@@ -18,6 +18,7 @@ package mpv5.db.objects;
 
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -763,7 +764,6 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
         }
 
         List<SubItem> data;
-        List<String[]> data2;
         ArrayList<String[]> list = new ArrayList<String[]>();
 
         try {
@@ -773,14 +773,6 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
             for (int i = 0; i < data.size(); i++) {
                 SubItem t = data.get(i);
                 list.add(t.toStringArray());
-
-                /*@Deprecated
-                if (GlobalSettings.getBooleanProperty("org.openyabs.exportproperty.pdftable", false)) {
-                    data2 = t.getValues3();
-                    for (String[] strings : data2) {
-                        map.put("subitem" + i + "." + strings[0].toLowerCase(), strings[1]);
-                    }
-                }*/
             }
 
             if (GlobalSettings.getBooleanProperty("org.openyabs.exportproperty.hidecountfortext", true)) {
@@ -1202,7 +1194,7 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
                 }
             }
             if (hasAnyWeight) {
-                computedNet = FormatNumber.formatDezimal(sumKg.setScale(2, BigDecimal.ROUND_HALF_UP));
+                computedNet = FormatNumber.formatDezimal(sumKg.setScale(2, RoundingMode.HALF_UP));
             }
         }
         map.put("netweight", !netOverride.isEmpty() ? netOverride : computedNet);

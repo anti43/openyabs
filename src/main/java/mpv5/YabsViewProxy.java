@@ -4,6 +4,7 @@
  */
 package mpv5;
 
+import mpv5.utils.reflection.Instantiator;
 import java.awt.Color;
 import java.io.File;
 import java.util.Collections;
@@ -521,7 +522,7 @@ public class YabsViewProxy implements YabsView {
     public DataPanel getViewFor(DatabaseObject item) {
         if (viewCache.containsKey(item.getClass())) {
             try {
-                return (DataPanel) viewCache.get(item.getClass()).newInstance();
+                return (DataPanel) Instantiator.newInstance(viewCache.get(item.getClass()));
             } catch (Exception ex) {
                 Log.Debug(ex);
                 return (DataPanel) item.getView();

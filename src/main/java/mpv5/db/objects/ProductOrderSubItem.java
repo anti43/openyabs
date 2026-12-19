@@ -17,6 +17,7 @@
 package mpv5.db.objects;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -716,7 +717,7 @@ public final class ProductOrderSubItem extends DatabaseObject implements Trigger
             data[4] = getDescription();
             data[5] = getExternalvalue();
             data[6] = getTaxpercentvalue();
-            data[7] = getQuantityvalue().multiply(getExternalvalue().multiply(((getTaxpercentvalue().divide(Constants.BD100, 9, BigDecimal.ROUND_HALF_UP).add(BigDecimal.ONE)))));
+            data[7] = getQuantityvalue().multiply(getExternalvalue().multiply(((getTaxpercentvalue().divide(Constants.BD100, 9, RoundingMode.HALF_UP).add(BigDecimal.ONE)))));
             data[8] = 0.0;
             data[9] = 0.0;
             data[10] = getOriginalproduct();
@@ -862,9 +863,9 @@ public final class ProductOrderSubItem extends DatabaseObject implements Trigger
 
     private static void calculate(ProductOrderSubItem s) {
         BigDecimal disc = BigDecimal.ONE;
-        s.setTotalbrutvalue(s.quantityvalue.multiply(s.externalvalue.multiply(((s.taxpercentvalue.divide(Constants.BD100, 9, BigDecimal.ROUND_HALF_UP)).add(BigDecimal.ONE)))));
+        s.setTotalbrutvalue(s.quantityvalue.multiply(s.externalvalue.multiply(((s.taxpercentvalue.divide(Constants.BD100, 9, RoundingMode.HALF_UP)).add(BigDecimal.ONE)))));
         s.setTotalbrutvalue(s.totalbrutvalue.subtract(s.totalbrutvalue.multiply(disc)));
-        s.defTotaltaxvalue(s.quantityvalue.multiply(s.externalvalue.multiply((s.taxpercentvalue.divide(Constants.BD100, 9, BigDecimal.ROUND_HALF_UP)))));
+        s.defTotaltaxvalue(s.quantityvalue.multiply(s.externalvalue.multiply((s.taxpercentvalue.divide(Constants.BD100, 9, RoundingMode.HALF_UP)))));
         s.defTotaltaxvalue(s.totaltaxvalue.subtract(s.totaltaxvalue.multiply(disc)));
         s.setTotalnetvalue(s.quantityvalue.multiply(s.externalvalue));
 //        s.defDiscvalue(s.totalnetvalue.multiply(disc));

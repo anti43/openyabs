@@ -711,7 +711,7 @@ public final class FirstStart extends JFrame {
         if (code == null || code.length() != 2) {
             return stored;
         }
-        String shown = new java.util.Locale("", code).getDisplayCountry(germanSelected ? java.util.Locale.GERMAN : java.util.Locale.ENGLISH);
+        String shown = java.util.Locale.of("", code).getDisplayCountry(germanSelected ? java.util.Locale.GERMAN : java.util.Locale.ENGLISH);
         return shown == null || shown.isEmpty() ? stored : shown;
     }
 

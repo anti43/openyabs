@@ -32,6 +32,7 @@ import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Rectangle;
 
+import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
@@ -333,7 +334,7 @@ public final class CloseableTabbedPane extends JTabbedPane implements MouseListe
                     rect.x - pos.x, rect.y - pos.y, rect.width, rect.height);
 
             if (e.getID() == e.MOUSE_PRESSED) {
-                icon.mousepressed = e.getModifiers() == e.BUTTON1_MASK;
+                icon.mousepressed = e.getModifiersEx() == InputEvent.BUTTON1_DOWN_MASK;
                 repaint(drawRect);
             } else if (e.getID() == e.MOUSE_MOVED || e.getID() == e.MOUSE_DRAGGED ||
                     e.getID() == e.MOUSE_CLICKED) {
@@ -347,10 +348,14 @@ public final class CloseableTabbedPane extends JTabbedPane implements MouseListe
                                 // to prevent uncatchable null-pointers
                                 Rectangle rec = getUI().getTabBounds(this, selIndex - 1);
 
+                                int modifiers = e.getModifiersEx();
+                                if (e.getButton() != MouseEvent.NOBUTTON) {
+                                    modifiers |= InputEvent.getMaskForButton(e.getButton());
+                                }
                                 MouseEvent event = new MouseEvent((Component) e.getSource(),
                                         e.getID() + 1,
                                         System.currentTimeMillis(),
-                                        e.getModifiers(),
+                                        modifiers,
                                         rec.x,
                                         rec.y,
                                         e.getClickCount(),
@@ -377,7 +382,7 @@ public final class CloseableTabbedPane extends JTabbedPane implements MouseListe
                         }
                     } else {
                         icon.mouseover = true;
-                        icon.mousepressed = e.getModifiers() == e.BUTTON1_MASK;
+                        icon.mousepressed = e.getModifiersEx() == InputEvent.BUTTON1_DOWN_MASK;
                     }
                 } else {
                     icon.mouseover = false;
