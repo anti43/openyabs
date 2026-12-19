@@ -219,7 +219,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     public static void setPrintWithOrderConfirmation(boolean on) {
         User.getCurrentUser().setPropertyAndSave(OC_PROPERTY_PREFIX + "$" + OC_PROPERTY, String.valueOf(on));
     }
-    private final JButton einvoiceButton = new JButton(Messages.CREATE_X_INVOICE + " ▾");
     private final JButton createButton = new JButton(Messages.ITEM_CREATE + " ▾");
     private final JMenuItem toOffer = new JMenuItem(Messages.ITEM_CREATE_OFFER.toString());
     private final JMenuItem toOrder = new JMenuItem(text("ItemPanel2.toorder.text_1"));
@@ -335,7 +334,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                         setEnddate(dbo);
                         applyContactGroup(dbo);
                         updateHeader();
-                        updateEInvoiceButton(dbo);
+                        updateOutputFormat(dbo);
                         BigDecimal rate = ContactService.customerTaxRate(dbo);
                         positions.setCustomerTaxRate(rate);
                         if (rate != null) {
@@ -634,30 +633,47 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         tb.addAction(markPaidButton, null);
         //a setting of print / PDF: in the "More" menu of the bar at the top
         tb.addMoreItem(printWithConfirmation);
+        //the entries of the history table for this document (who created / changed it when)
+        JMenuItem history = new JMenuItem(Messages.ACTION_HISTORY.toString());
+        history.setToolTipText(Messages.ACTION_HISTORY_TIP.toString());
+        history.addActionListener(e -> showHistory());
+        tb.addMoreItem(history);
 
-        JPopupMenu einvoice = new JPopupMenu();
-        JMenuItem xml = new JMenuItem(Messages.CREATE_XRECHNUNG.toString());
-        xml.addActionListener(e -> createEInvoice(ZugpferdFile.Format.XRECHNUNG));
-        JMenuItem pdf = new JMenuItem(Messages.CREATE_ZUGFERD.toString());
-        pdf.addActionListener(e -> createEInvoice(ZugpferdFile.Format.ZUGFERD));
+        //"Ausgabe" menu of the bar at the top: save in another format than the one of the
+        //customer, the archived file of a locked document and checking an e-invoice file
+        javax.swing.JMenu saveAs = new javax.swing.JMenu(Messages.ACTION_SAVE_AS.toString());
+        JMenuItem saveAsPdf = new JMenuItem(Messages.EINVOICE_DELIVERY_PDF.toString());
+        saveAsPdf.addActionListener(e -> savePlainPdf());
+        JMenuItem saveAsZugferd = new JMenuItem(Messages.EINVOICE_DELIVERY_ZUGFERD.toString());
+        saveAsZugferd.addActionListener(e -> createEInvoice(ZugpferdFile.Format.ZUGFERD));
+        JMenuItem saveAsXml = new JMenuItem(Messages.EINVOICE_DELIVERY_XRECHNUNG.toString());
+        saveAsXml.addActionListener(e -> createEInvoice(ZugpferdFile.Format.XRECHNUNG));
+        JMenuItem saveAsPdfXml = new JMenuItem(Messages.EINVOICE_DELIVERY_PDF_XRECHNUNG.toString());
+        saveAsPdfXml.addActionListener(e -> {
+            savePlainPdf();
+            createEInvoice(ZugpferdFile.Format.XRECHNUNG);
+        });
+        saveAs.add(saveAsPdf);
+        saveAs.add(saveAsZugferd);
+        saveAs.add(saveAsXml);
+        saveAs.add(saveAsPdfXml);
         JMenuItem check = new JMenuItem(Messages.ZUGFERD_VALIDATE_FILE.toString());
         check.addActionListener(e -> validateEInvoiceFile());
         JMenuItem openLocked = new JMenuItem(Messages.LOCKED_DOCUMENT_OPEN.toString());
         openLocked.addActionListener(e -> mpv5.ui.toolbars.RecordActions.openLockedDocument(this));
-        einvoice.add(openLocked);
-        einvoice.add(xml);
-        einvoice.add(pdf);
-        einvoice.addSeparator();
-        einvoice.add(check);
-        //locked with an archived e-invoice: only open the existing file, no new one
-        einvoice.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+        tb.addOutputItem(saveAs);
+        tb.addOutputItem(openLocked);
+        tb.addOutputItem(check);
+        tb.getOutputMenu().addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
             @Override
             public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+                //e-invoice formats only for invoices; a locked document: only its archived file
                 java.io.File locked = getLockedDocument();
+                boolean einvoice = dataOwner != null && ZugpferdFile.supports(dataOwner);
                 openLocked.setVisible(locked != null);
                 openLocked.setToolTipText(locked == null ? null : locked.getPath());
-                xml.setEnabled(locked == null);
-                pdf.setEnabled(locked == null);
+                saveAs.setVisible(einvoice);
+                saveAs.setEnabled(locked == null);
             }
 
             @Override
@@ -729,7 +745,6 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         menuShortcut(remindButton, ModernCommandBar.REMINDER);
         menuShortcut(scheduleButton, ModernCommandBar.RECURRING);
         positions.addAction(menuButton(createButton, create, ModernCommandBar.CREATE_MENU));
-        positions.addAction(menuButton(einvoiceButton, einvoice, ModernCommandBar.EINVOICE_MENU));
 
         remindButton.addActionListener(e -> {
             if (dataOwner != null && dataOwner.isExisting()) {
@@ -787,25 +802,33 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
 
     // <editor-fold defaultstate="collapsed" desc="State of the controls">
     /**
-     * The e-invoice menu: not if PDF and print create the e-invoice anyway
-     * (ZUGFeRD for the customer, also as the default)
+     * @param contact the customer, null: the one of the document
+     * @return the format (Rechnungsformat) of the customer for this document,
+     * PDF for documents without e-invoice (offers, orders ...)
+     */
+    private mpv5.utils.export.EInvoiceDelivery outputFormat(Contact contact) {
+        if (dataOwner == null || !ZugpferdFile.supports(dataOwner)) {
+            return mpv5.utils.export.EInvoiceDelivery.PDF;
+        }
+        try {
+            Contact c = contact != null ? contact
+                    : dataOwner.__getContactsids() > 0 ? dataOwner.getContact() : null;
+            return mpv5.utils.export.EInvoiceDelivery.effectiveFor(c, dataOwner).resolve();
+        } catch (Exception e) {
+            Log.Debug(this, e.getMessage());
+            return mpv5.utils.export.EInvoiceDelivery.PDF;
+        }
+    }
+
+    /**
+     * Shows in the "Ausgabe" menu which format mail and save create, e.g.
+     * "Als Datei speichern (ZUGFeRD)"
      *
      * @param contact the customer, null: the one of the document
      */
-    private void updateEInvoiceButton(Contact contact) {
-        boolean supported = ZugpferdFile.supports(dataOwner);
-        boolean zugferdAnyway = false;
-        if (supported) {
-            try {
-                Contact c = contact != null ? contact
-                        : dataOwner.__getContactsids() > 0 ? dataOwner.getContact() : null;
-                zugferdAnyway = mpv5.utils.export.EInvoiceDelivery.effectiveFor(c, dataOwner)
-                        == mpv5.utils.export.EInvoiceDelivery.ZUGFERD;
-            } catch (Exception e) {
-                Log.Debug(this, e.getMessage());
-            }
-        }
-        einvoiceButton.setVisible(supported && !zugferdAnyway);
+    private void updateOutputFormat(Contact contact) {
+        tb.setOutputFormat(dataOwner != null && ZugpferdFile.supports(dataOwner)
+                ? outputFormat(contact).shortName() : null);
     }
 
     /**
@@ -850,7 +873,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         if (paymentsCard != null) {
             paymentsCard.setVisible(bill);
         }
-        updateEInvoiceButton(null);
+        updateOutputFormat(null);
         updateMarkPaidButton();
         number.setContext(ItemService.contextOf(t < 0 ? Item.TYPE_INVOICE : t));
     }
@@ -1724,6 +1747,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                         if (exception != null) {
                             Popup.error(exception);
                         } else {
+                            if (target.isFile()) {
+                                item.logExportedFile(target);
+                            }
                             showEInvoiceValidation(target, ((ZugpferdFile) object).getValidation());
                         }
                     }
@@ -2547,6 +2573,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
 
     @Override
     public void actionBeforeCreate() {
+        //a copy (Kopie anlegen): "Kopie von Rechnung RE-0042" instead of the description of the
+        //original, which is often its number
+        if (dataOwner != null) {
+            String copyName = ItemService.copyName(dataOwner);
+            if (!copyName.isEmpty()) {
+                dataOwner.setCname(copyName);
+                name.setText(copyName);
+                updateHeader();
+            }
+        }
         status.setSelectedItem(Item.STATUS_IN_PROGRESS);
         date1.setDate(new Date());
         date2.setDate(null);
@@ -2772,7 +2808,46 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             return;
         }
         if (dataOwner != null && dataOwner.isExisting()) {
-            dataOwner.toPdf(true, appendedConfirmation());
+            //the format of the customer (Rechnungsformat): ZUGFeRD is made by toPdf itself
+            switch (outputFormat(null)) {
+                case XRECHNUNG:
+                    createEInvoice(ZugpferdFile.Format.XRECHNUNG);
+                    break;
+                case PDF_AND_XRECHNUNG:
+                    dataOwner.toPdf(true, appendedConfirmation());
+                    createEInvoice(ZugpferdFile.Format.XRECHNUNG);
+                    break;
+                default:
+                    dataOwner.toPdf(true, appendedConfirmation());
+            }
+        }
+    }
+
+    /**
+     * The history of this document in a tab of its own
+     */
+    private void showHistory() {
+        if (dataOwner == null || !dataOwner.isExisting()) {
+            mpv5.ui.dialogs.Notificator.raiseNotification(Messages.ACTION_HISTORY_UNSAVED.toString(), true);
+            return;
+        }
+        mpv5.YabsViewProxy.instance().getIdentifierView().addTab(new HistoryPanel(dataOwner),
+                Messages.ACTION_HISTORY + ": " + mpv5.ui.frames.MPView.tabName(dataOwner));
+    }
+
+    /**
+     * "Speichern als > PDF (normal)": the PDF of the template without
+     * e-invoice, also if the customer gets ZUGFeRD
+     */
+    private void savePlainPdf() {
+        if (mpv5.ui.toolbars.RecordActions.openLockedPdf(this)) {
+            return;
+        }
+        if (!ensureSavedForExport()) {
+            return;
+        }
+        if (dataOwner != null && dataOwner.isExisting()) {
+            dataOwner.toPlainPdf(true, appendedConfirmation());
         }
     }
 

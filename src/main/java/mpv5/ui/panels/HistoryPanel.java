@@ -16,6 +16,8 @@
  */
 package mpv5.ui.panels;
 
+import java.io.File;
+
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -107,6 +109,11 @@ public class HistoryPanel extends JPanel implements ListPanel {
          * errors: where it happened
          */
         String where = "";
+        /**
+         * the existing file the entry is about (e.g. a PDF created), null if
+         * none; found while loading, not on the event dispatch thread
+         */
+        File file;
     }
 
     private final JTextField search = ModernTheme.roomy(new JTextField());
@@ -121,12 +128,37 @@ public class HistoryPanel extends JPanel implements ListPanel {
     private List<Event> events = new ArrayList<Event>();
     private String kind = null;
     private int loads;
+    /**
+     * only the entries of one record (table and id), null: all records
+     */
+    private final String recordIdentity;
+    private final int recordId;
+    /**
+     * login name of a user to the full name, for the rows
+     */
+    private final java.util.Map<String, String> userNames = new java.util.HashMap<String, String>();
 
     /**
      * Creates the history
      */
     public HistoryPanel() {
+        this(null, 0, null);
+    }
+
+    /**
+     * The history of one record: all entries of the history table for it
+     * (created, changed, deleted ...), of all users and all times
+     *
+     * @param record a saved record, e.g. an invoice
+     */
+    public HistoryPanel(DatabaseObject record) {
+        this(record.getDbIdentity(), record.__getIDS(), record.__getCname());
+    }
+
+    private HistoryPanel(String recordIdentity, int recordId, String recordName) {
         super(new BorderLayout());
+        this.recordIdentity = recordIdentity;
+        this.recordId = recordId;
         setName("historypanel");
         setBackground(ModernTheme.background());
 
@@ -137,7 +169,8 @@ public class HistoryPanel extends JPanel implements ListPanel {
 
         JPanel titleRow = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
         titleRow.setOpaque(false);
-        JLabel title = new JLabel(Messages.HISTORY_TITLE.toString());
+        JLabel title = new JLabel(Messages.HISTORY_TITLE.toString()
+                + (recordIdentity == null || recordName == null || recordName.trim().isEmpty() ? "" : ": " + recordName.trim()));
         title.setFont(ModernTheme.font(6, Font.BOLD));
         titleRow.add(title, BorderLayout.WEST);
         search.putClientProperty("JTextField.placeholderText", Messages.HISTORY_SEARCH.toString());
@@ -178,6 +211,8 @@ public class HistoryPanel extends JPanel implements ListPanel {
         load.addActionListener(e -> refresh());
         filters.add(load);
         head.add(filters, BorderLayout.CENTER);
+        //one record: all its entries, the filters for all records do not apply
+        filters.setVisible(recordIdentity == null);
         add(head, BorderLayout.NORTH);
 
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -223,12 +258,23 @@ public class HistoryPanel extends JPanel implements ListPanel {
             }
         });
 
-        timeframe.setTime(new vTimeframe(DateConverter.getDate(DateConverter.getYear()), new Date()));
+        timeframe.setTime(recordIdentity == null
+                ? new vTimeframe(DateConverter.getDate(DateConverter.getYear()), new Date())
+                : new vTimeframe(new Date(0), new Date(System.currentTimeMillis() + 86400000L)));
         export.init(table);
         try {
             List<Object> u = new ArrayList<Object>();
             u.add(User.DEFAULT);
             u.addAll(DatabaseObject.getObjects(Context.getUser()));
+            for (Object o : u) {
+                if (o instanceof User && o != User.DEFAULT) {
+                    User usr = (User) o;
+                    String full = usr.__getFullname() == null ? "" : usr.__getFullname().trim();
+                    if (!full.isEmpty() && usr.__getCname() != null) {
+                        userNames.put(usr.__getCname(), full);
+                    }
+                }
+            }
             users.setModel(new DefaultComboBoxModel<Object>(u.toArray()));
         } catch (NodataFoundException ex) {
             Log.Debug(ex);
@@ -256,7 +302,7 @@ public class HistoryPanel extends JPanel implements ListPanel {
         new SwingWorker<List<Event>, Object>() {
             @Override
             protected List<Event> doInBackground() throws Exception {
-                return load(forUser, forGroup, time);
+                return load(forUser, forGroup, time, recordIdentity, recordId);
             }
 
             @Override
@@ -275,13 +321,17 @@ public class HistoryPanel extends JPanel implements ListPanel {
         }.execute();
     }
 
-    private static List<Event> load(User forUser, Group forGroup, vTimeframe time) {
+    private static List<Event> load(User forUser, Group forGroup, vTimeframe time, String recordIdentity, int recordId) {
         List<Event> l = new ArrayList<Event>();
         String h = Context.getHistory().getDbIdentity() + ".";
         QueryCriteria2 dh = new QueryCriteria2();
         try {
             if (forUser != null && !forUser.equals(User.DEFAULT)) {
                 dh.and(new QueryParameter(Context.getHistory(), "username", forUser.getName(), QueryParameter.EQUALS));
+            }
+            if (recordIdentity != null) {
+                dh.and(new QueryParameter(Context.getHistory(), "dbidentity", recordIdentity, QueryParameter.EQUALS),
+                        new QueryParameter(Context.getHistory(), "intitem", recordId, QueryParameter.EQUALS));
             }
             if (forGroup != null && !forGroup.__getCname().equals("")) {
                 dh.and(new QueryParameter(Context.getHistory(), "groupsids", forGroup.__getIDS(), QueryParameter.EQUALS));
@@ -301,6 +351,7 @@ public class HistoryPanel extends JPanel implements ListPanel {
                 boolean error = mpv5.logging.ErrorHistory.DBIDENTITY.equals(db);
                 e.context = db.isEmpty() || error ? null : Context.getMatchingContext(db);
                 e.item = num(r[5]);
+                e.file = fileOf(e.message);
                 try {
                     e.date = DateConverter.getDate(r[6]);
                 } catch (Exception ex) {
@@ -373,7 +424,7 @@ public class HistoryPanel extends JPanel implements ListPanel {
                 }
             }
             String type = RichList.typeName(e.context);
-            if (!n.isEmpty() && !SearchService.matches(e.message + " " + e.user + " " + e.group + " " + type + " " + e.where, n)) {
+            if (!n.isEmpty() && !SearchService.matches(e.message + " " + e.user + " " + userNames.getOrDefault(e.user, "") + " " + e.group + " " + type + " " + e.where, n)) {
                 continue;
             }
             String d = e.date == null ? "" : dayName(e.date, day);
@@ -410,14 +461,19 @@ public class HistoryPanel extends JPanel implements ListPanel {
             }
             r.title = e.name;
             r.strong = e.context != null && e.item > 0 && e.action != '-';
-            String who = e.user.isEmpty() ? "" : Messages.HISTORY_BY + " " + e.user;
+            //the user (full name if known) on the right, where it is seen at a glance
+            String user = userNames.getOrDefault(e.user, e.user);
+            String who = user.isEmpty() ? "" : Messages.HISTORY_BY + " " + user;
+            //date and time in a column of their own
+            r.left = e.date == null ? ""
+                    : DateConverter.getDefDateString(e.date) + "  " + new java.text.SimpleDateFormat("HH:mm").format(e.date);
             if (e.action == 'e') {
                 //the error once, how often and where it happened (last time: date and user)
                 r.detail = join(Messages.HISTORY_KIND_ERRORS.toString(), e.where, who);
                 r.right = String.format(Messages.HISTORY_ERROR_COUNT.toString(), e.count);
             } else {
-                r.detail = join(type, actionName(e.action), who);
-                r.right = e.item > 0 ? "#" + e.item : "";
+                r.detail = join(type, actionName(e.action), e.file != null ? Messages.HISTORY_OPEN_FILE.toString() : "");
+                r.right = user;
             }
             model.addElement(r);
             rows.add(new Object[]{e.id, e.message, e.user, e.group, e.date});
@@ -469,6 +525,11 @@ public class HistoryPanel extends JPanel implements ListPanel {
             return;
         }
         Event e = (Event) ((Row) o).data;
+        //an entry about a file (e.g. a PDF created): the file, if it is still there
+        if (e.file != null && e.file.isFile()) {
+            mpv5.utils.files.FileActionHandler.open(e.file);
+            return;
+        }
         if (e.context == null || e.item <= 0) {
             return;
         }
@@ -479,6 +540,32 @@ public class HistoryPanel extends JPanel implements ListPanel {
             Log.Debug(this, ex);
             Popup.notice(Messages.HISTORY_GONE + ": " + e.name);
         }
+    }
+
+    /**
+     * @param message the text of a history entry, e.g. ".pdf-Datei aus
+     * Datensatz erstellt: RE-0042 /home/u/Rechnungen/RE-0042.pdf"
+     * @return the existing file named at the end of the text (the longest
+     * path that exists), null if none
+     */
+    static File fileOf(String message) {
+        if (message == null) {
+            return null;
+        }
+        for (int i = 0; i < message.length(); i++) {
+            char c = message.charAt(i);
+            boolean unix = c == '/' && (i == 0 || message.charAt(i - 1) == ' ');
+            boolean windows = i + 2 < message.length() && Character.isLetter(c) && message.charAt(i + 1) == ':'
+                    && (message.charAt(i + 2) == '\\' || message.charAt(i + 2) == '/') && (i == 0 || message.charAt(i - 1) == ' ');
+            boolean unc = c == '\\' && i + 1 < message.length() && message.charAt(i + 1) == '\\' && (i == 0 || message.charAt(i - 1) == ' ');
+            if (unix || windows || unc) {
+                File f = new File(message.substring(i).trim());
+                if (f.isFile()) {
+                    return f;
+                }
+            }
+        }
+        return null;
     }
 
     private static String join(String... parts) {

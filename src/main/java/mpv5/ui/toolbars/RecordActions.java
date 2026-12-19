@@ -211,7 +211,7 @@ public final class RecordActions {
             if (createCopy(target)) {
                 //the copy has its own tab: discarding it closes the tab
                 ((javax.swing.JComponent) target).putClientProperty(COPY_TAB, Boolean.TRUE);
-                tabTitle((java.awt.Component) target, String.format(mpv5.globals.Messages.COPY_TAB.toString(), dato.__getCname()));
+                tabTitle((java.awt.Component) target, String.format(mpv5.globals.Messages.COPY_TAB.toString(), mpv5.ui.frames.MPView.tabName(dato)));
             }
         });
     }

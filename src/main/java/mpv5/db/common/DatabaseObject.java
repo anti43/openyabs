@@ -3109,7 +3109,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
     }
 
     public void toPdf(boolean showDialog) {
-        export(true, showDialog, null);
+        export(true, showDialog, null, false);
     }
 
     /**
@@ -3121,14 +3121,29 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      * null or empty
      */
     public void toPdf(boolean showDialog, mpv5.db.objects.Template[] appended) {
-        export(true, showDialog, appended);
+        export(true, showDialog, appended, false);
+    }
+
+    /**
+     * Creates the normal PDF of this object from the template, also if the
+     * customer gets ZUGFeRD (no e-invoice embedded)
+     *
+     * @param showDialog
+     * @param appended templates to append, may be null or empty
+     */
+    public void toPlainPdf(boolean showDialog, mpv5.db.objects.Template[] appended) {
+        export(true, showDialog, appended, true);
     }
 
     public void toOdt(boolean showDialog) {
-        export(false, showDialog, null);
+        export(false, showDialog, null, false);
     }
 
-    private void export(final boolean convertToPdf, final boolean showDialog, final mpv5.db.objects.Template[] appended) {
+    /**
+     * @param plain true: never ZUGFeRD, the normal PDF of the template
+     */
+    private void export(final boolean convertToPdf, final boolean showDialog, final mpv5.db.objects.Template[] appended,
+            final boolean plain) {
         if (this instanceof Templateable) {
             final Templateable me = (Templateable) this;
             if (TemplateHandler.ensureLoaded(me)) {
@@ -3151,13 +3166,19 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
                 final DatabaseObject self = this;
                 //off the event dispatch thread, with the steps in a progress window and their times in the log
                 mpv5.utils.export.ExportProgress.run((convertToPdf ? "PDF " : "ODT ") + xf.getName(),
-                        () -> exportFile(me, convertToPdf, showDialog, appended, xf, x),
+                        () -> exportFile(me, convertToPdf, showDialog, appended, xf, x, plain),
                         (deliver, failure) -> {
                             if (deliver != null) {
                                 mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_SAVE);
                                 deliver.run();
+                                //the file as saved: the one chosen in the dialog (null if cancelled),
+                                //else the file in the folder of the file name defaults
+                                File saved = x instanceof mpv5.ui.dialogs.DialogForFile
+                                        ? ((mpv5.ui.dialogs.DialogForFile) x).getFile() : xf;
+                                if (saved != null && saved.isFile()) {
+                                    logExportedFile(saved);
+                                }
                             }
-                            insertExportHistory(xf);
                         });
             } else {
                 YabsViewProxy.instance().addMessage(Messages.NO_TEMPLATE_LOADED + ": " + getClass().getSimpleName() + " (" + mpv5.db.objects.User.getCurrentUser() + ")", Color.YELLOW);
@@ -3166,7 +3187,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
     }
 
     /**
-     * Creates the file of {@link #export(boolean, boolean, Template[])}, not on
+     * Creates the file of {@link #export(boolean, boolean, Template[], boolean)}, not on
      * the event dispatch thread
      *
      * @return what hands the file to the waiter (save dialog, copy to the
@@ -3174,7 +3195,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
      * over
      */
     private Runnable exportFile(Templateable me, boolean convertToPdf, boolean showDialog,
-            mpv5.db.objects.Template[] appended, File xf, final Waiter x) throws Exception {
+            mpv5.db.objects.Template[] appended, File xf, final Waiter x, boolean plain) throws Exception {
         mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_FIELDS);
         getFormFields();
         mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_TEMPLATE);
@@ -3184,7 +3205,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
         }
         //an invoice whose customer gets ZUGFeRD: the order confirmation goes into the e-invoice
         //PDF (below), not into a plain merged PDF
-        boolean zugferd = convertToPdf && this instanceof mpv5.db.objects.Item && mpv5.utils.export.ZugpferdFile.supports((mpv5.db.objects.Item) this)
+        boolean zugferd = convertToPdf && !plain && this instanceof mpv5.db.objects.Item && mpv5.utils.export.ZugpferdFile.supports((mpv5.db.objects.Item) this)
                 && zugferdFor((mpv5.db.objects.Item) this);
         if (convertToPdf && appended != null && appended.length > 0 && !zugferd) {
             mpv5.db.objects.Template[] all = new mpv5.db.objects.Template[appended.length + 1];
@@ -3201,7 +3222,7 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
             return () -> setQuietly(x, null, new java.io.FileNotFoundException(xf.getName()));
         }
         mpv5.utils.jobs.Waitable work = null;
-        if (convertToPdf && this instanceof mpv5.db.objects.Item && mpv5.utils.export.ZugpferdFile.supports((mpv5.db.objects.Item) this)) {
+        if (convertToPdf && !plain && this instanceof mpv5.db.objects.Item && mpv5.utils.export.ZugpferdFile.supports((mpv5.db.objects.Item) this)) {
             mpv5.db.objects.Item item = (mpv5.db.objects.Item) this;
             mpv5.db.objects.Contact contact = null;
             try {
@@ -3288,8 +3309,18 @@ public abstract class DatabaseObject implements Comparable<DatabaseObject>, Seri
         }
     }
 
-    private void insertExportHistory(File xf) {
-        final String fmessage = Messages.PDF + __getCname() + " " + xf;
+    /**
+     * A history entry for a file created from this record (PDF, e-invoice
+     * ...), with the path the file was saved to: a double click in the
+     * history opens it
+     *
+     * @param saved the file as saved
+     */
+    public void logExportedFile(File saved) {
+        String name = saved.getName().toLowerCase();
+        final String fmessage = (name.endsWith(".odt") ? Messages.ODT.toString()
+                : name.endsWith(".pdf") ? Messages.PDF.toString() : Messages.FILE_CREATED.toString())
+                + __getCname() + " " + saved.getAbsolutePath();
         final String fdbid = getDbIdentity();
         final int fids = __getIDS();
         final int fgids = __getGroupsids();

@@ -69,8 +69,9 @@ public class DataPanelTB extends javax.swing.JPanel implements ActionListener, I
         but6.setEnabled(!DatabaseObject.isAutoLockEnabled());
         lockText = but6.getToolTipText();
 
+        //"Save as ODT" is no longer offered: documents are exported as PDF (or e-invoice)
+        commonActionsToolbar.remove(odtButton);
         if (!(parents instanceof ExportablePanel)) {
-            commonActionsToolbar.remove(odtButton);
             commonActionsToolbar.remove(pdfButton);
             commonActionsToolbar.validate();
         }

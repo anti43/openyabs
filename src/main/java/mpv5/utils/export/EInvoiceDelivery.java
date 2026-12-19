@@ -118,6 +118,23 @@ public enum EInvoiceDelivery {
     }
 
     /**
+     * @return the short name of the format for menus ("ZUGFeRD", "PDF +
+     * XRechnung" ...); {@link #DEFAULT} is resolved first
+     */
+    public String shortName() {
+        switch (resolve()) {
+            case ZUGFERD:
+                return "ZUGFeRD";
+            case XRECHNUNG:
+                return "XRechnung";
+            case PDF_AND_XRECHNUNG:
+                return "PDF + XRechnung";
+            default:
+                return "PDF";
+        }
+    }
+
+    /**
      * @param value stored value (enum name), may be null
      * @return the delivery, {@link #DEFAULT} for unknown values or null
      */

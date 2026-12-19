@@ -92,10 +92,6 @@ public class ModernCommandBar extends JPanel {
      */
     public static final KeyStroke CREATE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_E);
     /**
-     * Alt+R: opens the {@code E-invoice ▾} menu of a document
-     */
-    public static final KeyStroke EINVOICE_MENU = mpv5.ui.modern.DropDown.key(KeyEvent.VK_R);
-    /**
      * Ctrl+Alt+D: delivery note of the document ({@code Create ▾} menu)
      */
     public static final KeyStroke DELIVERY_NOTE = KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
@@ -146,7 +142,6 @@ public class ModernCommandBar extends JPanel {
         l.add(new Object[]{OUTPUT_MENU, Messages.ACTION_OUTPUT + " \u25BE"});
         l.add(new Object[]{MORE_MENU, Messages.MORE_ACTIONS + " \u25BE"});
         l.add(new Object[]{CREATE_MENU, Messages.ITEM_CREATE + " \u25BE"});
-        l.add(new Object[]{EINVOICE_MENU, Messages.CREATE_X_INVOICE + " \u25BE"});
         l.add(new Object[]{DELIVERY_NOTE, text("ItemPanel2.button_deliverynote.text")});
         l.add(new Object[]{ORDER_CONFIRMATION, text("ItemPanel2.button_orderconf.text")});
         l.add(new Object[]{CANCEL_INVOICE, Messages.ITEM_CANCEL.toString()});
@@ -178,6 +173,9 @@ public class ModernCommandBar extends JPanel {
     private final RecordActions.LockTracker lockTracker = new RecordActions.LockTracker();
     private final JPopupMenu output = new JPopupMenu();
     private final JMenuItem mail;
+    private final JMenuItem pdf;
+    private final String mailText;
+    private final String pdfText;
     private boolean isFavourite;
     private boolean editable = true;
     private Runnable findAction;
@@ -290,7 +288,9 @@ public class ModernCommandBar extends JPanel {
 
         //mail, print, preview and export in one menu, with their shortcuts
         boolean exportable = view instanceof ExportablePanel;
-        mail = menuItem(text("DataPanelTB.mailButton.toolTipText"), "/images/22/mail_send.png", MAIL);
+        mailText = text("DataPanelTB.mailButton.toolTipText");
+        pdfText = text("DataPanelTB.pdfButton.toolTipText");
+        mail = menuItem(mailText, "/images/22/mail_send.png", MAIL);
         mail.addActionListener(e -> RecordActions.mail(view));
         JMenuItem print = menuItem(text("MPV5View.jButton23.toolTipText"), "/images/22/fileprint.png", PRINT);
         print.addActionListener(e -> RecordActions.print(view));
@@ -298,12 +298,9 @@ public class ModernCommandBar extends JPanel {
         JMenuItem preview = menuItem(Messages.ACTION_PREVIEW.toString(), "/images/22/viewmag.png", PREVIEW);
         preview.addActionListener(e -> RecordActions.preview(view));
         preview.setVisible(exportable);
-        JMenuItem pdf = menuItem(text("DataPanelTB.pdfButton.toolTipText"), "/images/16/fileexport.png", PDF);
+        pdf = menuItem(pdfText, "/images/16/fileexport.png", PDF);
         pdf.addActionListener(e -> RecordActions.pdf(view));
         pdf.setVisible(exportable);
-        JMenuItem odt = menuItem(text("DataPanelTB.odtButton.toolTipText"), null, null);
-        odt.setVisible(exportable);
-        odt.addActionListener(e -> RecordActions.odt(view));
         output.add(mail);
         output.add(print);
         output.add(preview);
@@ -311,7 +308,6 @@ public class ModernCommandBar extends JPanel {
             output.addSeparator();
         }
         output.add(pdf);
-        output.add(odt);
         JButton outputButton = button(Messages.ACTION_OUTPUT.toString() + " \u25BE", "/images/22/fileprint.png",
                 Messages.ACTION_OUTPUT_TIP.toString());
         //Alt+A: the menu from the keyboard
@@ -848,6 +844,23 @@ public class ModernCommandBar extends JPanel {
      */
     public void setMailVisible(boolean visible) {
         mail.setVisible(visible);
+    }
+
+    /**
+     * Shows the format the record is mailed and saved in, e.g. "per Mail
+     * verschicken (ZUGFeRD)" and "Als Datei speichern (ZUGFeRD)"
+     *
+     * @param format short name of the format, null for the normal labels
+     * (PDF of the template)
+     */
+    public void setOutputFormat(String format) {
+        if (format == null || format.isEmpty()) {
+            mail.setText(mailText);
+            pdf.setText(pdfText);
+        } else {
+            mail.setText(mailText + " (" + format + ")");
+            pdf.setText(Messages.ACTION_SAVE_FILE + " (" + format + ")");
+        }
     }
 
     /**

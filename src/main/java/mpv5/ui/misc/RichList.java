@@ -60,6 +60,10 @@ public final class RichList {
         public String detail = "";
         public String right = "";
         /**
+         * a column before the badge, e.g. the date; null: no such column
+         */
+        public String left = null;
+        /**
          * bold title (something that can be opened)
          */
         public boolean strong;
@@ -168,13 +172,19 @@ public final class RichList {
         private final JLabel detail = new JLabel();
         private final JLabel right = new JLabel();
         private final JLabel heading = new JLabel();
+        private final JLabel left = new JLabel();
 
         public Renderer() {
             JPanel texts = new JPanel(new BorderLayout(0, ModernTheme.px(1)));
             texts.setOpaque(false);
             texts.add(title, BorderLayout.NORTH);
             texts.add(detail, BorderLayout.SOUTH);
-            row.add(badge, BorderLayout.WEST);
+            JPanel lead = new JPanel(new BorderLayout(ModernTheme.px(10), 0));
+            lead.setOpaque(false);
+            left.setVerticalAlignment(SwingConstants.CENTER);
+            lead.add(left, BorderLayout.WEST);
+            lead.add(badge, BorderLayout.CENTER);
+            row.add(lead, BorderLayout.WEST);
             row.add(texts, BorderLayout.CENTER);
             row.add(right, BorderLayout.EAST);
             row.setBorder(ModernTheme.padding(6, 10));
@@ -192,6 +202,15 @@ public final class RichList {
                 return heading;
             }
             Row r = (Row) value;
+            left.setVisible(r.left != null);
+            if (r.left != null) {
+                left.setText(r.left);
+                left.setFont(ModernTheme.font(-1, Font.PLAIN));
+                //the same width in every row: a column
+                java.awt.FontMetrics fm = left.getFontMetrics(left.getFont());
+                left.setPreferredSize(new java.awt.Dimension(fm.stringWidth("00.00.0000  00:00") + ModernTheme.px(4),
+                        fm.getHeight()));
+            }
             badge.setIcon(new Badge(r.badge, r.color, ModernTheme.px(28)));
             title.setText(r.title);
             title.setFont(ModernTheme.font(0, r.strong ? Font.BOLD : Font.PLAIN));
@@ -205,6 +224,7 @@ public final class RichList {
             Color soft = selected ? new Color(225, 232, 250) : ModernTheme.muted();
             detail.setForeground(soft);
             right.setForeground(soft);
+            left.setForeground(selected ? Color.WHITE : ModernTheme.foreground());
             return row;
         }
     }

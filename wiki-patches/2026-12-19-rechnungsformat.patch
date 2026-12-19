@@ -1,0 +1,133 @@
+From 2abb9a70b0c1fe46236399ad4676d01457fe356f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 20:36:57 +0000
+Subject: [PATCH] E-Rechnung: field "Rechnungsformat", menu "Ausgabe"; "Kopie
+ anlegen"
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjwmURCUhU3dHrE7qw5
+---
+ E-Rechnung.md              | 36 +++++++++++++++++++++++++++++-------
+ Hinweise-und-Neuerungen.md |  6 +++---
+ YaBS-Beschreibung.md       |  2 +-
+ 3 files changed, 33 insertions(+), 11 deletions(-)
+
+diff --git a/E-Rechnung.md b/E-Rechnung.md
+index 8a7c864..1914ca3 100644
+--- a/E-Rechnung.md
++++ b/E-Rechnung.md
+@@ -150,7 +150,7 @@ YaBS prüft jede E-Rechnung zweimal:
+    Die Meldungen werden, soweit bekannt, in Handlungsanweisungen übersetzt (z.B. „USt-IdNr. im Format DE123456789 eintragen …“). Die Regelnummer steht jeweils in Klammern.
+ 
+ Eine einzelne Datei lässt sich jederzeit prüfen, z.B. vor dem manuellen Versand: in einer Rechnung
+-Schaltfläche **E-Rechnung > E-Rechnung prüfen…**.
++Menü **Ausgabe > E-Rechnung prüfen…**.
+ 
+ ---
+ 
+@@ -158,7 +158,7 @@ Schaltfläche **E-Rechnung > E-Rechnung prüfen…**.
+ 
+ ### Einstellung pro Kunde
+ 
+-Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungen per E-Mail“**:
++Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungsformat“**:
+ 
+ - **PDF (normal):** Standard für alle Kontakte ohne eigene Einstellung
+ - **ZUGFeRD (PDF mit eingebetteter E-Rechnung)**
+@@ -166,8 +166,30 @@ Im Kontakt, Reiter **„E-Rechnung“**, Feld **„Rechnungen per E-Mail“**:
+ - **PDF + XRechnung (XML)**
+ 
+ Die Einstellung und die Leitweg-ID werden beim **Speichern des Kontakts**
+-übernommen. Sie gelten für den Einzelversand aus der Rechnung und für den
+-Serienversand.
++übernommen. Das Rechnungsformat gilt für den Einzelversand aus der Rechnung,
++für den Serienversand, für den PDF-Export bzw. das Speichern der Rechnung und
++für das Archiv.
++
++### Menü „Ausgabe“ in der Rechnung
++
++Alle Ausgaben einer Rechnung stehen im Menü **Ausgabe ▾** der Befehlsleiste
++(Alt+A). In Klammern steht jeweils das Format, das herauskommt – das
++Rechnungsformat des Kunden, sonst der Standard aus der Firmeninformation:
++
++- **per Mail verschicken (ZUGFeRD)** – Anhänge im Format des Kunden.
++- **Drucken**, **Vorschau** – immer das Dokument aus der Vorlage.
++- **Als Datei speichern (ZUGFeRD)** – speichert im Format des Kunden: PDF,
++  ZUGFeRD-PDF, die XRechnung-XML oder PDF und XML.
++- **Speichern als ▸** PDF (normal) / ZUGFeRD / XRechnung (nur XML) /
++  PDF + XRechnung (XML) – einmalig ein anderes Format, z.B. eine XRechnung für
++  das Portal einer Behörde.
++- **Archivierte Datei öffnen** – nur bei festgeschriebenen Rechnungen (GoBD):
++  die archivierte Originaldatei, keine neu erzeugte.
++- **E-Rechnung prüfen…** – eine beliebige ZUGFeRD- oder XRechnung-Datei mit dem
++  offiziellen Validator prüfen.
++
++Bei Angeboten, Aufträgen usw. gibt es keine E-Rechnung: dort wird immer das
++PDF der Vorlage gespeichert und gesendet.
+ 
+ ### Einzelversand (aus der Rechnung)
+ 
+@@ -224,8 +246,8 @@ Am einfachsten ist eine **Bcc-Kopie an ein Archivpostfach**:
+ - **Ungültige oder doppelte Adressen** werden beim Versand ausgelassen.
+ - **Revisionssicher ist das noch nicht:** Ein Archivpostfach allein ist kein revisionssicheres Archiv. Ob es den GoBD genügt (Unveränderbarkeit, Verfahrensdokumentation), mit der Steuerberatung klären. Viele Archiv- und DMS-Lösungen nehmen E-Mails über eine solche Adresse direkt entgegen.
+ 
+-**Ablage im Archivordner (wie die PDFs):** Über die Schaltfläche *E-Rechnung >
+-XRechnung (XML)* bzw. *ZUGFeRD (PDF…)* in der Rechnung schlägt der
++**Ablage im Archivordner (wie die PDFs):** Über *Ausgabe > Als Datei speichern*
++bzw. *Ausgabe > Speichern als ▸* in der Rechnung schlägt der
+ Speichern-Dialog denselben Ordner und Dateinamen vor wie der PDF-Export
+ (*Benutzereinstellungen > Filename Defaults*; Schrägstriche ergeben
+ Unterordner). Wird dieser Ordner z.B. mit einer Cloud synchronisiert, liegen
+@@ -248,7 +270,7 @@ E-Rechnung (XML bzw. ZUGFeRD) das maßgebliche Dokument.
+ 3. **Öffentliche Auftraggeber:** Leitweg-ID im Reiter „E-Rechnung“ eintragen und den Einreichungsweg klären (Portal, Peppol, E-Mail).
+ 4. **Format wählen:** im Reiter „E-Rechnung“ das gewünschte Format einstellen. Für B2B-Kunden ist ZUGFeRD meist die passende Wahl.
+ 5. **Testen:**
+-   - eine Testrechnung an sich selbst senden und den Anhang mit *E-Rechnung > E-Rechnung prüfen…* kontrollieren;
++   - eine Testrechnung an sich selbst senden und den Anhang mit *Ausgabe > E-Rechnung prüfen…* kontrollieren;
+    - optional zusätzlich mit einem externen Validator prüfen, z.B. dem KoSIT-Validator oder dem Prüfwerkzeug Ihrer Buchhaltungssoftware.
+ 6. **Rechnungsvorlage:** Für ZUGFeRD werden alle Schriften eingebettet. Ist eine Schrift der Vorlage nicht installiert, nimmt YaBS eine metrisch passende Ersatzschrift (z.B. Liberation statt Arial). Bei sehr speziellen Schriften die Vorlage auf eine installierte Schrift umstellen.
+ 
+diff --git a/Hinweise-und-Neuerungen.md b/Hinweise-und-Neuerungen.md
+index 91d967d..1ce1a51 100644
+--- a/Hinweise-und-Neuerungen.md
++++ b/Hinweise-und-Neuerungen.md
+@@ -46,12 +46,12 @@ Alle Aktionen zum ganzen Datensatz stehen in einer Befehlsleiste oben: Suche, *S
+ 
+ ![Befehlsleiste einer Rechnung mit geöffnetem Menü Ausgabe: E-Mail, Drucken, Vorschau, PDF und ODT mit Tastenkürzeln](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-output-menu-de.png)
+ 
+-![Menü Mehr einer Rechnung: Mit Auftragsbestätigung drucken, Als Kopie speichern, Ablage, Sperren, Tastenkürzel und Löschen](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-more-menu-de.png)
++![Menü Mehr einer Rechnung: Mit Auftragsbestätigung drucken, Kopie anlegen, Ablage, Sperren, Tastenkürzel und Löschen](https://raw.githubusercontent.com/wiki/anti43/openyabs/images/invoice-more-menu-de.png)
+ 
+ | Kürzel | Aktion |
+ |---|---|
+ | Strg+S | Speichern |
+-| Strg+Umschalt+S | Als neu speichern |
++| Strg+Umschalt+S | Kopie anlegen |
+ | Strg+R | Änderungen verwerfen |
+ | Strg+P / Strg+Umschalt+P | Drucken / PDF |
+ | Strg+Alt+P | Vorschau |
+@@ -66,7 +66,7 @@ Alle Aktionen zum ganzen Datensatz stehen in einer Befehlsleiste oben: Suche, *S
+ 
+ **Löschen** fragt mit einer Liste nach, was mitgelöscht wird: was in den Papierkorb geht (beim Kontakt auch alle Angebote, Aufträge, Rechnungen, Gutschriften und deren Positionen), was endgültig gelöscht wird (gespeicherte Einstellungen wie Leitweg-ID und Zahlungsbedingungen, Staffelpreise eines Produkts) und was erhalten bleibt (Adressen, Dateien, Tätigkeitslisten, Positionen mit dem Produkt). *Abbrechen* ist vorgewählt.
+ 
+-**Alle Tastenkürzel** zeigt *Hilfe > Tastenkürzel* (Strg+F1); die Kürzel des Menüs werden dort direkt aus dem Menü gelesen. Im Hauptmenü: *Beenden* Strg+Q, *Als neu speichern* Strg+Umschalt+S, *Kopieren* in die Ablage Strg+C und *Einfügen* Strg+V (in Textfeldern und Tabellen: Text kopieren/einfügen), *Alle Registerkarten schließen* Strg+Umschalt+W, Log-Konsole Strg+L.
++**Alle Tastenkürzel** zeigt *Hilfe > Tastenkürzel* (Strg+F1); die Kürzel des Menüs werden dort direkt aus dem Menü gelesen. Im Hauptmenü: *Beenden* Strg+Q, *Kopie anlegen* Strg+Umschalt+S, *Kopieren* in die Ablage Strg+C und *Einfügen* Strg+V (in Textfeldern und Tabellen: Text kopieren/einfügen), *Alle Registerkarten schließen* Strg+Umschalt+W, Log-Konsole Strg+L.
+ 
+ In der modernen Belegansicht stehen Kunde, Belegdaten, Termine, Freitext, Dateien und Eigenschaften in Karten, die Positionen mit den Summen (Netto − Rabatt + Steuer = **Gesamt**) bilden den Hauptbereich. Die Kopfzeile zeigt Belegart, Nummer und Name, den Kunden und das Datum (der Status steht im Feld *Status*). In der Leiste über den Positionen fasst *Erstellen ▾* Lieferschein und Auftragsbestätigung sowie Auftrag, Rechnung, Abschlagsrechnung, Gutschrift, Storno, Mahnung und wiederkehrende Rechnung zusammen; daneben E-Rechnung, Vergleich mit dem Auftrag und referenzierte Belege. *Als bezahlt markieren* steht in der Befehlsleiste oben, *Mit Auftragsbestätigung drucken* unter *Mehr ▾*. Strg+F springt in die Positionen.
+ 
+diff --git a/YaBS-Beschreibung.md b/YaBS-Beschreibung.md
+index 8822abd..18355ef 100644
+--- a/YaBS-Beschreibung.md
++++ b/YaBS-Beschreibung.md
+@@ -176,7 +176,7 @@ Eine kaufmännische Software darf nicht runden wie ein Taschenrechner. YaBS rech
+ - **Papierkorb & Historie**: Versehentlich gelöschte Einträge landen im Papierkorb und können jederzeit wiederhergestellt werden.
+ - **Vollständige Tastaturbedienung**: Schnelles Arbeiten ohne Maus über standardisierte Shortcuts (`Strg+S` Speichern, `Strg+P` Drucken, `Strg+Shift+P` PDF, `Strg+E` Mail).
+ - **Datumsfelder mit Schnelltippen**: Kurzeingaben wie `1.2.` (dieses Jahr), `010226`, `5` (5. des Monats), `+7` (in einer Woche) oder `h` / `heute`.
+-- **Als neu speichern (`Strg+Shift+S`)**: Öffnet eine ungespeicherte Kopie eines Belegs oder Artikels in einem neuen Tab zum schnellen Weiterbearbeiten.
++- **Kopie anlegen (`Strg+Shift+S`)**: Öffnet eine ungespeicherte Kopie eines Belegs oder Artikels in einem neuen Tab zum schnellen Weiterbearbeiten.
+ - **Zoom wie im Browser**: Mit `Strg +`, `Strg −` und `Strg 0` die gesamte Oberfläche stufenlos von 80 % bis 200 % vergrößern.
+ 
+ ## Kasse für die Ladentheke (erster Entwurf)
+-- 
+2.43.0
+
