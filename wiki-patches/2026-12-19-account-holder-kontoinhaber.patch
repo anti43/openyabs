@@ -1,0 +1,137 @@
+From 2d3f12d1424ff752b74c33431560e0a28b414c82 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 08:15:29 +0000
+Subject: [PATCH] Account holder (Kontoinhaber) for company and contact bank
+ details
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjwmURCUhU3dHrE7qw5
+---
+ QR-Code.md                | 2 +-
+ QR-code-(EN).md           | 2 +-
+ SEPA-Lastschrift.md       | 2 ++
+ SEPA-direct-debit-(EN).md | 4 ++--
+ Template-fields-(EN).md   | 3 +++
+ Vorlagen-Felder.md        | 3 +++
+ 6 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/QR-Code.md b/QR-Code.md
+index 7b2025d..c97c892 100644
+--- a/QR-Code.md
++++ b/QR-Code.md
+@@ -4,7 +4,7 @@
+ 
+ YaBS druckt auf Rechnungen einen **EPC-QR-Code** („GiroCode“, „Zahlen mit Code“). Ihr Kunde scannt ihn mit der Banking-App, die SEPA-Überweisung ist ausgefüllt: Empfänger, IBAN, BIC, Betrag und Verwendungszweck.
+ 
+-- **Inhalt**: Empfänger = Firmenname aus der Firmeninformation; IBAN/BIC = das dem Kontakt zugeordnete Konto, sonst das Konto der Firmeninformation; Betrag = Bruttobetrag der Rechnung; Verwendungszweck = Art und Nummer, z.B. `Rechnung RE-00042`.
++- **Inhalt**: Empfänger = Feld **Kontoinhaber** der Firmeninformation (leer: Firmenname, sonst Vor- und Nachname) – bei weiteren Konten deren Kontoinhaber. Banken prüfen bei SEPA-Überweisungen den Empfängernamen gegen das Konto (Empfängerüberprüfung), tragen Sie den Namen daher so ein, wie er bei der Bank hinterlegt ist; IBAN/BIC = das dem Kontakt zugeordnete Konto, sonst das Konto der Firmeninformation; Betrag = Bruttobetrag der Rechnung; Verwendungszweck = Art und Nummer, z.B. `Rechnung RE-00042`.
+ - **Wann**: bei Rechnungen, Abschlags- und Anzahlungsrechnungen, wenn in der Firmeninformation eine **IBAN** eingetragen ist. Sonst wird der Platzhalter aus dem Dokument entfernt.
+ - **In eigene Vorlagen einfügen** (ODT): in Writer ein beliebiges Bild einfügen, Rechtsklick → *Eigenschaften* → Register *Optionen* → **Name**: `QRCode.img`, Größe ca. 3 × 3,2 cm. Vorlage speichern und unter *Systemsteuerung → Vorlagen-Manager* neu hochladen.
+ - Die mitgelieferte Vorlage `DE-Yabs-2.0.odt` (Neuinstallationen) enthält den Code bereits unter den Zahlungsbedingungen.
+diff --git a/QR-code-(EN).md b/QR-code-(EN).md
+index 70f0c3e..da2061a 100644
+--- a/QR-code-(EN).md
++++ b/QR-code-(EN).md
+@@ -23,7 +23,7 @@ Invoice RE-00042
+ 
+ | Field | Taken from |
+ |---|---|
+-| Recipient | Company info: business name (otherwise first name and name) |
++| Recipient | Company info: field **Account holder** (empty: business name, otherwise first name and name); for further accounts their account holder. Banks check the recipient name against the account (Verification of Payee), so enter it as registered at the bank |
+ | IBAN, BIC | The bank account assigned to the contact; otherwise the account of the company info |
+ | Amount | Gross amount of the invoice, in EUR |
+ | Reference | Type and number of the document, e.g. `Invoice RE-00042` |
+diff --git a/SEPA-Lastschrift.md b/SEPA-Lastschrift.md
+index 08bcb27..7095da0 100644
+--- a/SEPA-Lastschrift.md
++++ b/SEPA-Lastschrift.md
+@@ -22,6 +22,7 @@ YaBS erstellt aus unbezahlten Rechnungen eine **SEPA-Lastschriftdatei** (XML, Fo
+ | Feld | Pflicht | Hinweis |
+ |---|---|---|
+ | Firma (oder Vorname und Name) | ja | Ihr Name als Zahlungsempfänger |
++| Kontoinhaber | nein | Falls der Kontoinhaber nicht der Firmenname ist; sonst wird die Firma (bzw. Vor- und Nachname) verwendet |
+ | IBAN | ja | Konto, auf dem die Beträge eingehen |
+ | BIC | nein | Kann leer bleiben |
+ | Gläubiger-ID (SEPA) | ja | Wird beim Tippen geprüft |
+@@ -32,6 +33,7 @@ YaBS erstellt aus unbezahlten Rechnungen eine **SEPA-Lastschriftdatei** (XML, Fo
+ |---|---|---|
+ | IBAN | ja | Konto des Kunden. Rechnungen von Kunden ohne gültige IBAN werden übersprungen und angezeigt. |
+ | BIC | nein | Kann leer bleiben |
++| Kontoinhaber | nein | Name des Zahlungspflichtigen, falls er vom Kontakt abweicht; leer: Vor- und Nachname, sonst die Firma |
+ | Kundennummer | ja | Ist die **Mandatsreferenz** in der Datei |
+ 
+ ### Lastschriftmandat
+diff --git a/SEPA-direct-debit-(EN).md b/SEPA-direct-debit-(EN).md
+index 776ab02..77d7636 100644
+--- a/SEPA-direct-debit-(EN).md
++++ b/SEPA-direct-debit-(EN).md
+@@ -6,8 +6,8 @@ YaBS creates a **SEPA direct debit file** (XML, pain.008.001.08, CORE) from unpa
+ 
+ - **Your bank**: a direct debit agreement (SEPA Core) and online banking that accepts SEPA XML batch files.
+ - **Creditor identifier** (e.g. `DE98ZZZ09999999999`); in Germany from the Deutsche Bundesbank.
+-- **Company Info** (*Control Panel › Company Info*, card *Bank account and payment*): business (or first name and name), **IBAN**, **Creditor ID (SEPA)**; BIC optional.
+-- **Contacts**: **IBAN** of the customer (BIC optional). Invoices of customers without a valid IBAN are skipped and listed.
++- **Company Info** (*Control Panel › Company Info*, card *Bank account and payment*): business (or first name and name), **IBAN**, **Creditor ID (SEPA)**; BIC optional. Optional **Account holder** if the account is not held under the business name.
++- **Contacts**: **IBAN** of the customer (BIC optional), optional **Account holder** (debtor name; empty: first name and name, otherwise the company). Invoices of customers without a valid IBAN are skipped and listed.
+ - **Mandate**: every customer has signed a SEPA direct debit mandate. The **mandate reference is the customer number**, the **mandate date is the date the contact was created** in YaBS. Inform the customer before each collection (pre-notification, usually 14 days, or as agreed).
+ 
+ ## How to
+diff --git a/Template-fields-(EN).md b/Template-fields-(EN).md
+index a482a92..b8fdd96 100644
+--- a/Template-fields-(EN).md
++++ b/Template-fields-(EN).md
+@@ -65,6 +65,7 @@ Fields without `f` are plain numbers (e.g. `1,226.30`); fields ending in `f` inc
+ | `item.paymentbic` | Target bank BIC |
+ | `item.paymentbank` | Target bank name |
+ | `item.paymentaccountname` | Target account label |
++| `item.paymentaccountholder` | Account holder of the target account (empty: business name, otherwise first name and name) |
+ | `item.skontopercent` | Cash discount (Skonto) percentage (empty if none) |
+ | `item.skontodays` | Skonto period in days |
+ | `item.skontodate` | Skonto cutoff date (issue date + Skonto days) |
+@@ -180,6 +181,7 @@ Use prefix `contact.*` in **contact sheets**, `item.contact.*` in **documents**,
+ | `bankaccount` | IBAN / account number |
+ | `bankid` | BIC / bank code |
+ | `bankname` | Bank name |
++| `bankowner` | Account holder (empty: first name and name, otherwise the company) |
+ | `bankcountry` | Bank country |
+ | `bankcurrency` | Contact currency (ISO 4217, e.g. `EUR`, `CHF`) |
+ | `payterm` | Customer payment term (days) |
+@@ -221,6 +223,7 @@ Values come from *Tools › Settings › Company Info* (available in every templ
+ | `companyinfo.account` | IBAN |
+ | `companyinfo.banknumber` | BIC |
+ | `companyinfo.bankname` | Bank name |
++| `companyinfo.bankowner` | Account holder (empty: business name, otherwise first name and name) |
+ | `companyinfo.vatid` (alias `companyinfo.account1`) | Seller VAT ID |
+ | `companyinfo.taxnumber` | Domestic tax number |
+ | `companyinfo.taxauthority` | Tax office |
+diff --git a/Vorlagen-Felder.md b/Vorlagen-Felder.md
+index 22cb2e9..290fe94 100644
+--- a/Vorlagen-Felder.md
++++ b/Vorlagen-Felder.md
+@@ -65,6 +65,7 @@ Felder ohne `f` sind reine Zahlen (z. B. `1.226,30`), Felder mit `f` enthalten d
+ | `item.paymentbic` | BIC des Zielkontos |
+ | `item.paymentbank` | Bankname des Zielkontos |
+ | `item.paymentaccountname` | Bezeichnung des Zielkontos |
++| `item.paymentaccountholder` | Kontoinhaber des Zielkontos (leer: Firmenname, sonst Vor- und Nachname) |
+ | `item.skontopercent` | Skontosatz in % (leer ohne Skonto) |
+ | `item.skontodays` | Skontofrist in Tagen |
+ | `item.skontodate` | Skonto-Stichtag (Belegdatum + Skontotage) |
+@@ -180,6 +181,7 @@ Im **Kontaktdatenblatt** lautet das Präfix `contact.*`, in **Belegen** `item.co
+ | `bankaccount` | IBAN / Kontonummer |
+ | `bankid` | BIC / Bankleitzahl |
+ | `bankname` | Bankname |
++| `bankowner` | Kontoinhaber (leer: Vor- und Nachname, sonst die Firma) |
+ | `bankcountry` | Land der Bank |
+ | `bankcurrency` | Währung des Kontakts (ISO 4217, z. B. `EUR`, `CHF`) |
+ | `payterm` | Zahlungsziel des Kontakts (Tage) |
+@@ -221,6 +223,7 @@ Die Werte stammen aus *Werkzeuge › Einstellungen › Firmeninformation* (verf
+ | `companyinfo.account` | IBAN |
+ | `companyinfo.banknumber` | BIC |
+ | `companyinfo.bankname` | Bankname |
++| `companyinfo.bankowner` | Kontoinhaber (leer: Firmenname, sonst Vor- und Nachname) |
+ | `companyinfo.vatid` (auch `companyinfo.account1`) | USt-IdNr. der eigenen Firma |
+ | `companyinfo.taxnumber` | Steuernummer |
+ | `companyinfo.taxauthority` | Finanzamt |
+-- 
+2.43.0
+
