@@ -1747,6 +1747,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                         if (exception != null) {
                             Popup.error(exception);
                         } else {
+                            if (target.isFile()) {
+                                item.logExportedFile(target);
+                            }
                             showEInvoiceValidation(target, ((ZugpferdFile) object).getValidation());
                         }
                     }

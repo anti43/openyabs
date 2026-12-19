@@ -1357,6 +1357,7 @@ public enum Messages {
     ITEM_COPY_OF("Copy of %s %s"),
     ACTION_HISTORY("History"),
     HISTORY_OPEN_FILE("double click opens the file"),
+    FILE_CREATED("Created file from item: "),
     ACTION_HISTORY_TIP("All entries of the history for this document: who created, changed or deleted it when"),
     ACTION_HISTORY_UNSAVED("The document is not saved yet: it has no history."),
     BANKACCOUNT_OWNER_TOOLTIP("Name of the account holder as registered at the bank, if it differs from the company name. SEPA transfers check the recipient name against the account (QR code, e-invoice, direct debit). Empty: the company name, otherwise first name and name."),
