@@ -86,7 +86,7 @@ class GobdPaidFinalizeTest {
         // 1. Legacy records created BEFORE starting the GoBD plugin
         Item legacyPaid = createInvoice(validCustomer, "RE-LEG-001", "Alt Bezahlt", new BigDecimal("100.00"), Item.STATUS_PAID);
         Item legacyFinished = createInvoice(validCustomer, "RE-LEG-002", "Alt Abgeschlossen", new BigDecimal("200.00"), Item.STATUS_FINISHED);
-        Item legacyIncomplete = createInvoice(incompleteCustomer, "RE-LEG-003", "Alt Unvollstaendig", new BigDecimal("80.00"), Item.STATUS_PAID);
+        Item legacyIncomplete = createInvoice(incompleteCustomer, "RE-LEG-003", "Alt Unvollstaendig", new BigDecimal("380.00"), Item.STATUS_PAID);
         Item openDraft = createInvoice(validCustomer, "RE-DRF-004", "Entwurf", new BigDecimal("40.00"), Item.STATUS_IN_PROGRESS);
 
         startGobd();
@@ -175,7 +175,7 @@ class GobdPaidFinalizeTest {
                 "fully paid invoice must be auto-finalized");
 
         // Case C: paid invoice with missing mandatory customer address saves cleanly without breaking or throwing
-        Item inv3 = createInvoice(incompleteCustomer, "RE-INC-003", "Bar", new BigDecimal("50.00"), Item.STATUS_IN_PROGRESS);
+        Item inv3 = createInvoice(incompleteCustomer, "RE-INC-003", "Bar", new BigDecimal("300.00"), Item.STATUS_IN_PROGRESS);
         inv3.setIntstatus(Item.STATUS_PAID);
         assertTrue(Popup.silently(() -> inv3.save(true)), "incomplete paid invoice save must succeed without blocking dialog");
         assertEquals(Item.STATUS_PAID, ((Item) DatabaseObject.getObject(Context.getInvoice(), inv3.__getIDS())).__getIntstatus());
