@@ -36,6 +36,28 @@ class PaymentTermsTest {
     }
 
     @Test
+    void accountHolder() {
+        Map<String, String> c = ZugpferdFileTest.company();
+        BankAccount main = BankAccount.companyAccounts(c::get).get(0);
+        assertEquals("", main.getOwner());
+        assertEquals("Muster Software GmbH", main.holder(c::get), "default: the company name");
+        assertEquals("Muster Software GmbH", ZugpferdFile.createSender(c::get).getBankDetails().get(0).getAccountName());
+        c.remove("business");
+        assertEquals("Erika Mustermann", main.holder(c::get), "without company name: first name and name");
+
+        c.put(BankAccount.KEY_OWNER, "Erika Mustermann e.K.");
+        main = BankAccount.companyAccounts(c::get).get(0);
+        assertEquals("Erika Mustermann e.K.", main.holder(c::get));
+        assertEquals("Erika Mustermann e.K.", ZugpferdFile.createSender(c::get).getBankDetails().get(0).getAccountName());
+
+        List<BankAccount> further = BankAccount.fromJson(BankAccount.toJson(Arrays.asList(
+                new BankAccount("Filialen", "DE89370400440532013000", "", "", "Max Muster"))));
+        assertEquals("Max Muster", further.get(0).getOwner(), "holder of further accounts stored");
+        assertEquals("", BankAccount.fromJson("[{\"iban\":\"DE89370400440532013000\"}]").get(0).getOwner(),
+                "older JSON without holder");
+    }
+
+    @Test
     void senderUsesTheAccountOfTheContact() {
         Map<String, String> c = ZugpferdFileTest.company();
         BankAccount filialen = new BankAccount("Filialen", "DE89370400440532013000", "COBADEFFXXX", "Commerzbank");

@@ -121,6 +121,10 @@ public class FormFieldsHandler {
         //reverse charge or intra-community supplies (§ 14a UStG)
         Object vatId = maps.get("companyinfo.account1");
         maps.put("companyinfo.vatid", vatId == null ? "" : vatId);
+        //the account holder (the company name if not entered)
+        String bankOwner = text(maps.get("companyinfo." + mpv5.utils.export.BankAccount.KEY_OWNER)).trim();
+        maps.put("companyinfo." + mpv5.utils.export.BankAccount.KEY_OWNER,
+                bankOwner.isEmpty() ? maps.get("companyinfo.company") : bankOwner);
         Object eori = maps.get("companyinfo." + mpv5.utils.export.ZugpferdFile.KEY_EORI);
         maps.put("companyinfo." + mpv5.utils.export.ZugpferdFile.KEY_EORI, eori == null ? "" : eori);
         Object peppolId = maps.get("companyinfo." + mpv5.utils.export.ZugpferdFile.KEY_COMPANY_PEPPOL_ID);
