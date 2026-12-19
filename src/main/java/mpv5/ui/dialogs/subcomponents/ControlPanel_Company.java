@@ -84,6 +84,10 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
      */
     private final LabeledTextField creditorid = new LabeledTextField();
     /**
+     * Account holder (if not the company name), stored as companyinfo.bankowner
+     */
+    private final LabeledTextField bankowner = new LabeledTextField();
+    /**
      * Small business VAT exemption (companyinfo.smallbusiness*), see
      * {@link mpv5.utils.export.SmallBusiness}
      */
@@ -122,6 +126,10 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
         creditorid.set_Label(Messages.COMPANY_CREDITOR_ID.toString());
         creditorid.setName(mpv5.utils.export.SepaDirectDebit.KEY_CREDITOR_ID);
         fields.add(creditorid);
+        bankowner.set_Label(Messages.BANKACCOUNT_OWNER.toString());
+        bankowner.setName(mpv5.utils.export.BankAccount.KEY_OWNER);
+        bankowner.getTextField().setToolTipText(Messages.BANKACCOUNT_OWNER_TOOLTIP.toString());
+        fields.add(bankowner);
         eori.set_Label(Messages.COMPANY_EORI.toString());
         eori.setName(ZugpferdFile.KEY_EORI);
         fields.add(eori);
@@ -187,6 +195,7 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
         Card bank = new Card(Messages.COMPANY_CARD_BANK.toString())
                 .row(Applets.field(account))
                 .row(Applets.field(banknumber, 1), Applets.field(bankname, 2))
+                .row(Applets.field(bankowner))
                 .row(Applets.field(payterm), Applets.field(skontopercent), Applets.field(skontodays))
                 .row(Applets.field(creditorid))
                 .addFull(Applets.hint(Messages.COMPANY_BANK_HINT.toString()))
@@ -345,17 +354,18 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
         java.util.List<mpv5.utils.export.BankAccount> current
                 = mpv5.utils.export.BankAccount.fromJson(mpv5.globals.CompanyInfo.getProperty(key));
         javax.swing.table.DefaultTableModel model = new javax.swing.table.DefaultTableModel(new Object[]{
-            Messages.BANKACCOUNT_NAME.toString(), "IBAN", "BIC", Messages.BANKACCOUNT_BANK.toString()}, 0);
+            Messages.BANKACCOUNT_NAME.toString(), "IBAN", "BIC", Messages.BANKACCOUNT_BANK.toString(),
+            Messages.BANKACCOUNT_OWNER.toString()}, 0);
         for (mpv5.utils.export.BankAccount a : current) {
-            model.addRow(new Object[]{a.getName(), Iban.format(a.getIban()), a.getBic(), a.getBank()});
+            model.addRow(new Object[]{a.getName(), Iban.format(a.getIban()), a.getBic(), a.getBank(), a.getOwner()});
         }
         for (int i = 0; i < 5; i++) {
-            model.addRow(new Object[]{"", "", "", ""});
+            model.addRow(new Object[]{"", "", "", "", ""});
         }
         javax.swing.JTable table = new javax.swing.JTable(model);
         table.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
         javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(table);
-        scroll.setPreferredSize(new java.awt.Dimension(640, 180));
+        scroll.setPreferredSize(new java.awt.Dimension(760, 180));
         javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(0, 6));
         javax.swing.JTextArea info = new javax.swing.JTextArea(Messages.COMPANY_BANKACCOUNTS_INFO.toString());
         info.setEditable(false);
@@ -387,7 +397,7 @@ public final class ControlPanel_Company extends JPanel implements ControlApplet 
                 invalid.append("\n - ").append(Messages.ZUGFERD_INVALID_BIC).append(": ").append(bic);
             }
             list.add(new mpv5.utils.export.BankAccount(String.valueOf(model.getValueAt(r, 0)), iban, bic,
-                    String.valueOf(model.getValueAt(r, 3))));
+                    String.valueOf(model.getValueAt(r, 3)), String.valueOf(model.getValueAt(r, 4))));
         }
         mpv5.globals.CompanyInfo.setProperty(key, mpv5.utils.export.BankAccount.toJson(list));
         mpv5.globals.CompanyInfo.save();

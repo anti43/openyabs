@@ -55,7 +55,7 @@ ITEM_EXTRA = ['item.servicedate', 'item.netvaluef', 'item.taxvaluef', 'item.gros
               'item.contact.deliveryaddress.company', 'item.contact.deliveryaddress.title', 'item.contact.deliveryaddress.fullname',
               'item.contact.deliveryaddress.cname', 'item.contact.deliveryaddress.street',
               'item.contact.deliveryaddress.zip', 'item.contact.deliveryaddress.city', 'item.contact.deliveryaddress.country',
-              'item.paymentiban', 'item.paymentbic', 'item.paymentbank', 'item.paymentaccountname', 'item.paymentdays',
+              'item.paymentiban', 'item.paymentbic', 'item.paymentbank', 'item.paymentaccountname', 'item.paymentaccountholder', 'item.paymentdays',
               'item.paymentduedate', 'item.paymentterms', 'item.skontopercent', 'item.skontodays', 'item.skontodate',
               'item.skontoamount', 'item.skontopayamount', 'group', 'addedby', 'addedbyfull',
               'item.vatgroupcount', 'item.hasmultipletaxrates', 'item.vatgroup1.rate', 'item.vatgroup1.ratevalue',
@@ -64,7 +64,7 @@ ITEM_EXTRA = ['item.servicedate', 'item.netvaluef', 'item.taxvaluef', 'item.gros
               'item.correctedinvoice', 'item.correctedinvoicenumber', 'item.correctedinvoicedate',
               'item.currency', 'item.incoterms', 'item.netweight', 'item.grossweight', 'item.packages']
 COMPANY = ['companyinfo.' + k for k in ['company', 'business', 'firstname', 'name', 'street', 'zip', 'city', 'country', 'phoneprefix', 'phone',
-           'fax', 'email', 'account', 'banknumber', 'bankname', 'account1', 'taxnumber', 'taxauthority', 'taxmandant',
+           'fax', 'email', 'account', 'banknumber', 'bankname', 'bankowner', 'account1', 'taxnumber', 'taxauthority', 'taxmandant',
            'taxadvsior', 'taxadvjob', 'payterm', 'sepacreditorid', 'vatid', 'eori', 'peppolid']]
 
 # ---- the base template
@@ -572,7 +572,7 @@ REMINDER = [('p', '{reminder.item.contact.salutation}'),
                    ('Mahngebühr', '{reminder.extravaluef}'), ('Zu zahlen', '{reminder.totalf}'), ('Mahnstufe', '{reminder.stage}')]),
             ('p', '{reminder.description}'),
             ('p', 'Bitte überweisen Sie den Betrag innerhalb von 7 Tagen auf unser Konto:'),
-            ('t', [('IBAN', '{reminder.item.paymentiban}'), ('BIC', '{reminder.item.paymentbic}'), ('Bank', '{reminder.item.paymentbank}')]),
+            ('t', [('Kontoinhaber', '{reminder.item.paymentaccountholder}'), ('IBAN', '{reminder.item.paymentiban}'), ('BIC', '{reminder.item.paymentbic}'), ('Bank', '{reminder.item.paymentbank}')]),
             ('p', 'Sollten Sie inzwischen gezahlt haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.'),
             ('p', 'Mit freundlichen Grüßen'), ('p', '{companyinfo.company}')]
 CONTACT = [('t', [('Kundennummer', '{contact.cnumber}'), ('Firma', '{contact.company}'), ('Anrede', '{contact.title}'),
@@ -581,7 +581,7 @@ CONTACT = [('t', [('Kundennummer', '{contact.cnumber}'), ('Firma', '{contact.com
                   ('Mobil', '{contact.mobilephone}'), ('Fax', '{contact.fax}'), ('E-Mail', '{contact.mailaddress}'),
                   ('Website', '{contact.website}'), ('Steuernummer', '{contact.taxnumber}'),
                   ('EORI', '{contact.eori}'), ('Peppol-ID', '{contact.peppolid}'), ('Bank', '{contact.bankname}'),
-                  ('IBAN', '{contact.bankaccount}'), ('BIC', '{contact.bankid}')]),
+                  ('Kontoinhaber', '{contact.bankowner}'), ('IBAN', '{contact.bankaccount}'), ('BIC', '{contact.bankid}')]),
            ('h', 'Notizen'), ('p', '{contact.notes}')]
 PRODUCT = [('t', [('Artikelnummer', '{product.cnumber}'), ('Bezeichnung', '{product.cname}'), ('Beschreibung', '{product.description}'),
                   ('Einheit', '{product.measure}'), ('Preis netto', '{product.externalnetvalue}'), ('Steuersatz', '{product.taxpercentvalue}'),
@@ -603,7 +603,7 @@ MASSPRINT = [('p', '{massprint.intro} {contact.fullname},'), ('p', '{massprint.c
 massprint_fields = ['massprint.' + k for k in ['cname', 'intro', 'gender', 'content', 'dateadded', 'addedby']]
 reminder_fields = [f for f in fields('reminders', 'reminder.') if f != 'reminder.itemsids' and f != 'reminder.stagesids'] + ['reminder.stage', 'reminder.count', 'reminder.extravaluef', 'reminder.totalf']
 OTHERS = [
-    (7, 'Mahnung zu Rechnung', 'other', [('Mahnung', reminder_fields), ('Rechnung', fields('items', R) + [R + 'grosvaluef', R + 'paidvaluef', R + 'openvaluef', R + 'paymentduedate', R + 'paymentiban', R + 'paymentbic', R + 'paymentbank']), ('Firma', COMPANY)],
+    (7, 'Mahnung zu Rechnung', 'other', [('Mahnung', reminder_fields), ('Rechnung', fields('items', R) + [R + 'grosvaluef', R + 'paidvaluef', R + 'openvaluef', R + 'paymentduedate', R + 'paymentaccountholder', R + 'paymentiban', R + 'paymentbic', R + 'paymentbank']), ('Firma', COMPANY)],
      dict(prefix=R, cprefix=R + 'contact.', blocks=REMINDER, date_field='reminder.dateadded')),
     (8, 'Kontaktdatenblatt', 'other', [('Kontakt', contact_of('contact.')), ('Firma', COMPANY)], dict(prefix='contact.', cprefix='contact.', blocks=CONTACT)),
     (5, 'Artikeldatenblatt', 'other', [('Artikel', product_fields), ('Firma', COMPANY)], dict(prefix='product.', cprefix='product.', blocks=PRODUCT, addressee=False)),

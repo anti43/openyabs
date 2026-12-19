@@ -158,6 +158,8 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
     private final LabeledTextField bankaccount = field();
     private final LabeledTextField bankid = field();
     private final LabeledTextField bankname = field();
+    //account holder, value property (empty: the contact's name)
+    private final LabeledTextField bankowner = field();
     private final JComboBox<ContactService.CurrencyOption> bankcurrency = new JComboBox<ContactService.CurrencyOption>();
     private final JTextArea notes = new JTextArea(6, 20);
     //payment / e-invoice (value properties of the contact)
@@ -368,6 +370,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
                 Messages.CONTACT_VATID_TOOLTIP.toString(), Messages.CONTACT_VATID_INVALID.toString());
         mpv5.utils.ui.FieldCheck.attach(contactEori, mpv5.utils.export.ZugpferdFile::isValidEori,
                 Messages.CONTACT_EORI_TOOLTIP.toString(), Messages.CONTACT_EORI_INVALID.toString());
+        bankowner.getTextField().setToolTipText(Messages.CONTACT_BANKOWNER_TOOLTIP.toString());
         bankcurrency.setName("bankcurrency");
         List<ContactService.CurrencyOption> initCurrencies = ContactService.currencyOptions();
         bankcurrency.setModel(new DefaultComboBoxModel<ContactService.CurrencyOption>(
@@ -567,6 +570,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
                 .row(Card.field(text("ContactPanel.bankaccount._Label"), bankaccount))
                 .row(Card.field(text("ContactPanel.bankid._Label"), bankid, 1),
                         Card.field(text("ContactPanel.bankname._Label"), bankname, 2))
+                .row(Card.field(Messages.BANKACCOUNT_OWNER.toString(), bankowner))
                 .row(Card.field(text("ContactPanel.bankcurrency._Label"), bankcurrency)));
 
         grid.add(new Card(Messages.CONTACT_SECTION_TERMS.toString())
@@ -1235,6 +1239,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         einvoiceLeitweg.setText(ContactService.leitweg(dataOwner));
         einvoicePeppolId.setText(ContactService.peppolId(dataOwner));
         contactEori.set_Text(ContactService.eori(dataOwner));
+        bankowner.set_Text(ContactService.bankOwner(dataOwner));
     }
 
     private void saveEInvoiceSettings() {
@@ -1251,6 +1256,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
             ContactService.saveContactTax(dataOwner, tax instanceof ContactService.TaxOption ? ((ContactService.TaxOption) tax).id : "");
             ContactService.savePeppolId(dataOwner, einvoicePeppolId.getText());
             ContactService.saveEori(dataOwner, contactEori.get_Text());
+            ContactService.saveBankOwner(dataOwner, bankowner.get_Text());
         }
     }
 

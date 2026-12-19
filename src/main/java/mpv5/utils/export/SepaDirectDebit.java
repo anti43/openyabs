@@ -191,9 +191,7 @@ public class SepaDirectDebit extends Exportable implements Waitable {
         if (accounts.isEmpty() || !Iban.isValid(accounts.get(0).getIban()) || !isValidCreditorId(cid)) {
             return null;
         }
-        String person = (ZugpferdFile.nvl(company.apply("firstname")) + " " + ZugpferdFile.nvl(company.apply("name"))).trim();
-        String name = ZugpferdFile.firstNonEmpty(company.apply("business"), person);
-        return new Creditor(name, accounts.get(0).getIban(), accounts.get(0).getBic(), cid);
+        return new Creditor(accounts.get(0).holder(company), accounts.get(0).getIban(), accounts.get(0).getBic(), cid);
     }
 
     /**
@@ -210,8 +208,7 @@ public class SepaDirectDebit extends Exportable implements Waitable {
         }
         String bic = Iban.isValidBic(c.__getBankid()) ? c.__getBankid()
                 : Iban.isValidBic(c.__getBankaccount()) ? c.__getBankaccount() : "";
-        String name = ZugpferdFile.firstNonEmpty(c.__getCompany(),
-                (ZugpferdFile.nvl(c.__getPrename()) + " " + ZugpferdFile.nvl(c.__getCname())).trim());
+        String name = BankAccount.contactHolder(c);
         LocalDate signed = c.__getDateadded() == null ? LocalDate.now()
                 : c.__getDateadded().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         return new Debit(item.__getCnumber(), name, iban, bic, c.__getCNumber(), signed, amount,

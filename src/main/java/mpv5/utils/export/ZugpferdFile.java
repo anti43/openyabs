@@ -734,7 +734,7 @@ public class ZugpferdFile implements Waitable {
             if (!account.getBic().isEmpty()) {
                 bank.setBIC(account.getBic());
             }
-            bank.setAccountName(name);
+            bank.setAccountName(account.getOwner().isEmpty() ? name : account.getOwner());
             sender.addBankDetails(bank);
         }
 
