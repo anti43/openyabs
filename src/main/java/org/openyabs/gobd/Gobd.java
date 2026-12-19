@@ -1133,6 +1133,21 @@ public final class Gobd {
         return doc.__getDatetodo() != null ? doc.__getDatetodo() : doc.__getDateadded();
     }
 
+    /**
+     * Limit of a Kleinbetragsrechnung (§ 33 UStDV), gross
+     */
+    static final BigDecimal SMALL_AMOUNT_LIMIT = new BigDecimal("250");
+
+    /**
+     * @param doc
+     * @return true for a Kleinbetragsrechnung (§ 33 UStDV): gross amount up to
+     * 250 EUR; it needs no name and address of the recipient
+     */
+    static boolean isSmallAmountInvoice(Item doc) {
+        BigDecimal gross = doc.getGrossAmount();
+        return gross != null && gross.abs().compareTo(SMALL_AMOUNT_LIMIT) <= 0;
+    }
+
     List<String> validateMandatoryFields(Item doc, boolean withNumber) {
         List<String> errors = new ArrayList<String>();
         String num = str(doc.__getCnumber()).trim();
@@ -1146,7 +1161,10 @@ public final class Gobd {
         if (serviceDate(doc) == null) {
             errors.add(tr("mandatory.serviceDate"));
         }
-        if (doc.__getContactsids() <= 0) {
+        if (isSmallAmountInvoice(doc)) {
+            //Kleinbetragsrechnung (§ 33 UStDV): name and address of the recipient are no mandatory
+            //fields, e.g. a cash sale ("Barverkauf") without an address
+        } else if (doc.__getContactsids() <= 0) {
             errors.add(tr("mandatory.customer"));
         } else {
             try {

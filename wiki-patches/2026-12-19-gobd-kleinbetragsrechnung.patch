@@ -1,0 +1,41 @@
+From 2fbec399d6df80e3008df8c280e31958cd07b710 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 21:20:06 +0000
+Subject: [PATCH] GoBD: Kleinbetragsrechnung without recipient address
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UcqfjwmURCUhU3dHrE7qw5
+---
+ GoBD-Plugin.md      | 2 +-
+ GoBD-plugin-(EN).md | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/GoBD-Plugin.md b/GoBD-Plugin.md
+index 4036a83..b059dd9 100644
+--- a/GoBD-Plugin.md
++++ b/GoBD-Plugin.md
+@@ -53,7 +53,7 @@ Automatisch beim Export, über *Plugins › GoBD: 1. Beleg festschreiben* oder d
+ 
+ 1. **Nummer:** Ohne endgültige Nummer (leer, `ENTWURF…`, `DRAFT…`) vergibt das Plugin die nächste Nummer im Nummernformat der Belegart (*Systemsteuerung › Formate*); ist dort keines festgelegt, `RE-JJJJ-NNNNN` (Gutschriften `ST-JJJJ-NNNNN`). Das Jahr ist das des Rechnungsdatums.
+ 2. **Status** wird auf *erledigt* gesetzt, das Enddatum gesetzt, falls leer.
+-3. **Pflichtangaben (§ 14 Abs. 4 UStG):** Nummer, Ausstellungsdatum, Leistungsdatum, Kontakt mit Straße und Ort, Beträge, mindestens eine Position. Fehlt etwas, wird nicht festgeschrieben.
++3. **Pflichtangaben (§ 14 Abs. 4 UStG):** Nummer, Ausstellungsdatum, Leistungsdatum, Kontakt mit Straße und Ort, Beträge, mindestens eine Position. Fehlt etwas, wird nicht festgeschrieben. Ausnahme **Kleinbetragsrechnung** (bis 250 € brutto, § 33 UStDV): Kontakt und Anschrift sind keine Pflicht, z.B. beim Barverkauf.
+ 4. **Archiv:** Die zuletzt erzeugte Datei (ZUGFeRD-PDF oder XRechnung-XML) wird schreibgeschützt nach `<Archivordner>/<Jahr>/` kopiert; ohne Datei schreibt das Plugin ein XML mit den Belegdaten.
+ 5. **Hash-Kette** und Snapshots werden in `gobd_document_lock` gespeichert, der Vorgang als `FINALIZED` protokolliert, der geöffnete Beleg sofort gesperrt angezeigt.
+ 
+diff --git a/GoBD-plugin-(EN).md b/GoBD-plugin-(EN).md
+index 08b2487..25a866e 100644
+--- a/GoBD-plugin-(EN).md
++++ b/GoBD-plugin-(EN).md
+@@ -53,7 +53,7 @@ On export, with *Plugins › GoBD: 1. Beleg festschreiben* or with the button in
+ 
+ 1. **Number:** without a final number (empty, `ENTWURF…`, `DRAFT…`) the plugin assigns the next number in the number format of the document type (*Control panel › Formats*); if none is set there, `RE-YYYY-NNNNN` (credit notes `ST-YYYY-NNNNN`). The year is the one of the invoice date.
+ 2. **Status** finished; the end date is set if empty.
+-3. **Mandatory data (§ 14 (4) UStG):** number, issue date, delivery date, contact with street and city, amounts, at least one position. If something is missing, nothing is finalized.
++3. **Mandatory data (§ 14 (4) UStG):** number, issue date, delivery date, contact with street and city, amounts, at least one position. If something is missing, nothing is finalized. Exception **small-amount invoice** (up to 250 EUR gross, § 33 UStDV): contact and address are not mandatory, e.g. for a cash sale.
+ 4. **Archive:** the file just created (ZUGFeRD PDF or XRechnung XML) is copied read only to `<archive folder>/<year>/`; without a file the plugin writes an XML with the data of the document.
+ 5. **Hash chain** and snapshots are stored in `gobd_document_lock`, the action is logged as `FINALIZED`, and the open document is shown locked at once.
+ 
+-- 
+2.43.0
+
