@@ -259,17 +259,32 @@ public final class ItemService {
     }
 
     /**
-     * The description of a document created from another one (offer, order,
-     * invoice ... from the menu "Erstellen") is "Kopie von Angebot A-0012"
-     * instead of the description of the source
+     * @param source the document copied (its number and type)
+     * @return "Kopie von Angebot A-0012" (the number, else the description of
+     * the source); "" if the source has neither
      */
-    static void describeAsCopy(Item source, Item copy) {
+    public static String copyName(Item source) {
         String number = source.__getCnumber() == null ? "" : source.__getCnumber().trim();
         if (number.isEmpty()) {
             number = source.getCname() == null ? "" : source.getCname().trim();
         }
-        copy.setDescription(String.format(Messages.ITEM_COPY_OF.toString(),
-                Item.getTypeString(source.__getInttype()), number).trim());
+        if (number.isEmpty()) {
+            return "";
+        }
+        return String.format(Messages.ITEM_COPY_OF.toString(), Item.getTypeString(source.__getInttype()), number).trim();
+    }
+
+    /**
+     * The description (Beschreibung, cname) of a document created from another
+     * one (offer, order, invoice ... from the menu "Erstellen") is "Kopie von
+     * Angebot A-0012" instead of the description of the source, which often
+     * is just the number of the source; the free text stays
+     */
+    static void describeAsCopy(Item source, Item copy) {
+        String name = copyName(source);
+        if (!name.isEmpty()) {
+            copy.setCname(name);
+        }
     }
 
     public static Item toOrder(Item source, MPTableModel positions) {
@@ -590,6 +605,7 @@ public final class ItemService {
         }
         storno.setDateadded(new java.util.Date());
         storno.setDescription(String.format(Messages.ITEM_CANCELLATION_OF.toString(), invoice.__getCnumber()));
+        storno.setCname(String.format(Messages.ITEM_CANCELLATION_OF.toString(), invoice.__getCnumber()));
         storno.save();
         invoice.setIntstatus(Item.STATUS_CANCELLED);
         invoice.save();

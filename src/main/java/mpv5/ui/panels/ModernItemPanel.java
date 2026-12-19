@@ -2565,6 +2565,16 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
 
     @Override
     public void actionBeforeCreate() {
+        //a copy (Kopie anlegen): "Kopie von Rechnung RE-0042" instead of the description of the
+        //original, which is often its number
+        if (dataOwner != null) {
+            String copyName = ItemService.copyName(dataOwner);
+            if (!copyName.isEmpty()) {
+                dataOwner.setCname(copyName);
+                name.setText(copyName);
+                updateHeader();
+            }
+        }
         status.setSelectedItem(Item.STATUS_IN_PROGRESS);
         date1.setDate(new Date());
         date2.setDate(null);
