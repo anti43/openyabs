@@ -23,7 +23,6 @@ import mpv5.db.objects.Item;
 import mpv5.db.objects.Template;
 import mpv5.utils.export.Export;
 import mpv5.utils.export.ODTFile2;
-import mpv5.utils.export.PDFFile;
 import mpv5.utils.files.FileDirectoryHandler;
 
 /**
@@ -165,7 +164,7 @@ public final class Receipts {
     private static Template template(int id) throws Exception {
         Template t = (Template) DatabaseObject.getObject(Context.getTemplate(), id);
         File f = t.getFile();
-        t.defineExFile(f.getName().toLowerCase().endsWith("pdf") ? new PDFFile(f.getPath()) : new ODTFile2(f.getPath()));
+        t.defineExFile(new ODTFile2(f.getPath()));
         return t;
     }
 }

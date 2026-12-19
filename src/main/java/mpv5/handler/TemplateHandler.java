@@ -20,7 +20,6 @@ import mpv5.handler.MPEnum;
 import mpv5.logging.Log;
 import mpv5.ui.panels.DataPanel;
 import mpv5.usermanagement.MPSecurityManager;
-import mpv5.utils.export.PDFFile;
 
 import static mpv5.globals.Constants.*;
 
@@ -331,13 +330,9 @@ public class TemplateHandler {
             try {
                 preloadedTemplate = (Template) DatabaseObject.getObject(Context.getTemplate(), id);
                 Log.Debug(TemplateHandler.class, preloadedTemplate.getFile());
-                if (preloadedTemplate.getFile().getName().endsWith("pdf")) {
-                    preloadedTemplate.defineExFile(new PDFFile(preloadedTemplate.getFile().getPath()));
-                } else {
-                    preloadedTemplate.defineExFile(new ODTFile2(preloadedTemplate.getFile().getPath()));
-                    Log.Debug(Template.class, "Loaded template: " + preloadedTemplate);
-                    mpv5.YabsViewProxy.instance().addMessage(preloadedTemplate + Messages.LOADED.toString(), Color.GREEN);
-                }
+                preloadedTemplate.defineExFile(new ODTFile2(preloadedTemplate.getFile().getPath()));
+                Log.Debug(Template.class, "Loaded template: " + preloadedTemplate);
+                mpv5.YabsViewProxy.instance().addMessage(preloadedTemplate + Messages.LOADED.toString(), Color.GREEN);
                 if (multiple) {
                     TEMPLATE_CACHE.remove(key);
                     MULTI_TEMPLATE_KEYS.add(key);
