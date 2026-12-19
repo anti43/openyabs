@@ -1083,6 +1083,25 @@ public final class ContactService {
     }
 
     /**
+     * @param contact
+     * @return the holder of the contact's own bank account as entered, "" if
+     * not set (then the contact's name is used)
+     */
+    public static String bankOwner(Contact contact) {
+        String v = mpv5.utils.export.ContactProperty.get(contact, mpv5.utils.export.BankAccount.KEY_CONTACT_OWNER);
+        return v == null ? "" : v;
+    }
+
+    /**
+     * @param contact the (saved) contact
+     * @param owner account holder, null or "" removes it
+     */
+    public static void saveBankOwner(Contact contact, String owner) {
+        mpv5.utils.export.ContactProperty.set(contact, mpv5.utils.export.BankAccount.KEY_CONTACT_OWNER,
+                owner == null ? "" : owner.trim());
+    }
+
+    /**
      * A currency option for the contact's {@code bankcurrency} dropdown.
      */
     public static final class CurrencyOption {

@@ -1112,13 +1112,14 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
      * Template fields for the payment (account the customer pays to, payment
      * term, Skonto), as set for the contact in the tab "E-Invoice", defaults
      * from the company info: item.paymentiban, item.paymentbic,
-     * item.paymentbank, item.paymentaccountname, item.paymentdays,
+     * item.paymentbank, item.paymentaccountname, item.paymentaccountholder
+     * (Kontoinhaber), item.paymentdays,
      * item.paymentduedate, item.paymentterms ("Zahlbar bis 29.11.2026" or
      * "Zahlbar sofort ohne Abzug"), item.skontopercent, item.skontodays,
      * item.skontodate, item.skontoamount, item.skontopayamount
      */
     private void putPaymentFields(Map<String, Object> map, DateFormat df) {
-        String[] keys = {"paymentiban", "paymentbic", "paymentbank", "paymentaccountname", "paymentdays",
+        String[] keys = {"paymentiban", "paymentbic", "paymentbank", "paymentaccountname", "paymentaccountholder", "paymentdays",
             "paymentduedate", "paymentterms", "skontopercent", "skontodays", "skontodate", "skontoamount", "skontopayamount"};
         for (String k : keys) {
             map.put(k, "");
@@ -1135,6 +1136,7 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
                 map.put("paymentbic", account.getBic());
                 map.put("paymentbank", account.getBank());
                 map.put("paymentaccountname", account.getName());
+                map.put("paymentaccountholder", account.holder(mpv5.utils.export.ZugpferdFile.companySettings()));
             }
             if (terms.hasSkonto()) {
                 java.math.BigDecimal gross = getGrossAmount();

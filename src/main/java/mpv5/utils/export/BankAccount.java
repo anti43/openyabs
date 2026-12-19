@@ -44,17 +44,87 @@ public class BankAccount {
      * Value property of a contact: IBAN of the account it pays to
      */
     public static final String KEY_CONTACT = "einvoice.bankaccount";
+    /**
+     * Company setting (companyinfo.bankowner): the account holder of the
+     * account of the company info, if it differs from the company name
+     */
+    public static final String KEY_OWNER = "bankowner";
+    /**
+     * Value property of a contact: the holder of the contact's own account
+     * (direct debits), if it differs from the contact's name
+     */
+    public static final String KEY_CONTACT_OWNER = "bankowner";
     private static final ObjectMapper JSON = new ObjectMapper();
     private final String name;
     private final String iban;
     private final String bic;
     private final String bank;
+    private final String owner;
 
     public BankAccount(String name, String iban, String bic, String bank) {
+        this(name, iban, bic, bank, null);
+    }
+
+    /**
+     * @param name label of the account
+     * @param iban
+     * @param bic
+     * @param bank name of the bank
+     * @param owner account holder, empty for the company name
+     */
+    public BankAccount(String name, String iban, String bic, String bank, String owner) {
         this.name = ZugpferdFile.nvl(name).trim();
         this.iban = Iban.normalize(iban);
         this.bic = Iban.normalize(bic);
         this.bank = ZugpferdFile.nvl(bank).trim();
+        this.owner = ZugpferdFile.nvl(owner).trim();
+    }
+
+    /**
+     * @return the account holder as entered, "" if none (then the company name
+     * is the holder, see {@link #holder(Function)})
+     */
+    public String getOwner() {
+        return owner;
+    }
+
+    /**
+     * @param company lookup for companyinfo.* keys (without prefix)
+     * @return the account holder: the entered one, otherwise the company name,
+     * otherwise first name and name of the company info
+     */
+    public String holder(Function<String, String> company) {
+        return owner.isEmpty() ? companyName(company) : owner;
+    }
+
+    /**
+     * @param company lookup for companyinfo.* keys (without prefix)
+     * @return the company name, otherwise first name and name of the company
+     * info; "" if none
+     */
+    public static String companyName(Function<String, String> company) {
+        String person = (ZugpferdFile.nvl(company.apply("firstname")) + " " + ZugpferdFile.nvl(company.apply("name"))).trim();
+        return ZugpferdFile.firstNonEmpty(company.apply("business"), person);
+    }
+
+    /**
+     * @param contact
+     * @return the holder of the contact's own account: the entered one,
+     * otherwise first name and name, otherwise the company of the contact
+     */
+    public static String contactHolder(mpv5.db.objects.Contact contact) {
+        String owner = ZugpferdFile.nvl(ContactProperty.get(contact, KEY_CONTACT_OWNER)).trim();
+        return owner.isEmpty() ? contactName(contact) : owner;
+    }
+
+    /**
+     * @return first name and name of the contact, otherwise its company (a
+     * contact marked as company: the company first)
+     */
+    static String contactName(mpv5.db.objects.Contact contact) {
+        String person = (ZugpferdFile.nvl(contact.__getPrename()) + " " + ZugpferdFile.nvl(contact.__getCname())).trim();
+        return contact.__getisCompany() ? ZugpferdFile.firstNonEmpty(contact.__getCompany(), person)
+                : ZugpferdFile.firstNonEmpty(person, contact.__getCompany());
     }
 
     public String getName() {
@@ -129,7 +199,7 @@ public class BankAccount {
                 break;
             }
         }
-        return new BankAccount("", iban, bic, company.apply("bankname"));
+        return new BankAccount("", iban, bic, company.apply("bankname"), company.apply(KEY_OWNER));
     }
 
     /**
@@ -187,6 +257,7 @@ public class BankAccount {
             m.put("iban", a.getIban());
             m.put("bic", a.getBic());
             m.put("bank", a.getBank());
+            m.put("owner", a.getOwner());
             list.add(m);
         }
         try {
@@ -209,7 +280,7 @@ public class BankAccount {
             List<Map<String, String>> raw = JSON.readValue(json, new TypeReference<List<Map<String, String>>>() {
             });
             for (Map<String, String> m : raw) {
-                list.add(new BankAccount(m.get("name"), m.get("iban"), m.get("bic"), m.get("bank")));
+                list.add(new BankAccount(m.get("name"), m.get("iban"), m.get("bic"), m.get("bank"), m.get("owner")));
             }
         } catch (Exception e) {
             Log.Debug(BankAccount.class, "Invalid bank accounts: " + e.getMessage());

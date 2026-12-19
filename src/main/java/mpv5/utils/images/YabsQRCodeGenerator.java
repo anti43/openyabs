@@ -83,8 +83,8 @@ public class YabsQRCodeGenerator {
         if (account == null || !Iban.isValid(account.getIban())) {
             throw new IllegalStateException("No valid IBAN in the company info");
         }
-        String person = (ZugpferdFile.nvl(company.apply("firstname")) + " " + ZugpferdFile.nvl(company.apply("name"))).trim();
-        String name = ZugpferdFile.firstNonEmpty(company.apply("business"), person);
+        //SEPA checks the recipient name against the account holder (Verification of Payee)
+        String name = account.holder(company);
         if (name.isEmpty()) {
             throw new IllegalStateException("No beneficiary name in the company info");
         }
