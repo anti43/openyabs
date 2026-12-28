@@ -138,6 +138,7 @@ public final class ShortcutsDialog {
         text.add(new Object[]{keys(k(KeyEvent.VK_ENTER, 0)), Messages.SHORTCUT_TEXT_SEARCH.toString()});
         text.add(new Object[]{keys(k(KeyEvent.VK_C, ctrl), k(KeyEvent.VK_V, ctrl)), Messages.SHORTCUT_TABLE_COPY.toString()});
         add(p, Messages.SHORTCUTS_TEXT.toString(), text);
+        add(p, Messages.SHORTCUTS_CUSTOM.toString(), mpv5.ui.toolbars.MainToolbarCustomizer.customShortcuts());
         return p;
     }
 
