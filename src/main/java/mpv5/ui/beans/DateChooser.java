@@ -59,14 +59,7 @@ public class DateChooser extends javax.swing.JPanel {
 
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                try {
-                    jSpinner1.commitEdit();
-                } catch (ParseException ex) {
-                }
-                dialog();
-                java.awt.Point p = jSpinner1.getLocationOnScreen();
-                d.setLocation(p.x, p.y + jSpinner1.getHeight());
-                d.open(DateConverter.getDate(jSpinner1.getValue()));
+                openCalendar(false);
             }
         };
         f.getActionMap().put("yabs.calendar", open);
@@ -189,22 +182,52 @@ public class DateChooser extends javax.swing.JPanel {
         }
     }
 
+    private void openCalendar(boolean alignRight) {
+        try {
+            jSpinner1.commitEdit();
+        } catch (ParseException ex) {
+        }
+        dialog();
+        java.awt.Point p = getLocationOnScreen();
+        int w = d.getWidth();
+        int h = d.getHeight();
+        int x = alignRight ? Math.max(p.x, p.x + getWidth() - w) : p.x;
+        int y = p.y + getHeight();
+
+        java.awt.GraphicsConfiguration gc = getGraphicsConfiguration();
+        if (gc != null) {
+            java.awt.Rectangle bounds = gc.getBounds();
+            java.awt.Insets insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc);
+            int minX = bounds.x + insets.left;
+            int maxX = bounds.x + bounds.width - insets.right - w;
+            int minY = bounds.y + insets.top;
+            int maxY = bounds.y + bounds.height - insets.bottom - h;
+            if (x > maxX) {
+                x = maxX;
+            }
+            if (x < minX) {
+                x = minX;
+            }
+            if (y > maxY) {
+                y = p.y - h;
+            }
+            if (y < minY) {
+                y = minY;
+            }
+        }
+        d.setLocation(x, y);
+        d.open(DateConverter.getDate(jSpinner1.getValue()));
+    }
+
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         if (!isEnabled()) {
             return;
         }
-        dialog();
-
-        d.setVisible(true);
+        openCalendar(true);
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jButton1MouseClicked
-        if (!isEnabled()) {
-            return;
-        }
-        dialog();
-        d.setLocation(evt.getLocationOnScreen());
-        d.setVisible(true);
+        // Handled in jButton1ActionPerformed
     }//GEN-LAST:event_jButton1MouseClicked
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jButton1;

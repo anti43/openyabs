@@ -29,8 +29,22 @@ import mpv5.utils.date.DateConverter;
  */
 public class MiniCalendarDialog extends javax.swing.JDialog {
 
+    private static MiniCalendarDialog active;
     private CalendarPane xc;
     private final JComponent t;
+
+    @Override
+    public void setVisible(boolean b) {
+        if (b) {
+            if (active != null && active != this) {
+                active.setVisible(false);
+            }
+            active = this;
+        } else if (active == this) {
+            active = null;
+        }
+        super.setVisible(b);
+    }
 
     /** Creates new form MiniCalendar1 */
     public MiniCalendarDialog(JComponent t, boolean modal) {
