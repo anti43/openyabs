@@ -188,6 +188,7 @@ class PriceListPluginTest {
     void oneStepAfterTheOther() {
         LocalDate today = LocalDate.of(2026, 6, 1);
         PriceList l = new PriceList();
+        l.id = 1;
         l.validFrom = LocalDate.of(2026, 1, 1);
         assertEquals(Step.PRICES, PriceListPanel.next(l, false, 0, 0, false, today, 30));
         assertEquals(Step.CUSTOMERS, PriceListPanel.next(l, true, 0, 0, false, today, 30));
