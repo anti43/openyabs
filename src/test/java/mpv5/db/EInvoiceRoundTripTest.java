@@ -195,6 +195,7 @@ class EInvoiceRoundTripTest {
         assertTrue(c.save(true));
         mpv5.handler.ContactService.savePeppolId(c, "0204:04011000-12345-34");
         mpv5.handler.ContactService.saveEori(c, "DE987654321098765");
+        mpv5.handler.ContactService.saveSupplierNumber(c, "LF-4711");
         mpv5.db.objects.Address shipTo = new mpv5.db.objects.Address();
         shipTo.setContactsids(c.__getIDS());
         shipTo.setInttype(1); // delivery address
@@ -273,6 +274,10 @@ class EInvoiceRoundTripTest {
         String exportedXml = new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8);
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"9930\">DE999999999</ram:URIID>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"0204\">04011000-12345-34</ram:URIID>"), exportedXml);
+        assertTrue(exportedXml.matches("(?s).*<ram:SellerTradeParty>\\s*<ram:ID>LF-4711</ram:ID>.*"), exportedXml);
+        //the value of the invoice wins over the one of the contact
+        mpv5.db.objects.ValueProperty.addOrUpdateProperty(mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER, "LF-0815", inv);
+        assertEquals("LF-0815", mpv5.utils.export.ZugpferdFile.findSupplierNumber(inv, inv.getContact()));
         assertTrue(exportedXml.contains("<ram:Content>Seller EORI: DE123456789012345</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Buyer EORI: DE987654321098765</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Incoterms: DAP Hamburg</ram:Content>"), exportedXml);

@@ -1067,6 +1067,24 @@ public final class ContactService {
 
     /**
      * @param contact
+     * @return the supplier number the customer gave the own company (BT-29),
+     * "" if not set
+     */
+    public static String supplierNumber(Contact contact) {
+        String v = mpv5.utils.export.ContactProperty.get(contact, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER);
+        return v == null ? "" : v;
+    }
+
+    /**
+     * @param contact the (saved) contact
+     * @param number the supplier number, null or "" removes it
+     */
+    public static void saveSupplierNumber(Contact contact, String number) {
+        mpv5.utils.export.ContactProperty.set(contact, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER, number);
+    }
+
+    /**
+     * @param contact
      * @return the EORI number of the contact, "" if not set
      */
     public static String eori(Contact contact) {

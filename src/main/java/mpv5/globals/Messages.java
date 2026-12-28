@@ -532,6 +532,8 @@ public enum Messages {
     SMALLBUSINESS_CURRENT_YEAR_EXCEEDED("The revenue of this year (%s EUR) is above %s EUR: the small business exemption no longer applies, invoices must show VAT. Switch it off in the company info."),
     SMALLBUSINESS_SAVE_ANYWAY("Save anyway?"),
     EINVOICE_LEITWEG("Leitweg-ID / buyer reference"),
+    EINVOICE_SUPPLIER_NUMBER("Our supplier number"),
+    EINVOICE_SUPPLIER_NUMBER_TOOLTIP("The number this customer has assigned to your company. Sent as seller identifier (BT-29) in e-invoices; some customers require it. Can be left empty."),
     EINVOICE_PEPPOL_ID("Peppol-ID"),
     EINVOICE_PEPPOL_ID_TOOLTIP("Buyer electronic address (BT-49) as <EAS-scheme>:<id>, e.g. 0204:04011000-12345-34 or 9930:DE123456789. If empty, the email address (scheme EM) is used."),
     EINVOICE_PEPPOL_ID_INVALID("Not a valid Peppol-ID: use <EAS-scheme>:<id>, e.g. 0204:04011000-12345-34 or 9930:DE123456789"),

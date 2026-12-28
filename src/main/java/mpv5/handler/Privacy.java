@@ -96,6 +96,7 @@ public final class Privacy {
     static final Set<String> KEPT_PROPERTIES = new HashSet<String>(Arrays.asList(
             mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE,
             mpv5.utils.export.ZugpferdFile.KEY_PEPPOL_ID,
+            mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER,
             mpv5.utils.export.ZugpferdFile.KEY_EORI,
             mpv5.utils.export.ZugpferdFile.KEY_INCOTERMS,
             mpv5.utils.export.ZugpferdFile.KEY_CURRENCY,

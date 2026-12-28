@@ -252,6 +252,30 @@ class ZugpferdFileTest {
     }
 
     @Test
+    void supplierNumberIsTheSellerIdentifier() throws Exception {
+        //the number the customer gave us (BT-29), with and without VAT ID
+        for (boolean vatId : new boolean[]{true, false}) {
+            Map<String, String> c = company();
+            if (!vatId) {
+                c.remove("account1");
+            }
+            TradeParty sender = ZugpferdFile.createSender(c::get);
+            String before = sender.getID();
+            ZugpferdFile.applySupplierNumber(sender, " ");
+            assertEquals(before, sender.getID(), "empty: unchanged");
+            ZugpferdFile.applySupplierNumber(sender, " LF-4711 ");
+            Invoice invoice = ZugpferdFile.createInvoice(invoice(), new SubItem[]{line("a", "", "1", "Stk", "100", "19", "0")},
+                    sender, buyer(), "ref", ZugpferdFile.PAYTERM_UNSET, null);
+            File xml = tmp.resolve("suppliernumber-" + vatId + ".xml").toFile();
+            ZugpferdFile.writeXml(invoice, xml);
+            String s = new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8);
+            assertTrue(s.matches("(?s).*<ram:SellerTradeParty>\\s*<ram:ID>LF-4711</ram:ID>.*"), s);
+            assertTrue(s.contains("schemeID=\"FC\">30/123/45678"), s);
+            assertValid(xml);
+        }
+    }
+
+    @Test
     void smallBusinessInvoice() throws Exception {
         Map<String, String> c = company();
         c.remove("account1");
