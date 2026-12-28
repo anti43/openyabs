@@ -757,6 +757,7 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         modernizeFrame();
         initFlowButtons();
         tidyMainToolbar();
+        mpv5.ui.toolbars.MainToolbarCustomizer.install(this, mainToolbar, menuBar);
 
         favMenu = favouritesMenu;
         reloadFavorites();
@@ -1217,6 +1218,17 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             }
             return groovyShell;
         }
+    }
+
+    /**
+     * Evaluates a Groovy script using the main window's shared
+     * {@link GroovyShell} and bindings.
+     *
+     * @param script Groovy source code
+     * @return evaluation result
+     */
+    public Object evaluateGroovy(String script) {
+        return getGroovyShell().evaluate(script);
     }
 
     /**
