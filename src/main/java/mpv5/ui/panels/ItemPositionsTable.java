@@ -42,6 +42,7 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.TableModel;
+import mpv5.handler.CustomerPrices;
 import mpv5.db.common.Context;
 import mpv5.db.objects.Item;
 import mpv5.db.objects.SubItem;
@@ -809,6 +810,43 @@ public class ItemPositionsTable extends JPanel {
         return usedOrders;
     }
 
+    private java.util.function.Supplier<java.util.Date> documentDate;
+    private final CustomerPrices.Buyer buyer = new CustomerPrices.Buyer(() -> documentDate == null ? null : documentDate.get());
+
+    /**
+     * @param date the date of the document, for prices valid at that date
+     */
+    public void setDocumentDate(java.util.function.Supplier<java.util.Date> date) {
+        this.documentDate = date;
+    }
+
+    /**
+     * @return the id of the customer the products are priced for, 0: none
+     */
+    public int getBuyer() {
+        return buyer.getContactId();
+    }
+
+    /**
+     * @param contactId the customer of the document shown; the positions keep
+     * their prices
+     */
+    public void setBuyer(int contactId) {
+        buyer.setContactId(contactId);
+    }
+
+    /**
+     * The user chose another customer: positions with a product get the prices
+     * of that customer (prices typed by the user are kept)
+     *
+     * @param contactId
+     */
+    public void changeBuyer(int contactId) {
+        if (CustomerPrices.changeBuyer(getModel(), buyer, contactId) > 0) {
+            recalculate();
+        }
+    }
+
     private BigDecimal customerTaxRate = null;
 
     /**
@@ -1524,7 +1562,7 @@ public class ItemPositionsTable extends JPanel {
             }
         }
         //the price of a product follows its staggered prices when the quantity changes
-        mpv5.handler.ItemService.followStaggeredPrices(getModel());
+        CustomerPrices.followQuantity(getModel(), buyer);
         keepTrailingEmptyRow(getModel());
         followCustomerTaxRate();
         taxcalculator.setSumFunction(m -> invoiceTotals(m, optional).tax);

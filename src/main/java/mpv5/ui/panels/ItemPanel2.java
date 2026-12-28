@@ -180,6 +180,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
                             try {
                                 Contact dbo = (Contact) DatabaseObject.getObject(Context.getContact(), Integer.valueOf(item.getId()));
                                 setContactData(dbo);
+                                mpv5.handler.CustomerPrices.changeBuyer((MPTableModel) itemtable.getModel(), buyer, dbo.__getIDS());
                                 setEnddate(dbo);
                                 applyContactGroup(dbo);
                             } catch (Exception ex) {
@@ -727,6 +728,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
                 tb.setFavourite(Favourite.isFavourite(object));
                 tb.setEditable(!object.isReadOnly());
 
+                buyer.setContactId(dataOwner.__getContactsids());
                 itemtable.setModel(SubItem.toModel(((Item) object).getSubitems()));
                 if (((MPTableModel) itemtable.getModel()).getEmptyRows(new int[]{4}) < 2) {
                     ((MPTableModel) itemtable.getModel()).addRow(1);
@@ -2895,11 +2897,14 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
                 if (!dataOwner.isExisting() && contact.__getGroupsids() > 0) {
                     dataOwner.setGroupsids(contact.__getGroupsids());
                 }
+                int former = buyer.getContactId();
                 setDataOwner(dataOwner, true);
+                buyer.setContactId(former);
+                mpv5.handler.CustomerPrices.changeBuyer((MPTableModel) itemtable.getModel(), buyer, contact.__getIDS());
             } else if (dbo.getContext().equals(Context.getProduct())) {
                 java.math.BigDecimal rate = mpv5.handler.ContactService.customerTaxRate(dataOwner != null ? dataOwner.__getContactsids() : 0);
                 ((MPTableModel) itemtable.getModel()).addRow(
-                        new SubItem((Product) dbo, rate).getRowData(((MPTableModel) itemtable.getModel()).getRowCount() + 1));
+                        mpv5.handler.CustomerPrices.price(new SubItem((Product) dbo, rate), (Product) dbo, itemtable.getModel()).getRowData(((MPTableModel) itemtable.getModel()).getRowCount() + 1));
                 ((MPTableModel) itemtable.getModel()).fireTableCellUpdated(0, 0);
             } else if (dbo.getContext().equals(Context.getProductList())) {
                 try {
@@ -3017,6 +3022,8 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
         usedOrders.clear();
     }
     List<Item> usedOrders = new ArrayList<>();
+    //the customer the products are priced for
+    private final mpv5.handler.CustomerPrices.Buyer buyer = new mpv5.handler.CustomerPrices.Buyer(() -> date1.getDate());
 
     @Override
     public void changeSelection(MPComboBoxModelItem to, Context c) {
@@ -3025,7 +3032,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
             int i = itemtable.getSelectedRow();
             if (i >= 0) {
                 Object opt = itemtable.getModel().getValueAt(i, 14);
-                ((MPTableModel) itemtable.getModel()).setRowAt(new SubItem((Product) o).getRowData(i), i, 4);
+                ((MPTableModel) itemtable.getModel()).setRowAt(mpv5.handler.CustomerPrices.price(new SubItem((Product) o), (Product) o, itemtable.getModel()).getRowData(i), i, 4);
                 itemtable.setValueAt(opt, i, 14);
             }
         } catch (Exception ex) {
@@ -3150,7 +3157,7 @@ public class ItemPanel2 extends javax.swing.JPanel implements DataPanel, MPCBSel
             }
         }
         //the price of a product follows its staggered prices when the quantity changes
-        mpv5.handler.ItemService.followStaggeredPrices((MPTableModel) itemtable.getModel());
+        mpv5.handler.CustomerPrices.followQuantity((MPTableModel) itemtable.getModel(), buyer);
         mpv5.handler.ItemService.keepTrailingEmptyRow((MPTableModel) itemtable.getModel());
         taxcalculator.setSumFunction(m -> invoiceTotals(m, optional).tax);
         itemMultiplier.setSumFunction(m -> invoiceTotals(m, optional).gross);

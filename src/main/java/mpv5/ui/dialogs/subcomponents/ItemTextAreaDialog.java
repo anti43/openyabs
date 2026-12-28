@@ -1301,8 +1301,8 @@ public class ItemTextAreaDialog extends javax.swing.JDialog implements KeyListen
         }
         BigDecimal quantity = new BigDecimal(labeledSpinner1.get_Value().toString());
         if (product != null) {
-            //staggered price for the quantity (not for the position number)
-            p.setExternalvalue(product.findPriceFor(quantity));
+            //price of the customer or staggered price for the quantity (not for the position number)
+            p.setExternalvalue(mpv5.handler.CustomerPrices.priceFor(m, product, quantity));
         }
         p.setDescription(textArea.getText());
         p.setQuantityvalue(quantity);

@@ -110,6 +110,7 @@ public class BelegItemsStep extends JPanel {
 
         JButton addProduct = new JButton(Messages.BELEG_WIZARD_ITEMS_ADD_PRODUCT.toString());
         addProduct.setName("belegAddProduct");
+        positionsTable.setDocumentDate(docDateChooser::getDate);
         addProduct.addActionListener(e -> addProductFromCatalog());
         positionsTable.addAction(addProduct);
         add(positionsTable, BorderLayout.CENTER);
@@ -118,7 +119,7 @@ public class BelegItemsStep extends JPanel {
     private void addProductFromCatalog() {
         Product product = (Product) Popup.SelectValue(Context.getProduct());
         if (product != null) {
-            SubItem sub = new SubItem(product, state.getCustomerTaxRate());
+            SubItem sub = mpv5.handler.CustomerPrices.price(new SubItem(product, state.getCustomerTaxRate()), product, positionsTable.getModel());
             addPosition(sub);
         }
     }
@@ -164,6 +165,7 @@ public class BelegItemsStep extends JPanel {
     public void onEnter() {
         titleField.setText(state.getTitle());
         docDateChooser.setDate(state.getDocDate());
+        positionsTable.changeBuyer(state.getReceiver() != null ? state.getReceiver().__getIDS() : 0);
         BigDecimal rate = state.getCustomerTaxRate();
         positionsTable.setCustomerTaxRate(rate);
         if (rate != null && (appliedTaxRate == null || rate.compareTo(appliedTaxRate) != 0)) {

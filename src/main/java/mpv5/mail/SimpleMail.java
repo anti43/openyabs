@@ -79,6 +79,7 @@ public class SimpleMail implements Waiter {
     private String ccAddress;
     private String senderName;
     private List<String> log = null;
+    private volatile boolean sent;
 
     /**
      * @param smtpHost
@@ -118,6 +119,13 @@ public class SimpleMail implements Waiter {
     }
 
     /**
+     * @return true if the last attempt handed the mail over to the mail server
+     */
+    public boolean isSent() {
+        return sent;
+    }
+
+    /**
      * @throws MessagingException
      * @author Sateesh Rudrangi
      */
@@ -135,6 +143,7 @@ public class SimpleMail implements Waiter {
 
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
     private void doSendEmail() {
+        sent = false;
         if (!useSmtps) {
             try {
                 sendSmptmail();
@@ -517,6 +526,7 @@ public class SimpleMail implements Waiter {
             if (!pretend(message)) {
                 Transport.send(message);
             }
+            sent = true;
             progress(false);
             Log.Debug(this, "Mail sent: " + message);
             if (log == null)
@@ -624,6 +634,7 @@ public class SimpleMail implements Waiter {
                 transport.connect();
                 transport.sendMessage(message, message.getAllRecipients());
             }
+            sent = true;
             progress(false);
             Log.Debug(this, "Mail sent: " + message);
             if (log == null)

@@ -50,6 +50,7 @@ import java.util.Locale;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.plugin.api.JournalExport;
 import mpv5.plugin.api.PluginSettings;
+import mpv5.plugin.api.PriceProvider;
 import mpv5.plugin.api.PrivacyContributor;
 import mpv5.plugin.api.SearchResult;
 import mpv5.plugin.api.YabsExtension;
@@ -226,6 +227,7 @@ public final class ExtensionManager {
             = new CopyOnWriteArrayList<Owned<Function<mpv5.db.common.DatabaseObject, String>>>();
     private final List<Owned<Predicate<mpv5.db.objects.Item>>> eInvoiceSkipRules
             = new CopyOnWriteArrayList<Owned<Predicate<mpv5.db.objects.Item>>>();
+    private final List<Owned<PriceProvider>> priceProviders = new CopyOnWriteArrayList<Owned<PriceProvider>>();
     private final List<Owned<PrivacyContributor>> privacyContributors
             = new CopyOnWriteArrayList<Owned<PrivacyContributor>>();
     private final List<Owned<mpv5.plugin.api.LockedDocumentProvider>> lockedDocumentProviders
@@ -1125,6 +1127,37 @@ public final class ExtensionManager {
     }
 
     /**
+     * @return true if a running plugin supplies prices of customers
+     */
+    public boolean hasPriceProviders() {
+        return !priceProviders.isEmpty();
+    }
+
+    /**
+     * The special prices of a customer from the running plugins; a failing
+     * provider is skipped.
+     *
+     * @param product
+     * @param contactId
+     * @param date the date of the document
+     * @return minimum quantity to net price (never null), empty if no plugin
+     * has a price
+     */
+    public java.util.Map<java.math.BigDecimal, java.math.BigDecimal> customerPrices(mpv5.db.objects.Product product, int contactId, java.util.Date date) {
+        for (Owned<PriceProvider> p : priceProviders) {
+            try {
+                java.util.Map<java.math.BigDecimal, java.math.BigDecimal> m = p.value.prices(product, contactId, date);
+                if (m != null && !m.isEmpty()) {
+                    return m;
+                }
+            } catch (Throwable t) {
+                Log.Debug(ExtensionManager.class, t);
+            }
+        }
+        return Collections.emptyMap();
+    }
+
+    /**
      * Returns {@code true} if any running plugin instructs YaBS to skip
      * e-invoice generation/delivery for the given item.
      *
@@ -1494,6 +1527,7 @@ public final class ExtensionManager {
         mailWarningProviders.removeIf(p -> p.owner.equals(owner));
         eInvoiceSkipRules.removeIf(p -> p.owner.equals(owner));
         privacyContributors.removeIf(p -> p.owner.equals(owner));
+        priceProviders.removeIf(p -> p.owner.equals(owner));
         lockedDocumentProviders.removeIf(p -> p.owner.equals(owner));
         translations.remove(owner);
         boolean hadViews = viewListeners.removeIf(p -> p.owner.equals(owner));
@@ -1557,6 +1591,9 @@ public final class ExtensionManager {
             n += p.owner.equals(owner) ? 1 : 0;
         }
         for (Owned<?> p : privacyContributors) {
+            n += p.owner.equals(owner) ? 1 : 0;
+        }
+        for (Owned<?> p : priceProviders) {
             n += p.owner.equals(owner) ? 1 : 0;
         }
         for (Owned<?> p : lockedDocumentProviders) {
@@ -1835,6 +1872,13 @@ public final class ExtensionManager {
         public void addEInvoiceSkipRule(Predicate<mpv5.db.objects.Item> rule) {
             if (rule != null) {
                 eInvoiceSkipRules.add(new Owned<Predicate<mpv5.db.objects.Item>>(owner, rule));
+            }
+        }
+
+        @Override
+        public void addPriceProvider(PriceProvider provider) {
+            if (provider != null) {
+                priceProviders.add(new Owned<PriceProvider>(owner, provider));
             }
         }
 
