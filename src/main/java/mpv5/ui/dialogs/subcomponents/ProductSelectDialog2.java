@@ -319,7 +319,8 @@ public class ProductSelectDialog2 extends javax.swing.JDialog  {
         try {
             MPComboBoxModelItem item = productCombobox.getSelectedItem();
             if(item!=null){
-                SubItem s = new SubItem((Product) Product.getObject(Context.getProduct(), Integer.valueOf(item.getId())));
+                Product p = (Product) Product.getObject(Context.getProduct(), Integer.valueOf(item.getId()));
+                SubItem s = mpv5.handler.CustomerPrices.price(new SubItem(p), p, table.getModel());
                 ((MPTableModel)table.getModel()).setRowAt(s.getRowData(row), row, 1);
             }
         } catch (Exception ex) {

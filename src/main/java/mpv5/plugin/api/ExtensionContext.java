@@ -177,6 +177,16 @@ public interface ExtensionContext {
     }
 
     /**
+     * Supplies the prices of a customer (e.g. from a price list) for the
+     * positions of offers, orders, invoices ...; the first plugin with a price
+     * for the product wins. Prices typed by the user are kept.
+     *
+     * @param provider
+     */
+    default void addPriceProvider(PriceProvider provider) {
+    }
+
+    /**
      * Registers a GDPR privacy contributor that participates in retention
      * checks, Art. 15/20 data export, and final deletion of contacts.
      *

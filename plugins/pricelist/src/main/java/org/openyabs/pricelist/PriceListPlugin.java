@@ -1,0 +1,437 @@
+/*
+ This file is part of YaBS.
+
+ YaBS is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ YaBS is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package org.openyabs.pricelist;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.sql.Connection;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
+import mpv5.db.common.Context;
+import mpv5.db.common.DatabaseObject;
+import mpv5.db.objects.Contact;
+import mpv5.db.objects.Item;
+import mpv5.logging.Log;
+import mpv5.plugin.api.ExtensionContext;
+import mpv5.plugin.api.PrivacyContributor;
+import mpv5.plugin.api.SearchResult;
+import mpv5.plugin.api.YabsExtension;
+import mpv5.ui.dialogs.DialogForFile;
+import mpv5.ui.modern.Card;
+import mpv5.ui.modern.ModernTheme;
+import mpv5.ui.modern.PrimaryButton;
+import mpv5.ui.modern.SetupPage;
+import mpv5.ui.panels.DataPanel;
+import mpv5.usermanagement.MPSecurityManager;
+import org.openyabs.pricelist.PriceListService.Deviation;
+import org.openyabs.pricelist.PriceListStore.Sent;
+import org.openyabs.pricelist.PriceListStore.Settings;
+import org.openyabs.pricelist.PriceRules.PriceList;
+
+/**
+ * Individual price lists for customers: calculate, assign, release, send as
+ * PDF; offers, orders and invoices then use the prices by themselves.
+ */
+public final class PriceListPlugin implements YabsExtension {
+
+    public static final String ID = "org.openyabs.pricelist";
+    public static final String I18N_EN = "/org/openyabs/pricelist/i18n/messages_en.properties";
+    public static final String I18N_DE = "/org/openyabs/pricelist/i18n/messages_de.properties";
+
+    private ExtensionContext ctx;
+    private PriceListPanel panel;
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    @Override
+    public String name() {
+        return ctx != null ? ctx.tr("plugin.name") : "Price lists / Preislisten";
+    }
+
+    @Override
+    public String description() {
+        return ctx != null ? ctx.tr("plugin.description")
+                : "Individual price lists for customers: calculate, release, send as PDF and use the prices in documents.";
+    }
+
+    @Override
+    public String version() {
+        return YabsExtension.jarVersionOr(getClass(), "1.0.0");
+    }
+
+    @Override
+    public String author() {
+        return "OpenYaBS Community";
+    }
+
+    @Override
+    public String minYabsVersion() {
+        return "2.0.45";
+    }
+
+    @Override
+    public String license() {
+        return GPL_3;
+    }
+
+    @Override
+    public List<String> screenshots() {
+        return Collections.singletonList("https://raw.githubusercontent.com/wiki/anti43/openyabs/images/plugin-price-lists.png");
+    }
+
+    @Override
+    public void start(final ExtensionContext yabs) throws Exception {
+        ctx = yabs;
+        ClassLoader cl = PriceListPlugin.class.getClassLoader();
+        yabs.addTranslationBundle("en", I18N_EN, cl);
+        yabs.addTranslationBundle("de", I18N_DE, cl);
+        if (PriceListStore.hasDatabase()) {
+            PriceListStore.initSchema(PriceListStore.connection());
+        }
+        yabs.addPriceProvider(PriceListService::pricesFor);
+        yabs.addSetup(yabs.tr("cmd.setup"), yabs.tr("setup.title"), yabs.tr("setup.description"), () -> settingsPage(yabs));
+        yabs.addCommand(yabs.tr("cmd.open"), yabs.tr("cmd.open.desc"), () -> open(yabs, 0));
+        yabs.addCommand(yabs.tr("cmd.customer"), yabs.tr("cmd.customer.desc"), () -> forCurrentCustomer(yabs));
+        yabs.addCommand(yabs.tr("cmd.check"), yabs.tr("cmd.check.desc"), () -> check(yabs));
+        yabs.addSearchProvider(needle -> search(yabs, needle));
+        yabs.addPrivacyContributor(new Privacy(yabs));
+        yabs.onView(view -> {
+            if (PriceListStore.hasDatabase()) {
+                decorate(yabs, view);
+            }
+        });
+        if (PriceListStore.hasDatabase()) {
+            remind(yabs);
+        }
+    }
+
+    @Override
+    public void stop() {
+        ctx = null;
+        panel = null;
+    }
+
+    // ------------------------------------------------------------- page
+    private void open(ExtensionContext yabs, int listId) {
+        if (!PriceListStore.hasDatabase()) {
+            yabs.notify(yabs.tr("problem.database"));
+            return;
+        }
+        if (!MPSecurityManager.check(Context.getProduct(), MPSecurityManager.VIEW)) {
+            yabs.notify(yabs.tr("problem.rights"));
+            return;
+        }
+        if (panel == null) {
+            panel = new PriceListPanel(yabs);
+            if (listId > 0) {
+                panel.reload(listId);
+            }
+        } else {
+            panel.reload(listId);
+        }
+        yabs.openTab(yabs.tr("title"), panel);
+    }
+
+    private void forCurrentCustomer(ExtensionContext yabs) {
+        DataPanel view = yabs.currentView();
+        DatabaseObject o = view == null ? null : view.getDataOwner();
+        Contact c = o instanceof Contact && o.__getIDS() > 0 ? (Contact) o
+                : o instanceof Item && ((Item) o).__getContactsids() > 0 ? PriceListService.contact(((Item) o).__getContactsids()) : null;
+        if (c == null) {
+            yabs.notify(yabs.tr("cmd.customer.none"));
+            return;
+        }
+        openFor(yabs, c);
+    }
+
+    /**
+     * Opens the list of the customer that counts now, or creates the first one
+     */
+    private void openFor(ExtensionContext yabs, Contact c) {
+        List<PriceList> l = listsOf(c.__getIDS());
+        open(yabs, l.isEmpty() ? 0 : l.get(0).id);
+        if (l.isEmpty() && panel != null) {
+            panel.createFor(c);
+        }
+    }
+
+    /**
+     * @return the lists of the customer in use or in work: valid ones first
+     */
+    private static List<PriceList> listsOf(int contactId) {
+        List<PriceList> now = new ArrayList<PriceList>();
+        List<PriceList> other = new ArrayList<PriceList>();
+        try {
+            for (PriceList l : PriceListStore.ofCustomer(PriceListStore.connection(), contactId)) {
+                boolean over = l.validTo != null && l.validTo.isBefore(LocalDate.now());
+                if (l.isActive() && l.isValid(LocalDate.now())) {
+                    now.add(l);
+                } else if (!PriceRules.ARCHIVED.equals(l.status) && !over) {
+                    other.add(l);
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(PriceListPlugin.class, e);
+        }
+        now.addAll(other);
+        return now;
+    }
+
+    // ------------------------------------------------------------- views
+    private void decorate(ExtensionContext yabs, DataPanel view) {
+        DatabaseObject o = view == null ? null : view.getDataOwner();
+        if (!(view instanceof JComponent)) {
+            return;
+        }
+        if (o instanceof Contact && o.__getIDS() > 0 && free(view, DataPanel.PROPERTY_PLUGIN_BANNER)) {
+            List<PriceList> l = listsOf(o.__getIDS());
+            if (l.isEmpty()) {
+                if (((JComponent) view).getClientProperty(DataPanel.PROPERTY_PLUGIN_BANNER) != null) {
+                    view.setPluginBanner(null);
+                }
+                return;
+            }
+            List<String> names = new ArrayList<String>();
+            for (PriceList p : l) {
+                names.add(p.name + " (" + PriceListPanel.status(p, LocalDate.now(), yabs::tr) + ")");
+            }
+            JPanel banner = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+            banner.setName(ID);
+            banner.setBackground(ModernTheme.accentSoft());
+            banner.setBorder(ModernTheme.padding(4, 8));
+            banner.add(new JLabel(yabs.tr("banner", String.join(", ", names))), BorderLayout.CENTER);
+            JButton b = new JButton(yabs.tr("banner.open"));
+            b.addActionListener(e -> open(yabs, l.get(0).id));
+            JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+            right.setOpaque(false);
+            right.add(b);
+            banner.add(right, BorderLayout.EAST);
+            view.setPluginBanner(banner);
+        } else if (o instanceof Item && ((Item) o).__getContactsids() > 0 && free(view, DataPanel.PROPERTY_PLUGIN_BADGE)) {
+            Item item = (Item) o;
+            List<PriceList> valid = new ArrayList<PriceList>();
+            try {
+                valid = PriceListService.valid(PriceListStore.ofCustomer(PriceListStore.connection(), item.__getContactsids()),
+                        PriceListService.local(item.__getDateadded()));
+            } catch (Exception e) {
+                Log.Debug(PriceListPlugin.class, e);
+            }
+            if (valid.isEmpty()) {
+                if (((JComponent) view).getClientProperty(DataPanel.PROPERTY_PLUGIN_BADGE) != null) {
+                    view.setPluginBadge(null);
+                }
+                return;
+            }
+            JLabel badge = new JLabel(yabs.tr("badge", valid.get(0).name));
+            badge.setName(ID);
+            badge.setOpaque(true);
+            badge.setBackground(ModernTheme.accentSoft());
+            badge.setBorder(ModernTheme.padding(2, 8));
+            badge.setToolTipText(yabs.tr("badge.tip"));
+            badge.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            badge.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    check(yabs);
+                }
+            });
+            view.setPluginBadge(badge);
+        }
+    }
+
+    private static boolean free(DataPanel view, String property) {
+        Object now = ((JComponent) view).getClientProperty(property);
+        return now == null || now instanceof Component && ID.equals(((Component) now).getName());
+    }
+
+    private void check(ExtensionContext yabs) {
+        DataPanel view = yabs.currentView();
+        DatabaseObject o = view == null ? null : view.getDataOwner();
+        if (!(o instanceof Item) || o.__getIDS() <= 0) {
+            yabs.notify(yabs.tr("check.noDocument"));
+            return;
+        }
+        List<Deviation> l = PriceListService.check((Item) o);
+        StringBuilder b = new StringBuilder(yabs.tr(l.isEmpty() ? "check.ok" : "check.differs"));
+        for (Deviation d : l.subList(0, Math.min(20, l.size()))) {
+            b.append("\n\u2022 ").append(yabs.tr("check.line", d.position, PriceListDocument.number(d.quantity),
+                    PriceListDocument.money(d.actual, 4), PriceListDocument.money(d.expected, 4)));
+        }
+        if (l.size() > 20) {
+            b.append("\n\u2026");
+        }
+        JOptionPane.showMessageDialog(view instanceof Component ? (Component) view : null, b.toString(), yabs.tr("cmd.check"),
+                l.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    // ------------------------------------------------------------- search, reminder
+    private List<SearchResult> search(ExtensionContext yabs, String needle) {
+        if (needle == null || needle.trim().isEmpty() || !PriceListStore.hasDatabase()
+                || !MPSecurityManager.check(Context.getProduct(), MPSecurityManager.VIEW)) {
+            return Collections.emptyList();
+        }
+        List<SearchResult> r = new ArrayList<SearchResult>();
+        try {
+            for (PriceList l : PriceListStore.all(PriceListStore.connection())) {
+                if (l.name.toLowerCase(Locale.ROOT).contains(needle.trim().toLowerCase(Locale.ROOT))) {
+                    r.add(new SearchResult(yabs.tr("pdf.title", l.name), PriceListPanel.status(l, LocalDate.now(), yabs::tr), () -> open(yabs, l.id)));
+                }
+            }
+        } catch (Exception e) {
+            Log.Debug(PriceListPlugin.class, e);
+        }
+        return r;
+    }
+
+    /**
+     * @return the released lists that end soon and have no new version yet
+     */
+    static List<PriceList> ending(List<PriceList> all, LocalDate today, int days) {
+        List<PriceList> r = new ArrayList<PriceList>();
+        for (PriceList l : all) {
+            if (l.isActive() && l.validTo != null && !l.validTo.isBefore(today) && !l.validTo.isAfter(today.plusDays(days))
+                    && all.stream().noneMatch(n -> n.replacesId == l.id)) {
+                r.add(l);
+            }
+        }
+        return r;
+    }
+
+    private static void remind(ExtensionContext yabs) {
+        try {
+            for (PriceList l : ending(PriceListStore.all(PriceListStore.connection()), LocalDate.now(), Settings.load().remindDays)) {
+                yabs.notify(yabs.tr("remind", l.name, PriceListDocument.day(l.validTo)));
+            }
+        } catch (Exception e) {
+            Log.Debug(PriceListPlugin.class, e);
+        }
+    }
+
+    // ------------------------------------------------------------- settings
+    private JComponent settingsPage(ExtensionContext yabs) {
+        Settings s = Settings.load();
+        SetupPage page = new SetupPage(yabs.tr("setup.title"), yabs.tr("setup.subtitle"));
+        JButton go = new PrimaryButton(yabs.tr("cmd.open"), null);
+        go.addActionListener(e -> open(yabs, 0));
+        page.action(yabs.tr("setup.start"), go, yabs.tr("setup.start.title"), yabs.tr("setup.start.text"));
+
+        JTextField subject = ModernTheme.roomy(new JTextField(s.mailSubject.isEmpty() ? yabs.tr("mail.subject.default") : s.mailSubject));
+        JTextArea text = area(s.mailText.isEmpty() ? yabs.tr("mail.text.default") : s.mailText, 8);
+        JTextArea closing = area(s.closing, 3);
+        JTextField logo = ModernTheme.roomy(new JTextField(yabs.settings().get(PriceListMail.LOGO, "")));
+        JButton choose = new JButton(yabs.tr("choose"));
+        choose.addActionListener(e -> new DialogForFile(DialogForFile.FILES_ONLY).getFilePath(logo));
+        JPanel logoRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        logoRow.setOpaque(false);
+        logoRow.add(logo, BorderLayout.CENTER);
+        logoRow.add(choose, BorderLayout.EAST);
+        JSpinner days = new JSpinner(new SpinnerNumberModel(Math.max(0, Math.min(365, s.remindDays)), 0, 365, 1));
+        page.card(new Card(yabs.tr("setup.mail"))
+                .row(Card.field(yabs.tr("setup.subject"), subject))
+                .row(Card.field(yabs.tr("setup.text"), new JScrollPane(text)))
+                .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.placeholders"))));
+        page.card(new Card(yabs.tr("setup.pdf"))
+                .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing)))
+                .row(Card.field(yabs.tr("setup.logo"), logoRow)));
+        page.card(new Card(yabs.tr("setup.reminder")).row(Card.field(yabs.tr("setup.days"), days)));
+        PrimaryButton save = SetupPage.saveButton(yabs.tr("save"));
+        save.addActionListener(e -> {
+            //the default texts are not stored: they follow the language
+            s.mailSubject = subject.getText().trim().equals(yabs.tr("mail.subject.default")) ? "" : subject.getText().trim();
+            s.mailText = text.getText().trim().equals(yabs.tr("mail.text.default").trim()) ? "" : text.getText().trim();
+            s.closing = closing.getText().trim();
+            s.remindDays = ((Number) days.getValue()).intValue();
+            s.save();
+            yabs.settings().set(PriceListMail.LOGO, logo.getText().trim());
+            yabs.notify(yabs.tr("setup.saved"));
+        });
+        return page.build(save);
+    }
+
+    private static JTextArea area(String text, int rows) {
+        JTextArea a = new JTextArea(text, rows, 40);
+        a.setLineWrap(true);
+        a.setWrapStyleWord(true);
+        return ModernTheme.tabLeaves(a);
+    }
+
+    // ------------------------------------------------------------- GDPR
+    private static final class Privacy implements PrivacyContributor {
+
+        private final ExtensionContext yabs;
+
+        Privacy(ExtensionContext yabs) {
+            this.yabs = yabs;
+        }
+
+        @Override
+        public Map<String, String> exportData(Contact contact) {
+            if (contact == null || contact.__getIDS() <= 0 || !PriceListStore.hasDatabase()) {
+                return Collections.emptyMap();
+            }
+            try {
+                Connection c = PriceListStore.connection();
+                StringBuilder b = new StringBuilder();
+                for (PriceList l : PriceListStore.ofCustomer(c, contact.__getIDS())) {
+                    b.append(l.name).append(" (").append(PriceListDocument.validity(l, yabs::tr)).append(")\n");
+                }
+                for (Sent s : PriceListStore.sent(c, 0, contact.__getIDS())) {
+                    PriceList l = PriceListStore.load(c, s.listId);
+                    b.append(s.at).append("  ").append(l == null ? s.listId : l.name).append("  ").append(s.recipient).append('\n');
+                }
+                return b.length() == 0 ? Collections.<String, String>emptyMap() : Collections.singletonMap("price_lists.txt", b.toString());
+            } catch (Exception e) {
+                Log.Debug(PriceListPlugin.class, e);
+                return Collections.emptyMap();
+            }
+        }
+
+        @Override
+        public void onDeleteFinally(Contact contact) {
+            if (contact == null || contact.__getIDS() <= 0 || !PriceListStore.hasDatabase()) {
+                return;
+            }
+            try {
+                Connection c = PriceListStore.connection();
+                for (Sent s : PriceListStore.sent(c, 0, contact.__getIDS())) {
+                    PriceListService.deleteFile(yabs.dataFolder(), s);
+                }
+                PriceListStore.deleteCustomer(c, contact.__getIDS());
+            } catch (Exception e) {
+                Log.Debug(PriceListPlugin.class, e);
+            }
+        }
+    }
+}

@@ -588,6 +588,14 @@ public final class Warehouse {
 
     // ------------------------------------------------------------ billing
     /**
+     * @return the price of the customer of the document, else the normal price
+     */
+    private static BigDecimal ownPrice(mpv5.db.objects.Product p, mpv5.db.objects.Item item, BigDecimal quantity) {
+        return mpv5.db.objects.Product.priceFor(CustomerPrices.tiers(p, item.__getContactsids(), item.__getDateadded()),
+                quantity, p.__getExternalnetvalue());
+    }
+
+    /**
      * Takes the material booked out for a document (or for the order it was
      * made from) and not yet billed into it as positions. The positions are
      * not linked to the product: the stock was booked out already, the invoice
@@ -613,7 +621,7 @@ public final class Warehouse {
             si.setCountvalue(BigDecimal.ONE);
             si.setQuantityvalue(m.quantity.abs());
             si.setMeasure(p.__getMeasure());
-            si.setExternalvalue(p.__getExternalnetvalue());
+            si.setExternalvalue(ownPrice(p, item, m.quantity.abs()));
             si.setInternalvalue(p.__getInternalnetvalue());
             si.setTaxpercentvalue(mpv5.db.objects.Tax.getTaxValue(p.__getTaxids()));
             si.setDateadded(new java.util.Date());

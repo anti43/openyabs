@@ -1062,48 +1062,7 @@ public final class ItemService {
      * @param model the positions
      */
     public static void followStaggeredPrices(final MPTableModel model) {
-        for (javax.swing.event.TableModelListener l : model.getTableModelListeners()) {
-            if (l instanceof StaggeredPrices) {
-                return;
-            }
-        }
-        model.addTableModelListener(new StaggeredPrices(model));
-    }
-
-    private static final class StaggeredPrices implements javax.swing.event.TableModelListener {
-
-        private final MPTableModel model;
-
-        StaggeredPrices(MPTableModel model) {
-            this.model = model;
-        }
-
-        @Override
-        public void tableChanged(javax.swing.event.TableModelEvent e) {
-            if (e.getType() != javax.swing.event.TableModelEvent.UPDATE || e.getColumn() != 2
-                    || e.getFirstRow() < 0 || e.getLastRow() >= model.getRowCount()) {
-                return;
-            }
-            for (int r = e.getFirstRow(); r <= e.getLastRow(); r++) {
-                Object product = model.getValueAt(r, 10);
-                Object quantity = model.getValueAt(r, 2);
-                if (!(product instanceof Product) || !(quantity instanceof Number)) {
-                    continue;
-                }
-                Product p = (Product) product;
-                List<BigDecimal[]> tiers = new ArrayList<BigDecimal[]>();
-                for (mpv5.db.objects.ProductPrice pp : p.findProductPrices()) {
-                    tiers.add(new BigDecimal[]{pp.getMincountvalue(), pp.getExternalnetvalue()});
-                }
-                Object price = model.getValueAt(r, 5);
-                BigDecimal now = price instanceof Number ? mpv5.utils.numberformat.FormatNumber.getBigDecimal(price) : null;
-                BigDecimal next = staggeredPrice(tiers, p.__getExternalnetvalue(),
-                        mpv5.utils.numberformat.FormatNumber.getBigDecimal(quantity), now);
-                if (next != null) {
-                    model.setValueAt(next, r, 5);
-                }
-            }
-        }
+        CustomerPrices.followQuantity(model, null);
     }
 
     /**

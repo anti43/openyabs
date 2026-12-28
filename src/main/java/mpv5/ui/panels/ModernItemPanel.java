@@ -59,6 +59,7 @@ import mpv5.db.objects.Contact;
 import mpv5.db.objects.Favourite;
 import mpv5.db.objects.Group;
 import mpv5.handler.ContactService;
+import mpv5.handler.CustomerPrices;
 import mpv5.db.objects.Item;
 import mpv5.db.objects.MailMessage;
 import mpv5.db.objects.Product;
@@ -315,6 +316,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         updateTypeControls();
         updateHeader();
         enableAutosave();
+        positions.setDocumentDate(date1::getDate);
         positions.setOnPositionsEdited(() -> mpv5.ui.misc.Autosave.triggerLater(this));
         loading = false;
     }
@@ -352,6 +354,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                         if (rate != null) {
                             positions.applyCustomerTaxRate(rate);
                         }
+                        positions.changeBuyer(dbo.__getIDS());
                     } catch (Exception ex) {
                         Log.Debug(ModernItemPanel.this, ex.getMessage());
                     }
@@ -2044,6 +2047,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     tb.updateCopyBanner();
                     BigDecimal rate = ContactService.customerTaxRate(dataOwner.__getContactsids());
                     positions.setCustomerTaxRate(rate);
+                    positions.setBuyer(dataOwner.__getContactsids());
                     positions.setPositions(dataOwner.getSubitems());
                     refreshPayments();
                     if (object.isReadOnly()) {
@@ -2405,14 +2409,17 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 if (!dataOwner.isExisting() && contact.__getGroupsids() > 0) {
                     dataOwner.setGroupsids(contact.__getGroupsids());
                 }
+                int buyer = positions.getBuyer();
                 setDataOwner(dataOwner, true);
                 BigDecimal rate = ContactService.customerTaxRate(contact);
                 positions.setCustomerTaxRate(rate);
                 if (rate != null) {
                     positions.applyCustomerTaxRate(rate);
                 }
+                positions.setBuyer(buyer);
+                positions.changeBuyer(contact.__getIDS());
             } else if (dbo.getContext().equals(Context.getProduct())) {
-                positions.addPosition(new SubItem((Product) dbo, positions.getCustomerTaxRate()));
+                positions.addPosition(CustomerPrices.price(new SubItem((Product) dbo, positions.getCustomerTaxRate()), (Product) dbo, positions.getModel()));
             } else if (dbo.getContext().equals(Context.getProductList())) {
                 //the components of a bill of materials: one position each, like pasted products,
                 //with the quantity and the price of the list
@@ -2639,7 +2646,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             int i = itemtable.getSelectedRow();
             if (i >= 0) {
                 Object opt = itemtable.getModel().getValueAt(i, 14);
-                positions.getModel().setRowAt(new SubItem((Product) o, positions.getCustomerTaxRate()).getRowData(i), i, 4);
+                positions.getModel().setRowAt(CustomerPrices.price(new SubItem((Product) o, positions.getCustomerTaxRate()),
+                        (Product) o, positions.getModel()).getRowData(i), i, 4);
                 itemtable.setValueAt(opt, i, 14);
             }
         } catch (Exception ex) {

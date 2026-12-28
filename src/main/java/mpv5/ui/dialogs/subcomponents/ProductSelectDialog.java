@@ -242,7 +242,7 @@ public class ProductSelectDialog extends javax.swing.JPanel {
         try {
             Product p = (Product) Product.getObject(Context.getProduct(), Integer.valueOf(labeledCombobox1.getSelectedItem().getId()));
             measure.setText(p.__getMeasure());
-            value.setText(FormatNumber.formatDezimal(p.findPriceFor(countt.getValue(0d))));
+            value.setText(FormatNumber.formatDezimal(mpv5.handler.CustomerPrices.priceFor(model, p, BigDecimal.valueOf(countt.getValue(0d)))));
             taxrate.setSelectedItem(overrideTaxRate != null ? Tax.getTaxId(overrideTaxRate) : p.__getTaxids());
             if (linkt == null || linkt.length() == 0) {
                 link.setText(p.__getUrl());
