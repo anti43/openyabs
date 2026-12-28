@@ -572,7 +572,7 @@ public final class ContactService {
      * <code>&lt;item.contact.property.anrede&gt;</code> -&gt;
      * <code>anrede</code>, else the template would need
      * <code>item.contact.property.contact.property.anrede</code>), then only
-     * letters, digits and _ remain
+     * letters, digits, _ and - remain
      *
      * @param key
      * @return the name, "" if nothing remains
@@ -588,17 +588,26 @@ public final class ContactService {
                 break;
             }
         }
-        return k.replaceAll("[^\\w]", "");
+        return ValueProperty.cleanName(k);
     }
 
     /**
-     * @param name the stored name of a property
-     * @return true for values stored by YaBS itself (<code>leitweg-id</code>,
-     * <code>privacy.blocked</code>): their names have characters the names of
-     * own fields cannot have, see {@link #propertyKey(String)}
+     * Names an own field could have, but which belong to a field of the
+     * contact
      */
-    static boolean isInternalProperty(String name) {
-        return name != null && !name.matches("\\w*");
+    private static final java.util.Set<String> FIELD_PROPERTIES = java.util.Set.of(
+            mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE,
+            mpv5.utils.export.ZugpferdFile.KEY_PEPPOL_ID,
+            mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER);
+
+    /**
+     * @param name the stored name of a property
+     * @return true for values stored by YaBS itself: <code>leitweg-id</code>
+     * etc. and names an own field cannot have (<code>privacy.blocked</code>),
+     * see {@link #propertyKey(String)}
+     */
+    public static boolean isInternalProperty(String name) {
+        return name != null && (FIELD_PROPERTIES.contains(name) || !name.matches("[\\w-]*"));
     }
 
     /**
@@ -680,6 +689,7 @@ public final class ContactService {
             }
         }
         java.util.Map<String, String> wanted = propertyRows(own.toArray(new Object[0][]));
+        wanted.keySet().removeIf(ContactService::isInternalProperty);
         for (ValueProperty p : stored) {
             if (internal.contains(p.__getCname())) {
                 continue;

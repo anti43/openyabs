@@ -2503,12 +2503,16 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
             public void tableChanged(TableModelEvent e) {
 //                Log.Print(String.valueOf(m.getValueAt(e.getLastRow(), 1)).length());
                 if (dataOwner.isExisting()) {
-                    if (String.valueOf(m.getValueAt(e.getLastRow(), 1)).length() == 0) {
+                    if (mpv5.handler.ContactService.isInternalProperty(String.valueOf(m.getValueAt(e.getLastRow(), 0)))) {
+                        //has its own field or function: shown, not changed here
+                        m.removeTableModelListener(this);
+                        properties();
+                    } else if (String.valueOf(m.getValueAt(e.getLastRow(), 1)).length() == 0) {
                         ValueProperty.deleteProperty(dataOwner, String.valueOf(m.getData()[e.getLastRow()][0]));
                         m.removeTableModelListener(this);
                         properties();
                     } else if (e.getColumn() == 1 && m.getValueAt(e.getLastRow(), 0) != null && String.valueOf(m.getValueAt(e.getLastRow(), 0)).length() > 0) {
-                        ValueProperty.addOrUpdateProperty(String.valueOf(m.getData()[e.getLastRow()][0]).replaceAll("[^\\w]", ""), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
+                        ValueProperty.addOrUpdateProperty(ValueProperty.cleanName(String.valueOf(m.getData()[e.getLastRow()][0])), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
                         m.removeTableModelListener(this);
                         properties();
                     }

@@ -1,4 +1,4 @@
-From 47a96b7d1372f36eee72acc4755fe50288ead393 Mon Sep 17 00:00:00 2001
+From 838f91554da8748b944ce1d952eec294ebd03fbf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 13:05:50 +0000
 Subject: [PATCH] E-Rechnung: field "Unsere Lieferantennummer" (BT-29)
@@ -9,11 +9,13 @@ Claude-Session: https://claude.ai/code/session_01UcqfjxMBwbv2PkVWSLg6bH
  Data-protection-GDPR-(EN).md | 2 +-
  Datenschutz-DSGVO.md         | 2 +-
  E-Rechnung.md                | 3 ++-
- Hinweise-und-Neuerungen.md   | 2 ++
- Notes-and-changes-(EN).md    | 2 ++
+ Hinweise-und-Neuerungen.md   | 3 +++
+ Notes-and-changes-(EN).md    | 3 +++
  Template-fields-(EN).md      | 1 +
+ Templates-(EN).md            | 2 +-
  Vorlagen-Felder.md           | 1 +
- 7 files changed, 10 insertions(+), 3 deletions(-)
+ Vorlagen.md                  | 2 +-
+ 9 files changed, 14 insertions(+), 5 deletions(-)
 
 diff --git a/Data-protection-GDPR-(EN).md b/Data-protection-GDPR-(EN).md
 index 95ed6e0..cf32692 100644
@@ -60,27 +62,29 @@ index 1914ca3..686713a 100644
 -Rechnung; der Wert an der Rechnung hat Vorrang. Ebenso wird die Peppol-ID des Käufers (`BT-49`) als ValueProperty `peppol-id` am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (`BT-34`) als `companyinfo.peppolid` gespeichert. Die EORI-Nummer wird als `companyinfo.eori` (Verkäufer) bzw. ValueProperty `eori` am Kontakt gespeichert und als EN-16931-Zollvermerk (`BT-21 = CUS`) in die E-Rechnung übernommen.
 +Rechnung; der Wert an der Rechnung hat Vorrang. Die eigene Lieferantennummer beim Kunden (`BT-29`) ist die ValueProperty `supplier-number`. Ebenso wird die Peppol-ID des Käufers (`BT-49`) als ValueProperty `peppol-id` am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (`BT-34`) als `companyinfo.peppolid` gespeichert. Die EORI-Nummer wird als `companyinfo.eori` (Verkäufer) bzw. ValueProperty `eori` am Kontakt gespeichert und als EN-16931-Zollvermerk (`BT-21 = CUS`) in die E-Rechnung übernommen.
 diff --git a/Hinweise-und-Neuerungen.md b/Hinweise-und-Neuerungen.md
-index 1ce1a51..cc465d9 100644
+index 1ce1a51..bfece5d 100644
 --- a/Hinweise-und-Neuerungen.md
 +++ b/Hinweise-und-Neuerungen.md
-@@ -99,6 +99,8 @@ Ausführlich, mit Rechtslage und Checkliste: **[E-Rechnung](E-Rechnung)**
+@@ -99,6 +99,9 @@ Ausführlich, mit Rechtslage und Checkliste: **[E-Rechnung](E-Rechnung)**
  - **Versand per E-Mail, pro Kunde einstellbar** (Kontakt, Reiter *E-Rechnung*): PDF (normal), ZUGFeRD, XRechnung oder PDF + XRechnung. Gilt für den Einzel- und den Serienversand. Ungültige E-Rechnungen werden nicht verschickt; der Grund wird angezeigt bzw. im Protokoll des Serienversands aufgeführt.
  - **Sammelrechnungen** (*Vorgangssuche*, Rechtsklick *Zu neuer Rechnung zusammenfassen*): optional E-Rechnungen gemäß Kundeneinstellung als Dateien erzeugen und/oder die neuen Rechnungen direkt per E-Mail senden (mit Sicherheitsabfrage).
  - **Firmendaten:** Pflichtfelder sind in der Firmeninformation mit `*` markiert. USt-IdNr., EORI-Nummer, Peppol-ID und IBAN werden beim Eingeben geprüft.
 +- **Unsere Lieferantennummer (`BT-29`):** Neues Feld beim Kontakt (Reiter *E-Rechnung* / Karte *Zahlung*, Vorlagenfeld `<item.contact.suppliernumber>`) für die Nummer, unter der der Kunde Ihre Firma führt. Sie wird in XRechnung und ZUGFeRD als Verkäuferkennung übertragen – Details: [E-Rechnung](E-Rechnung).
++- **Eigene Felder:** Der Name darf jetzt einen Bindestrich enthalten (`liefer-zeit` → `<contact.property.liefer-zeit>`).
 +- **Gesperrte Kontakte (DSGVO):** Das Speichern eines gesperrten Kontakts in der modernen Ansicht hebt die Sperre nicht mehr auf.
  - **Peppol-ID (`BT-34` / `BT-49`) und EORI-Nummer:** Peppol-ID für Verkäufer (*Firmeninformation › E-Rechnung*, `companyinfo.peppolid`) und Käufer (Kontakt › *E-Rechnung* / *Zahlung*, `peppol-id`, auch pro Rechnung überschreibbar) im Format `<EAS-Schema>:<Kennung>` (geprüft nach `BR-CL-25`) sowie EORI-Nummer für Verkäufer (*Firmeninformation › Steuern*, `companyinfo.eori`) und Käufer (Kontakt › *EORI-Nummer* neben USt-IdNr., `eori`, Format `a2 + an..15`). In XRechnung und ZUGFeRD werden Peppol-IDs als elektronische Adresse (`URIUniversalCommunication`) und EORI-Nummern als Zollvermerk (`BG-1` / `BT-21 = CUS`) geschrieben; Vorlagenfelder: `<companyinfo.peppolid>`, `<companyinfo.eori>`, `<item.contact.peppolid>`, `<item.contact.eori>`, `<contact.peppolid>`, `<contact.eori>`.
  - **Zusammenfassende Meldung (ZM, § 18a UStG):** Neuer CSV-Export unter *Journal › Exportieren* sowie automatisch als `zm.csv` im Steuerberater-ZIP bei innergemeinschaftlichen Umsätzen. Gruppiert innergemeinschaftliche Lieferungen (`K` → `L` / ELSTER `0`) und EU-Reverse-Charge-Leistungen (`AE` → `S` / ELSTER `1`) nach Kunden-USt-IdNr. (inkl. Abzug von Gutschriften, Abrundung auf volle EUR nach § 18a Abs. 7 UStG und Prüfung fehlender/ungültiger USt-IdNr.) – Details: [Journal](Journal#export).
  - **Außenhandel, Währung (`BT-5`), Zolldaten (`BT-158`/`BT-159`/`BG-13`) & Handelsrechnung:** Auswahlliste für 18 ISO-4217-Währungen (`bankcurrency`) in der modernen Kontaktansicht und automatische E-Rechnungswährung (`BT-5`, `<item.currency>`); Kunden-USt-IdNr. (`<item.contact.taxnumber>`) auf Standard- und Demo-Rechnungsvorlagen; Produktfelder für Zolltarifnummer/HS-Code (`BT-158`), Ursprungsland (`BT-159`) und Eigenmasse (kg) inkl. Positionsspalten 14–16 (`xtable1`), abweichende Lieferadresse (`BG-13`, `ShipToTradeParty`), Zollvermerke (`incoterms`, `netweight`, `grossweight`, `packages`), Hinweis bei Auslandsrechnungen mit reinen Freitext-Positionen sowie zweisprachige Vorlage `Demo-00-Handelsrechnung-Export.odt` – Details: [Vorlagen](Vorlagen#außenhandel-zoll--handelsrechnung) und [E-Rechnung](E-Rechnung).
 diff --git a/Notes-and-changes-(EN).md b/Notes-and-changes-(EN).md
-index c1978d4..b96304e 100644
+index c1978d4..8b5ab61 100644
 --- a/Notes-and-changes-(EN).md
 +++ b/Notes-and-changes-(EN).md
-@@ -57,6 +57,8 @@
+@@ -57,6 +57,9 @@
  - **Several templates assigned:** YaBS asks which one to use (once per session). The question names the type (e.g. *Choose template: Invoice*) and says how to get rid of it: assign only one template of that type under **Settings › Templates**.
  - **EPC QR code (GiroCode):** image named `QRCode.img` in ODT templates – [QR-Code](QR-code-(EN)).
  - **Code 39 barcode of the document number (`cnumber`):** image named `Barcode.img` (or `Code39.img`) in ODT templates – prints the document/record number (e.g. `item.cnumber`, `contact.cnumber`, `product.cnumber`, `reminder.item.cnumber`) as a Code 39 barcode with human-readable text below; omitted if blank or outside the Code 39 character set. Included in all demo templates except the journal – [Templates](Templates-(EN)).
 +- **Our supplier number (`BT-29`):** New contact field (*E-Invoice* tab / *Payment* card, template field `<item.contact.suppliernumber>`) for the number the customer has assigned to your company. It is sent as seller identifier in XRechnung and ZUGFeRD and replaces the tax number YaBS puts there without a VAT ID; the tax number stays in BT-32.
++- **Custom fields:** The name may now contain a hyphen (`delivery-time` → `<contact.property.delivery-time>`).
 +- **Blocked contacts (GDPR):** Saving a blocked contact in the modern view no longer removes the block.
  - **Peppol-ID (`BT-34` / `BT-49`) and EORI number:** Seller Peppol-ID (`companyinfo.peppolid` in *Company Info › E-Invoice*) and Buyer Peppol-ID (contact property `peppol-id` with optional per-invoice override), validated as `<EAS-scheme>:<id>` against CEF EAS (`BR-CL-25`) and written to `URIUniversalCommunication` in XRechnung XML and ZUGFeRD PDF; Seller EORI (`companyinfo.eori` in *Company Info › Tax*) and Buyer EORI (contact property `eori` next to VAT ID), validated per UCC Annex 12-01 (`a2 + an..15`) and emitted as EN 16931 customs notes (`BT-21 = CUS`). Template fields: `<companyinfo.peppolid>`, `<companyinfo.eori>`, `<item.contact.peppolid>`, `<item.contact.eori>`, `<contact.peppolid>`, `<contact.eori>` – [Templates](Templates-(EN)).
  - **EC Sales List (ZM, § 18a UStG):** New CSV export under *Journal › Export* and automatically included as `zm.csv` in the tax-adviser ZIP when intra-EU supplies are present. Aggregates intra-community supplies of goods (`K` → `L` / ELSTER `0`) and EU reverse-charge services (`AE` → `S` / ELSTER `1`) by customer EU VAT ID (deducting credit notes, rounding down to whole EUR per § 18a Abs. 7 UStG, and warning on missing/invalid VAT IDs) – [Journal](Journal-(EN)#export).
@@ -97,6 +101,19 @@ index b8fdd96..34b5f40 100644
  | `bankaccount` | IBAN / account number |
  | `bankid` | BIC / bank code |
  | `bankname` | Bank name |
+diff --git a/Templates-(EN).md b/Templates-(EN).md
+index 8798464..be1fbfd 100644
+--- a/Templates-(EN).md
++++ b/Templates-(EN).md
+@@ -23,7 +23,7 @@ Besides the fixed fields you can add **your own fields** with any name. In a tem
+ | *Control panel › Script manager*, choose "For" and group (see [Scripts](Scripts-(EN))) – **preferred** | all records of that kind and group, e.g. **All documents** | contact: as above; document: `<item.property.NAME>`; product / service: `<product.property.NAME>` |
+ 
+ - In a contact the properties are **saved with the contact**. A prefix typed with the name (`contact.property.anrede`, `<item.contact.property.anrede>`) is removed – `anrede` is stored. **Test…** shows all fields of the contact as named in an invoice (`<item.contact.…>`), with their values (scripts run).
+-- **NAME**: letters and digits only, preferably lower case. Names starting with `modify` or `execute` are save scripts and do **not** become template fields.
++- **NAME**: letters, digits, `-` and `_`, preferably lower case. Other characters (e.g. the dot, which separates the parts of a field) are removed. In scripts write a field with `-` as `contact.property['delivery-time']`. Names starting with `modify` or `execute` are save scripts and do **not** become template fields.
+ - The prefix before `.property.` is the record's prefix in the template: the contact of a document is `item.contact`, so `<item.contact.property.anrede>` – **not** `item.contact.anrede`, and not `contact.property.anrede` (that one is for the contact data sheet only).
+ - Products have no *Properties* section of their own; define product fields in the script manager. They are available in the product data sheet / service description, **not** in the positions of a document.
+ 
 diff --git a/Vorlagen-Felder.md b/Vorlagen-Felder.md
 index 290fe94..40d88a0 100644
 --- a/Vorlagen-Felder.md
@@ -109,6 +126,19 @@ index 290fe94..40d88a0 100644
  | `bankaccount` | IBAN / Kontonummer |
  | `bankid` | BIC / Bankleitzahl |
  | `bankname` | Bankname |
+diff --git a/Vorlagen.md b/Vorlagen.md
+index fa8b9b6..aa37e77 100644
+--- a/Vorlagen.md
++++ b/Vorlagen.md
+@@ -140,7 +140,7 @@ Neben den festen Feldern lassen sich **eigene Felder** mit frei gewähltem Namen
+ | *Systemsteuerung › Skriptmanager*, „Für“ und Gruppe wählen (siehe [Skripte](Skripte)) – **bevorzugt** | alle Datensätze dieser Art und Gruppe, z. B. **Alle Belege** | Kontakt: wie oben; Beleg: `<item.property.NAME>`; Artikel / Leistung: `<product.property.NAME>` |
+ 
+ - Im Kontakt werden die Eigenschaften **mit dem Kontakt gespeichert**. Ein mit eingegebenes Präfix (`contact.property.anrede`, `<item.contact.property.anrede>`) wird entfernt – gespeichert wird `anrede`. **Testen…** zeigt alle Felder des Kontakts, wie sie in einer Rechnung heißen (`<item.contact.…>`), mit ihren Werten (Skripte ausgeführt).
+-- **NAME** nur aus Buchstaben und Ziffern, am besten klein geschrieben. Namen, die mit `modify` oder `execute` beginnen, sind Skripte, die beim Speichern laufen – sie werden **kein** Vorlagenfeld.
++- **NAME** aus Buchstaben, Ziffern, `-` und `_`, am besten klein geschrieben. Andere Zeichen (z. B. der Punkt, er trennt die Teile eines Feldes) werden entfernt. In Skripten ein Feld mit `-` so schreiben: `contact.property['liefer-zeit']`. Namen, die mit `modify` oder `execute` beginnen, sind Skripte, die beim Speichern laufen – sie werden **kein** Vorlagenfeld.
+ - Das Präfix vor `.property.` ist das Präfix des Datensatzes in der Vorlage: Der Kontakt eines Belegs ist `item.contact`, also `<item.contact.property.anrede>` – **nicht** `item.contact.anrede` und nicht `contact.property.anrede` (das gilt nur im Kontaktdatenblatt).
+ - Artikel haben keinen eigenen Bereich *Eigenschaften*; Artikelfelder legt man im Skriptmanager an. Sie stehen im Artikeldatenblatt / in der Leistungsbeschreibung zur Verfügung, **nicht** in den Positionen eines Belegs.
+ 
 -- 
 2.43.0
 

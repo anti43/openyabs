@@ -23,7 +23,7 @@ class ScriptManagerTest {
 
     @Test
     void namesAreCleanedButHooksStayAsTheyAre() {
-        assertEquals("anrede", ControlPanel_ValueProps.cleanName(" an-rede "));
+        assertEquals("an-rede", ControlPanel_ValueProps.cleanName(" an-re.de "));
         assertEquals("modifyOnSave", ControlPanel_ValueProps.cleanName("modifyOnSave"));
         assertEquals("IntItemLabel", ControlPanel_ValueProps.cleanName("IntItemLabel"));
         assertTrue(ControlPanel_ValueProps.isSpecial("executeAfterSave"));

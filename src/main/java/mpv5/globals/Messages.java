@@ -1129,7 +1129,7 @@ public enum Messages {
     MASSEXPORT_PROBLEMS("%d invoice(s) are incomplete or could not be created - see the log of the wizard. The documents concerned keep their status."),
     MASSEXPORT_SKIPPED("Not combined (no customer found): %s"),
     MASSEXPORT_STATUS_HINT("With PDF, e-invoice or email the new invoices get the status \"Finished\" (issued); without, \"Queued\" (a draft you can still change)."),
-    PROPERTIES_HINT("Your own fields for this record: a name (letters and digits only) and a value. In a template write <%1$s.property.NAME> - at export the value appears there. Example: name delivery, value 2 weeks, in the template <%1$s.property.delivery>.%2$s Fields for all records of a kind (also calculated): Settings > Scripts."),
+    PROPERTIES_HINT("Your own fields for this record: a name (letters, digits, - and _) and a value. In a template write <%1$s.property.NAME> - at export the value appears there. Example: name delivery, value 2 weeks, in the template <%1$s.property.delivery>.%2$s Fields for all records of a kind (also calculated): Settings > Scripts."),
     PROPERTIES_HINT_CONTACT("In documents of this contact: <item.contact.property.NAME>. Enter just the NAME (contact.property. in front is removed). Stored when the contact is saved."),
     PROPERTIES_EXAMPLE_CONTACT("Example: name anrede, value #contact.ismale ? \"Dear Mr \" + contact.cname : \"Dear Mrs \" + contact.cname# - in the invoice <item.contact.property.anrede>. A value between # is a Groovy script; it can use the fields of the contact: contact.cname, contact.prename, contact.ismale, contact.company, contact.property.NAME ..."),
     PROPERTIES_TEST("Test..."),

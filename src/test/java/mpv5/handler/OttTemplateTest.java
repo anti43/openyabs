@@ -112,6 +112,32 @@ class OttTemplateTest {
     }
 
     @Test
+    void ownFieldNameWithHyphenIsFilled() throws Exception {
+        String fodt = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document"
+                + " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+                + " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+                + " office:version=\"1.2\" office:mimetype=\"application/vnd.oasis.opendocument.text\">"
+                + "<office:body><office:text><text:p>[contact.property.liefer-zeit]</text:p><text:p>[no-field]</text:p>"
+                + "</office:text></office:body></office:document>";
+        File f = tmp.resolve("hyphen.odt").toFile();
+        Files.write(f.toPath(), TemplateImportService.fodtToOdt(fodt.getBytes(StandardCharsets.UTF_8)));
+        IXDocReport report = load(f);
+        report.addPreprocessor("content.xml", mpv5.utils.xdocreport.YabsODTPreprocessor.INSTANCE);
+        fr.opensagres.xdocreport.template.IContext context = report.createContext();
+        context.put("contact.property.liefer-zeit", "2 Wochen");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        report.process(context, out);
+        File filled = tmp.resolve("hyphen-filled.odt").toFile();
+        Files.write(filled.toPath(), out.toByteArray());
+        try (ZipFile z = new ZipFile(filled)) {
+            String xml = new String(z.getInputStream(z.getEntry("content.xml")).readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(xml.contains("2 Wochen"), xml);
+            assertFalse(xml.contains("liefer-zeit"), xml);
+            assertTrue(xml.contains("[no-field]"), "text in brackets stays: " + xml);
+        }
+    }
+
+    @Test
     void odtUnchanged() throws Exception {
         File odt = odt();
         assertSame(odt, TemplateImportService.toOdt(odt));

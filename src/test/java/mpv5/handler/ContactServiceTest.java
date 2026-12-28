@@ -83,7 +83,8 @@ class ContactServiceTest {
         assertEquals("anrede", ContactService.propertyKey(" Contact.Property.anrede "));
         assertEquals("anrede", ContactService.propertyKey("<item.contact.property.anrede>"));
         assertEquals("anrede", ContactService.propertyKey("property.anrede"));
-        assertEquals("lieferzeit2", ContactService.propertyKey("liefer zeit-2"));
+        assertEquals("lieferzeit-2", ContactService.propertyKey("liefer zeit-2"));
+        assertEquals("lieferzeit", ContactService.propertyKey("-liefer.zeit"), "the dot separates template fields");
         assertEquals("", ContactService.propertyKey("contact.property."));
         assertEquals("", ContactService.propertyKey(null));
     }

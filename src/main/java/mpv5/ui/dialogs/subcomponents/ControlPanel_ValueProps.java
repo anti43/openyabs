@@ -175,11 +175,11 @@ public class ControlPanel_ValueProps extends JPanel implements ControlApplet {
     /**
      * @param key
      * @return the name as stored: special names as they are, template fields
-     * with letters, digits and _ only
+     * with letters, digits, _ and - only
      */
     static String cleanName(String key) {
         String k = key == null ? "" : key.trim();
-        return isSpecial(k) ? k : k.replaceAll("[^\\w]", "");
+        return isSpecial(k) ? k : mpv5.db.objects.ValueProperty.cleanName(k);
     }
 
     /**

@@ -175,11 +175,12 @@ class PrivacyTest {
         assertEquals(before, ValueProperty.getProperties(c).size(), "no copies with cleaned names");
 
         //loaded before it was blocked: the table does not have the values
-        mpv5.handler.ContactService.saveProperties(c, new Object[][]{{"liefer-zeit", "2 Wochen"}});
+        mpv5.handler.ContactService.saveProperties(c, new Object[][]{{"liefer-zeit", "2 Wochen"},
+            {"contact.property.leitweg-id", "other"}});
         assertTrue(Privacy.isBlocked(c));
         assertEquals("04011000-1", mpv5.handler.ContactService.leitweg(c));
         assertFalse(ValueProperty.hasProperty(c, "hobby"), "an own field removed from the table is deleted");
-        assertTrue(ValueProperty.hasProperty(c, "lieferzeit"), "names of new own fields are cleaned as before");
+        assertEquals("2 Wochen", c.getFormFields().get("contact.property.liefer-zeit"), "a name with - is kept");
     }
 
     @Test

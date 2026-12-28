@@ -714,7 +714,7 @@ public final class TemplateImportService {
     }
 
     private static final Pattern FODT_INDENT = Pattern.compile(">[ \\t]*\\r?\\n\\s*<");
-    private static final Pattern FODT_PLACEHOLDER = Pattern.compile("\\[([a-zA-Z][a-zA-Z0-9_.]*)\\]");
+    private static final Pattern FODT_PLACEHOLDER = Pattern.compile("\\[([a-zA-Z][a-zA-Z0-9_.]*|(?:[a-zA-Z][a-zA-Z0-9_.]*\\.)?property\\.\\w[\\w-]*)\\]");
     private static final Pattern FODT_XTABLE1_PARA = Pattern.compile("<text:p(?:\\s[^>]*)?>\\s*\\[xtable1\\]\\s*</text:p>");
     private static final Pattern FODT_XTABLE0 = Pattern.compile(
             "<table:table[^>]*table:name=\"xtable0\"[^>]*>.*?</table:table>", Pattern.DOTALL);
