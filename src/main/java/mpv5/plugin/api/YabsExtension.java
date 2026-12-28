@@ -134,6 +134,18 @@ public interface YabsExtension {
     }
 
     /**
+     * Whether this plugin handles special-category personal data or
+     * professional secrets (e.g. health data under GDPR Art. 9 / § 203 StGB)
+     * that must not be exposed to external AI agents.
+     *
+     * @return {@code true} if external AI agent interfaces must be refused
+     * while this plugin is installed and enabled
+     */
+    default boolean isGdprSensitive() {
+        return false;
+    }
+
+    /**
      * Where YaBS looks for new versions of this plugin: a GitHub repository
      * as "owner/repository" (e.g. "example/yabs-hello"). Its latest release
      * (no pre-release) must be tagged with the version ("1.2.0" or "v1.2.0")

@@ -116,6 +116,11 @@ public final class HeilpraktikerPlugin implements YabsExtension {
     }
 
     @Override
+    public boolean isGdprSensitive() {
+        return true;
+    }
+
+    @Override
     public String license() {
         return GPL_3;
     }
