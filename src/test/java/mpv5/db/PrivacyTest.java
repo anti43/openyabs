@@ -183,24 +183,6 @@ class PrivacyTest {
     }
 
     @Test
-    void lostBlocksAreRestored() {
-        Contact lost = contact("Sperre verloren");
-        ValueProperty.addOrUpdateProperty("privacyblocked", "2026-12-01", lost);
-        ValueProperty.addOrUpdateProperty("privacykeepuntil", "2034-12-31", lost);
-        Contact other = contact("Eigenes Feld");
-        ValueProperty.addOrUpdateProperty("privacyblocked", "nein", other);
-        ValueProperty.addOrUpdateProperty("privacykeepuntil", "-", other);
-        assertFalse(Privacy.isBlocked(lost));
-
-        assertEquals(1, Privacy.restoreLostBlocks());
-        assertTrue(Privacy.isBlocked(lost));
-        assertEquals("2034-12-31", new java.text.SimpleDateFormat("yyyy-MM-dd").format(Privacy.blockedUntil(lost)));
-        assertEquals(2, ValueProperty.getProperties(lost).size(), "the copies are gone");
-        assertFalse(Privacy.isBlocked(other));
-        assertEquals(0, Privacy.restoreLostBlocks());
-    }
-
-    @Test
     void contactWithoutDocumentsIsDeletedAsBefore() throws Exception {
         Contact c = (Contact) DatabaseObject.getObject(Context.getContact());
         c.setCname("Interessent");

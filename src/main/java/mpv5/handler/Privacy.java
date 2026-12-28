@@ -559,44 +559,6 @@ public final class Privacy {
     }
 
     /**
-     * Blocks contacts again which lost it: saving a blocked contact renamed
-     * the stored values (<code>privacy.blocked</code> to
-     * <code>privacyblocked</code>). There is no function to unblock a contact,
-     * so such a copy always means a lost block.
-     *
-     * @return the number of contacts blocked again
-     */
-    public static int restoreLostBlocks() {
-        final String blockedCopy = KEY_BLOCKED.replace(".", "");
-        final String untilCopy = KEY_KEEP_UNTIL.replace(".", "");
-        int restored = 0;
-        for (Object[] row : rows("SELECT objectids FROM valueproperties WHERE cname = '" + blockedCopy
-                + "' AND contextids = " + Context.getContact().getId())) {
-            try {
-                Contact c = (Contact) DatabaseObject.getObject(Context.getContact(), toInt(row[0]), true);
-                String since = String.valueOf(ValueProperty.getProperty(c, blockedCopy).getValue());
-                String until = String.valueOf(ValueProperty.getProperty(c, untilCopy).getValue());
-                if (!since.matches("\\d{4}-\\d{2}-\\d{2}") || !until.matches("\\d{4}-\\d{2}-\\d{2}")) {
-                    continue;//an own field which happens to have this name
-                }
-                if (!isBlocked(c)) {
-                    ValueProperty.addOrUpdateProperty(KEY_KEEP_UNTIL, until, c);
-                    ValueProperty.addOrUpdateProperty(KEY_BLOCKED, since, c);
-                    restored++;
-                    Log.Debug(Privacy.class, "Contact " + c.__getIDS() + " blocked again until " + until);
-                }
-                if (isBlocked(c) && blockedUntil(c) != null) {
-                    ValueProperty.deleteProperty(c, blockedCopy);
-                    ValueProperty.deleteProperty(c, untilCopy);
-                }
-            } catch (Exception e) {
-                Log.Debug(Privacy.class, e);
-            }
-        }
-        return restored;
-    }
-
-    /**
      * The blocked contacts whose retention period is over: they can be
      * deleted now
      *
