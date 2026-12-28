@@ -592,6 +592,16 @@ public final class ContactService {
     }
 
     /**
+     * @param name the stored name of a property
+     * @return true for values stored by YaBS itself (<code>leitweg-id</code>,
+     * <code>privacy.blocked</code>): their names have characters the names of
+     * own fields cannot have, see {@link #propertyKey(String)}
+     */
+    static boolean isInternalProperty(String name) {
+        return name != null && !name.matches("\\w*");
+    }
+
+    /**
      * Stores a changed value property: an empty value deletes it
      *
      * @param contact must be saved
@@ -644,7 +654,9 @@ public final class ContactService {
     /**
      * Stores the properties table with the contact: new and changed rows are
      * saved, properties no longer in the table (or with an empty value) are
-     * deleted
+     * deleted. Internal values ({@link #isInternalProperty(String)}) are shown
+     * in the table, but belong to their own fields and functions: they are
+     * neither changed nor deleted here.
      *
      * @param contact must be saved
      * @param rows key, value
@@ -653,8 +665,25 @@ public final class ContactService {
         if (contact == null || !contact.isExisting()) {
             return;
         }
-        java.util.Map<String, String> wanted = propertyRows(rows);
-        for (ValueProperty p : ValueProperty.getProperties(contact)) {
+        List<ValueProperty> stored = ValueProperty.getProperties(contact);
+        java.util.Set<String> internal = new java.util.HashSet<>();
+        for (ValueProperty p : stored) {
+            if (isInternalProperty(p.__getCname())) {
+                internal.add(p.__getCname());
+            }
+        }
+        List<Object[]> own = new java.util.ArrayList<>();
+        for (Object[] row : rows == null ? new Object[0][] : rows) {
+            //else a cleaned copy would be stored: privacy.blocked -> privacyblocked
+            if (row != null && row.length > 0 && !internal.contains(String.valueOf(row[0]))) {
+                own.add(row);
+            }
+        }
+        java.util.Map<String, String> wanted = propertyRows(own.toArray(new Object[0][]));
+        for (ValueProperty p : stored) {
+            if (internal.contains(p.__getCname())) {
+                continue;
+            }
             String v = wanted.get(p.__getCname());
             if (v == null) {
                 ValueProperty.deleteProperty(contact, p.__getCname());

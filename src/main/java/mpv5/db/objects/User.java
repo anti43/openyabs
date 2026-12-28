@@ -377,6 +377,8 @@ public class User extends DatabaseObject {
                     save();
                     //tax rates of older databases: VAT category S / E and the country (#209)
                     mpv5.handler.FirstStartSetup.completeTaxRates();
+                    //blocked contacts (GDPR) which lost the block when they were saved
+                    mpv5.handler.Privacy.restoreLostBlocks();
                     DatabaseObject.cacheObjects();//re-cache for user
                     YabsViewProxy.instance().addMessage(Messages.CACHED_OBJECTS);
                     //repair/upgrade bundled demo templates before checking if an invoice template is missing

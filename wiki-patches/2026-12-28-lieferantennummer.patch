@@ -1,4 +1,4 @@
-From cbaa39598d5ec8f73717e78dd13abbc3cf837409 Mon Sep 17 00:00:00 2001
+From 1d612d319a7d4958e4709dfda49446fe4272179c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 13:05:50 +0000
 Subject: [PATCH] E-Rechnung: field "Unsere Lieferantennummer" (BT-29)
@@ -9,9 +9,11 @@ Claude-Session: https://claude.ai/code/session_01UcqfjxMBwbv2PkVWSLg6bH
  Data-protection-GDPR-(EN).md | 2 +-
  Datenschutz-DSGVO.md         | 2 +-
  E-Rechnung.md                | 3 ++-
- Hinweise-und-Neuerungen.md   | 1 +
- Notes-and-changes-(EN).md    | 1 +
- 5 files changed, 6 insertions(+), 3 deletions(-)
+ Hinweise-und-Neuerungen.md   | 2 ++
+ Notes-and-changes-(EN).md    | 2 ++
+ Template-fields-(EN).md      | 1 +
+ Vorlagen-Felder.md           | 1 +
+ 7 files changed, 10 insertions(+), 3 deletions(-)
 
 diff --git a/Data-protection-GDPR-(EN).md b/Data-protection-GDPR-(EN).md
 index 95ed6e0..cf32692 100644
@@ -40,14 +42,14 @@ index 2fe1317..39ddffc 100644
  
  Schaltflächen:
 diff --git a/E-Rechnung.md b/E-Rechnung.md
-index 1914ca3..d4aa07b 100644
+index 1914ca3..686713a 100644
 --- a/E-Rechnung.md
 +++ b/E-Rechnung.md
 @@ -67,6 +67,7 @@ Angebote, Aufträge, Lieferscheine usw. werden immer als PDF versendet.
    - **EORI-Nummer des Kunden** (optional, Feld „EORI-Nummer“ beim Kontakt neben der USt-IdNr., Eigenschaft `eori`): Format `a2 + an..15` nach Unionszollkodex Anhang 12-01 (mit Live-Prüfung). Wird in der E-Rechnung als Zollvermerk (`BG-1` / `BT-21 = CUS`, `BT-22`) ausgegeben und steht in Vorlagen als `<item.contact.eori>` bzw. `<contact.eori>` zur Verfügung.
    - **Peppol-ID (BT-49, Käufer):** optional im Kontakt (Reiter „E-Rechnung“ bzw. Karte „Zahlung“, Eigenschaft `peppol-id`; optional auch pro Rechnung als Eigenschaft `peppol-id` überschreibbar, analog zur `leitweg-id`). Format `<EAS-Schema>:<Kennung>` (geprüft gegen die CEF-EAS-Codeliste `BR-CL-25`). Wird als elektronische Käuferadresse (`<ram:BuyerTradeParty><ram:URIUniversalCommunication><ram:URIID schemeID="...">`) in XRechnung und ZUGFeRD geschrieben, während die E-Mail des Kontakts in `DefinedTradeContact` (`BT-58`) erhalten bleibt. Ist keine Peppol-ID hinterlegt, wird `schemeID="EM"` mit der E-Mail-Adresse verwendet; mit gültiger Peppol-ID ist eine E-Mail-Adresse für die E-Rechnung nicht zwingend erforderlich. Vorlagenfelder: `<item.contact.peppolid>`, `<contact.peppolid>`.
    - **Leitweg-ID / Käuferreferenz** (Reiter „E-Rechnung“ beim Kontakt): Pflicht für öffentliche Auftraggeber. Ist sie leer, wird die Kundennummer verwendet (sonst die Rechnungsnummer).
-+  - **Unsere Lieferantennummer (BT-29)** (optional, Reiter „E-Rechnung“ bzw. Karte „Zahlung“ beim Kontakt, Eigenschaft `supplier-number`; auch pro Rechnung als Eigenschaft überschreibbar): die Nummer, unter der der Kunde Ihre Firma führt. Wird als Verkäuferkennung (`<ram:SellerTradeParty><ram:ID>`) übertragen und ersetzt dort die Steuernummer, die YaBS ohne USt-IdNr. einträgt; die Steuernummer bleibt in BT-32 erhalten.
++  - **Unsere Lieferantennummer (BT-29)** (optional, Reiter „E-Rechnung“ bzw. Karte „Zahlung“ beim Kontakt, Vorlagenfeld `<item.contact.suppliernumber>`): die Nummer, unter der der Kunde Ihre Firma führt (Lieferanten- oder Kreditorennummer). Manche Auftraggeber verlangen sie; bei Bundesbehörden ist sie anzugeben, wenn der Auftraggeber sie vorgibt. Wird als Verkäuferkennung (`<ram:SellerTradeParty><ram:ID>`) übertragen und ersetzt dort die Steuernummer, die YaBS ohne USt-IdNr. einträgt; die Steuernummer bleibt in BT-32 erhalten.
  - **Fälligkeit:** Rechnungsdatum plus Zahlungsziel. Das Zahlungsziel kommt, in dieser Reihenfolge:
    1. vom **Kunden**: Kästchen „Sofort fällig“ im Reiter „E-Rechnung“, sonst Feld „Zahlungsbedingung“, wenn größer als 0,
    2. aus der **Rechnungsvorlage**: *Werkzeuge > Einstellungen > Vorlagen Manager* (englisch: *Template Manager*), Feld „Zahlungsziel“ (Tage; englisch „Pay days“),
@@ -56,31 +58,57 @@ index 1914ca3..d4aa07b 100644
  
  Die Leitweg-ID ist die ValueProperty `leitweg-id` am Kontakt oder an der
 -Rechnung; der Wert an der Rechnung hat Vorrang. Ebenso wird die Peppol-ID des Käufers (`BT-49`) als ValueProperty `peppol-id` am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (`BT-34`) als `companyinfo.peppolid` gespeichert. Die EORI-Nummer wird als `companyinfo.eori` (Verkäufer) bzw. ValueProperty `eori` am Kontakt gespeichert und als EN-16931-Zollvermerk (`BT-21 = CUS`) in die E-Rechnung übernommen.
-+Rechnung; der Wert an der Rechnung hat Vorrang. Das gilt auch für die eigene Lieferantennummer beim Kunden (`BT-29`, ValueProperty `supplier-number`). Ebenso wird die Peppol-ID des Käufers (`BT-49`) als ValueProperty `peppol-id` am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (`BT-34`) als `companyinfo.peppolid` gespeichert. Die EORI-Nummer wird als `companyinfo.eori` (Verkäufer) bzw. ValueProperty `eori` am Kontakt gespeichert und als EN-16931-Zollvermerk (`BT-21 = CUS`) in die E-Rechnung übernommen.
++Rechnung; der Wert an der Rechnung hat Vorrang. Die eigene Lieferantennummer beim Kunden (`BT-29`) ist die ValueProperty `supplier-number`. Ebenso wird die Peppol-ID des Käufers (`BT-49`) als ValueProperty `peppol-id` am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (`BT-34`) als `companyinfo.peppolid` gespeichert. Die EORI-Nummer wird als `companyinfo.eori` (Verkäufer) bzw. ValueProperty `eori` am Kontakt gespeichert und als EN-16931-Zollvermerk (`BT-21 = CUS`) in die E-Rechnung übernommen.
 diff --git a/Hinweise-und-Neuerungen.md b/Hinweise-und-Neuerungen.md
-index 1ce1a51..750390f 100644
+index 1ce1a51..6267a91 100644
 --- a/Hinweise-und-Neuerungen.md
 +++ b/Hinweise-und-Neuerungen.md
-@@ -99,6 +99,7 @@ Ausführlich, mit Rechtslage und Checkliste: **[E-Rechnung](E-Rechnung)**
+@@ -99,6 +99,8 @@ Ausführlich, mit Rechtslage und Checkliste: **[E-Rechnung](E-Rechnung)**
  - **Versand per E-Mail, pro Kunde einstellbar** (Kontakt, Reiter *E-Rechnung*): PDF (normal), ZUGFeRD, XRechnung oder PDF + XRechnung. Gilt für den Einzel- und den Serienversand. Ungültige E-Rechnungen werden nicht verschickt; der Grund wird angezeigt bzw. im Protokoll des Serienversands aufgeführt.
  - **Sammelrechnungen** (*Vorgangssuche*, Rechtsklick *Zu neuer Rechnung zusammenfassen*): optional E-Rechnungen gemäß Kundeneinstellung als Dateien erzeugen und/oder die neuen Rechnungen direkt per E-Mail senden (mit Sicherheitsabfrage).
  - **Firmendaten:** Pflichtfelder sind in der Firmeninformation mit `*` markiert. USt-IdNr., EORI-Nummer, Peppol-ID und IBAN werden beim Eingeben geprüft.
-+- **Unsere Lieferantennummer (`BT-29`):** Neues Feld beim Kontakt (Reiter *E-Rechnung* / Karte *Zahlung*, `supplier-number`, auch pro Rechnung überschreibbar) für die Nummer, unter der der Kunde Ihre Firma führt. Sie wird in XRechnung und ZUGFeRD als Verkäuferkennung übertragen – Details: [E-Rechnung](E-Rechnung).
++- **Unsere Lieferantennummer (`BT-29`):** Neues Feld beim Kontakt (Reiter *E-Rechnung* / Karte *Zahlung*, Vorlagenfeld `<item.contact.suppliernumber>`) für die Nummer, unter der der Kunde Ihre Firma führt. Sie wird in XRechnung und ZUGFeRD als Verkäuferkennung übertragen – Details: [E-Rechnung](E-Rechnung).
++- **Gesperrte Kontakte (DSGVO):** Das Speichern eines gesperrten Kontakts in der modernen Ansicht hebt die Sperre nicht mehr auf. So verlorene Sperren werden beim nächsten Anmelden wiederhergestellt.
  - **Peppol-ID (`BT-34` / `BT-49`) und EORI-Nummer:** Peppol-ID für Verkäufer (*Firmeninformation › E-Rechnung*, `companyinfo.peppolid`) und Käufer (Kontakt › *E-Rechnung* / *Zahlung*, `peppol-id`, auch pro Rechnung überschreibbar) im Format `<EAS-Schema>:<Kennung>` (geprüft nach `BR-CL-25`) sowie EORI-Nummer für Verkäufer (*Firmeninformation › Steuern*, `companyinfo.eori`) und Käufer (Kontakt › *EORI-Nummer* neben USt-IdNr., `eori`, Format `a2 + an..15`). In XRechnung und ZUGFeRD werden Peppol-IDs als elektronische Adresse (`URIUniversalCommunication`) und EORI-Nummern als Zollvermerk (`BG-1` / `BT-21 = CUS`) geschrieben; Vorlagenfelder: `<companyinfo.peppolid>`, `<companyinfo.eori>`, `<item.contact.peppolid>`, `<item.contact.eori>`, `<contact.peppolid>`, `<contact.eori>`.
  - **Zusammenfassende Meldung (ZM, § 18a UStG):** Neuer CSV-Export unter *Journal › Exportieren* sowie automatisch als `zm.csv` im Steuerberater-ZIP bei innergemeinschaftlichen Umsätzen. Gruppiert innergemeinschaftliche Lieferungen (`K` → `L` / ELSTER `0`) und EU-Reverse-Charge-Leistungen (`AE` → `S` / ELSTER `1`) nach Kunden-USt-IdNr. (inkl. Abzug von Gutschriften, Abrundung auf volle EUR nach § 18a Abs. 7 UStG und Prüfung fehlender/ungültiger USt-IdNr.) – Details: [Journal](Journal#export).
  - **Außenhandel, Währung (`BT-5`), Zolldaten (`BT-158`/`BT-159`/`BG-13`) & Handelsrechnung:** Auswahlliste für 18 ISO-4217-Währungen (`bankcurrency`) in der modernen Kontaktansicht und automatische E-Rechnungswährung (`BT-5`, `<item.currency>`); Kunden-USt-IdNr. (`<item.contact.taxnumber>`) auf Standard- und Demo-Rechnungsvorlagen; Produktfelder für Zolltarifnummer/HS-Code (`BT-158`), Ursprungsland (`BT-159`) und Eigenmasse (kg) inkl. Positionsspalten 14–16 (`xtable1`), abweichende Lieferadresse (`BG-13`, `ShipToTradeParty`), Zollvermerke (`incoterms`, `netweight`, `grossweight`, `packages`), Hinweis bei Auslandsrechnungen mit reinen Freitext-Positionen sowie zweisprachige Vorlage `Demo-00-Handelsrechnung-Export.odt` – Details: [Vorlagen](Vorlagen#außenhandel-zoll--handelsrechnung) und [E-Rechnung](E-Rechnung).
 diff --git a/Notes-and-changes-(EN).md b/Notes-and-changes-(EN).md
-index c1978d4..c26775d 100644
+index c1978d4..babcce9 100644
 --- a/Notes-and-changes-(EN).md
 +++ b/Notes-and-changes-(EN).md
-@@ -57,6 +57,7 @@
+@@ -57,6 +57,8 @@
  - **Several templates assigned:** YaBS asks which one to use (once per session). The question names the type (e.g. *Choose template: Invoice*) and says how to get rid of it: assign only one template of that type under **Settings › Templates**.
  - **EPC QR code (GiroCode):** image named `QRCode.img` in ODT templates – [QR-Code](QR-code-(EN)).
  - **Code 39 barcode of the document number (`cnumber`):** image named `Barcode.img` (or `Code39.img`) in ODT templates – prints the document/record number (e.g. `item.cnumber`, `contact.cnumber`, `product.cnumber`, `reminder.item.cnumber`) as a Code 39 barcode with human-readable text below; omitted if blank or outside the Code 39 character set. Included in all demo templates except the journal – [Templates](Templates-(EN)).
-+- **Our supplier number (`BT-29`):** New contact field (*E-Invoice* tab / *Payment* card, property `supplier-number` with optional per-invoice override) for the number the customer has assigned to your company. It is sent as seller identifier in XRechnung and ZUGFeRD and replaces the tax number YaBS puts there without a VAT ID; the tax number stays in BT-32.
++- **Our supplier number (`BT-29`):** New contact field (*E-Invoice* tab / *Payment* card, template field `<item.contact.suppliernumber>`) for the number the customer has assigned to your company. It is sent as seller identifier in XRechnung and ZUGFeRD and replaces the tax number YaBS puts there without a VAT ID; the tax number stays in BT-32.
++- **Blocked contacts (GDPR):** Saving a blocked contact in the modern view no longer removes the block. Blocks lost this way are restored at the next login.
  - **Peppol-ID (`BT-34` / `BT-49`) and EORI number:** Seller Peppol-ID (`companyinfo.peppolid` in *Company Info › E-Invoice*) and Buyer Peppol-ID (contact property `peppol-id` with optional per-invoice override), validated as `<EAS-scheme>:<id>` against CEF EAS (`BR-CL-25`) and written to `URIUniversalCommunication` in XRechnung XML and ZUGFeRD PDF; Seller EORI (`companyinfo.eori` in *Company Info › Tax*) and Buyer EORI (contact property `eori` next to VAT ID), validated per UCC Annex 12-01 (`a2 + an..15`) and emitted as EN 16931 customs notes (`BT-21 = CUS`). Template fields: `<companyinfo.peppolid>`, `<companyinfo.eori>`, `<item.contact.peppolid>`, `<item.contact.eori>`, `<contact.peppolid>`, `<contact.eori>` – [Templates](Templates-(EN)).
  - **EC Sales List (ZM, § 18a UStG):** New CSV export under *Journal › Export* and automatically included as `zm.csv` in the tax-adviser ZIP when intra-EU supplies are present. Aggregates intra-community supplies of goods (`K` → `L` / ELSTER `0`) and EU reverse-charge services (`AE` → `S` / ELSTER `1`) by customer EU VAT ID (deducting credit notes, rounding down to whole EUR per § 18a Abs. 7 UStG, and warning on missing/invalid VAT IDs) – [Journal](Journal-(EN)#export).
  - **Cross-border trade, Currency (`BT-5`), Customs fields (`BT-158`/`BT-159`/`BG-13`) & Commercial Invoice:** ISO 4217 currency dropdown (18 currencies) for `bankcurrency` in the modern contact view and automatic e-invoice currency (`BT-5`, `<item.currency>`); buyer VAT ID (`<item.contact.taxnumber>`) on default and demo invoice templates; product fields for HS tariff code (`BT-158`), country of origin (`BT-159`), and net weight (kg) plus position table (`xtable1`) columns 14–16, differing delivery address (`BG-13`, `ShipToTradeParty`), customs notes (`incoterms`, `netweight`, `grossweight`, `packages`), warning when saving cross-border invoices with free-text positions only, and bilingual `Demo-00-Handelsrechnung-Export.odt` template – [Templates](Templates-(EN)#cross-border-trade-customs--commercial-invoice).
+diff --git a/Template-fields-(EN).md b/Template-fields-(EN).md
+index b8fdd96..34b5f40 100644
+--- a/Template-fields-(EN).md
++++ b/Template-fields-(EN).md
+@@ -178,6 +178,7 @@ Use prefix `contact.*` in **contact sheets**, `item.contact.*` in **documents**,
+ | `taxnumber` | Buyer VAT ID (`USt-IdNr.`) |
+ | `eori` | Buyer EORI number (property `eori`) |
+ | `peppolid` | Buyer Peppol-ID (`BT-49`, property `peppol-id`) |
++| `suppliernumber` | Our supplier number at the customer (`BT-29`) |
+ | `bankaccount` | IBAN / account number |
+ | `bankid` | BIC / bank code |
+ | `bankname` | Bank name |
+diff --git a/Vorlagen-Felder.md b/Vorlagen-Felder.md
+index 290fe94..40d88a0 100644
+--- a/Vorlagen-Felder.md
++++ b/Vorlagen-Felder.md
+@@ -178,6 +178,7 @@ Im **Kontaktdatenblatt** lautet das Präfix `contact.*`, in **Belegen** `item.co
+ | `taxnumber` | USt-IdNr. des Kunden |
+ | `eori` | EORI-Nummer des Kunden (Eigenschaft `eori`) |
+ | `peppolid` | Peppol-ID des Kunden (`BT-49`, Eigenschaft `peppol-id`) |
++| `suppliernumber` | Unsere Lieferantennummer beim Kunden (`BT-29`) |
+ | `bankaccount` | IBAN / Kontonummer |
+ | `bankid` | BIC / Bankleitzahl |
+ | `bankname` | Bankname |
 -- 
 2.43.0
 

@@ -246,6 +246,7 @@ class EInvoiceRoundTripTest {
         assertEquals("9930:DE999999999", fields.get("companyinfo.peppolid"));
         assertEquals("DE987654321098765", fields.get("item.contact.eori"));
         assertEquals("0204:04011000-12345-34", fields.get("item.contact.peppolid"));
+        assertEquals("LF-4711", fields.get("item.contact.suppliernumber"));
         assertEquals("DAP Hamburg", fields.get("item.incoterms"));
         assertEquals("EUR", fields.get("item.currency"));
         assertEquals("4,5", String.valueOf(fields.get("item.netweight")).replace("4,50", "4,5").replace("4.50", "4,5").replace("4.5", "4,5"));
@@ -275,9 +276,6 @@ class EInvoiceRoundTripTest {
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"9930\">DE999999999</ram:URIID>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"0204\">04011000-12345-34</ram:URIID>"), exportedXml);
         assertTrue(exportedXml.matches("(?s).*<ram:SellerTradeParty>\\s*<ram:ID>LF-4711</ram:ID>.*"), exportedXml);
-        //the value of the invoice wins over the one of the contact
-        mpv5.db.objects.ValueProperty.addOrUpdateProperty(mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER, "LF-0815", inv);
-        assertEquals("LF-0815", mpv5.utils.export.ZugpferdFile.findSupplierNumber(inv, inv.getContact()));
         assertTrue(exportedXml.contains("<ram:Content>Seller EORI: DE123456789012345</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Buyer EORI: DE987654321098765</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Incoterms: DAP Hamburg</ram:Content>"), exportedXml);

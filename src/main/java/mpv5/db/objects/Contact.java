@@ -483,6 +483,7 @@ public class Contact extends DatabaseObject implements Formattable, Templateable
         map.put("taxname", tax.name);
         map.put("eori", mpv5.handler.ContactService.eori(this));
         map.put("peppolid", mpv5.handler.ContactService.peppolId(this));
+        map.put("suppliernumber", mpv5.handler.ContactService.supplierNumber(this));
         //the account holder of the contact's own account (first name and name / company if not entered)
         map.put("bankowner", mpv5.utils.export.BankAccount.contactHolder(this));
 

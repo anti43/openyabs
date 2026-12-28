@@ -144,6 +144,62 @@ class PrivacyTest {
         assertTrue(Privacy.expired().isEmpty());
     }
 
+    private static Contact contact(String name) {
+        Contact c = (Contact) DatabaseObject.getObject(Context.getContact());
+        c.setCname(name);
+        c.setDateadded(new Date());
+        assertTrue(c.save(true));
+        return c;
+    }
+
+    private static Object[][] table(Contact c) {
+        java.util.List<Object[]> rows = new java.util.ArrayList<>();
+        for (ValueProperty p : ValueProperty.getProperties(c)) {
+            rows.add(new Object[]{p.getKey(), p.getValue()});
+        }
+        return rows.toArray(new Object[0][]);
+    }
+
+    @Test
+    void savingTheOwnFieldsKeepsTheBlockAndOtherInternalValues() {
+        Contact c = contact("Gesperrt");
+        ValueProperty.addOrUpdateProperty(Privacy.KEY_BLOCKED, "2026-12-01", c);
+        ValueProperty.addOrUpdateProperty(Privacy.KEY_KEEP_UNTIL, "2034-12-31", c);
+        ValueProperty.addOrUpdateProperty(mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE, "04011000-1", c);
+        ValueProperty.addOrUpdateProperty("hobby", "sailing", c);
+        int before = ValueProperty.getProperties(c).size();
+
+        mpv5.handler.ContactService.saveProperties(c, table(c));
+        assertTrue(Privacy.isBlocked(c));
+        assertNotNull(Privacy.blockedUntil(c));
+        assertEquals(before, ValueProperty.getProperties(c).size(), "no copies with cleaned names");
+
+        //loaded before it was blocked: the table does not have the values
+        mpv5.handler.ContactService.saveProperties(c, new Object[][]{{"liefer-zeit", "2 Wochen"}});
+        assertTrue(Privacy.isBlocked(c));
+        assertEquals("04011000-1", mpv5.handler.ContactService.leitweg(c));
+        assertFalse(ValueProperty.hasProperty(c, "hobby"), "an own field removed from the table is deleted");
+        assertTrue(ValueProperty.hasProperty(c, "lieferzeit"), "names of new own fields are cleaned as before");
+    }
+
+    @Test
+    void lostBlocksAreRestored() {
+        Contact lost = contact("Sperre verloren");
+        ValueProperty.addOrUpdateProperty("privacyblocked", "2026-12-01", lost);
+        ValueProperty.addOrUpdateProperty("privacykeepuntil", "2034-12-31", lost);
+        Contact other = contact("Eigenes Feld");
+        ValueProperty.addOrUpdateProperty("privacyblocked", "nein", other);
+        ValueProperty.addOrUpdateProperty("privacykeepuntil", "-", other);
+        assertFalse(Privacy.isBlocked(lost));
+
+        assertEquals(1, Privacy.restoreLostBlocks());
+        assertTrue(Privacy.isBlocked(lost));
+        assertEquals("2034-12-31", new java.text.SimpleDateFormat("yyyy-MM-dd").format(Privacy.blockedUntil(lost)));
+        assertEquals(2, ValueProperty.getProperties(lost).size(), "the copies are gone");
+        assertFalse(Privacy.isBlocked(other));
+        assertEquals(0, Privacy.restoreLostBlocks());
+    }
+
     @Test
     void contactWithoutDocumentsIsDeletedAsBefore() throws Exception {
         Contact c = (Contact) DatabaseObject.getObject(Context.getContact());
