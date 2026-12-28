@@ -68,7 +68,7 @@ import org.mustangproject.ZUGFeRD.ZUGFeRDExporterFromA3;
  * reference (Leitweg-ID) is read from a value property named
  * {@value #KEY_BUYER_REFERENCE} on the invoice or the contact; if none exists
  * the customer number is used. The supplier number the customer gave the own
- * company ({@value #KEY_SUPPLIER_NUMBER} on the contact) is sent
+ * company ({@value #KEY_SUPPLIER_NUMBER} on the invoice or the contact) is sent
  * as seller identifier (BT-29). The buyer electronic address (Peppol-ID, BT-49)
  * is read from {@value #KEY_PEPPOL_ID} on the invoice or contact (falling back
  * to the contact email with scheme {@code EM}); the seller electronic address
@@ -114,7 +114,7 @@ public class ZugpferdFile implements Waitable {
      */
     public static final String KEY_PEPPOL_ID = "peppol-id";
     /**
-     * Value property of the contact holding the supplier number the
+     * Value property (on invoice or contact) holding the supplier number the
      * customer gave the own company, sent as seller identifier (BT-29)
      */
     public static final String KEY_SUPPLIER_NUMBER = "supplier-number";
@@ -325,7 +325,7 @@ public class ZugpferdFile implements Waitable {
         TradeParty recipient = contact.asZugpferdTradeparty();
         applyPeppolId(recipient, findBuyerPeppolId(item, contact));
         TradeParty sender = createSender(company, terms.getAccount());
-        applySupplierNumber(sender, ContactProperty.get(contact, KEY_SUPPLIER_NUMBER));
+        applySupplierNumber(sender, findSupplierNumber(item, contact));
         Invoice invoice = createInvoice(item, item.getSubitems(), sender,
                 recipient, findBuyerReference(item, contact), terms.getDays(),
                 company.apply(KEY_TAX_EXEMPTION_REASON), SmallBusiness.note(company), format,
@@ -1311,7 +1311,7 @@ public class ZugpferdFile implements Waitable {
      * @return
      */
     public static String findBuyerReference(Item item, Contact contact) {
-        String ref = valueProperty(item, KEY_BUYER_REFERENCE);
+        String ref = ContactProperty.get(item, KEY_BUYER_REFERENCE);
         if (isEmpty(ref)) {
             ref = ContactProperty.get(contact, KEY_BUYER_REFERENCE);
         }
@@ -1335,6 +1335,23 @@ public class ZugpferdFile implements Waitable {
             id = ContactProperty.get(contact, KEY_PEPPOL_ID);
         }
         return isEmpty(id) ? null : id.trim();
+    }
+
+    /**
+     * Find the supplier number the customer gave the own company: value
+     * property on the invoice or on the contact (a customer can have several,
+     * e.g. one per location)
+     *
+     * @param item
+     * @param contact
+     * @return the number, "" if none
+     */
+    public static String findSupplierNumber(Item item, Contact contact) {
+        String number = ContactProperty.get(item, KEY_SUPPLIER_NUMBER);
+        if (isEmpty(number)) {
+            number = ContactProperty.get(contact, KEY_SUPPLIER_NUMBER);
+        }
+        return nvl(number).trim();
     }
 
     /**

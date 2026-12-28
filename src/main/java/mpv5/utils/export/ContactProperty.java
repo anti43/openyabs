@@ -51,6 +51,22 @@ public final class ContactProperty {
     }
 
     /**
+     * @param c
+     * @return the ids of all contexts of the same table, the given one first
+     * (a credit note can be loaded as invoice)
+     */
+    private static int[] tableContextIds(Context c) {
+        List<Integer> ids = new ArrayList<Integer>();
+        ids.add(c.getId());
+        for (Context o : Context.getContexts()) {
+            if (c.getDbIdentity().equalsIgnoreCase(o.getDbIdentity()) && !ids.contains(o.getId())) {
+                ids.add(o.getId());
+            }
+        }
+        return ids.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
      * @param owner a contact (or any other object)
      * @return true if the owner is stored in the contacts table
      */
@@ -65,7 +81,9 @@ public final class ContactProperty {
      * context
      */
     private static List<ValueProperty> find(DatabaseObject owner, String key) {
-        final int[] ids = isContact(owner) ? contactContextIds() : new int[]{owner.getContext().getId()};
+        final int[] ids = isContact(owner) ? contactContextIds()
+                : owner instanceof mpv5.db.objects.Item ? tableContextIds(owner.getContext())
+                : new int[]{owner.getContext().getId()};
         List<ValueProperty> list = new ArrayList<ValueProperty>();
         //one query for all contexts (was one per context: five per value, 30 to open a contact)
         QueryCriteria2 c = new QueryCriteria2();

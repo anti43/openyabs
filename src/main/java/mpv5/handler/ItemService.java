@@ -459,6 +459,29 @@ public final class ItemService {
     }
 
     /**
+     * @param item
+     * @param key ZugpferdFile.KEY_BUYER_REFERENCE or KEY_SUPPLIER_NUMBER
+     * @return the value entered for this document, "" if the one of the
+     * contact applies
+     */
+    public static String reference(Item item, String key) {
+        String v = mpv5.utils.export.ContactProperty.get(item, key);
+        return v == null ? "" : v;
+    }
+
+    /**
+     * Stores the Leitweg-ID and the supplier number of this document
+     *
+     * @param item must be saved
+     * @param leitweg "" for the one of the contact
+     * @param supplierNumber "" for the one of the contact
+     */
+    public static void saveReferences(Item item, String leitweg, String supplierNumber) {
+        mpv5.utils.export.ContactProperty.set(item, mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE, leitweg);
+        mpv5.utils.export.ContactProperty.set(item, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER, supplierNumber);
+    }
+
+    /**
      * Creates an invoice, deposit, part payment or credit note from the
      * document: the source is set to finished. Asks (with the given callback)
      * whether activity lists of the order and earlier deposits / part
@@ -494,6 +517,9 @@ public final class ItemService {
         if (!i2.save()) {
             return null;
         }
+        //the same recipient: also the references entered for this document only
+        saveReferences(i2, reference(source, mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE),
+                reference(source, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER));
         source.setIntstatus(Item.STATUS_FINISHED);
         source.save();
         try {

@@ -282,6 +282,19 @@ class EInvoiceRoundTripTest {
         assertTrue(exportedXml.contains("<ram:ShipToTradeParty>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:ClassCode listID=\"HS\">84713000</ram:ClassCode>"), exportedXml);
         assertTrue(exportedXml.replaceAll("\\s+", "").contains("<ram:OriginTradeCountry><ram:ID>DE</ram:ID></ram:OriginTradeCountry>"), exportedXml);
+        //references of this invoice only: a customer can have several
+        mpv5.handler.ItemService.saveReferences(inv, "04011000-2", "LF-2");
+        org.mustangproject.Invoice ownRefs = mpv5.utils.export.ZugpferdFile.createInvoice(inv, mpv5.utils.export.ZugpferdFile.Format.XRECHNUNG);
+        assertEquals("LF-2", ownRefs.getSender().getID());
+        assertEquals("04011000-2", ownRefs.getReferenceNumber());
+        assertEquals("LF-2", inv.getFormFields().get("item.suppliernumber"));
+        assertEquals("04011000-2", inv.getFormFields().get("item.buyerreference"));
+        //found as well if the document was loaded with another context of the same table
+        assertEquals("LF-2", mpv5.handler.ItemService.reference(
+                (mpv5.db.objects.Item) DatabaseObject.getObject(Context.getCredit(), inv.__getIDS()), mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER));
+        assertEquals("LF-4711", mpv5.handler.ContactService.supplierNumber(c), "the contact is unchanged");
+        mpv5.handler.ItemService.saveReferences(inv, "", " ");
+        assertEquals("LF-4711", mpv5.utils.export.ZugpferdFile.findSupplierNumber(inv, c));
         //the checksums of both files are recorded and verified
         java.util.List<mpv5.handler.DocumentFiles.Entry> files = mpv5.handler.DocumentFiles.verify(inv);
         assertEquals(2, files.size(), String.valueOf(files));

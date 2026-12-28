@@ -165,6 +165,17 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
      */
     private final LabeledCombobox refInvoice = ModernTheme.plain(new LabeledCombobox());
     private JComponent refInvoiceRow;
+    /**
+     * e-invoice references of this document only, empty: those of the contact
+     */
+    private final LabeledTextField leitweg = field();
+    private final LabeledTextField supplierNumber = field();
+    private JComponent leitwegRow;
+    private JComponent supplierNumberRow;
+    /**
+     * the contact the references belong to
+     */
+    private int referencesContact = -1;
     private JButton numberEditButton;
     private JButton removeFileButton;
     //dates
@@ -331,6 +342,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     try {
                         Contact dbo = (Contact) DatabaseObject.getObject(Context.getContact(), Integer.valueOf(item.getId()));
                         setContactData(dbo);
+                        referencesOf(dbo);
                         setEnddate(dbo);
                         applyContactGroup(dbo);
                         updateHeader();
@@ -511,7 +523,13 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 .row(Card.field(text("ItemPanel2.groupnameselect._Label"), groupnameselect, 1),
                         Card.field(text("ItemPanel2.accountselect._Label"), accountselect, 1))
                 .row(Card.field(Messages.ITEM_REF_ORDER.toString(), refRow))
-                .row(Card.field(Messages.ITEM_CORRECTED_INVOICE.toString(), refInvoiceRow = wrap(refInvoice))));
+                .row(Card.field(Messages.ITEM_CORRECTED_INVOICE.toString(), refInvoiceRow = wrap(refInvoice)))
+                .row(Card.field(Messages.EINVOICE_LEITWEG.toString(), leitwegRow = wrap(leitweg)))
+                .row(Card.field(Messages.EINVOICE_SUPPLIER_NUMBER.toString(), supplierNumberRow = wrap(supplierNumber))));
+        leitweg.getTextField().setName("leitweg");
+        supplierNumber.getTextField().setName("supplierNumber");
+        leitweg.getTextField().setToolTipText(Messages.ITEM_REFERENCES_HINT.toString());
+        supplierNumber.getTextField().setToolTipText(Messages.ITEM_REFERENCES_HINT.toString());
         refInvoice.setToolTipText(Messages.ITEM_CORRECTED_INVOICE_HINT.toString());
 
         grid.add(new Card(Messages.ITEM_SECTION_DATES.toString())
@@ -852,6 +870,12 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             Component row = refInvoiceRow.getParent();
             (row != null ? row : refInvoiceRow).setVisible(t == Item.TYPE_CREDIT);
         }
+        for (JComponent r : new JComponent[]{leitwegRow, supplierNumberRow}) {
+            if (r != null) {
+                Component row = r.getParent();
+                (row != null ? row : r).setVisible(ItemService.isInvoiceType(t));
+            }
+        }
         toOffer.setEnabled(t == Item.TYPE_INVOICE && dataOwner != null && dataOwner.isExisting());
         toOrder.setEnabled(t != Item.TYPE_ORDER && t != Item.TYPE_INVOICE);
         toInvoice.setEnabled(t != Item.TYPE_INVOICE);
@@ -1072,6 +1096,45 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     }
 
     /**
+     * Shows the Leitweg-ID and the supplier number of the contact as
+     * placeholders; those entered for another contact are removed
+     */
+    private void referencesOf(Contact c) {
+        if (referencesContact > 0 && referencesContact != c.__getIDS()) {
+            leitweg.setText("");
+            supplierNumber.setText("");
+        }
+        referencesContact = c.__getIDS();
+        String l = ContactService.leitweg(c);
+        leitweg.getTextField().putClientProperty("JTextField.placeholderText",
+                l.trim().isEmpty() ? ZugpferdFile.nvl(c.__getCNumber()) : l);
+        supplierNumber.getTextField().putClientProperty("JTextField.placeholderText", ContactService.supplierNumber(c));
+        leitweg.repaint();
+        supplierNumber.repaint();
+    }
+
+    private void loadReferences() {
+        leitweg.setText(ItemService.reference(dataOwner, ZugpferdFile.KEY_BUYER_REFERENCE));
+        supplierNumber.setText(ItemService.reference(dataOwner, ZugpferdFile.KEY_SUPPLIER_NUMBER));
+        referencesContact = -1;
+        leitweg.getTextField().putClientProperty("JTextField.placeholderText", null);
+        supplierNumber.getTextField().putClientProperty("JTextField.placeholderText", null);
+        if (dataOwner.__getContactsids() > 0) {
+            try {
+                referencesOf((Contact) DatabaseObject.getObject(Context.getContact(), dataOwner.__getContactsids()));
+            } catch (Exception ex) {
+                Log.Debug(this, ex.getMessage());
+            }
+        }
+    }
+
+    private void saveReferences() {
+        if (dataOwner != null && dataOwner.isExisting() && ItemService.isInvoiceType(dataOwner.__getInttype())) {
+            ItemService.saveReferences(dataOwner, leitweg.getText(), supplierNumber.getText());
+        }
+    }
+
+    /**
      * @param c
      * @return a panel holding c (its parent row can be hidden)
      */
@@ -1249,6 +1312,9 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     private void convertToInvoice(int itemType) {
         dataOwner.getPanelData(this);
         positions.stopEditing();
+        if (!isEffectivelyContentLocked() && getLockedDocument() == null) {
+            saveReferences();
+        }
         Item i2 = ItemService.toInvoice(dataOwner, itemType, positions.getModel(), q -> Popup.Y_N_dialog(q));
         if (i2 != null) {
             //the new document in a new tab, this one keeps the order (issue #58)
@@ -1612,6 +1678,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         loading = true;
         try {
             contactname.setModel(updated);
+            referencesOf(updated);
             mpv5.db.objects.Address addr = updated.getDefaultaddress();
             if (addr != null) {
                 prename.setText(addr.__getPrename());
@@ -1938,6 +2005,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         accountselect.setEnabled(editable);
         refOrder.setEnabled(editable);
         refInvoice.setEnabled(editable);
+        leitweg.setEnabled(editable);
+        supplierNumber.setEnabled(editable);
         date1.setEnabled(editable);
         date2.setEnabled(editable);
         date3.setEnabled(editable);
@@ -1967,6 +2036,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                     dataOwner.setPanelData(this);
                     inttype_ = dataOwner.__getInttype();
                     updateTypeControls();
+                    loadReferences();
                     exposeData();
                     setTabTitle(mpv5.ui.frames.MPView.tabName(dataOwner));
                     tb.setFavourite(Favourite.isFavourite(object));
@@ -2031,6 +2101,8 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
                 .append(ItemPanelSnapshot.comboId(status)).append('\u001d')
                 .append(ItemPanelSnapshot.comboId(refOrder)).append('\u001d')
                 .append(ItemPanelSnapshot.comboId(refInvoice)).append('\u001d')
+                .append(ItemPanelSnapshot.text(leitweg.getText())).append('\u001d')
+                .append(ItemPanelSnapshot.text(supplierNumber.getText())).append('\u001d')
                 .append(ItemPanelSnapshot.date(date1)).append('\u001d')
                 .append(ItemPanelSnapshot.date(date2)).append('\u001d')
                 .append(ItemPanelSnapshot.date(date3)).append('\u001d')
@@ -2094,6 +2166,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         dropPendingCustomer();
         contactname.setModel(c);
         setContactData(c);
+        referencesOf(c);
         applyContactGroup(c);
         updateHeader();
         if (saveDocument) {
@@ -2439,6 +2512,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
         boolean skipPositions = isContentLocked() || wasStatusLockedBeforeSave || getLockedDocument() != null;
         wasStatusLockedBeforeSave = false;
         if (!skipPositions) {
+            saveReferences();
             positions.prepareSave();
             ItemService.savePositions(dataOwner, positions.getModel(), true, positions.getUsedOrders());
         }
@@ -2453,6 +2527,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
     @Override
     public void actionAfterCreate() {
         //the positions are new as well: commit active edits first, then clone all rows
+        saveReferences();
         positions.prepareSave();
         ItemService.savePositions(dataOwner, positions.getModel(), false, positions.getUsedOrders(), true);
         setTabTitle(dataOwner.__getCname());
@@ -2523,6 +2598,7 @@ public class ModernItemPanel extends ModernDataPanel implements MPCBSelectionCha
             return false;
         }
         if (!isContentLocked() && getLockedDocument() == null) {
+            saveReferences();
             ItemService.savePositions(dataOwner, positions.getModel(), !wasNew, positions.getUsedOrders());
         }
         setTabTitle(dataOwner.__getCname());
