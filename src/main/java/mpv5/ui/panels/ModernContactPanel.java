@@ -165,6 +165,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
     //payment / e-invoice (value properties of the contact)
     private final JComboBox<EInvoiceDelivery> einvoiceDelivery = new JComboBox<EInvoiceDelivery>(EInvoiceDelivery.values());
     private final JTextField einvoiceLeitweg = new JTextField(20);
+    private final JTextField einvoiceSupplierNumber = new JTextField(20);
     private final JTextField einvoicePeppolId = new JTextField(20);
     private final JComboBox<Object> einvoiceAccount = new JComboBox<Object>();
     private final JComboBox<Object> contactTax = new JComboBox<Object>();
@@ -410,6 +411,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
 
         ModernTheme.roomy(notes);
         ModernTheme.roomy(einvoiceLeitweg);
+        ModernTheme.roomy(einvoiceSupplierNumber);
         ModernTheme.roomy(einvoicePeppolId);
         ModernTheme.roomy(einvoiceSkontoPercent);
         ModernTheme.roomy(einvoiceSkontoDays);
@@ -436,6 +438,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         String einvoiceInfo = "<html><div style='width:360px'>" + Messages.EINVOICE_TAB_INFO + "</div></html>";
         einvoiceDelivery.setToolTipText(einvoiceInfo);
         einvoiceLeitweg.setToolTipText(einvoiceInfo);
+        einvoiceSupplierNumber.setToolTipText(Messages.EINVOICE_SUPPLIER_NUMBER_TOOLTIP.toString());
         mpv5.utils.ui.FieldCheck.attach(einvoicePeppolId, mpv5.utils.export.ZugpferdFile::isValidPeppolId,
                 Messages.EINVOICE_PEPPOL_ID_TOOLTIP.toString(), Messages.EINVOICE_PEPPOL_ID_INVALID.toString());
 
@@ -583,6 +586,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
                         Card.field(Messages.COMPANY_SKONTO_DAYS.toString(), einvoiceSkontoDays))
                 .row(Card.field(Messages.EINVOICE_DELIVERY.toString(), einvoiceDelivery))
                 .row(Card.field(Messages.EINVOICE_LEITWEG.toString(), einvoiceLeitweg))
+                .row(Card.field(Messages.EINVOICE_SUPPLIER_NUMBER.toString(), einvoiceSupplierNumber))
                 .row(Card.field(Messages.EINVOICE_PEPPOL_ID.toString(), einvoicePeppolId)));
 
         JScrollPane notesScroll = new JScrollPane(notes);
@@ -1237,6 +1241,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         einvoiceSkontoDays.setText(ContactService.paymentValue(dataOwner, PaymentTerms.KEY_SKONTO_DAYS));
         einvoiceDelivery.setSelectedItem(EInvoiceDelivery.forContact(dataOwner));
         einvoiceLeitweg.setText(ContactService.leitweg(dataOwner));
+        einvoiceSupplierNumber.setText(ContactService.supplierNumber(dataOwner));
         einvoicePeppolId.setText(ContactService.peppolId(dataOwner));
         contactEori.set_Text(ContactService.eori(dataOwner));
         bankowner.set_Text(ContactService.bankOwner(dataOwner));
@@ -1254,6 +1259,7 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
         Object tax = contactTax.getSelectedItem();
         if (dataOwner != null && dataOwner.isExisting()) {
             ContactService.saveContactTax(dataOwner, tax instanceof ContactService.TaxOption ? ((ContactService.TaxOption) tax).id : "");
+            ContactService.saveSupplierNumber(dataOwner, einvoiceSupplierNumber.getText());
             ContactService.savePeppolId(dataOwner, einvoicePeppolId.getText());
             ContactService.saveEori(dataOwner, contactEori.get_Text());
             ContactService.saveBankOwner(dataOwner, bankowner.get_Text());

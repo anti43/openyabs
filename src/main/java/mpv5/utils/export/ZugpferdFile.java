@@ -67,7 +67,9 @@ import org.mustangproject.ZUGFeRD.ZUGFeRDExporterFromA3;
  * <code>companyinfo.*</code>), buyer data from the invoice contact. The buyer
  * reference (Leitweg-ID) is read from a value property named
  * {@value #KEY_BUYER_REFERENCE} on the invoice or the contact; if none exists
- * the customer number is used. The buyer electronic address (Peppol-ID, BT-49)
+ * the customer number is used. The supplier number the customer gave the own
+ * company ({@value #KEY_SUPPLIER_NUMBER} on the invoice or the contact) is sent
+ * as seller identifier (BT-29). The buyer electronic address (Peppol-ID, BT-49)
  * is read from {@value #KEY_PEPPOL_ID} on the invoice or contact (falling back
  * to the contact email with scheme {@code EM}); the seller electronic address
  * (BT-34) is read from {@code companyinfo.peppolid} (falling back to the
@@ -111,6 +113,11 @@ public class ZugpferdFile implements Waitable {
      * electronic address (BT-49) in the form {@code <EAS-scheme>:<id>}
      */
     public static final String KEY_PEPPOL_ID = "peppol-id";
+    /**
+     * Value property (on invoice or contact) holding the supplier number the
+     * customer gave the own company, sent as seller identifier (BT-29)
+     */
+    public static final String KEY_SUPPLIER_NUMBER = "supplier-number";
     /**
      * Company setting ({@code companyinfo.peppolid}) holding the seller
      * Peppol-ID / electronic address (BT-34) in the form {@code <EAS-scheme>:<id>}
@@ -317,7 +324,9 @@ public class ZugpferdFile implements Waitable {
         PaymentTerms terms = PaymentTerms.forContact(contact, contact.__getPayterm(), paytermOf(template), company);
         TradeParty recipient = contact.asZugpferdTradeparty();
         applyPeppolId(recipient, findBuyerPeppolId(item, contact));
-        Invoice invoice = createInvoice(item, item.getSubitems(), createSender(company, terms.getAccount()),
+        TradeParty sender = createSender(company, terms.getAccount());
+        applySupplierNumber(sender, findSupplierNumber(item, contact));
+        Invoice invoice = createInvoice(item, item.getSubitems(), sender,
                 recipient, findBuyerReference(item, contact), terms.getDays(),
                 company.apply(KEY_TAX_EXEMPTION_REASON), SmallBusiness.note(company), format,
                 taxRates(contact, mpv5.db.objects.Tax.all()));
@@ -1302,7 +1311,7 @@ public class ZugpferdFile implements Waitable {
      * @return
      */
     public static String findBuyerReference(Item item, Contact contact) {
-        String ref = valueProperty(item, KEY_BUYER_REFERENCE);
+        String ref = ContactProperty.get(item, KEY_BUYER_REFERENCE);
         if (isEmpty(ref)) {
             ref = ContactProperty.get(contact, KEY_BUYER_REFERENCE);
         }
@@ -1326,6 +1335,37 @@ public class ZugpferdFile implements Waitable {
             id = ContactProperty.get(contact, KEY_PEPPOL_ID);
         }
         return isEmpty(id) ? null : id.trim();
+    }
+
+    /**
+     * Find the supplier number the customer gave the own company: value
+     * property on the invoice or on the contact (a customer can have several,
+     * e.g. one per location)
+     *
+     * @param item
+     * @param contact
+     * @return the number, "" if none
+     */
+    public static String findSupplierNumber(Item item, Contact contact) {
+        String number = ContactProperty.get(item, KEY_SUPPLIER_NUMBER);
+        if (isEmpty(number)) {
+            number = ContactProperty.get(contact, KEY_SUPPLIER_NUMBER);
+        }
+        return nvl(number).trim();
+    }
+
+    /**
+     * Sets the supplier number as seller identifier (BT-29). It replaces the
+     * tax number {@link #createSender} uses there without a VAT ID: any
+     * identifier satisfies BR-CO-26, the tax number stays in BT-32.
+     *
+     * @param sender
+     * @param number nothing is changed if empty
+     */
+    static void applySupplierNumber(TradeParty sender, String number) {
+        if (!isEmpty(number)) {
+            sender.setID(number.trim());
+        }
     }
 
     private static String valueProperty(mpv5.db.common.DatabaseObject owner, String key) {

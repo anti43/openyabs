@@ -195,6 +195,7 @@ class EInvoiceRoundTripTest {
         assertTrue(c.save(true));
         mpv5.handler.ContactService.savePeppolId(c, "0204:04011000-12345-34");
         mpv5.handler.ContactService.saveEori(c, "DE987654321098765");
+        mpv5.handler.ContactService.saveSupplierNumber(c, "LF-4711");
         mpv5.db.objects.Address shipTo = new mpv5.db.objects.Address();
         shipTo.setContactsids(c.__getIDS());
         shipTo.setInttype(1); // delivery address
@@ -245,6 +246,7 @@ class EInvoiceRoundTripTest {
         assertEquals("9930:DE999999999", fields.get("companyinfo.peppolid"));
         assertEquals("DE987654321098765", fields.get("item.contact.eori"));
         assertEquals("0204:04011000-12345-34", fields.get("item.contact.peppolid"));
+        assertEquals("LF-4711", fields.get("item.contact.suppliernumber"));
         assertEquals("DAP Hamburg", fields.get("item.incoterms"));
         assertEquals("EUR", fields.get("item.currency"));
         assertEquals("4,5", String.valueOf(fields.get("item.netweight")).replace("4,50", "4,5").replace("4.50", "4,5").replace("4.5", "4,5"));
@@ -273,12 +275,26 @@ class EInvoiceRoundTripTest {
         String exportedXml = new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8);
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"9930\">DE999999999</ram:URIID>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:URIID schemeID=\"0204\">04011000-12345-34</ram:URIID>"), exportedXml);
+        assertTrue(exportedXml.matches("(?s).*<ram:SellerTradeParty>\\s*<ram:ID>LF-4711</ram:ID>.*"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Seller EORI: DE123456789012345</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Buyer EORI: DE987654321098765</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:Content>Incoterms: DAP Hamburg</ram:Content>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:ShipToTradeParty>"), exportedXml);
         assertTrue(exportedXml.contains("<ram:ClassCode listID=\"HS\">84713000</ram:ClassCode>"), exportedXml);
         assertTrue(exportedXml.replaceAll("\\s+", "").contains("<ram:OriginTradeCountry><ram:ID>DE</ram:ID></ram:OriginTradeCountry>"), exportedXml);
+        //references of this invoice only: a customer can have several
+        mpv5.handler.ItemService.saveReferences(inv, "04011000-2", "LF-2");
+        org.mustangproject.Invoice ownRefs = mpv5.utils.export.ZugpferdFile.createInvoice(inv, mpv5.utils.export.ZugpferdFile.Format.XRECHNUNG);
+        assertEquals("LF-2", ownRefs.getSender().getID());
+        assertEquals("04011000-2", ownRefs.getReferenceNumber());
+        assertEquals("LF-2", inv.getFormFields().get("item.suppliernumber"));
+        assertEquals("04011000-2", inv.getFormFields().get("item.buyerreference"));
+        //found as well if the document was loaded with another context of the same table
+        assertEquals("LF-2", mpv5.handler.ItemService.reference(
+                (mpv5.db.objects.Item) DatabaseObject.getObject(Context.getCredit(), inv.__getIDS()), mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER));
+        assertEquals("LF-4711", mpv5.handler.ContactService.supplierNumber(c), "the contact is unchanged");
+        mpv5.handler.ItemService.saveReferences(inv, "", " ");
+        assertEquals("LF-4711", mpv5.utils.export.ZugpferdFile.findSupplierNumber(inv, c));
         //the checksums of both files are recorded and verified
         java.util.List<mpv5.handler.DocumentFiles.Entry> files = mpv5.handler.DocumentFiles.verify(inv);
         assertEquals(2, files.size(), String.valueOf(files));

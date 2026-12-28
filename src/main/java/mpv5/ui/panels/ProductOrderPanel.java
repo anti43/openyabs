@@ -1880,7 +1880,7 @@ public class ProductOrderPanel extends javax.swing.JPanel implements DataPanel, 
                         m.removeTableModelListener(this);
                         properties();
                     } else if (e.getColumn() == 1 && m.getValueAt(e.getLastRow(), 0) != null && String.valueOf(m.getValueAt(e.getLastRow(), 0)).length() > 0) {
-                        ValueProperty.addOrUpdateProperty(String.valueOf(m.getData()[e.getLastRow()][0]).replaceAll("[^\\w]", ""), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
+                        ValueProperty.addOrUpdateProperty(ValueProperty.cleanName(String.valueOf(m.getData()[e.getLastRow()][0])), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
                         m.removeTableModelListener(this);
                         properties();
                     }

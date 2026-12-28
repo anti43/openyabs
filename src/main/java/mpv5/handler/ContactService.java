@@ -572,7 +572,7 @@ public final class ContactService {
      * <code>&lt;item.contact.property.anrede&gt;</code> -&gt;
      * <code>anrede</code>, else the template would need
      * <code>item.contact.property.contact.property.anrede</code>), then only
-     * letters, digits and _ remain
+     * letters, digits, _ and - remain
      *
      * @param key
      * @return the name, "" if nothing remains
@@ -588,7 +588,26 @@ public final class ContactService {
                 break;
             }
         }
-        return k.replaceAll("[^\\w]", "");
+        return ValueProperty.cleanName(k);
+    }
+
+    /**
+     * Names an own field could have, but which belong to a field of the
+     * contact
+     */
+    private static final java.util.Set<String> FIELD_PROPERTIES = java.util.Set.of(
+            mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE,
+            mpv5.utils.export.ZugpferdFile.KEY_PEPPOL_ID,
+            mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER);
+
+    /**
+     * @param name the stored name of a property
+     * @return true for values stored by YaBS itself: <code>leitweg-id</code>
+     * etc. and names an own field cannot have (<code>privacy.blocked</code>),
+     * see {@link #propertyKey(String)}
+     */
+    public static boolean isInternalProperty(String name) {
+        return name != null && (FIELD_PROPERTIES.contains(name) || !name.matches("[\\w-]*"));
     }
 
     /**
@@ -644,7 +663,9 @@ public final class ContactService {
     /**
      * Stores the properties table with the contact: new and changed rows are
      * saved, properties no longer in the table (or with an empty value) are
-     * deleted
+     * deleted. Internal values ({@link #isInternalProperty(String)}) are shown
+     * in the table, but belong to their own fields and functions: they are
+     * neither changed nor deleted here.
      *
      * @param contact must be saved
      * @param rows key, value
@@ -653,8 +674,26 @@ public final class ContactService {
         if (contact == null || !contact.isExisting()) {
             return;
         }
-        java.util.Map<String, String> wanted = propertyRows(rows);
-        for (ValueProperty p : ValueProperty.getProperties(contact)) {
+        List<ValueProperty> stored = ValueProperty.getProperties(contact);
+        java.util.Set<String> internal = new java.util.HashSet<>();
+        for (ValueProperty p : stored) {
+            if (isInternalProperty(p.__getCname())) {
+                internal.add(p.__getCname());
+            }
+        }
+        List<Object[]> own = new java.util.ArrayList<>();
+        for (Object[] row : rows == null ? new Object[0][] : rows) {
+            //else a cleaned copy would be stored: privacy.blocked -> privacyblocked
+            if (row != null && row.length > 0 && !internal.contains(String.valueOf(row[0]))) {
+                own.add(row);
+            }
+        }
+        java.util.Map<String, String> wanted = propertyRows(own.toArray(new Object[0][]));
+        wanted.keySet().removeIf(ContactService::isInternalProperty);
+        for (ValueProperty p : stored) {
+            if (internal.contains(p.__getCname())) {
+                continue;
+            }
             String v = wanted.get(p.__getCname());
             if (v == null) {
                 ValueProperty.deleteProperty(contact, p.__getCname());
@@ -1063,6 +1102,24 @@ public final class ContactService {
      */
     public static void savePeppolId(Contact contact, String peppolId) {
         mpv5.utils.export.ContactProperty.set(contact, mpv5.utils.export.ZugpferdFile.KEY_PEPPOL_ID, peppolId);
+    }
+
+    /**
+     * @param contact
+     * @return the supplier number the customer gave the own company (BT-29),
+     * "" if not set
+     */
+    public static String supplierNumber(Contact contact) {
+        String v = mpv5.utils.export.ContactProperty.get(contact, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER);
+        return v == null ? "" : v;
+    }
+
+    /**
+     * @param contact the (saved) contact
+     * @param number the supplier number, null or "" removes it
+     */
+    public static void saveSupplierNumber(Contact contact, String number) {
+        mpv5.utils.export.ContactProperty.set(contact, mpv5.utils.export.ZugpferdFile.KEY_SUPPLIER_NUMBER, number);
     }
 
     /**

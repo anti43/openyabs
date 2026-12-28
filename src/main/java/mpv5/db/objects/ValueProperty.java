@@ -50,6 +50,18 @@ public final class ValueProperty extends DatabaseObject {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * The name of an own field as stored: letters, digits, _ and - (not at the
+     * beginning, a template could not read it). No dot: it separates the parts
+     * of a template field (<code>item.property.NAME</code>).
+     *
+     * @param name as typed
+     * @return the name, "" if nothing remains
+     */
+    public static String cleanName(String name) {
+        return name == null ? "" : name.replaceAll("[^\\w-]", "").replaceFirst("^-+", "");
+    }
+
     public ValueProperty() {
         setContext(Context.getValueProperties());
     }

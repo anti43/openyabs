@@ -134,6 +134,8 @@ class PrivacyTest {
         //the trash does not delete what must be kept
         assertNotNull(Privacy.whyKeep(Context.getContact(), c.__getIDS()));
         assertNotNull(Privacy.whyKeep(Context.getInvoice(), paid.__getIDS()));
+        assertNotNull(Privacy.whyKeep(Context.getCustomer(), c.__getIDS()), "any context of the contacts");
+        assertNull(Privacy.whyKeep(Context.getProduct(), paid.__getIDS()), "a product with the id of an invoice");
         assertFalse(TrashHandler.deleteFinally("contacts", c.__getIDS(), "test"));
         assertFalse(TrashHandler.deleteFinally("items", paid.__getIDS(), "test"));
         assertEquals(1, count("SELECT COUNT(*) FROM items WHERE ids = " + paid.__getIDS()));
@@ -142,6 +144,45 @@ class PrivacyTest {
         //not before the end of the retention period
         assertFalse(Privacy.deleteFinally(c));
         assertTrue(Privacy.expired().isEmpty());
+    }
+
+    private static Contact contact(String name) {
+        Contact c = (Contact) DatabaseObject.getObject(Context.getContact());
+        c.setCname(name);
+        c.setDateadded(new Date());
+        assertTrue(c.save(true));
+        return c;
+    }
+
+    private static Object[][] table(Contact c) {
+        java.util.List<Object[]> rows = new java.util.ArrayList<>();
+        for (ValueProperty p : ValueProperty.getProperties(c)) {
+            rows.add(new Object[]{p.getKey(), p.getValue()});
+        }
+        return rows.toArray(new Object[0][]);
+    }
+
+    @Test
+    void savingTheOwnFieldsKeepsTheBlockAndOtherInternalValues() {
+        Contact c = contact("Gesperrt");
+        ValueProperty.addOrUpdateProperty(Privacy.KEY_BLOCKED, "2026-12-01", c);
+        ValueProperty.addOrUpdateProperty(Privacy.KEY_KEEP_UNTIL, "2034-12-31", c);
+        ValueProperty.addOrUpdateProperty(mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE, "04011000-1", c);
+        ValueProperty.addOrUpdateProperty("hobby", "sailing", c);
+        int before = ValueProperty.getProperties(c).size();
+
+        mpv5.handler.ContactService.saveProperties(c, table(c));
+        assertTrue(Privacy.isBlocked(c));
+        assertNotNull(Privacy.blockedUntil(c));
+        assertEquals(before, ValueProperty.getProperties(c).size(), "no copies with cleaned names");
+
+        //loaded before it was blocked: the table does not have the values
+        mpv5.handler.ContactService.saveProperties(c, new Object[][]{{"liefer-zeit", "2 Wochen"},
+            {"contact.property.leitweg-id", "other"}});
+        assertTrue(Privacy.isBlocked(c));
+        assertEquals("04011000-1", mpv5.handler.ContactService.leitweg(c));
+        assertFalse(ValueProperty.hasProperty(c, "hobby"), "an own field removed from the table is deleted");
+        assertEquals("2 Wochen", c.getFormFields().get("contact.property.liefer-zeit"), "a name with - is kept");
     }
 
     @Test

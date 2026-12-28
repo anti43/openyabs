@@ -1151,6 +1151,8 @@ public class Item extends DatabaseObject implements Formattable, Templateable {
      */
     private void putCustomsFields(Map<String, Object> map, SubItem[] subitems, Contact contact) {
         map.put("currency", mpv5.utils.export.ZugpferdFile.findCurrency(this, contact));
+        map.put("suppliernumber", mpv5.utils.export.ZugpferdFile.findSupplierNumber(this, contact));
+        map.put("buyerreference", contact == null ? "" : mpv5.utils.export.ZugpferdFile.findBuyerReference(this, contact));
         map.put("incoterms", mpv5.utils.export.ZugpferdFile.findIncoterms(this, contact));
         String netOverride = "";
         String grossOverride = "";

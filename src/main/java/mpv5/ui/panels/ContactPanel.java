@@ -2208,6 +2208,7 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
     private final javax.swing.JComboBox<mpv5.utils.export.EInvoiceDelivery> einvoiceDelivery
             = new javax.swing.JComboBox<mpv5.utils.export.EInvoiceDelivery>(mpv5.utils.export.EInvoiceDelivery.values());
     private final javax.swing.JTextField einvoiceLeitweg = new javax.swing.JTextField(25);
+    private final javax.swing.JTextField einvoiceSupplierNumber = new javax.swing.JTextField(25);
     private final javax.swing.JTextField einvoicePeppolId = new javax.swing.JTextField(25);
     private final javax.swing.JTextField contactEori = new javax.swing.JTextField(25);
     /**
@@ -2247,7 +2248,7 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
 
     /**
      * Tab "E-Invoice": how invoices are sent to this contact by email,
-     * Leitweg-ID, Peppol-ID and EORI (all stored as value properties of the contact)
+     * Leitweg-ID, supplier number, Peppol-ID and EORI (all stored as value properties of the contact)
      */
     private void initEInvoiceTab() {
         javax.swing.JPanel p = new javax.swing.JPanel(new java.awt.GridBagLayout());
@@ -2278,13 +2279,15 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
         info.setFocusable(false);
         //otherwise the preferred width is the whole text in one line, which widens the form
         info.setColumns(45);
-        addEInvoiceRow(p, c, 2, Messages.EINVOICE_PEPPOL_ID.toString(), einvoicePeppolId);
-        addEInvoiceRow(p, c, 3, Messages.CONTACT_EORI.toString(), contactEori);
-        addEInvoiceRow(p, c, 4, Messages.EINVOICE_ACCOUNT.toString(), einvoiceAccount);
-        addEInvoiceRow(p, c, 5, Messages.EINVOICE_PAYTERM.toString(), einvoicePayterm);
-        addEInvoiceRow(p, c, 6, Messages.EINVOICE_PAY_IMMEDIATELY.toString(), einvoiceImmediate);
-        addEInvoiceRow(p, c, 7, Messages.COMPANY_SKONTO_PERCENT.toString(), einvoiceSkontoPercent);
-        addEInvoiceRow(p, c, 8, Messages.COMPANY_SKONTO_DAYS.toString(), einvoiceSkontoDays);
+        einvoiceSupplierNumber.setToolTipText(Messages.EINVOICE_SUPPLIER_NUMBER_TOOLTIP.toString());
+        addEInvoiceRow(p, c, 2, Messages.EINVOICE_SUPPLIER_NUMBER.toString(), einvoiceSupplierNumber);
+        addEInvoiceRow(p, c, 3, Messages.EINVOICE_PEPPOL_ID.toString(), einvoicePeppolId);
+        addEInvoiceRow(p, c, 4, Messages.CONTACT_EORI.toString(), contactEori);
+        addEInvoiceRow(p, c, 5, Messages.EINVOICE_ACCOUNT.toString(), einvoiceAccount);
+        addEInvoiceRow(p, c, 6, Messages.EINVOICE_PAYTERM.toString(), einvoicePayterm);
+        addEInvoiceRow(p, c, 7, Messages.EINVOICE_PAY_IMMEDIATELY.toString(), einvoiceImmediate);
+        addEInvoiceRow(p, c, 8, Messages.COMPANY_SKONTO_PERCENT.toString(), einvoiceSkontoPercent);
+        addEInvoiceRow(p, c, 9, Messages.COMPANY_SKONTO_DAYS.toString(), einvoiceSkontoDays);
         mpv5.utils.ui.FieldCheck.attach(einvoicePeppolId, mpv5.utils.export.ZugpferdFile::isValidPeppolId,
                 Messages.EINVOICE_PEPPOL_ID_TOOLTIP.toString(), Messages.EINVOICE_PEPPOL_ID_INVALID.toString());
         mpv5.utils.ui.FieldCheck.attach(contactEori, mpv5.utils.export.ZugpferdFile::isValidEori,
@@ -2299,7 +2302,7 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
         syncPayterm(payterm.getTextField(), einvoicePayterm);
 
         c.gridx = 0;
-        c.gridy = 9;
+        c.gridy = 10;
         c.gridwidth = 2;
         c.weightx = 1;
         c.weighty = 1;
@@ -2412,6 +2415,7 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
             leitweg = "";
         }
         einvoiceLeitweg.setText(leitweg);
+        einvoiceSupplierNumber.setText(mpv5.handler.ContactService.supplierNumber(dataOwner));
         einvoicePeppolId.setText(mpv5.handler.ContactService.peppolId(dataOwner));
         contactEori.setText(mpv5.handler.ContactService.eori(dataOwner));
     }
@@ -2435,6 +2439,7 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
                     einvoiceSkontoDays.getText());
             mpv5.utils.export.ContactProperty.set(dataOwner, mpv5.utils.export.ZugpferdFile.KEY_BUYER_REFERENCE,
                     einvoiceLeitweg.getText());
+            mpv5.handler.ContactService.saveSupplierNumber(dataOwner, einvoiceSupplierNumber.getText());
             mpv5.handler.ContactService.savePeppolId(dataOwner, einvoicePeppolId.getText());
             mpv5.handler.ContactService.saveEori(dataOwner, contactEori.getText());
         } catch (Exception e) {
@@ -2498,12 +2503,16 @@ public class ContactPanel extends javax.swing.JPanel implements DataPanel {
             public void tableChanged(TableModelEvent e) {
 //                Log.Print(String.valueOf(m.getValueAt(e.getLastRow(), 1)).length());
                 if (dataOwner.isExisting()) {
-                    if (String.valueOf(m.getValueAt(e.getLastRow(), 1)).length() == 0) {
+                    if (mpv5.handler.ContactService.isInternalProperty(String.valueOf(m.getValueAt(e.getLastRow(), 0)))) {
+                        //has its own field or function: shown, not changed here
+                        m.removeTableModelListener(this);
+                        properties();
+                    } else if (String.valueOf(m.getValueAt(e.getLastRow(), 1)).length() == 0) {
                         ValueProperty.deleteProperty(dataOwner, String.valueOf(m.getData()[e.getLastRow()][0]));
                         m.removeTableModelListener(this);
                         properties();
                     } else if (e.getColumn() == 1 && m.getValueAt(e.getLastRow(), 0) != null && String.valueOf(m.getValueAt(e.getLastRow(), 0)).length() > 0) {
-                        ValueProperty.addOrUpdateProperty(String.valueOf(m.getData()[e.getLastRow()][0]).replaceAll("[^\\w]", ""), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
+                        ValueProperty.addOrUpdateProperty(ValueProperty.cleanName(String.valueOf(m.getData()[e.getLastRow()][0])), String.valueOf(m.getData()[e.getLastRow()][1]), dataOwner);
                         m.removeTableModelListener(this);
                         properties();
                     }
