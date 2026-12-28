@@ -267,12 +267,6 @@ public final class ModernTheme {
     }
 
     /**
-     * Same as {@link #plain(LabeledTextField)} for combo boxes
-     *
-     * @param field
-     * @return the field
-     */
-    /**
      * A combo box (or the one inside a classic combo box panel) in the height
      * of the modern text fields: the classic ones are fixed at 20 px
      *
@@ -296,8 +290,28 @@ public final class ModernTheme {
         return c;
     }
 
+    /**
+     * The inner control of a classic field gets the height of the modern text
+     * fields (the forms fix it at 20 px, which clips the text) and may take
+     * the full width
+     */
+    private static void fieldHeight(JComponent c) {
+        int h = Math.max(roomy(new javax.swing.JTextField()).getPreferredSize().height, c.getPreferredSize().height);
+        c.setPreferredSize(new java.awt.Dimension(c.getPreferredSize().width, h));
+        c.setMinimumSize(new java.awt.Dimension(c.getMinimumSize().width, h));
+        c.setMaximumSize(new java.awt.Dimension(Short.MAX_VALUE, h));
+    }
+
+    /**
+     * Same as {@link #plain(LabeledTextField)} for combo boxes
+     *
+     * @param field
+     * @return the field
+     */
     public static LabeledCombobox plain(LabeledCombobox field) {
         hideLabels(field);
+        field.setBorder(null);
+        fieldHeight(field.getComboBox());
         field.setPreferredSize(null);
         field.setMinimumSize(null);
         field.setMaximumSize(null);
@@ -312,6 +326,7 @@ public final class ModernTheme {
      */
     public static mpv5.ui.beans.LabeledDateChooser plain(mpv5.ui.beans.LabeledDateChooser field) {
         hideLabels(field);
+        fieldHeight(field.getDateChooser());
         field.setPreferredSize(null);
         field.setMinimumSize(null);
         field.setMaximumSize(null);
