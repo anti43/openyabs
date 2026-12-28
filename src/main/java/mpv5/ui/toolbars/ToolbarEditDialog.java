@@ -20,6 +20,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -93,7 +94,7 @@ public final class ToolbarEditDialog extends JDialog {
     private final JTextField shortcutField = new JTextField();
     private final JButton clearShortcutBtn = new JButton(Messages.TOOLBAR_EDIT_SHORTCUT_CLEAR.toString());
     private final JLabel shortcutStatus = new JLabel(" ");
-    private final PrimaryButton addBtn = new PrimaryButton(Messages.TOOLBAR_EDIT_ADD.toString());
+    private final PrimaryButton addBtn = new PrimaryButton(Messages.TOOLBAR_EDIT_ADD.toString(), "/images/22/edit_add.png");
     private final CardLayout targetCards = new CardLayout();
     private final JPanel targetPanel = new JPanel(targetCards);
 
@@ -124,7 +125,7 @@ public final class ToolbarEditDialog extends JDialog {
         updateShortcutStatus();
 
         setSize(ModernTheme.px(660), ModernTheme.px(640));
-        setMinimumSize(ModernTheme.size(560, 520));
+        setMinimumSize(new Dimension(ModernTheme.px(560), ModernTheme.px(520)));
         setLocationRelativeTo(owner);
     }
 
@@ -176,7 +177,7 @@ public final class ToolbarEditDialog extends JDialog {
         buttonList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         buttonList.setCellRenderer(new CustomButtonRenderer());
         JScrollPane listScroll = new JScrollPane(buttonList);
-        listScroll.setPreferredSize(ModernTheme.size(580, 140));
+        listScroll.setPreferredSize(new Dimension(ModernTheme.px(580), ModernTheme.px(140)));
         JPanel listPanel = new JPanel(new BorderLayout(ModernTheme.px(8), ModernTheme.px(8)));
         listPanel.setOpaque(false);
         listPanel.add(listScroll, BorderLayout.CENTER);
@@ -210,7 +211,7 @@ public final class ToolbarEditDialog extends JDialog {
         scriptArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.max(12, ModernTheme.font(0, Font.PLAIN).getSize())));
         scriptArea.setText("import mpv5.ui.dialogs.*\n\nPopup.notice(\"Hello from toolbar!\")");
         JScrollPane scriptScroll = new JScrollPane(scriptArea);
-        scriptScroll.setPreferredSize(ModernTheme.size(440, 110));
+        scriptScroll.setPreferredSize(new Dimension(ModernTheme.px(440), ModernTheme.px(110)));
         JPanel groovyCardPanel = new JPanel(new BorderLayout(ModernTheme.px(6), ModernTheme.px(6)));
         groovyCardPanel.setOpaque(false);
         groovyCardPanel.add(scriptScroll, BorderLayout.CENTER);
@@ -273,7 +274,7 @@ public final class ToolbarEditDialog extends JDialog {
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), ModernTheme.px(8)));
         footer.setBackground(ModernTheme.background());
-        JButton closeBtn = new JButton(Messages.CLOSE.toString());
+        JButton closeBtn = new JButton(Messages.PLACEHOLDERS_CLOSE.toString());
         closeBtn.addActionListener(e -> dispose());
         footer.add(closeBtn);
 
