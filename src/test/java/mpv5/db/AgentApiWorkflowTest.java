@@ -166,6 +166,12 @@ class AgentApiWorkflowTest {
         confirmAll = true;
         answer = false;
         refused(ToolException.Reason.FORBIDDEN, "convert_document", toInvoice);
+        String shown = asked.get(asked.size() - 1);
+        assertTrue(shown.contains("Create invoice from order") && shown.contains("gross 328.40"), shown);
+        refused(ToolException.Reason.FORBIDDEN, "create_document", "{'type':'offer','contact_id':" + contact
+                + ",'text':'one\\nNet 0.01','due_date':'2099-01-31','positions':[" + lines + "}");
+        shown = asked.get(asked.size() - 1);
+        assertTrue(shown.contains("Text: one Net 0.01\n") && shown.contains("Due date: 2099-01-31"), "all of it, in its line: " + shown);
         assertEquals(1, call("list_documents", "{'type':'invoice'}").path("total").asInt());
         answer = true;
         JsonNode i2 = call("convert_document", toInvoice);

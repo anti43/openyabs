@@ -19,9 +19,11 @@ package org.openyabs.agentapi;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.text.MessageFormat;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.ResourceBundle;
 import mpv5.db.objects.User;
 import mpv5.logging.Log;
 import mpv5.ui.dialogs.Popup;
@@ -60,6 +62,16 @@ public final class AgentTools {
          * @return true only if the user agreed
          */
         boolean approve(String summary);
+
+        /**
+         * @param key of a text in the summary
+         * @param args
+         * @return the text in the language of the user; here English
+         */
+        default String tr(String key, Object... args) {
+            return MessageFormat.format(ResourceBundle.getBundle("org.openyabs.agentapi.i18n.messages_en", java.util.Locale.ROOT,
+                    AgentTools.class.getClassLoader()).getString(key), args);
+        }
     }
 
     /**
@@ -125,7 +137,17 @@ public final class AgentTools {
         this.policy = policy;
         this.approver = approver;
         this.recorder = recorder;
-        AgentService s = new AgentService(this::confirmed);
+        AgentService s = new AgentService(new AgentService.Confirmation() {
+            @Override
+            public void ask(boolean always, String summary) throws ToolException {
+                confirmed(always, summary);
+            }
+
+            @Override
+            public String tr(String key, Object... args) {
+                return approver.tr(key, args);
+            }
+        });
         register(s);
     }
 

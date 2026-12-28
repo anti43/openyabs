@@ -76,6 +76,11 @@ final class AgentService {
     interface Confirmation {
 
         void ask(boolean always, String summary) throws ToolException;
+
+        /**
+         * @return a text for the user, in the language of the user
+         */
+        String tr(String key, Object... args);
     }
 
     private final Confirmation confirmation;
@@ -276,7 +281,7 @@ final class AgentService {
             c.setCname(d.company);
         }
         c.setGroupsids(group());
-        confirmation.ask(false, "Create contact:\n" + lines(contact(c)));
+        confirmation.ask(false, tr("ask.contact.create") + "\n" + lines(contact(c)));
         saved(c.save(), "The contact");
         return contact(load(Context.getContact(), c.__getIDS(), Contact.class, "contact"));
     }
@@ -314,8 +319,8 @@ final class AgentService {
         Context ctx = Context.getContact();
         right(ctx, MPSecurityManager.EDIT);
         ObjectNode before = contact(editable(ctx, id, Contact.class, "contact"));
-        confirmation.ask(false, "Change contact " + before.path("number").asText() + " " + before.path("last_name").asText()
-                + ":\n" + changes(before, a));
+        confirmation.ask(false, tr("ask.contact.change", before.path("number").asText() + " "
+                + oneLine(before.path("last_name").asText())) + "\n" + changes(before, a));
         Contact c = editable(ctx, id, Contact.class, "contact");
         d.into(c);
         save(c, "The contact");
@@ -393,7 +398,7 @@ final class AgentService {
         p.setTaxids(Tax.defaultId());
         p.setGroupsids(group());
         into(a, p);
-        confirmation.ask(false, "Create product:\n" + lines(product(p)));
+        confirmation.ask(false, tr("ask.product.create") + "\n" + lines(product(p)));
         saved(p.save(), "The product");
         return product(load(Context.getProduct(), p.__getIDS(), Product.class, "product"));
     }
@@ -408,8 +413,8 @@ final class AgentService {
         //all values are checked on an object that is thrown away
         into(a, (Product) DatabaseObject.getObject(ctx));
         ObjectNode before = product(editable(ctx, id, Product.class, "product"));
-        confirmation.ask(false, "Change product " + before.path("number").asText() + " " + before.path("name").asText()
-                + ":\n" + changes(before, a));
+        confirmation.ask(false, tr("ask.product.change", before.path("number").asText() + " "
+                + oneLine(before.path("name").asText())) + "\n" + changes(before, a));
         Product p = editable(ctx, id, Product.class, "product");
         into(a, p);
         save(p, "The product");
@@ -516,7 +521,7 @@ final class AgentService {
     private static String display(Contact c) {
         String company = s(c.__getCompany());
         String person = (s(c.__getPrename()) + " " + s(c.__getCname())).trim();
-        return company.isEmpty() || company.equals(person) ? person : company + " (" + person + ")";
+        return oneLine(company.isEmpty() || company.equals(person) ? person : company + " (" + person + ")");
     }
 
     ObjectNode getDocument(Args a) throws Exception {
@@ -681,17 +686,17 @@ final class AgentService {
         return InvoiceMath.totals(lines);
     }
 
-    private static String describe(List<SubItem> l) {
+    private String describe(List<SubItem> l) {
         StringBuilder b = new StringBuilder();
         for (SubItem s : l) {
             b.append("  ").append(plain(s.__getQuantityvalue()).toPlainString()).append(' ').append(s(s.__getMeasure())).append("  ")
-                    .append(shorten(s.__getDescription())).append("  ").append(plain(s.__getExternalvalue()).toPlainString())
+                    .append(oneLine(s.__getDescription())).append("  ").append(plain(s.__getExternalvalue()).toPlainString())
                     .append(s.__getDiscount().signum() == 0 ? "" : "  -" + plain(s.__getDiscount()).toPlainString() + " %")
-                    .append("  (").append(plain(s.__getTaxpercentvalue()).toPlainString()).append(" % VAT)\n");
+                    .append("  (").append(plain(s.__getTaxpercentvalue()).toPlainString()).append(" % ").append(tr("ask.vat")).append(")\n");
         }
         InvoiceMath.Totals t = totals(l);
-        return b.append("Net ").append(money(t.net).toPlainString()).append(", VAT ").append(money(t.tax).toPlainString())
-                .append(", gross ").append(money(t.gross).toPlainString()).toString();
+        return b.append(tr("ask.totals", money(t.net).toPlainString(), money(t.tax).toPlainString(),
+                money(t.gross).toPlainString())).toString();
     }
 
     /**
@@ -727,7 +732,8 @@ final class AgentService {
         LocalDate service = a.date("service_date");
         LocalDate due = a.date("due_date");
         List<SubItem> positions = newPositions(a, customer);
-        confirmation.ask(false, "Create " + typeName(type) + " for " + display(customer) + ":\n" + describe(positions));
+        confirmation.ask(false, tr("ask.document.create", kind(type), display(customer)) + "\n"
+                + given(a, "title", "text", "service_date", "due_date") + describe(positions));
 
         Item i = ContactService.newItem(customer, type);
         i.setIntstatus(Item.STATUS_QUEUED);
@@ -783,8 +789,8 @@ final class AgentService {
         ObjectNode before = summary(i);
         before.put("text", s(i.__getDescription()));
         before.put("service_date", day(i.__getDatetodo()));
-        confirmation.ask(false, "Change " + typeName(type) + " " + s(i.__getCnumber()) + " for " + customer(i) + ":\n"
-                + changes(before, a) + (next == null ? "" : "New positions:\n" + describe(next)));
+        confirmation.ask(false, tr("ask.document.change", kind(type), s(i.__getCnumber()), customer(i)) + "\n"
+                + changes(before, a) + (next == null ? "" : tr("ask.positions") + "\n" + describe(next)));
 
         //again: the user may have worked with it while the dialog was open
         i = changeable(ctx, id);
@@ -844,8 +850,8 @@ final class AgentService {
         right(ItemService.contextOf(to), MPSecurityManager.CREATE_OR_DELETE);
         refuseAutomaticFiles(to);
         Item source = convertible(ctx, id);
-        confirmation.ask(false, "Create " + typeName(to) + " from " + typeName(from) + " " + s(source.__getCnumber()) + " for "
-                + customer(source) + ":\n" + describe(positions(source)));
+        confirmation.ask(false, tr("ask.document.convert", kind(to), kind(from), s(source.__getCnumber()), customer(source))
+                + "\n" + given(a, "service_date") + describe(positions(source)));
         source = convertible(ctx, id);
         mpv5.utils.models.MPTableModel model = SubItem.toModel(positions(source).toArray(new SubItem[0]), true);
         Item i = to == Item.TYPE_ORDER ? ItemService.toOrder(source, model)
@@ -924,12 +930,12 @@ final class AgentService {
         right(ctx, MPSecurityManager.EDIT);
         Item i = payable(ctx, id, amount);
         BigDecimal rest = Payments.open(i).subtract(amount);
-        StringBuilder b = new StringBuilder("Record payment of ").append(money(amount).toPlainString()).append(" on ").append(date)
-                .append(" for ").append(typeName(type)).append(' ').append(s(i.__getCnumber())).append(", ").append(customer(i))
-                .append(".\nStill open afterwards: ").append(money(rest).toPlainString());
+        StringBuilder b = new StringBuilder(tr("ask.payment", money(amount).toPlainString(), date.toString(),
+                kind(type), s(i.__getCnumber()), customer(i))).append('\n').append(given(a, "note"))
+                .append(tr("ask.payment.rest", money(rest).toPlainString()));
         if (rest.signum() == 0) {
             String notice = ExtensionManager.instance().lockOnPaidNotice(i);
-            b.append("\nThe invoice becomes paid.").append(notice == null ? "" : "\n\n" + notice);
+            b.append('\n').append(tr("ask.payment.paid")).append(notice == null ? "" : "\n\n" + notice);
         }
         confirmation.ask(true, b.toString());
         i = payable(ctx, id, amount);
@@ -1103,31 +1109,58 @@ final class AgentService {
     /**
      * The given simple fields with their old value, for the confirmation
      */
-    private static String changes(ObjectNode before, Args a) {
+    private String changes(ObjectNode before, Args a) {
         StringBuilder b = new StringBuilder();
         before.fieldNames().forEachRemaining(k -> {
             if (a.has(k) && !k.endsWith("_id") && !k.equals("type") || k.equals("vat_id") && a.has(k)) {
-                b.append("  ").append(k).append(": ").append(shorten(before.path(k).asText())).append(" -> ")
-                        .append(shorten(a.raw(k).asText())).append('\n');
+                b.append("  ").append(tr("field." + k)).append(": ").append(value(before.path(k))).append(" \u2192 ")
+                        .append(value(a.raw(k))).append('\n');
             }
         });
         return b.toString();
     }
 
-    private static String lines(ObjectNode n) {
+    /**
+     * The given fields of a new document, for the confirmation
+     */
+    private String given(Args a, String... fields) {
+        StringBuilder b = new StringBuilder();
+        for (String k : fields) {
+            if (a.has(k)) {
+                b.append("  ").append(tr("field." + k)).append(": ").append(value(a.raw(k))).append('\n');
+            }
+        }
+        return b.toString();
+    }
+
+    private String value(com.fasterxml.jackson.databind.JsonNode n) {
+        return n.isBoolean() ? tr(n.asBoolean() ? "ask.yes" : "ask.no") : oneLine(n.asText());
+    }
+
+    private String kind(int type) {
+        return tr("type." + typeName(type));
+    }
+
+    private String tr(String key, Object... args) {
+        return confirmation.tr(key, args);
+    }
+
+    private String lines(ObjectNode n) {
         StringBuilder b = new StringBuilder();
         n.fieldNames().forEachRemaining(k -> {
             String v = n.get(k).asText();
             if (!v.isEmpty() && !k.endsWith("_id") || k.equals("vat_id") && !v.isEmpty()) {
-                b.append("  ").append(k).append(": ").append(shorten(v)).append('\n');
+                b.append("  ").append(tr("field." + k)).append(": ").append(value(n.get(k))).append('\n');
             }
         });
         return b.toString();
     }
 
-    private static String shorten(String s) {
-        String t = s(s).replaceAll("\\s+", " ");
-        return t.length() <= 120 ? t : t.substring(0, 119) + "\u2026";
+    /**
+     * In one line: a value can not look like further lines of the confirmation
+     */
+    private static String oneLine(String s) {
+        return s(s).replaceAll("[\\s\\p{Cntrl}\\p{Cf}\u2028\u2029]+", " ").trim();
     }
 
     private static boolean same(String a, String b) {

@@ -47,6 +47,11 @@ final class ApprovalDialog implements AgentTools.Approver {
     }
 
     @Override
+    public String tr(String key, Object... args) {
+        return yabs.tr(key, args);
+    }
+
+    @Override
     public boolean approve(String summary) {
         if (GraphicsEnvironment.isHeadless() || SwingUtilities.isEventDispatchThread()) {
             return false;

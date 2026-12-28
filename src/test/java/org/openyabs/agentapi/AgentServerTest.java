@@ -193,6 +193,35 @@ class AgentServerTest {
         assertTrue(bridge(dir, url, KEY, call).at("/result/content/0/text").asText().contains("not running"));
     }
 
+    @Test
+    void textsInBothLanguages() throws Exception {
+        java.util.Properties en = texts(AgentApiPlugin.I18N_EN);
+        java.util.Properties de = texts(AgentApiPlugin.I18N_DE);
+        assertEquals(new TreeSet<Object>(en.keySet()), new TreeSet<Object>(de.keySet()));
+        //the user confirms changes: each field an agent can set has a name
+        for (AgentTools.Tool t : tools.available()) {
+            if (t.writes) {
+                t.schema.path("properties").fieldNames().forEachRemaining(f -> {
+                    if (!Set.of("contact_id", "product_id", "document_id", "type", "from_type", "to_type", "positions",
+                            "amount", "date", "allow_duplicate").contains(f)) {
+                        assertTrue(en.containsKey("field." + f), t.name + " " + f);
+                    }
+                });
+            }
+        }
+        for (String k : AgentService.READ_TYPES) {
+            assertTrue(en.containsKey("type." + k), k);
+        }
+    }
+
+    private static java.util.Properties texts(String path) throws Exception {
+        java.util.Properties p = new java.util.Properties();
+        try (InputStreamReader r = new InputStreamReader(AgentServerTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+            p.load(r);
+        }
+        return p;
+    }
+
     private static boolean hasNode() {
         try {
             return new ProcessBuilder("node", "--version").start().waitFor() == 0;
