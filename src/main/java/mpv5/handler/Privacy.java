@@ -527,11 +527,16 @@ public final class Privacy {
      */
     public static String whyKeep(Context c, int id) {
         try {
-            if (c.equals(Context.getContact())) {
+            //by table: a table has several contexts (contacts: also customer, supplier etc.), and the
+            //id of any other record must not be looked up as an invoice
+            if (Context.getContact().getDbIdentity().equalsIgnoreCase(c.getDbIdentity())) {
                 Contact contact = (Contact) DatabaseObject.getObject(Context.getContact(), id, true);
                 Report r = check(contact);
                 return r.expired(new Date()) ? null : String.format(Messages.PRIVACY_KEEP_CONTACT.toString(),
                         contact.__getCname(), DateConverter.getDefDateString(r.keepUntil));
+            }
+            if (!Context.getInvoice().getDbIdentity().equalsIgnoreCase(c.getDbIdentity())) {
+                return null;
             }
             for (Object[] row : rows("SELECT ids, inttype, cnumber, dateadded, intstatus, reforderids FROM items WHERE ids = " + id)) {
                 int type = toInt(row[1]);

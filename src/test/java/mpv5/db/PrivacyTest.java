@@ -134,6 +134,8 @@ class PrivacyTest {
         //the trash does not delete what must be kept
         assertNotNull(Privacy.whyKeep(Context.getContact(), c.__getIDS()));
         assertNotNull(Privacy.whyKeep(Context.getInvoice(), paid.__getIDS()));
+        assertNotNull(Privacy.whyKeep(Context.getCustomer(), c.__getIDS()), "any context of the contacts");
+        assertNull(Privacy.whyKeep(Context.getProduct(), paid.__getIDS()), "a product with the id of an invoice");
         assertFalse(TrashHandler.deleteFinally("contacts", c.__getIDS(), "test"));
         assertFalse(TrashHandler.deleteFinally("items", paid.__getIDS(), "test"));
         assertEquals(1, count("SELECT COUNT(*) FROM items WHERE ids = " + paid.__getIDS()));

@@ -198,6 +198,7 @@ public final class ContactProperty {
             }
         }
         if (v.isEmpty()) {
+            DatabaseObject.invalidateFormFieldsCache();
             return;
         }
         DatabaseObject canonical = owner;
@@ -209,5 +210,7 @@ public final class ContactProperty {
             }
         }
         ValueProperty.addOrUpdateProperty(key, v, canonical);
+        //template fields (e.g. item.suppliernumber) read before have the old value
+        DatabaseObject.invalidateFormFieldsCache();
     }
 }
