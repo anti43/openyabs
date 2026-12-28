@@ -793,7 +793,7 @@
             <li><a href="#einvoicing">E-Invoicing (EN 16931)</a></li>
             <li><a href="#gobd">GoBD Compliance</a></li>
             <li><a href="#pos">POS Cash Register</a></li>
-            <li><a href="#plugins">Groovy Plugins</a></li>
+            <li><a href="#plugins">Plugins &amp; Extensions</a></li>
             <li><a href="#docs">Wiki Documentation</a></li>
             <li><a href="#faq">FAQ &amp; Support</a></li>
             <li><a href="#license">License</a></li>
@@ -1186,8 +1186,68 @@ yabs.bat        # Windows</code></pre>
       </section>
 
       <section id="plugins" class="doc-section">
-        <h2>Groovy Plugins &amp; Industry Extensions</h2>
-        <p>Extend YaBS with single-file Groovy scripts or official industry plugins (DATEV Export, GoBD, Price Lists, Skilled Trades, Car Workshop, Associations, Naturopaths) in the <code>plugins/</code> folder:</p>
+        <h2>Plugins &amp; Industry Extensions</h2>
+        <p>OpenYaBS keeps country- and industry-specific requirements outside the core and ships them as self-contained Java plugins in the <code>plugins/</code> folder and in the <code>openyabs-plugins-&lt;version&gt;.zip</code> asset on <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer">GitHub Releases</a>. Install any <code>.jar</code> or <code>.groovy</code> plugin via <strong>Settings › Plugins</strong> (or drag &amp; drop).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Plugin</th><th>JAR</th><th>What it adds</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/GoBD-plugin-(EN)"><strong>GoBD Compliance</strong></a></td>
+                <td><code>gobd-compliance.jar</code></td>
+                <td>German GoBD immutability, finalizing on export, archived original PDFs, SHA-256 hash chains, read-only Z1 auditor view, and Z3 IDEA/GDPdU export.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/DATEV-export-(EN)"><strong>DATEV Export</strong></a></td>
+                <td><code>datev.jar</code></td>
+                <td>German DATEV posting batch (EXTF 700, v13), debtor/creditor master data (Cat. 16, v5), and document package (XML-Schnittstelle online 6.0) for SKR03/SKR04 plus tax-adviser ZIP export.</td>
+              </tr>
+              <tr>
+                <td><strong>Price Lists</strong></td>
+                <td><code>pricelist.jar</code></td>
+                <td>Customer-specific price lists with tiered/quantity pricing, product-group discounts, validity dates, PDF export, and automatic price lookup in quotes, orders, and invoices.</td>
+              </tr>
+              <tr>
+                <td><strong>GmbH</strong></td>
+                <td><code>gmbh.jar</code></td>
+                <td>Mandatory German GmbH legal details (register court, HRB number, managing directors) on all documents with pre-send checks, demo invoice template, and advance VAT return (UStVA) check from the journal.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Skilled-trades-plugin-(EN)"><strong>Skilled Trades (Handwerk)</strong></a></td>
+                <td><code>handwerk.jar</code></td>
+                <td>Construction sites, § 35a / § 14b / § 13b / § 48b compliance, VOB/B &amp; BGB retention/warranty, GAEB DA XML / GAEB 90 / CSV bills of quantities, DATANORM 4/5, site measurements, and time sheets.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Car-repair-shop-plugin-(EN)"><strong>Car Repair Shop (Kfz-Werkstatt)</strong></a></td>
+                <td><code>workshop.jar</code></td>
+                <td>Vehicle management, repair orders, labor units (AW), tire storage (§ 688 BGB), HU/AU inspection reminders, and DE/EN <code>.fodt</code> templates.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Association-plugin-(EN)"><strong>Association (Verein e.V.)</strong></a></td>
+                <td><code>verein.jar</code></td>
+                <td>German non-profit association (e.V.) management: member tiers, annual SEPA dues batch run, BMF donation receipts (§ 10b EStG), and 4-sphere tax summary (2026 law).</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Heilpraktiker-plugin-(EN)"><strong>Heilpraktiker (Naturopath)</strong></a></td>
+                <td><code>heilpraktiker.jar</code></td>
+                <td>Official German GebüH 85/2002 fee catalog (144 codes), ICD-10-GM diagnoses, PKV/Beihilfe validation, § 4 Nr. 14 UStG VAT exemption, and invoice template.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Short-term-employment-plugin-(EN)"><strong>Short-Term Employment</strong></a></td>
+                <td><code>openyabs-kurzfristige-beschaeftigung.jar</code></td>
+                <td>German short-term/seasonal workers (kurzfristige Beschäftigung): 70-day limit, minimum wage, flat tax, U1/U2/U3 levies, payslips, time sheets, GoBD archive, and hand-over to SV-Meldeportal, ELSTER, and DATEV.</td>
+              </tr>
+              <tr>
+                <td><a href="https://anti43.github.io/openyabs/wiki/Demo-data-plugin-(EN)"><strong>Demo Data</strong></a></td>
+                <td><code>demodaten.jar</code></td>
+                <td>Sample customers, products with images, invoices (including ZUGFeRD e-invoice by email), quote, expenses, and mail template for trying YaBS, training, and screenshots.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>You can also extend YaBS with single-file Groovy scripts in the <code>plugins/</code> folder:</p>
         <div class="code-wrap">
           <button type="button" class="copy-btn" data-copy-code>Copy</button>
           <pre><code>// Example Groovy plugin hook in YaBS
@@ -1195,6 +1255,7 @@ plugin.onInvoiceCreated { invoice -&gt;
     println "New invoice issued: ${invoice.number} for ${invoice.total}"
 }</code></pre>
         </div>
+        <p style="font-size: 0.875rem; color: var(--text-muted);">More in the wiki: <a href="https://anti43.github.io/openyabs/wiki/Plugins-(EN)">Plugins overview (EN)</a> · <a href="https://anti43.github.io/openyabs/wiki/Writing-plugins-(EN)">Writing plugins (Java &amp; Groovy)</a> · <a href="https://anti43.github.io/openyabs/wiki/Scripts-(EN)">Scripts</a>.</p>
       </section>
 
       <section id="docs" class="doc-section">
@@ -1259,7 +1320,7 @@ plugin.onInvoiceCreated { invoice -&gt;
         <li><a href="#einvoicing">E-Rechnung (EN 16931)</a></li>
         <li><a href="#gobd">GoBD-Plugin</a></li>
         <li><a href="#pos">Kassenmodul (POS)</a></li>
-        <li><a href="#plugins">Groovy-Plugins</a></li>
+        <li><a href="#plugins">Plugins &amp; Module</a></li>
         <li><a href="#docs">Wiki-Dokumentation</a></li>
         <li><a href="#faq">FAQ &amp; Hilfe</a></li>
         <li><a href="#license">Lizenz</a></li>
@@ -1651,8 +1712,68 @@ yabs.bat        # Windows</code></pre>
     </section>
 
     <section id="plugins" class="doc-section">
-      <h2>Groovy-Plugins &amp; Branchenmodule</h2>
-      <p>Erweitern Sie YaBS mit einzelnen Groovy-Skripten oder fertigen Branchen- und Steuer-Plugins (DATEV-Export, GoBD, Preislisten, Handwerk, Kfz-Werkstatt, Vereinsverwaltung, Heilpraktiker, Kurzfristige Beschäftigung) im Ordner <code>plugins/</code>:</p>
+      <h2>Plugins &amp; Branchenmodule</h2>
+      <p>OpenYaBS hält länder- und branchenspezifische Anforderungen bewusst außerhalb des Kerns und stellt sie als eigenständige Java-Plugins im Ordner <code>plugins/</code> sowie gebündelt als <code>openyabs-plugins-&lt;version&gt;.zip</code> in den <a href="https://github.com/anti43/openyabs/releases" target="_blank" rel="noreferrer">GitHub Releases</a> bereit. Installation per <strong>Einstellungen › Plugins</strong> (<code>.jar</code> oder <code>.groovy</code> importieren oder per Drag &amp; Drop).</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Plugin</th><th>JAR</th><th>Funktionen</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/GoBD-Plugin"><strong>GoBD-Plugin</strong></a></td>
+              <td><code>gobd-compliance.jar</code></td>
+              <td>GoBD-Festschreibung beim Export, archivierte Originale, SHA-256-Hash-Ketten, schreibgeschützte Z1-Prüferansicht und Z3-Export (IDEA/GDPdU).</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/DATEV-Export"><strong>DATEV-Export</strong></a></td>
+              <td><code>datev.jar</code></td>
+              <td>DATEV-Buchungsstapel (EXTF 700, v13), Stammdaten Debitoren/Kreditoren (Kat. 16, v5) und Belegpaket (XML-Schnittstelle online 6.0) für SKR03/SKR04 inkl. Steuerberater-ZIP.</td>
+            </tr>
+            <tr>
+              <td><strong>Preislisten</strong></td>
+              <td><code>pricelist.jar</code></td>
+              <td>Individuelle Kunden-Preislisten mit Staffelpreisen, Artikelgruppen-Rabatten, Gültigkeitszeiträumen, PDF-Versand und automatischer Preisübernahme in Angeboten, Aufträgen und Rechnungen.</td>
+            </tr>
+            <tr>
+              <td><strong>GmbH</strong></td>
+              <td><code>gmbh.jar</code></td>
+              <td>Pflichtangaben einer GmbH (Sitz, Registergericht, HRB-Nummer, Geschäftsführer) auf allen Belegen inkl. Prüfung vor dem Versand, Demo-Rechnungsvorlage und Kontrolle der Umsatzsteuer-Voranmeldung (UStVA) im Journal.</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Handwerker-Plugin"><strong>Handwerker-Plugin</strong></a></td>
+              <td><code>handwerk.jar</code></td>
+              <td>Baustellen, § 35a-/§ 14b-/§ 13b-/§ 48b-Compliance, VOB/B &amp; BGB (Sicherheitseinbehalt/Gewährleistung), GAEB DA XML / GAEB 90 / CSV-LV, DATANORM 4/5, Aufmaß und Stundenzettel.</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Kfz-Werkstatt-Plugin"><strong>Kfz-Werkstatt-Plugin</strong></a></td>
+              <td><code>workshop.jar</code></td>
+              <td>Fahrzeugverwaltung, Werkstattaufträge, Arbeitswerte (AW), Reifeneinlagerung (§ 688 BGB), HU/AU-Termine und DE/EN-Vorlagen.</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Vereinsverwaltung-Plugin"><strong>Vereinsverwaltung-Plugin (e.V.)</strong></a></td>
+              <td><code>verein.jar</code></td>
+              <td>Mitgliederverwaltung für Vereine (e.V.), Beitragsstufen, jährlicher SEPA-Beitragslauf, BMF-Zuwendungsbestätigungen (§ 10b EStG) und 4-Sphären-Auswertung (Stand 2026).</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Heilpraktiker-Plugin"><strong>Heilpraktiker-Plugin</strong></a></td>
+              <td><code>heilpraktiker.jar</code></td>
+              <td>Offizieller GebüH-85/2002-Katalog (144 Ziffern), ICD-10-GM-Diagnosen, PKV/Beihilfe-Prüfung, § 4 Nr. 14 UStG und Rechnungsvorlage.</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Kurzfristige-Beschaeftigung-Plugin"><strong>Kurzfristige Beschäftigung</strong></a></td>
+              <td><code>openyabs-kurzfristige-beschaeftigung.jar</code></td>
+              <td>Aushilfen (kurzfristige Beschäftigung): 70-Tage-Grenze, Mindestlohn, Pauschalsteuer, U1/U2/U3, Entgeltabrechnung, Arbeitszeitnachweis, GoBD-Archiv sowie Übergabe an SV-Meldeportal, ELSTER und DATEV.</td>
+            </tr>
+            <tr>
+              <td><a href="https://anti43.github.io/openyabs/wiki/Demodaten-Plugin"><strong>Demodaten-Plugin</strong></a></td>
+              <td><code>demodaten.jar</code></td>
+              <td>Beispielkunden, Artikel mit Produktbildern, Rechnungen (inkl. ZUGFeRD-E-Rechnung per Mail), Angebot, Ausgaben und Mailvorlage zum Ausprobieren, für Schulungen und Screenshots.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Zusätzlich lässt sich YaBS mit einzelnen Groovy-Skripten im Ordner <code>plugins/</code> erweitern:</p>
       <div class="code-wrap">
         <button type="button" class="copy-btn" data-copy-code>Kopieren</button>
         <pre><code>// Beispiel eines Groovy-Plugins in YaBS
@@ -1660,6 +1781,7 @@ plugin.onInvoiceCreated { invoice -&gt;
     println "Neue Rechnung erstellt: ${invoice.number} über ${invoice.total}"
 }</code></pre>
       </div>
+      <p style="font-size: 0.875rem; color: var(--text-muted);">Mehr im Wiki: <a href="https://anti43.github.io/openyabs/wiki/Plugins">Plugins-Übersicht (DE)</a> · <a href="https://anti43.github.io/openyabs/wiki/Plugins-schreiben">Plugins schreiben (Java &amp; Groovy)</a> · <a href="https://anti43.github.io/openyabs/wiki/Skripte">Skripte</a>.</p>
     </section>
 
     <section id="docs" class="doc-section">
