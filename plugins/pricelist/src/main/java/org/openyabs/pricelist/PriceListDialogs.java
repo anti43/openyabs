@@ -247,15 +247,24 @@ final class PriceListDialogs {
         card.row(Card.field(yabs.tr("field.name"), name));
         card.row(Card.field(yabs.tr("field.basis"), basis));
         card.addFull(info);
-        card.row(Card.field(yabs.tr("field.source"), source));
-        card.row(Card.field(yabs.tr("field.discount"), discount), Card.field(yabs.tr("field.change"), change));
+
+        final Card discountRow = new Card(null).flat();
+        discountRow.row(Card.field(yabs.tr("field.discount"), discount));
+        final Card copyRow = new Card(null).flat();
+        copyRow.row(Card.field(yabs.tr("field.source"), source, 2), Card.field(yabs.tr("field.change"), change));
+        card.addFull(discountRow);
+        card.addFull(copyRow);
         validity.addTo(card, yabs);
+
         Runnable update = () -> {
             Basis b = Basis.values()[basis.getSelectedIndex()];
-            discount.setEnabled(b == Basis.DISCOUNT);
-            source.setEnabled(b == Basis.COPY);
-            change.setEnabled(b == Basis.COPY);
+            discountRow.setVisible(b == Basis.DISCOUNT);
+            copyRow.setVisible(b == Basis.COPY);
             info.setText(yabs.tr("basis." + b.name() + ".info"));
+            Window win = SwingUtilities.getWindowAncestor(card);
+            if (win != null) {
+                win.pack();
+            }
         };
         basis.addActionListener(e -> update.run());
         update.run();

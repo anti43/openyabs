@@ -19,6 +19,8 @@ package org.openyabs.pricelist;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -29,20 +31,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.ui.modern.Applets;
+import mpv5.ui.modern.ChipToggle;
 import mpv5.ui.modern.ModernTheme;
+import mpv5.ui.modern.WrapLayout;
 import org.openyabs.pricelist.PriceListDialogs.BulkChange;
 import org.openyabs.pricelist.PriceListService.Catalog;
 import org.openyabs.pricelist.PriceRules.Article;
@@ -87,53 +95,110 @@ final class PriceTable extends JPanel {
     private final boolean editable;
     private final Runnable changed;
     private final JTextField filter = ModernTheme.roomy(new JTextField(16));
-    private final JComboBox<String> view = ModernTheme.roomyCombo(new JComboBox<String>());
+    private final JComboBox<GroupItem> groupFilter = ModernTheme.roomyCombo(new JComboBox<GroupItem>());
+    private final ChipToggle chipAll;
+    private final ChipToggle chipListed;
+    private final ChipToggle chipOwn;
+    private int viewMode = 0; // 0 = all, 1 = listed, 2 = own
+    private final JButton discountsButton;
     private final JButton tier;
     private final JButton remove;
     private final JButton bulk;
     private final JLabel empty = new JLabel("", SwingConstants.CENTER);
+    private final JLabel summary = new JLabel(" ");
+    private final JLabel lossWarning = new JLabel(" ");
     private final Model model = new Model();
     private final JTable table = new JTable();
     private PriceList list;
     private Catalog catalog = new Catalog();
     private Map<Integer, List<Entry>> entries = new HashMap<Integer, List<Entry>>();
     private List<Row> rows = new ArrayList<Row>();
+    private boolean updatingGroups;
+
+    private static final class GroupItem {
+
+        final int id;
+        final String label;
+
+        GroupItem(int id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
 
     /**
      * @param editable may this user change prices (and see costs)
      * @param changed called after each change
+     * @param onDiscounts called when the user clicks the inline discounts button (may be null)
      */
-    PriceTable(ExtensionContext yabs, boolean editable, Runnable changed) {
-        super(new BorderLayout(0, ModernTheme.px(6)));
+    PriceTable(ExtensionContext yabs, boolean editable, Runnable changed, Runnable onDiscounts) {
+        super(new BorderLayout(0, ModernTheme.px(8)));
         this.yabs = yabs;
         this.editable = editable;
         this.changed = changed;
         setOpaque(false);
-        setBorder(ModernTheme.padding(8, 0));
-        for (String s : new String[]{"view.all", "view.listed", "view.own"}) {
-            view.addItem(yabs.tr(s));
-        }
-        view.setPrototypeDisplayValue(yabs.tr("view.listed") + "MMM");
+
+        chipAll = new ChipToggle(yabs.tr("view.all"));
+        chipListed = new ChipToggle(yabs.tr("view.listed"));
+        chipOwn = new ChipToggle(yabs.tr("view.own"));
+        ButtonGroup bg = new ButtonGroup();
+        bg.add(chipAll);
+        bg.add(chipListed);
+        bg.add(chipOwn);
+        chipAll.setSelected(true);
+        chipAll.addActionListener(e -> {
+            viewMode = 0;
+            rebuild();
+        });
+        chipListed.addActionListener(e -> {
+            viewMode = 1;
+            rebuild();
+        });
+        chipOwn.addActionListener(e -> {
+            viewMode = 2;
+            rebuild();
+        });
+
         filter.putClientProperty("JTextField.placeholderText", yabs.tr("search.articles"));
         filter.setToolTipText(yabs.tr("search.articles"));
-        tier = new JButton(yabs.tr("tier.add"));
-        remove = new JButton(yabs.tr("price.remove"));
-        bulk = new JButton(yabs.tr("bulk.button"));
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
+        groupFilter.setPrototypeDisplayValue(new GroupItem(0, yabs.tr("filter.allGroups") + "MM"));
+
+        discountsButton = ModernTheme.keyboardFocusable(new JButton(yabs.tr("prices.discountsBtn")));
+        tier = ModernTheme.keyboardFocusable(new JButton(yabs.tr("tier.add")));
+        remove = ModernTheme.keyboardFocusable(new JButton(yabs.tr("price.remove")));
+        bulk = ModernTheme.keyboardFocusable(new JButton(yabs.tr("bulk.button")));
+
+        JPanel left = new JPanel(new WrapLayout(FlowLayout.LEFT, ModernTheme.px(6), ModernTheme.px(2)));
         left.setOpaque(false);
-        left.add(new JLabel(yabs.tr("search")));
+        left.add(chipAll);
+        left.add(chipListed);
+        left.add(chipOwn);
+        left.add(groupFilter);
         left.add(filter);
-        left.add(view);
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+
+        JPanel right = new JPanel(new WrapLayout(FlowLayout.RIGHT, ModernTheme.px(6), ModernTheme.px(2)));
         right.setOpaque(false);
         if (editable) {
+            if (onDiscounts != null) {
+                discountsButton.addActionListener(e -> {
+                    stopEditing();
+                    onDiscounts.run();
+                });
+                right.add(discountsButton);
+            }
             right.add(bulk);
             right.add(tier);
             right.add(remove);
         }
-        JPanel top = new JPanel(new BorderLayout());
+
+        JPanel top = new JPanel(new BorderLayout(ModernTheme.px(8), ModernTheme.px(4)));
         top.setOpaque(false);
-        top.add(left, BorderLayout.WEST);
+        top.add(left, BorderLayout.CENTER);
         top.add(right, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
@@ -145,18 +210,49 @@ final class PriceTable extends JPanel {
         for (int i = 0; i < width.length && i < table.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(ModernTheme.px(width[i]));
         }
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        if (editable) {
+            table.registerKeyboardAction(e -> {
+                if (!table.isEditing()) {
+                    removeSelected();
+                }
+            }, KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        }
+
+        JScrollPane sp = new JScrollPane(table);
+        sp.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        add(sp, BorderLayout.CENTER);
+
         empty.setForeground(ModernTheme.muted());
-        add(empty, BorderLayout.SOUTH);
+        empty.setBorder(ModernTheme.padding(6, 0));
+        summary.setFont(ModernTheme.font(-1, Font.PLAIN));
+        summary.setForeground(ModernTheme.muted());
+        lossWarning.setFont(ModernTheme.font(-1, Font.BOLD));
+        lossWarning.setForeground(Applets.DANGER);
+
+        JPanel footer = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+        footer.setOpaque(false);
+        footer.add(summary, BorderLayout.WEST);
+        footer.add(lossWarning, BorderLayout.EAST);
+        footer.add(empty, BorderLayout.NORTH);
+        add(footer, BorderLayout.SOUTH);
         empty.setVisible(false);
 
         PriceListDialogs.onType(filter, this::rebuild);
-        view.addActionListener(e -> rebuild());
+        groupFilter.addActionListener(e -> {
+            if (!updatingGroups) {
+                rebuild();
+            }
+        });
         table.getSelectionModel().addListSelectionListener(e -> buttons());
         tier.addActionListener(e -> addTier());
         remove.addActionListener(e -> removeSelected());
         bulk.addActionListener(e -> changeSelected());
         buttons();
+    }
+
+    void focusSearch() {
+        filter.requestFocusInWindow();
+        filter.selectAll();
     }
 
     void setList(PriceList l, Catalog c) throws SQLException {
@@ -165,16 +261,49 @@ final class PriceTable extends JPanel {
         list = l;
         catalog = c;
         entries = l == null ? new HashMap<Integer, List<Entry>>() : PriceListStore.entries(PriceListStore.connection(), l.id, 0);
+        populateGroups();
         if (other) {
             filter.setText("");
-            //a list with a discount on everything shows everything anyway
-            view.setSelectedIndex(entries.isEmpty() ? 0 : 1);
+            viewMode = entries.isEmpty() ? 0 : 1;
+            selectViewChip(viewMode);
         }
         rebuild();
     }
 
+    private void populateGroups() {
+        updatingGroups = true;
+        GroupItem prev = (GroupItem) groupFilter.getSelectedItem();
+        int prevId = prev == null ? 0 : prev.id;
+        groupFilter.removeAllItems();
+        groupFilter.addItem(new GroupItem(0, yabs.tr("filter.allGroups")));
+        List<Map.Entry<Integer, String>> sorted = new ArrayList<Map.Entry<Integer, String>>(catalog.groups.entrySet());
+        sorted.sort((a, b) -> a.getValue().compareToIgnoreCase(b.getValue()));
+        int toSelect = 0;
+        for (Map.Entry<Integer, String> e : sorted) {
+            groupFilter.addItem(new GroupItem(e.getKey(), e.getValue()));
+            if (e.getKey() == prevId) {
+                toSelect = groupFilter.getItemCount() - 1;
+            }
+        }
+        groupFilter.setSelectedIndex(toSelect);
+        groupFilter.setVisible(!sorted.isEmpty());
+        updatingGroups = false;
+    }
+
+    private void selectViewChip(int mode) {
+        if (mode == 0) {
+            chipAll.setSelected(true);
+        } else if (mode == 1) {
+            chipListed.setSelected(true);
+        } else {
+            chipOwn.setSelected(true);
+        }
+    }
+
     void focusPrices() {
-        view.setSelectedIndex(0);
+        viewMode = 0;
+        selectViewChip(0);
+        rebuild();
         if (!rows.isEmpty()) {
             table.changeSelection(0, PRICE, false, false);
         }
@@ -211,24 +340,71 @@ final class PriceTable extends JPanel {
         return r;
     }
 
+    private boolean matchesGroup(Article a, int groupId) {
+        if (groupId <= 0) {
+            return true;
+        }
+        int g = a.groupId;
+        for (int depth = 0; g > 0 && depth < 50; depth++) {
+            if (g == groupId) {
+                return true;
+            }
+            Integer up = catalog.parents.get(g);
+            g = up == null || up == g ? 0 : up;
+        }
+        return false;
+    }
+
     private void rebuild() {
         List<Row> selected = selected();
         int column = table.getSelectedColumn();
         rows = new ArrayList<Row>();
+        int totalArticles = catalog.articles.size();
+        int listedArticles = 0;
+        int ownArticles = 0;
+        int belowCost = 0;
+
+        GroupItem gi = (GroupItem) groupFilter.getSelectedItem();
+        int selectedGroup = gi == null ? 0 : gi.id;
+
         if (list != null) {
             String[] words = filter.getText().toLowerCase(Locale.ROOT).trim().split("\\s+");
-            int v = view.getSelectedIndex();
             for (Article a : catalog.articles) {
                 List<Entry> own = own(a);
-                if (v == 2 && own.isEmpty() || !PriceListDialogs.matches(a.number + " " + a.name + " " + a.group, words)) {
+                List<Row> r = rows(list, own, a, catalog.parents);
+                boolean isListed = r.size() > 1 || r.get(0).price != null;
+                boolean isOwn = !own.isEmpty();
+                if (isListed) {
+                    listedArticles++;
+                }
+                if (isOwn) {
+                    ownArticles++;
+                }
+                for (Row row : r) {
+                    if (a.cost.signum() > 0 && row.price != null && row.price.compareTo(a.cost) < 0) {
+                        belowCost++;
+                        break;
+                    }
+                }
+                if (viewMode == 2 && !isOwn) {
                     continue;
                 }
-                List<Row> r = rows(list, own, a, catalog.parents);
-                if (v != 1 || r.size() > 1 || r.get(0).price != null) {
-                    rows.addAll(r);
+                if (viewMode == 1 && !isListed) {
+                    continue;
                 }
+                if (!matchesGroup(a, selectedGroup)) {
+                    continue;
+                }
+                if (!PriceListDialogs.matches(a.number + " " + a.name + " " + a.group, words)) {
+                    continue;
+                }
+                rows.addAll(r);
             }
         }
+        chipAll.setText(yabs.tr("view.all") + " (" + totalArticles + ")");
+        chipListed.setText(yabs.tr("view.listed") + " (" + listedArticles + ")");
+        chipOwn.setText(yabs.tr("view.own") + " (" + ownArticles + ")");
+
         model.fireTableDataChanged();
         for (Row s : selected) {
             for (int i = 0; i < rows.size(); i++) {
@@ -242,6 +418,8 @@ final class PriceTable extends JPanel {
         }
         empty.setText(yabs.tr(catalog.articles.isEmpty() ? "articles.none" : "articles.filtered"));
         empty.setVisible(list != null && rows.isEmpty());
+        summary.setText(yabs.tr("prices.summary", String.valueOf(rows.size()), String.valueOf(listedArticles), String.valueOf(ownArticles)));
+        lossWarning.setText(editable && belowCost > 0 ? yabs.tr("prices.belowCost", String.valueOf(belowCost)) : "");
         buttons();
     }
 
@@ -333,6 +511,9 @@ final class PriceTable extends JPanel {
     private void removeSelected() {
         stopEditing();
         List<Row> l = selected();
+        if (l.stream().noneMatch(r -> r.own)) {
+            return;
+        }
         change(c -> {
             for (Row r : l) {
                 if (r.own) {
@@ -455,11 +636,19 @@ final class PriceTable extends JPanel {
             int c = t.convertColumnIndexToModel(column);
             Row r = rows.get(row);
             setHorizontalAlignment(c >= FROM && c <= PRICE || c == MARGIN ? RIGHT : LEFT);
-            setBorder(javax.swing.BorderFactory.createEmptyBorder(0, ModernTheme.px(6), 0, ModernTheme.px(6)));
-            setFont(r.own && c == (r.source == Source.DISCOUNT ? DISCOUNT : PRICE) ? t.getFont().deriveFont(java.awt.Font.BOLD) : t.getFont());
+            setBorder(BorderFactory.createEmptyBorder(0, ModernTheme.px(6), 0, ModernTheme.px(6)));
+            setFont(r.own && c == (r.source == Source.DISCOUNT ? DISCOUNT : PRICE) ? t.getFont().deriveFont(Font.BOLD) : t.getFont());
             boolean loss = c == MARGIN && r.article.cost.signum() > 0 && r.price != null && r.price.compareTo(r.article.cost) < 0;
             if (!s) {
-                setForeground(loss ? Applets.DANGER : r.price == null || c == STANDARD || c == SOURCE ? ModernTheme.muted() : t.getForeground());
+                if (loss) {
+                    setForeground(Applets.DANGER);
+                } else if (c == SOURCE && (r.source == Source.FIXED || r.source == Source.DISCOUNT)) {
+                    setForeground(ModernTheme.accent());
+                } else if (r.price == null || c == STANDARD || c == SOURCE) {
+                    setForeground(ModernTheme.muted());
+                } else {
+                    setForeground(t.getForeground());
+                }
             }
             setToolTipText(c == NAME ? r.article.name : c == PRICE || c == DISCOUNT ? yabs.tr("price.tip") : null);
             return this;

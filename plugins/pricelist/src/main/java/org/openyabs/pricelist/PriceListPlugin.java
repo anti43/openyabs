@@ -343,20 +343,62 @@ public final class PriceListPlugin implements YabsExtension {
     private JComponent settingsPage(ExtensionContext yabs) {
         Settings s = Settings.load();
         SetupPage page = new SetupPage(yabs.tr("setup.title"), yabs.tr("setup.subtitle"));
+
         JButton go = new PrimaryButton(yabs.tr("cmd.open"), null);
         go.addActionListener(e -> open(yabs, 0));
         page.action(yabs.tr("setup.start"), go, yabs.tr("setup.start.title"), yabs.tr("setup.start.text"));
+
+        JButton create = ModernTheme.keyboardFocusable(new JButton(yabs.tr("new.button")));
+        create.addActionListener(e -> {
+            open(yabs, 0);
+            if (panel != null) {
+                panel.createFor(null);
+            }
+        });
+        page.action(yabs.tr("setup.start"), create, yabs.tr("setup.create.title"), yabs.tr("setup.create.text"));
+
+        // Status card showing readiness
+        int activeCount = 0;
+        int draftCount = 0;
+        if (PriceListStore.hasDatabase()) {
+            try {
+                LocalDate today = LocalDate.now();
+                for (PriceList l : PriceListStore.all(PriceListStore.connection())) {
+                    if (l.isActive() && l.isValid(today)) {
+                        activeCount++;
+                    } else if (PriceRules.DRAFT.equals(l.status)) {
+                        draftCount++;
+                    }
+                }
+            } catch (Exception e) {
+                Log.Debug(PriceListPlugin.class, e);
+            }
+        }
+        boolean mailOk = PriceListMail.isMailConfigured();
+        JLabel listStatus = new JLabel(yabs.tr("setup.status.lists", String.valueOf(activeCount), String.valueOf(draftCount)));
+        JLabel mailStatus = new JLabel(yabs.tr(mailOk ? "setup.status.mailOk" : "setup.status.mailMissing"));
+        mailStatus.setForeground(mailOk ? new java.awt.Color(46, 140, 80) : new java.awt.Color(196, 126, 0));
+        page.card(new Card(yabs.tr("setup.status"))
+                .row(Card.field(yabs.tr("setup.status.listsLabel"), listStatus),
+                        Card.field(yabs.tr("setup.status.mailLabel"), mailStatus)));
 
         JTextField subject = ModernTheme.roomy(new JTextField(s.mailSubject.isEmpty() ? yabs.tr("mail.subject.default") : s.mailSubject));
         JTextArea text = area(s.mailText.isEmpty() ? yabs.tr("mail.text.default") : s.mailText, 8);
         JTextArea closing = area(s.closing, 3);
         JTextField logo = ModernTheme.roomy(new JTextField(yabs.settings().get(PriceListMail.LOGO, "")));
-        JButton choose = new JButton(yabs.tr("choose"));
+        JButton choose = ModernTheme.keyboardFocusable(new JButton(yabs.tr("choose")));
         choose.addActionListener(e -> new DialogForFile(DialogForFile.FILES_ONLY).getFilePath(logo));
+        JButton clearLogo = ModernTheme.keyboardFocusable(new JButton(yabs.tr("setup.logo.clear")));
+        clearLogo.addActionListener(e -> logo.setText(""));
+        JPanel logoBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+        logoBtns.setOpaque(false);
+        logoBtns.add(choose);
+        logoBtns.add(clearLogo);
         JPanel logoRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
         logoRow.setOpaque(false);
         logoRow.add(logo, BorderLayout.CENTER);
-        logoRow.add(choose, BorderLayout.EAST);
+        logoRow.add(logoBtns, BorderLayout.EAST);
+
         JSpinner days = new JSpinner(new SpinnerNumberModel(Math.max(0, Math.min(365, s.remindDays)), 0, 365, 1));
         page.card(new Card(yabs.tr("setup.mail"))
                 .row(Card.field(yabs.tr("setup.subject"), subject))
@@ -365,7 +407,9 @@ public final class PriceListPlugin implements YabsExtension {
         page.card(new Card(yabs.tr("setup.pdf"))
                 .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing)))
                 .row(Card.field(yabs.tr("setup.logo"), logoRow)));
-        page.card(new Card(yabs.tr("setup.reminder")).row(Card.field(yabs.tr("setup.days"), days)));
+        page.card(new Card(yabs.tr("setup.reminder"))
+                .row(Card.field(yabs.tr("setup.days"), days))
+                .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.days.hint"))));
         PrimaryButton save = SetupPage.saveButton(yabs.tr("save"));
         save.addActionListener(e -> {
             //the default texts are not stored: they follow the language
