@@ -402,6 +402,8 @@ public final class AgentTools {
         Schemas.prop(o, "vat_rate", "number", "VAT rate in percent, one of get_company_info; default: the usual rate");
         Schemas.prop(o, "unit", "string", "e.g. pcs, h");
         Schemas.prop(o, "ean", "string", "EAN / GTIN");
+        Schemas.prop(o, "image_base64", "string", "Product image as base64-encoded PNG, JPEG or GIF (max 2 MB decoded); data URL prefix is allowed");
+        Schemas.prop(o, "image_name", "string", "Optional display filename for the image (extension is normalized from image content)");
         Schemas.choice(o, "kind", "Default product; only for new products", "product", "service");
         return o;
     }

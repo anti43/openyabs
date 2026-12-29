@@ -47,7 +47,7 @@ import mpv5.logging.Log;
  */
 public final class AgentServer {
 
-    private static final int MAX_BODY = 1024 * 1024;
+    private static final int MAX_BODY = 4 * 1024 * 1024;
     static final int MAX_BATCH = 20;
     private static final int MAX_CONCURRENT = 8;
     private static final List<String> PROTOCOLS = Arrays.asList("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05");

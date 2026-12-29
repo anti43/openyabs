@@ -261,6 +261,46 @@ class AgentServerTest {
         assertTrue(AgentJournal.formatDetails(loadedContact).contains("city: Berlin -> Bonn"));
     }
 
+    @Test
+    void productImageValidation() throws Exception {
+        // 1x1 transparent PNG
+        String pngB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+        var okArgs = new Args(Schemas.JSON.createObjectNode()
+                .put("image_base64", "data:image/png;base64," + pngB64)
+                .put("image_name", "../../weird name/photo.exe"), "");
+        var img = AgentService.decodeImage(okArgs);
+        assertNotNull(img);
+        assertEquals("image/png", img.mime);
+        assertEquals(".png", img.ext);
+        assertEquals("photo.png", img.name);
+        assertTrue(img.bytes.length > 0);
+
+        // JPEG magic bytes
+        String jpgB64 = java.util.Base64.getEncoder().encodeToString(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00});
+        var jpg = AgentService.decodeImage(new Args(Schemas.JSON.createObjectNode().put("image_base64", jpgB64), ""));
+        assertEquals("image/jpeg", jpg.mime);
+        assertEquals("product.jpg", jpg.name);
+
+        // GIF magic bytes
+        String gifB64 = java.util.Base64.getEncoder().encodeToString("GIF89a0000".getBytes(StandardCharsets.US_ASCII));
+        var gif = AgentService.decodeImage(new Args(Schemas.JSON.createObjectNode().put("image_base64", gifB64), ""));
+        assertEquals("image/gif", gif.mime);
+        assertEquals("product.gif", gif.name);
+
+        // Rejected: SVG / non-image
+        String svgB64 = java.util.Base64.getEncoder().encodeToString("<svg></svg>".getBytes(StandardCharsets.UTF_8));
+        assertThrows(ToolException.class, () -> AgentService.decodeImage(
+                new Args(Schemas.JSON.createObjectNode().put("image_base64", svgB64), "")));
+
+        // Rejected: invalid base64
+        assertThrows(ToolException.class, () -> AgentService.decodeImage(
+                new Args(Schemas.JSON.createObjectNode().put("image_base64", "%%%not-base64%%%"), "")));
+
+        // Rejected: image_name without image_base64
+        assertThrows(ToolException.class, () -> AgentService.decodeImage(
+                new Args(Schemas.JSON.createObjectNode().put("image_name", "a.png"), "")));
+    }
+
     private static java.util.Properties texts(String path) throws Exception {
         java.util.Properties p = new java.util.Properties();
         try (InputStreamReader r = new InputStreamReader(AgentServerTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {

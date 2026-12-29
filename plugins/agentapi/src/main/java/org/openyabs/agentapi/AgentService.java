@@ -370,6 +370,147 @@ final class AgentService {
         return page(a, c, like(c, a.text("query", 100), "cname", "cnumber", "description"), o -> product((Product) o));
     }
 
+    private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_IMAGE_BASE64_CHARS = ((MAX_IMAGE_BYTES + 2) / 3) * 4 + 128;
+
+    private static final class ProductImage {
+
+        final byte[] bytes;
+        final String mime;
+        final String ext;
+        final String name;
+
+        ProductImage(byte[] bytes, String mime, String ext, String name) {
+            this.bytes = bytes;
+            this.mime = mime;
+            this.ext = ext;
+            this.name = name;
+        }
+    }
+
+    static ProductImage decodeImage(Args a) throws ToolException {
+        boolean hasData = a.has("image_base64");
+        boolean hasName = a.has("image_name");
+        if (!hasData && !hasName) {
+            return null;
+        }
+        if (!hasData) {
+            throw ToolException.invalid("image_base64 is required when image_name is given.");
+        }
+        String raw = a.text("image_base64", MAX_IMAGE_BASE64_CHARS);
+        if (blank(raw)) {
+            throw ToolException.invalid("image_base64 must not be empty.");
+        }
+        String encoded = raw.trim();
+        if (encoded.startsWith("data:")) {
+            int comma = encoded.indexOf(',');
+            if (comma < 0 || !encoded.substring(0, comma).toLowerCase(java.util.Locale.ROOT).endsWith(";base64")) {
+                throw ToolException.invalid("image_base64 data URL must use ;base64 encoding.");
+            }
+            encoded = encoded.substring(comma + 1);
+        }
+        encoded = encoded.replaceAll("\\s+", "");
+        byte[] bytes;
+        try {
+            bytes = java.util.Base64.getDecoder().decode(encoded);
+        } catch (IllegalArgumentException e) {
+            throw ToolException.invalid("image_base64 is not valid base64.");
+        }
+        if (bytes.length == 0 || bytes.length > MAX_IMAGE_BYTES) {
+            throw ToolException.invalid("Product image must be between 1 byte and 2 MB.");
+        }
+        String mime;
+        String ext;
+        if (isPng(bytes)) {
+            mime = "image/png";
+            ext = ".png";
+        } else if (isJpeg(bytes)) {
+            mime = "image/jpeg";
+            ext = ".jpg";
+        } else if (isGif(bytes)) {
+            mime = "image/gif";
+            ext = ".gif";
+        } else {
+            throw ToolException.invalid("Unsupported product image format. Allowed: PNG, JPEG, GIF.");
+        }
+        String requested = hasName ? a.text("image_name", 120) : null;
+        String name = sanitizeImageName(requested, ext);
+        return new ProductImage(bytes, mime, ext, name);
+    }
+
+    private static boolean isPng(byte[] b) {
+        return b.length >= 8
+                && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G'
+                && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A;
+    }
+
+    private static boolean isJpeg(byte[] b) {
+        return b.length >= 3
+                && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
+    }
+
+    private static boolean isGif(byte[] b) {
+        return b.length >= 6
+                && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8'
+                && (b[4] == '7' || b[4] == '9') && b[5] == 'a';
+    }
+
+    private static String sanitizeImageName(String requested, String ext) {
+        if (blank(requested)) {
+            return "product" + ext;
+        }
+        String base = requested.replace('\\', '/');
+        int slash = base.lastIndexOf('/');
+        if (slash >= 0) {
+            base = base.substring(slash + 1);
+        }
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) {
+            base = base.substring(0, dot);
+        }
+        base = base.replaceAll("[^A-Za-z0-9._-]", "_").replaceAll("_+", "_").replaceAll("^[_.-]+|[_.-]+$", "");
+        if (base.isEmpty()) {
+            base = "product";
+        }
+        if (base.length() > 80) {
+            base = base.substring(0, 80);
+        }
+        return base + ext;
+    }
+
+    private static String storeProductImage(Product p, ProductImage img) throws ToolException {
+        java.io.File tmp = null;
+        try {
+            tmp = java.nio.file.Files.createTempFile("yabs-agent-img-", img.ext).toFile();
+            java.nio.file.Files.write(tmp.toPath(), img.bytes);
+            String cname = QueryHandler.instanceOf().clone(Context.getFiles()).insertFileNow(tmp);
+            if (blank(cname)) {
+                throw new ToolException(ToolException.Reason.FAILED, "The product image could not be saved in YaBS.");
+            }
+            if (p.__getIDS() > 0) {
+                mpv5.db.common.QueryData link = new mpv5.db.common.QueryData();
+                link.add("cname", img.name);
+                link.add("filename", cname);
+                link.add("description", "AI agent product image");
+                link.add("dateadded", DateConverter.getTodayDBDate());
+                link.add("productsids", p.__getIDS());
+                link.add("intaddedby", User.getCurrentUser().__getIDS());
+                link.add("intsize", (long) img.bytes.length);
+                QueryHandler.instanceOf().clone(Context.getFilesToProducts()).insert(link, null);
+            }
+            return cname;
+        } catch (ToolException e) {
+            throw e;
+        } catch (Exception e) {
+            mpv5.logging.Log.Debug(AgentService.class, e);
+            throw new ToolException(ToolException.Reason.FAILED, "The product image could not be saved in YaBS.");
+        } finally {
+            if (tmp != null) {
+                tmp.delete();
+            }
+        }
+    }
+
     private static ObjectNode product(Product p) {
         ObjectNode n = Schemas.JSON.createObjectNode();
         n.put("product_id", p.__getIDS());
@@ -381,6 +522,7 @@ final class AgentService {
         n.put("vat_rate", plain(Tax.getTaxValue(p.__getTaxids())));
         n.put("unit", s(p.__getMeasure()));
         n.put("ean", s(p.__getEan()));
+        n.put("default_image", s(p.__getDefaultimage()));
         n.put("kind", p.__getInttype() == Product.TYPE_SERVICE ? "service" : "product");
         return n;
     }
@@ -430,14 +572,21 @@ final class AgentService {
             throw ToolException.invalid("name and price_net are required.");
         }
         right(Context.getProduct(), MPSecurityManager.CREATE_OR_DELETE);
+        ProductImage img = decodeImage(a);
         Product p = (Product) DatabaseObject.getObject(Context.getProduct());
         p.setInttype("service".equals(kind) ? Product.TYPE_SERVICE : Product.TYPE_PRODUCT);
         p.setTaxids(Tax.defaultId());
         p.setGroupsids(group());
         into(a, p);
-        String askSummary = tr("ask.product.create") + "\n" + lines(product(p));
+        String askSummary = tr("ask.product.create") + "\n" + lines(product(p))
+                + (img == null ? "" : tr("ask.image", img.name, img.mime, img.bytes.length) + "\n");
         confirmation.ask(true, askSummary);
         saved(p.save(), "The product");
+        if (img != null) {
+            String cname = storeProductImage(p, img);
+            p.setDefaultimage(cname);
+            save(p, "The product");
+        }
         Product result = load(Context.getProduct(), p.__getIDS(), Product.class, "product");
         ObjectNode after = product(result);
         recordTx("create_product", askSummary, "product", "", result.__getIDS(), s(result.__getCnumber()), null, after);
@@ -454,14 +603,19 @@ final class AgentService {
         right(ctx, MPSecurityManager.EDIT);
         //all values are checked on an object that is thrown away
         into(a, (Product) DatabaseObject.getObject(ctx));
+        ProductImage img = decodeImage(a);
         ObjectNode before = product(editable(ctx, id, Product.class, "product"));
         String askSummary = tr("ask.product.change", before.path("number").asText() + " "
-                + oneLine(before.path("name").asText())) + "\n" + changes(before, a);
+                + oneLine(before.path("name").asText())) + "\n" + changes(before, a)
+                + (img == null ? "" : tr("ask.image", img.name, img.mime, img.bytes.length) + "\n");
         confirmation.ask(true, askSummary);
         Product p = editable(ctx, id, Product.class, "product");
         lockForWrite(p, "product");
         try {
             into(a, p);
+            if (img != null) {
+                p.setDefaultimage(storeProductImage(p, img));
+            }
             save(p, "The product");
         } finally {
             p.release();
@@ -1419,6 +1573,7 @@ final class AgentService {
             }
             p.setMeasure(b.path("unit").asText(""));
             p.setEan(b.path("ean").asText(""));
+            p.setDefaultimage(b.path("default_image").asText(""));
             save(p, "The product");
         } finally {
             p.release();
