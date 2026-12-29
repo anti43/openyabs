@@ -507,6 +507,7 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         JButton topPreview = ModernTheme.keyboardFocusable(new JButton(yabs.tr("menu.preview")));
         topPreview.addActionListener(e -> preview());
         JPanel rightHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
+        PriceListDialogs.sameHeight(topPreview, moreButton, next);
         rightHead.setOpaque(false);
         rightHead.add(topPreview);
         rightHead.add(moreButton);
@@ -652,6 +653,7 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         root.add(sp, BorderLayout.CENTER);
 
         if (editable) {
+            PriceListDialogs.sameHeight(resetSettingsBtn, saveSettingsBtn);
             JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), ModernTheme.px(6)));
             bar.setBackground(ModernTheme.cardBackground());
             bar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ModernTheme.border()));

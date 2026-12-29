@@ -21,6 +21,8 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -43,8 +45,12 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import mpv5.YabsViewProxy;
+import mpv5.db.common.Context;
+import mpv5.db.common.DatabaseObject;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.ui.modern.Applets;
@@ -175,11 +181,7 @@ final class PriceTable extends JPanel {
         remove = Applets.danger(ModernTheme.keyboardFocusable(new JButton(yabs.tr("price.remove"))));
         bulk = ModernTheme.keyboardFocusable(new JButton(yabs.tr("bulk.button")));
 
-        int btnH = Math.max(Math.max(bulk.getPreferredSize().height, tier.getPreferredSize().height),
-                remove.getPreferredSize().height);
-        for (JButton b : new JButton[]{bulk, tier, remove}) {
-            b.setPreferredSize(new java.awt.Dimension(b.getPreferredSize().width, Math.max(btnH, ModernTheme.px(30))));
-        }
+        PriceListDialogs.sameHeight(chipAll, chipListed, chipOwn, groupFilter, filter, bulk, tier, remove);
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
         left.setOpaque(false);
@@ -211,6 +213,22 @@ final class PriceTable extends JPanel {
         for (int i = 0; i < width.length && i < table.getColumnCount(); i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(ModernTheme.px(width[i]));
         }
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && SwingUtilities.isLeftMouseButton(e)) {
+                    int viewRow = table.rowAtPoint(e.getPoint());
+                    int viewCol = table.columnAtPoint(e.getPoint());
+                    if (viewRow >= 0 && viewCol >= 0) {
+                        int modelRow = table.convertRowIndexToModel(viewRow);
+                        int modelCol = table.convertColumnIndexToModel(viewCol);
+                        if (modelRow >= 0 && modelRow < rows.size() && !model.isCellEditable(modelRow, modelCol)) {
+                            openProduct(rows.get(modelRow));
+                        }
+                    }
+                }
+            }
+        });
         if (editable) {
             table.registerKeyboardAction(e -> {
                 if (!table.isEditing()) {
@@ -655,7 +673,8 @@ final class PriceTable extends JPanel {
                     setForeground(t.getForeground());
                 }
             }
-            String tip = c == NAME ? r.article.name
+            String tip = c == NAME ? r.article.name + " \u2013 " + yabs.tr("article.open.tip")
+                    : c == NUMBER ? yabs.tr("article.open.tip")
                     : c == PRICE || c == DISCOUNT ? yabs.tr("price.tip")
                     : c == SOURCE && r.source == Source.STANDARD ? yabs.tr("source.STANDARD.tip") : null;
             setToolTipText(tip);
