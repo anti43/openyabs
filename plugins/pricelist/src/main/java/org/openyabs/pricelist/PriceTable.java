@@ -463,6 +463,22 @@ final class PriceTable extends JPanel {
         remove.setEnabled(s.stream().anyMatch(r -> r.own));
     }
 
+    private void openProduct(Row r) {
+        if (r == null || r.article == null || r.article.id <= 0) {
+            return;
+        }
+        stopEditing();
+        try {
+            DatabaseObject p = DatabaseObject.getObject(Context.getProduct(), r.article.id);
+            if (p != null) {
+                YabsViewProxy.instance().addTab(p);
+            }
+        } catch (Exception ex) {
+            Log.Debug(PriceTable.class, ex);
+            yabs.notify(yabs.tr("error", String.valueOf(ex.getMessage())));
+        }
+    }
+
     // ------------------------------------------------------------- changes
     private interface Change {
 
