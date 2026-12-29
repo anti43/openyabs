@@ -1386,7 +1386,7 @@ final class AgentService {
             c.setMainphone(b.path("phone").asText(""));
             c.setMobilephone(b.path("mobile").asText(""));
             c.setWebsite(b.path("website").asText(""));
-            c.setTaxnumber(b.path("vat_id").asText(""));
+            c.settaxnumber(b.path("vat_id").asText(""));
             c.setPayterm(b.path("payment_term_days").asInt(0));
             c.setisCustomer(b.path("is_customer").asBoolean(true));
             c.setisSupplier(b.path("is_supplier").asBoolean(false));
