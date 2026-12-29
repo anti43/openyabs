@@ -593,7 +593,7 @@ public final class RecordActions {
         if (openLockedPdf(view)) {
             return;
         }
-        if (saveBeforeExport(view) && view instanceof ExportablePanel) {
+        if (view instanceof ExportablePanel && (saveBeforeExport(view) || view.getDataOwner() == null)) {
             ((ExportablePanel) view).pdf();
         }
     }
@@ -607,7 +607,7 @@ public final class RecordActions {
         if (openLockedDocument(view, true)) {
             return;
         }
-        if (saveBeforeExport(view) && view instanceof ExportablePanel) {
+        if (view instanceof ExportablePanel && (saveBeforeExport(view) || view.getDataOwner() == null)) {
             ((ExportablePanel) view).preview();
         }
     }
@@ -619,7 +619,7 @@ public final class RecordActions {
         if (openLockedDocument(view)) {
             return;
         }
-        if (saveBeforeExport(view) && view instanceof ExportablePanel) {
+        if (view instanceof ExportablePanel && (saveBeforeExport(view) || view.getDataOwner() == null)) {
             ((ExportablePanel) view).odt();
         }
     }

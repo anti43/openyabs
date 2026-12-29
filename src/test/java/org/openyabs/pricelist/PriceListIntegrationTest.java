@@ -207,4 +207,38 @@ class PriceListIntegrationTest {
         PriceListStore.deleteCustomer(c, customer.__getIDS());
         assertEquals(Collections.emptyList(), PriceListStore.customers(c, l.id));
     }
+
+    @Test
+    void rendersPdfFromBundledOdtTemplate() throws Exception {
+        Product p = product("PL-PDF", "120");
+        p.setCname("Akku-Bohrschrauber 18V");
+        assertTrue(p.save(true));
+        Contact customer = contact("PDF Customer");
+
+        Connection c = PriceListStore.connection();
+        PriceList l = new PriceList();
+        l.name = "PDF Test";
+        l.discount = new BigDecimal("10");
+        l.showStandard = true;
+        PriceListStore.save(c, l);
+        PriceListStore.assign(c, l.id, customer.__getIDS());
+        PriceListService.release(c, l);
+
+        mpv5.db.objects.Template tpl = PriceListDocument.resolveTemplate();
+        assertNotNull(tpl, "default ODT template should be auto-imported");
+        PriceListService.Catalog catalog = PriceListService.catalog();
+        List<PriceListService.Line> lines = PriceListService.lines(c, l, customer.__getIDS(), catalog);
+        assertFalse(lines.isEmpty());
+        PriceListDocument.Letter letter = PriceListDocument.letter(customer, "Closing line", null);
+        PriceListDocument.Texts texts = (k, args) -> k;
+
+        File pdf = tmp.resolve("pricelist-test.pdf").toFile();
+        PriceListDocument.render(pdf, tpl, l, lines, letter, texts);
+        assertTrue(pdf.isFile() && pdf.length() > 0, "rendered PDF must exist and be non-empty");
+        try (org.apache.pdfbox.pdmodel.PDDocument doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+            assertTrue(doc.getNumberOfPages() >= 1);
+            String text = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+            assertTrue(text.contains("Akku-Bohrschrauber 18V"), "PDF should contain product name, was: " + text);
+        }
+    }
 }

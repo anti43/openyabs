@@ -505,8 +505,11 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         stateWrap.add(state);
         leftHead.add(stateWrap, BorderLayout.CENTER);
 
+        JButton topPreview = ModernTheme.keyboardFocusable(new JButton(yabs.tr("menu.preview")));
+        topPreview.addActionListener(e -> preview());
         JPanel rightHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
         rightHead.setOpaque(false);
+        rightHead.add(topPreview);
         rightHead.add(moreButton);
         rightHead.add(next);
 
