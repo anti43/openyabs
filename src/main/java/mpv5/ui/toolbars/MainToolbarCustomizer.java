@@ -20,6 +20,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import javax.swing.AbstractAction;
+import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
@@ -51,6 +53,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JRootPane;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
 import mpv5.db.objects.User;
 import mpv5.globals.Messages;
 import mpv5.logging.Log;
@@ -255,6 +258,7 @@ public final class MainToolbarCustomizer {
                 sep.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
                 toolbar.add(sep);
 
+                int refHeight = referenceButtonHeight(toolbar);
                 int gap = ModernTheme.px(5);
                 for (int i = 0; i < safe.size(); i++) {
                     final CustomButton b = safe.get(i);
@@ -263,7 +267,7 @@ public final class MainToolbarCustomizer {
                         ((JComponent) spacer).putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
                         toolbar.add(spacer);
                     }
-                    JButton btn = createStyledButton(view, menuBar, b);
+                    JButton btn = createStyledButton(view, menuBar, b, refHeight);
                     toolbar.add(btn);
                 }
             }
@@ -274,7 +278,39 @@ public final class MainToolbarCustomizer {
         registerShortcuts(view, menuBar, safe);
     }
 
-    private static JButton createStyledButton(final MPView view, final JMenuBar menuBar, final CustomButton b) {
+    public static final int MAX_BUTTON_WIDTH = 180;
+
+    static int referenceButtonHeight(JToolBar toolbar) {
+        if (toolbar != null) {
+            // Prefer the logout button ("closeButton") so custom buttons match it exactly
+            for (Component c : toolbar.getComponents()) {
+                if ("closeButton".equals(c.getName()) && c instanceof AbstractButton) {
+                    int h = c.getHeight() > 0 ? c.getHeight() : c.getPreferredSize().height;
+                    if (h > 0) {
+                        return h;
+                    }
+                }
+            }
+            // Fallback to any non-custom toolbar button
+            int max = 0;
+            for (Component c : toolbar.getComponents()) {
+                if (c instanceof AbstractButton
+                        && !Boolean.TRUE.equals(((JComponent) c).getClientProperty(CUSTOM_BUTTON_MARKER))) {
+                    int h = c.getHeight() > 0 ? c.getHeight() : c.getPreferredSize().height;
+                    if (h > max) {
+                        max = h;
+                    }
+                }
+            }
+            if (max > 0) {
+                return max;
+            }
+        }
+        return ModernTheme.px(32);
+    }
+
+    private static JButton createStyledButton(final MPView view, final JMenuBar menuBar,
+            final CustomButton b, int targetHeight) {
         JButton btn = new JButton(b.getLabel());
         btn.setFocusable(false);
         btn.setFocusPainted(false);
@@ -282,6 +318,9 @@ public final class MainToolbarCustomizer {
         btn.setContentAreaFilled(true);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setFont(ModernTheme.font(0, Font.PLAIN));
+        btn.setVerticalAlignment(SwingConstants.CENTER);
+        btn.setHorizontalAlignment(SwingConstants.CENTER);
+        btn.setAlignmentY(Component.CENTER_ALIGNMENT);
         btn.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
         btn.setName("customToolbarBtn_" + b.getLabel());
 
@@ -289,8 +328,8 @@ public final class MainToolbarCustomizer {
         final Color hoverBg = ModernTheme.accentSoft();
         final Color normalBorderColor = ModernTheme.border();
         final Color hoverBorderColor = ModernTheme.accent();
-        final int py = ModernTheme.px(3);
-        final int px = ModernTheme.px(9);
+        final int py = ModernTheme.px(2);
+        final int px = ModernTheme.px(10);
         final Border normalBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(normalBorderColor, 1, true),
                 BorderFactory.createEmptyBorder(py, px, py, px));
@@ -325,6 +364,17 @@ public final class MainToolbarCustomizer {
         }
         btn.setToolTipText(buildTooltip(b));
         btn.addActionListener(e -> execute(view, menuBar, b));
+
+        int maxW = ModernTheme.px(MAX_BUTTON_WIDTH);
+        int h = Math.max(targetHeight, btn.getFontMetrics(btn.getFont()).getHeight() + ModernTheme.px(6));
+        if (targetHeight > 0) {
+            h = targetHeight;
+        }
+        Dimension pref = btn.getPreferredSize();
+        int w = Math.min(pref.width, maxW);
+        btn.setPreferredSize(new Dimension(w, h));
+        btn.setMinimumSize(new Dimension(Math.min(w, ModernTheme.px(60)), h));
+        btn.setMaximumSize(new Dimension(maxW, h));
         return btn;
     }
 

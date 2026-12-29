@@ -25,6 +25,7 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -43,6 +44,7 @@ import javax.swing.JLabel;
 import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
@@ -139,8 +141,14 @@ public final class ToolbarEditDialog extends JDialog {
         }
         updateShortcutStatus();
 
-        setSize(ModernTheme.px(780), ModernTheme.px(720));
-        setMinimumSize(new Dimension(ModernTheme.px(660), ModernTheme.px(580)));
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        int prefW = Math.min(ModernTheme.px(940), screen.width * 90 / 100);
+        int prefH = Math.min(ModernTheme.px(780), screen.height * 90 / 100);
+        int minW = Math.min(ModernTheme.px(760), prefW);
+        int minH = Math.min(ModernTheme.px(620), prefH);
+        setMinimumSize(new Dimension(minW, minH));
+        setSize(prefW, prefH);
+        validate();
         setLocationRelativeTo(owner);
     }
 
@@ -174,19 +182,26 @@ public final class ToolbarEditDialog extends JDialog {
         header.add(subtitle);
         getContentPane().add(header, BorderLayout.NORTH);
 
-        JPanel body = new JPanel();
-        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        body.setBackground(ModernTheme.background());
-        body.setBorder(ModernTheme.padding(12, 16));
+        // Resizable vertical split so both tables expand generously with the window
+        JPanel topWrap = new JPanel(new BorderLayout());
+        topWrap.setBackground(ModernTheme.background());
+        topWrap.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(12), ModernTheme.px(16), ModernTheme.px(6), ModernTheme.px(16)));
+        topWrap.add(buildCurrentButtonsCard(), BorderLayout.CENTER);
 
-        body.add(buildCurrentButtonsCard());
-        body.add(Box.createVerticalStrut(ModernTheme.px(12)));
-        body.add(buildAddCard());
+        JPanel bottomWrap = new JPanel(new BorderLayout());
+        bottomWrap.setBackground(ModernTheme.background());
+        bottomWrap.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(6), ModernTheme.px(16), ModernTheme.px(12), ModernTheme.px(16)));
+        bottomWrap.add(buildAddCard(), BorderLayout.CENTER);
 
-        JScrollPane scroll = new JScrollPane(body);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
-        getContentPane().add(scroll, BorderLayout.CENTER);
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, topWrap, bottomWrap);
+        split.setBorder(BorderFactory.createEmptyBorder());
+        split.setBackground(ModernTheme.background());
+        split.setResizeWeight(0.32);
+        split.setContinuousLayout(true);
+        split.setOneTouchExpandable(false);
+        split.setDividerSize(ModernTheme.px(8));
+        split.setDividerLocation(ModernTheme.px(230));
+        getContentPane().add(split, BorderLayout.CENTER);
 
         // Footer
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(10), ModernTheme.px(8)));
@@ -225,7 +240,7 @@ public final class ToolbarEditDialog extends JDialog {
         panel.add(scroll, BorderLayout.CENTER);
         panel.add(controls, BorderLayout.SOUTH);
 
-        Card card = new Card(Messages.TOOLBAR_EDIT_BUTTONS.toString()).addFull(panel);
+        Card card = new Card(Messages.TOOLBAR_EDIT_BUTTONS.toString()).addFull(panel, 1.0);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         return card;
     }
@@ -351,7 +366,7 @@ public final class ToolbarEditDialog extends JDialog {
         wrap.add(sourceTabs, BorderLayout.CENTER);
         wrap.add(fields, BorderLayout.SOUTH);
 
-        Card card = new Card(Messages.TOOLBAR_EDIT_ADD_SECTION.toString()).addFull(wrap);
+        Card card = new Card(Messages.TOOLBAR_EDIT_ADD_SECTION.toString()).addFull(wrap, 1.0);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         return card;
     }
