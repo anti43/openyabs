@@ -47,12 +47,6 @@ public final class AgentTools {
          * @return true: agents can only read
          */
         boolean readOnly();
-
-        /**
-         * @return true: the user confirms every change in YaBS, not only
-         * payments
-         */
-        boolean confirmAll();
     }
 
     /**
@@ -135,27 +129,34 @@ public final class AgentTools {
     private final Policy policy;
     private final Approver approver;
     private final Recorder recorder;
+    private final AgentService service;
+    private final AgentJournal journal;
 
     public AgentTools(Policy policy, Approver approver, Recorder recorder) {
-        this(policy, approver, recorder, o -> { });
+        this(policy, approver, recorder, o -> { }, null);
     }
 
     public AgentTools(Policy policy, Approver approver, Recorder recorder, Consumer<DatabaseObject> onChanged) {
+        this(policy, approver, recorder, onChanged, null);
+    }
+
+    AgentTools(Policy policy, Approver approver, Recorder recorder, Consumer<DatabaseObject> onChanged, AgentJournal journal) {
         this.policy = policy;
         this.approver = approver;
         this.recorder = recorder;
-        AgentService s = new AgentService(new AgentService.Confirmation() {
+        this.journal = journal;
+        this.service = new AgentService(new AgentService.Confirmation() {
             @Override
             public void ask(boolean always, String summary) throws ToolException {
-                confirmed(always, summary);
+                confirmed(summary);
             }
 
             @Override
             public String tr(String key, Object... args) {
                 return approver.tr(key, args);
             }
-        }, onChanged != null ? onChanged : o -> { });
-        register(s);
+        }, onChanged != null ? onChanged : o -> { }, journal);
+        register(service);
     }
 
     private void add(String name, String title, boolean writes, String description, ObjectNode schema, Action action) {
@@ -187,13 +188,35 @@ public final class AgentTools {
     }
 
     /**
-     * Asks the user if the policy or the kind of change needs it
+     * Every write transaction from an AI agent must be summarized and
+     * explicitly confirmed by the user in YaBS.
      */
-    private void confirmed(boolean always, String summary) throws ToolException {
-        if ((always || policy.confirmAll()) && !approver.approve(summary)) {
+    private void confirmed(String summary) throws ToolException {
+        if (!approver.approve(summary)) {
             throw new ToolException(ToolException.Reason.FORBIDDEN,
                     "The user did not confirm this in YaBS. Nothing was changed. Do not retry unless the user asks for it.");
         }
+    }
+
+    /**
+     * Rolls back a journaled AI transaction. Synchronized with {@link #call} so
+     * rollback cannot race with live AI tool calls.
+     */
+    synchronized String rollback(AgentJournal.Entry entry) throws Exception {
+        if (entry == null) {
+            throw ToolException.invalid("No transaction selected.");
+        }
+        if (entry.rolledBack) {
+            throw ToolException.conflict("This transaction was already rolled back.");
+        }
+        if (!entry.rollbackable) {
+            throw ToolException.conflict("Payments cannot be rolled back automatically. Reverse the payment explicitly in YaBS accounting.");
+        }
+        String note = Popup.silently(() -> service.rollback(entry));
+        if (journal != null) {
+            journal.markRolledBack(entry.txId, note);
+        }
+        return note;
     }
 
     /**

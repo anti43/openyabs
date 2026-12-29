@@ -60,11 +60,6 @@ class AgentServerTest {
             public boolean readOnly() {
                 return readOnly;
             }
-
-            @Override
-            public boolean confirmAll() {
-                return false;
-            }
         }, s -> false, (t, a, r, x) -> { });
         server = new AgentServer(tools, KEY, 0, "1.2.3");
         server.start();
@@ -223,6 +218,47 @@ class AgentServerTest {
         for (String k : AgentService.READ_TYPES) {
             assertTrue(en.containsKey("type." + k), k);
         }
+    }
+
+    @Test
+    void journalRetainsThreeDaysAndTracksRollback() throws Exception {
+        Path dir = tmp.resolve("journal");
+        Files.createDirectories(dir);
+        java.time.LocalDate today = java.time.LocalDate.now();
+        File keep0 = dir.resolve("agent-tx-" + today + ".jsonl").toFile();
+        File keep1 = dir.resolve("agent-tx-" + today.minusDays(1) + ".jsonl").toFile();
+        File keep2 = dir.resolve("agent-tx-" + today.minusDays(2) + ".jsonl").toFile();
+        File old3 = dir.resolve("agent-tx-" + today.minusDays(3) + ".jsonl").toFile();
+        Files.writeString(keep0.toPath(), "", StandardCharsets.UTF_8);
+        Files.writeString(keep1.toPath(), "", StandardCharsets.UTF_8);
+        Files.writeString(keep2.toPath(), "", StandardCharsets.UTF_8);
+        Files.writeString(old3.toPath(), "", StandardCharsets.UTF_8);
+
+        AgentJournal j = new AgentJournal(dir.toFile());
+        assertTrue(keep0.exists());
+        assertTrue(keep1.exists());
+        assertTrue(keep2.exists());
+        assertFalse(old3.exists(), "files older than 3 calendar days must be purged");
+
+        var before = Schemas.JSON.createObjectNode().put("city", "Berlin").put("name", "Muster");
+        var after = Schemas.JSON.createObjectNode().put("city", "Bonn").put("name", "Muster");
+        AgentJournal.Entry e = j.record("update_contact", "Change city", "contact", "", 42, "KD-42", before, after);
+        assertTrue(e.rollbackable);
+        assertEquals(1, e.diff.size());
+        assertEquals("city", e.diff.get(0).path("field").asText());
+        assertEquals("Berlin", e.diff.get(0).path("before").asText());
+        assertEquals("Bonn", e.diff.get(0).path("after").asText());
+
+        AgentJournal.Entry pay = j.record("record_payment", "Payment", "document", "invoice", 7, "RE-7", before, after);
+        assertFalse(pay.rollbackable, "payments must never be auto-rollbackable");
+
+        j.markRolledBack(e.txId, "Restored contact KD-42.");
+        var loaded = j.listRecent();
+        assertEquals(2, loaded.size());
+        AgentJournal.Entry loadedContact = loaded.stream().filter(x -> e.txId.equals(x.txId)).findFirst().orElseThrow();
+        assertTrue(loadedContact.rolledBack);
+        assertEquals("Restored contact KD-42.", loadedContact.rollbackNote);
+        assertTrue(AgentJournal.formatDetails(loadedContact).contains("city: Berlin -> Bonn"));
     }
 
     private static java.util.Properties texts(String path) throws Exception {

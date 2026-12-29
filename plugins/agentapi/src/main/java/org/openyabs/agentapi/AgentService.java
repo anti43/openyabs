@@ -87,10 +87,23 @@ final class AgentService {
 
     private final Confirmation confirmation;
     private final Consumer<DatabaseObject> onChanged;
+    private final AgentJournal journal;
 
     AgentService(Confirmation confirmation, Consumer<DatabaseObject> onChanged) {
+        this(confirmation, onChanged, null);
+    }
+
+    AgentService(Confirmation confirmation, Consumer<DatabaseObject> onChanged, AgentJournal journal) {
         this.confirmation = confirmation;
         this.onChanged = onChanged != null ? onChanged : o -> { };
+        this.journal = journal;
+    }
+
+    private void recordTx(String tool, String summary, String targetType, String documentType,
+            int targetId, String targetNumber, ObjectNode before, ObjectNode after) {
+        if (journal != null) {
+            journal.record(tool, summary, targetType, documentType, targetId, targetNumber, before, after);
+        }
     }
 
     // ------------------------------------------------------------------ company
@@ -285,11 +298,14 @@ final class AgentService {
             c.setCname(d.company);
         }
         c.setGroupsids(group());
-        confirmation.ask(false, tr("ask.contact.create") + "\n" + lines(contact(c)));
+        String askSummary = tr("ask.contact.create") + "\n" + lines(contact(c));
+        confirmation.ask(true, askSummary);
         saved(c.save(), "The contact");
         Contact result = load(Context.getContact(), c.__getIDS(), Contact.class, "contact");
+        ObjectNode after = contact(result);
+        recordTx("create_contact", askSummary, "contact", "", result.__getIDS(), s(result.__getCNumber()), null, after);
         onChanged.accept(result);
-        return contact(result);
+        return after;
     }
 
     private static void refuseDuplicate(ContactData d) throws ToolException {
@@ -325,8 +341,9 @@ final class AgentService {
         Context ctx = Context.getContact();
         right(ctx, MPSecurityManager.EDIT);
         ObjectNode before = contact(editable(ctx, id, Contact.class, "contact"));
-        confirmation.ask(false, tr("ask.contact.change", before.path("number").asText() + " "
-                + oneLine(before.path("last_name").asText())) + "\n" + changes(before, a));
+        String askSummary = tr("ask.contact.change", before.path("number").asText() + " "
+                + oneLine(before.path("last_name").asText())) + "\n" + changes(before, a);
+        confirmation.ask(true, askSummary);
         Contact c = editable(ctx, id, Contact.class, "contact");
         lockForWrite(c, "contact");
         try {
@@ -341,8 +358,10 @@ final class AgentService {
             c.release();
         }
         Contact result = load(ctx, id, Contact.class, "contact");
+        ObjectNode after = contact(result);
+        recordTx("update_contact", askSummary, "contact", "", result.__getIDS(), s(result.__getCNumber()), before, after);
         onChanged.accept(result);
-        return contact(result);
+        return after;
     }
 
     // ------------------------------------------------------------------ products
@@ -416,11 +435,14 @@ final class AgentService {
         p.setTaxids(Tax.defaultId());
         p.setGroupsids(group());
         into(a, p);
-        confirmation.ask(false, tr("ask.product.create") + "\n" + lines(product(p)));
+        String askSummary = tr("ask.product.create") + "\n" + lines(product(p));
+        confirmation.ask(true, askSummary);
         saved(p.save(), "The product");
         Product result = load(Context.getProduct(), p.__getIDS(), Product.class, "product");
+        ObjectNode after = product(result);
+        recordTx("create_product", askSummary, "product", "", result.__getIDS(), s(result.__getCnumber()), null, after);
         onChanged.accept(result);
-        return product(result);
+        return after;
     }
 
     ObjectNode updateProduct(Args a) throws Exception {
@@ -433,8 +455,9 @@ final class AgentService {
         //all values are checked on an object that is thrown away
         into(a, (Product) DatabaseObject.getObject(ctx));
         ObjectNode before = product(editable(ctx, id, Product.class, "product"));
-        confirmation.ask(false, tr("ask.product.change", before.path("number").asText() + " "
-                + oneLine(before.path("name").asText())) + "\n" + changes(before, a));
+        String askSummary = tr("ask.product.change", before.path("number").asText() + " "
+                + oneLine(before.path("name").asText())) + "\n" + changes(before, a);
+        confirmation.ask(true, askSummary);
         Product p = editable(ctx, id, Product.class, "product");
         lockForWrite(p, "product");
         try {
@@ -444,8 +467,10 @@ final class AgentService {
             p.release();
         }
         Product result = load(ctx, id, Product.class, "product");
+        ObjectNode after = product(result);
+        recordTx("update_product", askSummary, "product", "", result.__getIDS(), s(result.__getCnumber()), before, after);
         onChanged.accept(result);
-        return product(result);
+        return after;
     }
 
     // ------------------------------------------------------------------ documents: read
@@ -768,8 +793,9 @@ final class AgentService {
         LocalDate service = a.date("service_date");
         LocalDate due = a.date("due_date");
         List<SubItem> positions = newPositions(a, customer);
-        confirmation.ask(false, tr("ask.document.create", kind(type), display(customer)) + "\n"
-                + given(a, "title", "text", "service_date", "due_date") + describe(positions));
+        String askSummary = tr("ask.document.create", kind(type), display(customer)) + "\n"
+                + given(a, "title", "text", "service_date", "due_date") + describe(positions);
+        confirmation.ask(true, askSummary);
 
         Item i = ContactService.newItem(customer, type);
         i.setIntstatus(Item.STATUS_QUEUED);
@@ -787,6 +813,8 @@ final class AgentService {
         store(i, positions);
         ItemService.updateTotals(i);
         Item result = load(ctx, i.__getIDS(), Item.class, "document");
+        ObjectNode after = document(result);
+        recordTx("create_document", askSummary, "document", typeName(type), result.__getIDS(), s(result.__getCnumber()), null, after);
         onChanged.accept(result);
         return withWarnings(result);
     }
@@ -827,11 +855,13 @@ final class AgentService {
             refuseStockChange(type, positions(i));
             refuseStockChange(type, next);
         }
+        ObjectNode beforeFull = document(i);
         ObjectNode before = summary(i);
         before.put("text", s(i.__getDescription()));
         before.put("service_date", day(i.__getDatetodo()));
-        confirmation.ask(false, tr("ask.document.change", kind(type), s(i.__getCnumber()), customer(i)) + "\n"
-                + changes(before, a) + (next == null ? "" : tr("ask.positions") + "\n" + describe(next)));
+        String askSummary = tr("ask.document.change", kind(type), s(i.__getCnumber()), customer(i)) + "\n"
+                + changes(before, a) + (next == null ? "" : tr("ask.positions") + "\n" + describe(next));
+        confirmation.ask(true, askSummary);
 
         //again: the user may have worked with it while the dialog was open
         i = changeable(ctx, id);
@@ -865,6 +895,8 @@ final class AgentService {
             i.release();
         }
         Item result = load(ctx, id, Item.class, "document");
+        ObjectNode afterFull = document(result);
+        recordTx("update_document", askSummary, "document", typeName(type), result.__getIDS(), s(result.__getCnumber()), beforeFull, afterFull);
         onChanged.accept(result);
         return withWarnings(result);
     }
@@ -898,8 +930,15 @@ final class AgentService {
         right(ItemService.contextOf(to), MPSecurityManager.CREATE_OR_DELETE);
         refuseAutomaticFiles(to);
         Item source = convertible(ctx, id);
-        confirmation.ask(false, tr("ask.document.convert", kind(to), kind(from), s(source.__getCnumber()), customer(source))
-                + "\n" + given(a, "service_date") + describe(positions(source)));
+        int sourceBeforeStatus = source.__getIntstatus();
+        ObjectNode before = Schemas.JSON.createObjectNode();
+        before.put("source_id", source.__getIDS());
+        before.put("source_type", typeName(from));
+        before.put("source_number", s(source.__getCnumber()));
+        before.put("source_status", sourceBeforeStatus);
+        String askSummary = tr("ask.document.convert", kind(to), kind(from), s(source.__getCnumber()), customer(source))
+                + "\n" + given(a, "service_date") + describe(positions(source));
+        confirmation.ask(true, askSummary);
         source = convertible(ctx, id);
         lockForWrite(source, "document");
         Item i;
@@ -919,6 +958,8 @@ final class AgentService {
             source.release();
         }
         Item result = load(ItemService.contextOf(to), i.__getIDS(), Item.class, "document");
+        ObjectNode after = document(result);
+        recordTx("convert_document", askSummary, "document", typeName(to), result.__getIDS(), s(result.__getCnumber()), before, after);
         onChanged.accept(source);
         onChanged.accept(result);
         return withWarnings(result);
@@ -988,6 +1029,7 @@ final class AgentService {
         right(Context.getInvoice(), MPSecurityManager.CREATE_OR_DELETE);
         right(ctx, MPSecurityManager.EDIT);
         Item i = payable(ctx, id, amount);
+        ObjectNode before = document(i);
         BigDecimal rest = Payments.open(i).subtract(amount);
         StringBuilder b = new StringBuilder(tr("ask.payment", money(amount).toPlainString(), date.toString(),
                 kind(type), s(i.__getCnumber()), customer(i))).append('\n').append(given(a, "note"))
@@ -996,7 +1038,8 @@ final class AgentService {
             String notice = ExtensionManager.instance().lockOnPaidNotice(i);
             b.append('\n').append(tr("ask.payment.paid")).append(notice == null ? "" : "\n\n" + notice);
         }
-        confirmation.ask(true, b.toString());
+        String askSummary = b.toString();
+        confirmation.ask(true, askSummary);
         i = payable(ctx, id, amount);
         lockForWrite(i, "document");
         try {
@@ -1007,8 +1050,10 @@ final class AgentService {
             i.release();
         }
         Item result = load(ctx, id, Item.class, "document");
+        ObjectNode after = document(result);
+        recordTx("record_payment", askSummary, "document", typeName(type), result.__getIDS(), s(result.__getCnumber()), before, after);
         onChanged.accept(result);
-        return document(result);
+        return after;
     }
 
     private static Item payable(Context ctx, int id, BigDecimal amount) throws ToolException {
@@ -1296,5 +1341,271 @@ final class AgentService {
         }
         BigDecimal x = b.stripTrailingZeros();
         return x.scale() < 0 ? x.setScale(0) : x;
+    }
+
+    // ------------------------------------------------------------------ rollback
+    String rollback(AgentJournal.Entry e) throws Exception {
+        switch (e.tool) {
+            case "update_contact":
+                return rollbackUpdateContact(e);
+            case "update_product":
+                return rollbackUpdateProduct(e);
+            case "update_document":
+                return rollbackUpdateDocument(e);
+            case "create_contact":
+                return rollbackCreateContact(e);
+            case "create_product":
+                return rollbackCreateProduct(e);
+            case "create_document":
+                return rollbackCreateDocument(e);
+            case "convert_document":
+                return rollbackConvertDocument(e);
+            default:
+                throw ToolException.conflict("This action (" + e.tool + ") cannot be rolled back automatically.");
+        }
+    }
+
+    private String rollbackUpdateContact(AgentJournal.Entry e) throws Exception {
+        Context ctx = Context.getContact();
+        right(ctx, MPSecurityManager.EDIT);
+        Contact c = editable(ctx, e.targetId, Contact.class, "contact");
+        ensureUnchanged(contact(c), e.after, "contact");
+        lockForWrite(c, "contact");
+        try {
+            ObjectNode b = e.before;
+            c.setCname(b.path("last_name").asText(""));
+            c.setPrename(b.path("first_name").asText(""));
+            String company = b.path("company").asText("");
+            c.setCompany(company);
+            c.setisCompany(!company.isEmpty());
+            c.setStreet(b.path("street").asText(""));
+            c.setZip(b.path("zip").asText(""));
+            c.setCity(b.path("city").asText(""));
+            c.setCountry(b.path("country").asText(""));
+            c.setMailaddress(b.path("email").asText(""));
+            c.setMainphone(b.path("phone").asText(""));
+            c.setMobilephone(b.path("mobile").asText(""));
+            c.setWebsite(b.path("website").asText(""));
+            c.setTaxnumber(b.path("vat_id").asText(""));
+            c.setPayterm(b.path("payment_term_days").asInt(0));
+            c.setisCustomer(b.path("is_customer").asBoolean(true));
+            c.setisSupplier(b.path("is_supplier").asBoolean(false));
+            save(c, "The contact");
+        } finally {
+            c.release();
+        }
+        Contact result = load(ctx, e.targetId, Contact.class, "contact");
+        historyEntry(ctx, result.__getIDS(), "rollback update_contact " + e.txId + " " + s(result.__getCNumber()));
+        onChanged.accept(result);
+        return "Restored contact " + s(result.__getCNumber()) + ".";
+    }
+
+    private String rollbackUpdateProduct(AgentJournal.Entry e) throws Exception {
+        Context ctx = Context.getProduct();
+        right(ctx, MPSecurityManager.EDIT);
+        Product p = editable(ctx, e.targetId, Product.class, "product");
+        ensureUnchanged(product(p), e.after, "product");
+        lockForWrite(p, "product");
+        try {
+            ObjectNode b = e.before;
+            p.setCname(b.path("name").asText(""));
+            p.setDescription(b.path("description").asText(""));
+            p.setExternalnetvalue(decimalOrZero(b, "price_net"));
+            p.setInternalnetvalue(decimalOrZero(b, "cost_net"));
+            BigDecimal vat = decimalOrZero(b, "vat_rate");
+            Tax t = Tax.forRate(vat, Tax.all(), p.__getTaxids());
+            if (t != null) {
+                p.setTaxids(t.__getIDS());
+            }
+            p.setMeasure(b.path("unit").asText(""));
+            p.setEan(b.path("ean").asText(""));
+            save(p, "The product");
+        } finally {
+            p.release();
+        }
+        Product result = load(ctx, e.targetId, Product.class, "product");
+        historyEntry(ctx, result.__getIDS(), "rollback update_product " + e.txId + " " + s(result.__getCnumber()));
+        onChanged.accept(result);
+        return "Restored product " + s(result.__getCnumber()) + ".";
+    }
+
+    private String rollbackUpdateDocument(AgentJournal.Entry e) throws Exception {
+        int type = type(e.documentType);
+        Context ctx = ItemService.contextOf(type);
+        right(ctx, MPSecurityManager.EDIT);
+        refuseAutomaticFiles(type);
+        Item i = changeable(ctx, e.targetId);
+        ensureUnchanged(document(i), e.after, "document");
+        ObjectNode b = e.before;
+        List<SubItem> prevPositions = positionsFromSnapshot(b.path("positions"), i.getContact());
+        if (!prevPositions.isEmpty()) {
+            refuseStockChange(type, positions(i));
+            refuseStockChange(type, prevPositions);
+        }
+        lockForWrite(i, "document");
+        try {
+            i.setCname(b.path("title").asText(""));
+            i.setDescription(b.path("text").asText(""));
+            String service = b.path("service_date").asText("");
+            if (!service.isEmpty()) {
+                i.setDatetodo(Args.toDate(LocalDate.parse(service)));
+            }
+            String due = b.path("due_date").asText("");
+            if (!due.isEmpty()) {
+                i.setDateend(Args.toDate(LocalDate.parse(due)));
+            }
+            save(i, "The document");
+            if (!prevPositions.isEmpty() || b.path("positions").isArray()) {
+                List<SubItem> old = positions(i);
+                store(i, prevPositions);
+                for (SubItem s : old) {
+                    if (!s.delete()) {
+                        throw new ToolException(ToolException.Reason.FAILED,
+                                "Current positions of " + s(i.__getCnumber()) + " could not be removed during rollback. Check the document in YaBS.");
+                    }
+                }
+            }
+            ItemService.updateTotals(i);
+        } finally {
+            i.release();
+        }
+        Item result = load(ctx, e.targetId, Item.class, "document");
+        historyEntry(ctx, result.__getIDS(), "rollback update_document " + e.txId + " " + s(result.__getCnumber()));
+        onChanged.accept(result);
+        return "Restored " + e.documentType + " " + s(result.__getCnumber()) + ".";
+    }
+
+    private String rollbackCreateContact(AgentJournal.Entry e) throws Exception {
+        Context ctx = Context.getContact();
+        right(ctx, MPSecurityManager.CREATE_OR_DELETE);
+        Contact c = editable(ctx, e.targetId, Contact.class, "contact");
+        ensureUnchanged(contact(c), e.after, "contact");
+        lockForWrite(c, "contact");
+        try {
+            if (!c.delete()) {
+                throw ToolException.conflict("Contact " + s(c.__getCNumber())
+                        + " could not be deleted (it may already be referenced by documents).");
+            }
+        } finally {
+            c.release();
+        }
+        historyEntry(ctx, e.targetId, "rollback create_contact " + e.txId + " " + e.targetNumber);
+        return "Deleted contact " + e.targetNumber + ".";
+    }
+
+    private String rollbackCreateProduct(AgentJournal.Entry e) throws Exception {
+        Context ctx = Context.getProduct();
+        right(ctx, MPSecurityManager.CREATE_OR_DELETE);
+        Product p = editable(ctx, e.targetId, Product.class, "product");
+        ensureUnchanged(product(p), e.after, "product");
+        lockForWrite(p, "product");
+        try {
+            if (!p.delete()) {
+                throw ToolException.conflict("Product " + s(p.__getCnumber())
+                        + " could not be deleted (it may already be referenced by documents).");
+            }
+        } finally {
+            p.release();
+        }
+        historyEntry(ctx, e.targetId, "rollback create_product " + e.txId + " " + e.targetNumber);
+        return "Deleted product " + e.targetNumber + ".";
+    }
+
+    private String rollbackCreateDocument(AgentJournal.Entry e) throws Exception {
+        int type = type(e.documentType);
+        Context ctx = ItemService.contextOf(type);
+        right(ctx, MPSecurityManager.EDIT);
+        Item i = changeable(ctx, e.targetId);
+        lockForWrite(i, "document");
+        try {
+            // GoBD-safe: cancel instead of hard-deleting so sequential numbers leave no unlogged gap.
+            i.setIntstatus(Item.STATUS_CANCELLED);
+            save(i, "The document");
+        } finally {
+            i.release();
+        }
+        Item result = load(ctx, e.targetId, Item.class, "document");
+        historyEntry(ctx, result.__getIDS(), "rollback create_document (cancelled) " + e.txId + " " + s(result.__getCnumber()));
+        onChanged.accept(result);
+        return "Cancelled " + e.documentType + " " + s(result.__getCnumber()) + " (number preserved for GoBD).";
+    }
+
+    private String rollbackConvertDocument(AgentJournal.Entry e) throws Exception {
+        int toType = type(e.documentType);
+        Context toCtx = ItemService.contextOf(toType);
+        right(toCtx, MPSecurityManager.EDIT);
+        Item target = changeable(toCtx, e.targetId);
+        lockForWrite(target, "document");
+        try {
+            target.setIntstatus(Item.STATUS_CANCELLED);
+            save(target, "The document");
+        } finally {
+            target.release();
+        }
+        historyEntry(toCtx, target.__getIDS(), "rollback convert_document (cancelled) " + e.txId + " " + s(target.__getCnumber()));
+        onChanged.accept(load(toCtx, e.targetId, Item.class, "document"));
+
+        ObjectNode b = e.before;
+        if (b != null && b.has("source_id") && b.has("source_type")) {
+            int sourceId = b.path("source_id").asInt(0);
+            int sourceType = type(b.path("source_type").asText("offer"));
+            int sourceStatus = b.path("source_status").asInt(Item.STATUS_QUEUED);
+            Context sourceCtx = ItemService.contextOf(sourceType);
+            Item source = editable(sourceCtx, sourceId, Item.class, "document");
+            if (source.__getIntstatus() == Item.STATUS_FINISHED && ExtensionManager.instance().lockedDocument(source) == null) {
+                lockForWrite(source, "document");
+                try {
+                    source.setIntstatus(sourceStatus);
+                    save(source, "The source document");
+                } finally {
+                    source.release();
+                }
+                historyEntry(sourceCtx, sourceId, "rollback convert_document (reopened) " + e.txId + " " + s(source.__getCnumber()));
+                onChanged.accept(load(sourceCtx, sourceId, Item.class, "document"));
+                return "Cancelled " + e.documentType + " " + s(target.__getCnumber())
+                        + " and reopened " + b.path("source_type").asText() + " " + s(source.__getCnumber()) + ".";
+            }
+        }
+        return "Cancelled " + e.documentType + " " + s(target.__getCnumber()) + " (number preserved for GoBD).";
+    }
+
+    private static void ensureUnchanged(ObjectNode current, ObjectNode expected, String what) throws ToolException {
+        if (expected == null) {
+            return;
+        }
+        ArrayNode diff = AgentJournal.computeDiff(expected, current);
+        if (!diff.isEmpty()) {
+            throw ToolException.conflict("The " + what + " was modified after this AI transaction. Refusing automatic rollback to avoid overwriting newer changes.");
+        }
+    }
+
+    private static List<SubItem> positionsFromSnapshot(JsonNode positionsNode, Contact customer) throws Exception {
+        if (positionsNode == null || !positionsNode.isArray() || positionsNode.isEmpty()) {
+            return new ArrayList<SubItem>();
+        }
+        ObjectNode wrapper = Schemas.JSON.createObjectNode();
+        ArrayNode arr = wrapper.putArray("positions");
+        for (JsonNode p : positionsNode) {
+            ObjectNode copy = arr.addObject();
+            for (String f : new String[]{"product_id", "description", "quantity", "unit", "unit_price_net", "vat_rate", "discount_percent"}) {
+                if (p.has(f) && !p.get(f).isNull()) {
+                    copy.set(f, p.get(f));
+                }
+            }
+        }
+        return newPositions(new Args(wrapper, ""), customer);
+    }
+
+    private static BigDecimal decimalOrZero(ObjectNode n, String field) {
+        JsonNode v = n.get(field);
+        return v == null || v.isNull() ? BigDecimal.ZERO : v.decimalValue();
+    }
+
+    private static void historyEntry(Context c, int id, String msg) {
+        User u = User.getCurrentUser();
+        String userName = u == null ? "" : u.__getCname();
+        int groupId = u != null && u.__getGroupsids() > 0 ? u.__getGroupsids() : 1;
+        QueryHandler.instanceOf().clone(Context.getHistory())
+                .insertHistoryItem("AI agent: " + msg, userName, c.getDbIdentity(), id, groupId);
     }
 }

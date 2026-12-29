@@ -49,12 +49,12 @@ public final class AgentApiPlugin implements YabsExtension, AgentTools.Policy {
     private static final String S_PORT = "port";
     private static final String S_KEY = "key";
     private static final String S_READ_ONLY = "readonly";
-    private static final String S_CONFIRM_ALL = "confirmall";
     private static final String KEY_FILE = "access.key";
 
     private ExtensionContext ctx;
     private AgentTools tools;
     private AgentLog log;
+    private AgentJournal journal;
     private AgentServer server;
     private final Runnable onPluginsChanged = this::enforceGdprGuard;
 
@@ -102,7 +102,8 @@ public final class AgentApiPlugin implements YabsExtension, AgentTools.Policy {
         yabs.addTranslationBundle("en", I18N_EN, cl);
         yabs.addTranslationBundle("de", I18N_DE, cl);
         log = new AgentLog(yabs, logFile());
-        tools = new AgentTools(this, new ApprovalDialog(yabs), log, yabs::refreshView);
+        journal = new AgentJournal(yabs.dataFolder());
+        tools = new AgentTools(this, new ApprovalDialog(yabs), log, yabs::refreshView, journal);
         yabs.addSetup(yabs.tr("cmd.setup"), yabs.tr("plugin.name"), yabs.tr("settings.description"),
                 () -> AgentSettingsPage.create(yabs, this));
         ExtensionManager.instance().addChangeListener(onPluginsChanged);
@@ -182,6 +183,10 @@ public final class AgentApiPlugin implements YabsExtension, AgentTools.Policy {
 
     AgentTools tools() {
         return tools;
+    }
+
+    AgentJournal journal() {
+        return journal;
     }
 
     File logFile() {
@@ -282,16 +287,9 @@ public final class AgentApiPlugin implements YabsExtension, AgentTools.Policy {
         return ctx.settings().getBoolean(S_READ_ONLY, false);
     }
 
-    @Override
-    public boolean confirmAll() {
-        // Safe by default: confirm every write in YaBS unless explicitly disabled
-        return ctx.settings().getBoolean(S_CONFIRM_ALL, true);
-    }
-
-    void configure(boolean enabled, int port, boolean readOnly, boolean confirmAll) {
+    void configure(boolean enabled, int port, boolean readOnly) {
         ctx.settings().setBoolean(S_ENABLED, enabled);
         ctx.settings().set(S_PORT, String.valueOf(port));
         ctx.settings().setBoolean(S_READ_ONLY, readOnly);
-        ctx.settings().setBoolean(S_CONFIRM_ALL, confirmAll);
     }
 }

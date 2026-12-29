@@ -46,7 +46,7 @@ final class AgentSettingsPage {
     static JComponent create(ExtensionContext yabs, AgentApiPlugin plugin) {
         JCheckBox enabled = new JCheckBox(yabs.tr("settings.enabled"), plugin.enabled());
         JCheckBox readOnly = new JCheckBox(yabs.tr("settings.readOnly"), plugin.readOnly());
-        JCheckBox confirmAll = new JCheckBox(yabs.tr("settings.confirmAll"), plugin.confirmAll());
+        JLabel confirmForced = new JLabel(yabs.tr("settings.confirmForced"));
         JTextField port = new JTextField(String.valueOf(plugin.port()), 8);
         JLabel state = new JLabel();
         Runnable show = () -> {
@@ -64,7 +64,7 @@ final class AgentSettingsPage {
         page.card(new Card(yabs.tr("card.access"))
                 .addFull(SetupPage.plain(enabled))
                 .addFull(SetupPage.plain(readOnly))
-                .addFull(SetupPage.plain(confirmAll))
+                .addFull(confirmForced)
                 .row(Card.field(yabs.tr("settings.port"), ModernTheme.roomy(port), 1))
                 .addFull(state));
 
@@ -96,6 +96,9 @@ final class AgentSettingsPage {
             }
         });
         page.action(connect, renew, yabs.tr("connect.newKey.title"), yabs.tr("connect.newKey"));
+        JButton journalBtn = new JButton(yabs.tr("btn.journal"));
+        journalBtn.addActionListener(e -> AgentJournalDialog.show(yabs, plugin));
+        page.action(connect, journalBtn, yabs.tr("connect.journal.title"), yabs.tr("connect.journal"));
         JButton log = new JButton(yabs.tr("btn.log"));
         log.addActionListener(e -> {
             if (!MPSecurityManager.checkAdminAccess()) {
@@ -131,12 +134,7 @@ final class AgentSettingsPage {
                 yabs.error(yabs.tr("error.portNumber"));
                 return;
             }
-            if (enabled.isSelected() && !readOnly.isSelected() && !confirmAll.isSelected() && plugin.confirmAll()) {
-                if (!mpv5.ui.dialogs.Popup.Y_N_dialog(yabs.tr("confirmAll.disable.ask"), yabs.tr("plugin.name"))) {
-                    return;
-                }
-            }
-            plugin.configure(enabled.isSelected(), p, readOnly.isSelected(), confirmAll.isSelected());
+            plugin.configure(enabled.isSelected(), p, readOnly.isSelected());
             if (plugin.restart() == null) {
                 yabs.notify(yabs.tr("settings.saved"));
             }

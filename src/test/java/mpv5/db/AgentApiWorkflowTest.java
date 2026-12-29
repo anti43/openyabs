@@ -45,8 +45,7 @@ class AgentApiWorkflowTest {
     Path tmp;
     private final ObjectMapper json = new ObjectMapper();
     private final List<String> asked = new ArrayList<String>();
-    private boolean answer;
-    private boolean confirmAll;
+    private boolean answer = true;
     private AgentTools tools;
 
     private JsonNode call(String tool, String args) throws Exception {
@@ -74,11 +73,6 @@ class AgentApiWorkflowTest {
             @Override
             public boolean readOnly() {
                 return false;
-            }
-
-            @Override
-            public boolean confirmAll() {
-                return confirmAll;
             }
         }, s -> {
             asked.add(s);
@@ -126,7 +120,7 @@ class AgentApiWorkflowTest {
         assertFalse(i.path("number").asText().isEmpty());
         assertEquals(2, i.path("positions").size());
         assertEquals(1, i.path("warnings").size(), "the address is missing: " + i.path("warnings"));
-        assertTrue(asked.isEmpty(), "drafts need no confirmation");
+        assertEquals(3, asked.size(), "every write must be confirmed (contact, product, invoice)");
 
         String doc = "{'type':'invoice','document_id':" + invoice;
         call("update_contact", "{'contact_id':" + contact + ",'street':'Hauptstr. 5','zip':'50667','city':'Bonn'}");
@@ -142,9 +136,12 @@ class AgentApiWorkflowTest {
         //--- the user is asked for payments
         String today = LocalDate.now().toString();
         String pay = doc + ",'date':'" + today + "','amount':";
+        int askedBeforePay = asked.size();
+        answer = false;
         refused(ToolException.Reason.FORBIDDEN, "record_payment", pay + "71.36}");
-        assertEquals(1, asked.size());
-        assertTrue(asked.get(0).contains("71.36") && asked.get(0).contains("Muster"), asked.get(0));
+        assertEquals(askedBeforePay + 1, asked.size());
+        String payAsk = asked.get(asked.size() - 1);
+        assertTrue(payAsk.contains("71.36") && payAsk.contains("Muster"), payAsk);
         money("171.36", call("get_document", doc + "}"), "open_amount");
         refused(ToolException.Reason.CONFLICT, "record_payment", pay + "171.37}");
         refused(ToolException.Reason.INVALID, "record_payment", pay + "1.001}");
@@ -163,7 +160,6 @@ class AgentApiWorkflowTest {
         assertEquals("order", order.path("type").asText());
         refused(ToolException.Reason.CONFLICT, "convert_document", from);
         String toInvoice = "{'from_type':'order','document_id':" + order.path("document_id").asInt() + ",'to_type':'invoice'}";
-        confirmAll = true;
         answer = false;
         refused(ToolException.Reason.FORBIDDEN, "convert_document", toInvoice);
         String shown = asked.get(asked.size() - 1);
@@ -180,7 +176,6 @@ class AgentApiWorkflowTest {
         assertNotEquals(i.path("number").asText(), i2.path("number").asText());
         refused(ToolException.Reason.CONFLICT, "convert_document", toInvoice);
         assertEquals(1, call("list_documents", "{'type':'invoice','unpaid_only':true,'from':'" + today + "','to':'" + today + "'}").path("total").asInt());
-        confirmAll = false;
 
         //--- open in YaBS: hands off
         Item open = (Item) DatabaseObject.getObject(Context.getInvoice(), i2.path("document_id").asInt());
