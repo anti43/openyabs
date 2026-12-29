@@ -162,7 +162,11 @@ final class PriceListDocument {
                 }
                 try (java.io.InputStream in = z.getInputStream(entry)) {
                     String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                    return xml.contains("table:table-header-rows") || !xml.contains("office:font-face-decls");
+                    return xml.contains("table:table-header-rows")
+                            || !xml.contains("office:font-face-decls")
+                            || xml.contains("<office:text>\n")
+                            || xml.contains("<office:text>\r")
+                            || xml.contains("<office:text> ");
                 }
             }
         } catch (Exception e) {
