@@ -98,26 +98,35 @@ class MainToolbarCustomizerTest {
     }
 
     @Test
-    void applyInsertsAndReplacesCustomButtonsBeforeEditButton() {
+    void applyAddsBorderedCustomButtonsWithSeparatorAndCleansUp() {
         JToolBar toolbar = new JToolBar();
         toolbar.add(new JButton("Back"));
-        JButton edit = new JButton("Edit");
-        edit.setName(MainToolbarCustomizer.EDIT_BUTTON_NAME);
-        toolbar.add(edit);
 
         KeyStroke ks = KeyStroke.getKeyStroke(KeyEvent.VK_F12, InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
         CustomButton b1 = new CustomButton(Kind.GROOVY, "Run 1", "1+1", ks.toString());
         CustomButton b2 = new CustomButton(Kind.ACTION, "Back", MainToolbarCustomizer.ACTION_FLOW_BACK, "");
 
         MainToolbarCustomizer.apply(null, toolbar, new JMenuBar(), Arrays.asList(b1, b2));
-        assertEquals(4, toolbar.getComponentCount());
-        assertEquals("Run 1", ((JButton) toolbar.getComponent(1)).getText());
-        assertEquals("Back", ((JButton) toolbar.getComponent(2)).getText());
-        assertEquals(MainToolbarCustomizer.EDIT_BUTTON_NAME, toolbar.getComponent(3).getName());
+        // Back, separator, Run 1, spacer, Back
+        assertEquals(5, toolbar.getComponentCount());
+        assertEquals("customToolbarSeparator", toolbar.getComponent(1).getName());
+        JButton btn1 = (JButton) toolbar.getComponent(2);
+        JButton btn2 = (JButton) toolbar.getComponent(4);
+        assertEquals("Run 1", btn1.getText());
+        assertEquals("Back", btn2.getText());
+        assertNotNull(btn1.getBorder());
+        assertNotNull(btn2.getBorder());
         assertEquals(1, MainToolbarCustomizer.customShortcuts().size());
 
         MainToolbarCustomizer.apply(null, toolbar, new JMenuBar(), Collections.emptyList());
-        assertEquals(2, toolbar.getComponentCount());
+        assertEquals(1, toolbar.getComponentCount());
         assertTrue(MainToolbarCustomizer.customShortcuts().isEmpty());
+    }
+
+    @Test
+    void createMenuItemReturnsNamedMenuItem() {
+        JMenuItem item = MainToolbarCustomizer.createMenuItem(null, new JToolBar(), new JMenuBar());
+        assertEquals("editMainToolbarMenuItem", item.getName());
+        assertNotNull(item.getText());
     }
 }
