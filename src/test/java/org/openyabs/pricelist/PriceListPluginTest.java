@@ -320,4 +320,47 @@ class PriceListPluginTest {
     void placeholdersOfTheMail() {
         assertEquals("L V C F L V C F", PriceListMail.fill("{liste} {g\u00fcltigkeit} {kunde} {firma} {list} {validity} {customer} {company}", "L", "V", "C", "F"));
     }
+
+    @Test
+    void listsForProductFindsMatchingListsAndExcludesArchived() throws Exception {
+        try (Connection c = db("product-offers")) {
+            PriceList active = new PriceList();
+            active.name = "Dealers";
+            active.status = PriceRules.ACTIVE;
+            active.validFrom = LocalDate.now().minusDays(10);
+            PriceListStore.save(c, active);
+            PriceListStore.put(c, active.id, new Entry(5, BigDecimal.ZERO, d("80"), null));
+            PriceListStore.put(c, active.id, new Entry(5, d("10"), d("70"), null));
+            PriceListStore.assign(c, active.id, 1);
+
+            PriceList draft = new PriceList();
+            draft.name = "General Draft";
+            draft.discount = d("10");
+            PriceListStore.save(c, draft);
+
+            PriceList archived = new PriceList();
+            archived.name = "Old List";
+            archived.status = PriceRules.ARCHIVED;
+            archived.discount = d("20");
+            PriceListStore.save(c, archived);
+
+            PriceList unrelated = new PriceList();
+            unrelated.name = "Other Products";
+            PriceListStore.save(c, unrelated);
+            PriceListStore.put(c, unrelated.id, new Entry(99, BigDecimal.ZERO, d("10"), null));
+
+            Article a = article(5, 0, "100");
+            List<PriceListService.ProductOffer> offers = PriceListService.listsForProduct(c, PriceListStore.all(c), a, NO_PARENTS);
+            assertEquals(2, offers.size());
+            assertEquals("Dealers", offers.get(0).list.name);
+            assertEquals(Source.FIXED, offers.get(0).source);
+            assertEquals(1, offers.get(0).customers);
+            same("80", offers.get(0).prices.get(BigDecimal.ZERO));
+            same("70", offers.get(0).prices.get(d("10")));
+
+            assertEquals("General Draft", offers.get(1).list.name);
+            assertEquals(Source.GENERAL, offers.get(1).source);
+            same("90", offers.get(1).prices.get(BigDecimal.ZERO));
+        }
+    }
 }

@@ -207,6 +207,77 @@ final class PriceListService {
         return d == null ? null : Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
+    // ------------------------------------------------------------- price lists of one product
+    /**
+     * A non-archived price list that defines a price or discount for one product
+     */
+    static final class ProductOffer {
+
+        final PriceList list;
+        final PriceRules.Source source;
+        final NavigableMap<BigDecimal, BigDecimal> prices;
+        final int customers;
+
+        ProductOffer(PriceList list, PriceRules.Source source, NavigableMap<BigDecimal, BigDecimal> prices, int customers) {
+            this.list = list;
+            this.source = source;
+            this.prices = prices;
+            this.customers = customers;
+        }
+    }
+
+    /**
+     * Finds all non-archived price lists that apply to the given product,
+     * active lists first.
+     */
+    static List<ProductOffer> listsForProduct(Connection c, Product product) throws SQLException {
+        List<PriceList> all = PriceListStore.all(c);
+        boolean needGroups = false;
+        for (PriceList l : all) {
+            if (!PriceRules.ARCHIVED.equals(l.status) && !l.groups.isEmpty()) {
+                needGroups = true;
+                break;
+            }
+        }
+        Catalog groups = new Catalog();
+        if (needGroups) {
+            loadGroups(groups);
+        }
+        return listsForProduct(c, all, article(product, true), groups.parents);
+    }
+
+    /**
+     * Pure DB/rule variant for tests and callers that already have the article
+     * and group parent map.
+     */
+    static List<ProductOffer> listsForProduct(Connection c, List<PriceList> all, Article article,
+            Map<Integer, Integer> parents) throws SQLException {
+        Map<Integer, int[]> counts = PriceListStore.counts(c);
+        List<ProductOffer> result = new ArrayList<ProductOffer>();
+        for (PriceList l : all) {
+            if (PriceRules.ARCHIVED.equals(l.status)) {
+                continue;
+            }
+            List<Entry> own = PriceListStore.entries(c, l.id, article.id).getOrDefault(article.id, java.util.Collections.<Entry>emptyList());
+            NavigableMap<BigDecimal, BigDecimal> p = PriceRules.prices(l, own, article, parents);
+            if (!p.isEmpty()) {
+                PriceRules.Source s = PriceRules.source(l, own, article, parents);
+                int[] n = counts.getOrDefault(l.id, new int[3]);
+                result.add(new ProductOffer(l, s, p, n[1]));
+            }
+        }
+        LocalDate today = LocalDate.now();
+        result.sort((a, b) -> {
+            int rankA = a.list.isActive() && a.list.isValid(today) ? 0 : a.list.isActive() ? 1 : 2;
+            int rankB = b.list.isActive() && b.list.isValid(today) ? 0 : b.list.isActive() ? 1 : 2;
+            if (rankA != rankB) {
+                return Integer.compare(rankA, rankB);
+            }
+            return a.list.name.compareToIgnoreCase(b.list.name);
+        });
+        return result;
+    }
+
     // ------------------------------------------------------------- the lines of the document
     static final class Line {
 
