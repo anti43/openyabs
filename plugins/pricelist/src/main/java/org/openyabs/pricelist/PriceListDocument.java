@@ -16,48 +16,55 @@
  */
 package org.openyabs.pricelist;
 
-import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import javax.swing.JTable;
+import mpv5.db.common.Context;
+import mpv5.db.common.DatabaseObject;
 import mpv5.db.objects.Address;
 import mpv5.db.objects.Contact;
+import mpv5.db.objects.Template;
 import mpv5.globals.CompanyInfo;
+import mpv5.globals.Constants;
 import mpv5.handler.ContactService;
+import mpv5.handler.TemplateImportService;
 import mpv5.logging.Log;
+import mpv5.utils.export.Export;
+import mpv5.utils.export.ODTFile2;
 import mpv5.utils.export.SmallBusiness;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
-import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
-import org.apache.pdfbox.pdmodel.graphics.state.RenderingMode;
+import mpv5.utils.files.TableHtmlWriter;
 import org.openyabs.pricelist.PriceListService.Line;
 import org.openyabs.pricelist.PriceRules.PriceList;
 
 /**
- * The price list as PDF letter to the customer and as CSV file. The PDF is
- * made directly, without LibreOffice.
+ * Renders a price list through OpenYaBS's standard ODT template pipeline
+ * ({@link Template}, {@link Export}, {@link ODTFile2} — pure Java via
+ * xdocreport/ODFDOM/iText, no LibreOffice required), exports tables as HTML via
+ * {@link TableHtmlWriter}, and generates CSV files.
  */
 final class PriceListDocument {
+
+    static final String TEMPLATE_RESOURCE = "/org/openyabs/pricelist/templates/pricelist.odt";
+    static final String DEFAULT_TEMPLATE_NAME = "Preisliste (Standard)";
+    static final String SETTING_TEMPLATE = "pricelists.template";
 
     /**
      * What is printed around the prices
      */
     static final class Letter {
 
+        Contact contact;
         List<String> sender = new ArrayList<String>();
         List<String> recipient = new ArrayList<String>();
         String customerNumber = "";
@@ -68,7 +75,6 @@ final class PriceListDocument {
         BigDecimal taxRate;
         boolean smallBusiness;
         String smallBusinessNote = "";
-        File logo;
         LocalDate date = LocalDate.now();
     }
 
@@ -80,20 +86,9 @@ final class PriceListDocument {
         String tr(String key, Object... args);
     }
 
-    private static final float MARGIN = 50;
-    private static final float BOTTOM = 60;
-    private static final Color GRAY = new Color(100, 100, 100);
-    private static final Color HEAD = new Color(236, 240, 245);
-
     private final Texts texts;
     private final PriceList list;
     private final Letter letter;
-    private PDDocument doc;
-    private PDFont font;
-    private PDPageContentStream out;
-    private float y;
-    private final List<PDPage> pages = new ArrayList<PDPage>();
-    private float[] x;
 
     private PriceListDocument(PriceList list, Letter letter, Texts texts) {
         this.list = list;
@@ -101,11 +96,62 @@ final class PriceListDocument {
         this.texts = texts;
     }
 
+    // ------------------------------------------------------------- template management
+    static Template resolveTemplate() {
+        String configured = mpv5.globals.GlobalSettings.hasProperty(SETTING_TEMPLATE)
+                ? PriceListService.nn(mpv5.globals.GlobalSettings.getProperty(SETTING_TEMPLATE)) : "";
+        if (!configured.isEmpty() && !"null".equals(configured)) {
+            Template t = TemplateImportService.findTemplateByName(configured);
+            if (t != null) {
+                return t;
+            }
+        }
+        Template def = TemplateImportService.findTemplateByName(DEFAULT_TEMPLATE_NAME);
+        if (def != null) {
+            return def;
+        }
+        try {
+            return importDefaultTemplate();
+        } catch (Exception e) {
+            Log.Debug(PriceListDocument.class, e);
+            return null;
+        }
+    }
+
+    static Template importDefaultTemplate() throws Exception {
+        TemplateImportService.PluginTemplateResult r = TemplateImportService.importPluginTemplate(
+                PriceListDocument.class,
+                TEMPLATE_RESOURCE,
+                DEFAULT_TEMPLATE_NAME,
+                Constants.TYPE_JOURNAL,
+                "1,2,3,4,5,6,7",
+                "Standard price list ODT template");
+        return r.template;
+    }
+
+    static List<Template> availableTemplates() {
+        List<Template> result = new ArrayList<Template>();
+        try {
+            for (DatabaseObject o : DatabaseObject.getObjects(Context.getTemplate())) {
+                Template t = (Template) o;
+                if (t.getFile() != null && t.getFile().getName().toLowerCase(Locale.ROOT).endsWith(".odt")) {
+                    result.add(t);
+                }
+            }
+            result.sort((a, b) -> PriceListService.nn(a.__getCname()).compareToIgnoreCase(PriceListService.nn(b.__getCname())));
+        } catch (Exception e) {
+            Log.Debug(PriceListDocument.class, e);
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------- letter data
     /**
      * @param contact null: a list without address
      */
-    static Letter letter(Contact contact, String closing, File logo) {
+    static Letter letter(Contact contact, String closing, File ignoredLogo) {
         Letter l = new Letter();
+        l.contact = contact;
         Function<String, String> company = CompanyInfo::getProperty;
         String name = company.apply("business").isEmpty() ? company.apply("name") : company.apply("business");
         add(l.sender, name);
@@ -114,7 +160,6 @@ final class PriceListDocument {
         add(l.sender, company.apply("phone"));
         add(l.sender, company.apply("email"));
         l.closing = closing;
-        l.logo = logo;
         l.smallBusiness = SmallBusiness.isEnabled();
         if (l.smallBusiness) {
             l.smallBusinessNote = SmallBusiness.note(company);
@@ -171,296 +216,114 @@ final class PriceListDocument {
                 ? PriceListService.gross(net, letter.taxRate != null ? letter.taxRate : l.article.tax, list.decimals) : net;
     }
 
-    // ------------------------------------------------------------- PDF
-    static void pdf(File target, PriceList list, List<Line> lines, Letter letter, Texts texts) throws IOException {
-        new PriceListDocument(list, letter, texts).write(target, lines);
+    private static String currency() {
+        return mpv5.globals.GlobalSettings.hasProperty("org.openyabs.exportproperty.currency")
+                ? mpv5.globals.GlobalSettings.getProperty("org.openyabs.exportproperty.currency") : "\u20ac";
     }
 
-    private void write(File target, List<Line> lines) throws IOException {
-        try (PDDocument d = new PDDocument(); InputStream ttf = PDDocument.class.getResourceAsStream(
-                "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf")) {
-            doc = d;
-            font = PDType0Font.load(d, ttf, true);
-            d.getDocumentInformation().setTitle(texts.tr("pdf.title", list.name));
-            try {
-                head();
-                table(lines);
-                closing();
-            } finally {
-                if (out != null) {
-                    out.close();
-                }
-            }
-            footers();
-            d.save(target);
+    // ------------------------------------------------------------- ODT / PDF via OpenYaBS template engine
+    /**
+     * Renders the price list using OpenYaBS's standard {@link Template} +
+     * {@link Export} + {@link ODTFile2} engine. If {@code target} ends with
+     * {@code .pdf}, xdocreport converts it to PDF in pure Java; otherwise a
+     * filled {@code .odt} file is written.
+     */
+    static void render(File target, Template template, PriceList list, List<Line> lines, Letter letter, Texts texts) throws Exception {
+        if (template == null || template.getFile() == null || !template.getFile().isFile()) {
+            throw new IOException(texts.tr("problem.noTemplate"));
+        }
+        PriceListDocument d = new PriceListDocument(list, letter, texts);
+        Export ex = new Export(template);
+        ex.putAll(d.fields());
+        ex.put("pricelist." + ODTFile2.KEY_TABLE + "1", d.tableRows(lines));
+        ex.setTemplate(new ODTFile2(template.getFile().getPath()));
+        ex.setTargetFile(target);
+        Exception failure = ex.waitFor();
+        if (failure != null) {
+            throw failure;
         }
     }
 
-    private void page() throws IOException {
-        if (out != null) {
-            out.close();
-        }
-        PDPage p = new PDPage(PDRectangle.A4);
-        doc.addPage(p);
-        pages.add(p);
-        out = new PDPageContentStream(doc, p);
-        y = PDRectangle.A4.getHeight() - MARGIN;
-    }
+    Map<String, Object> fields() {
+        Map<String, Object> map = new LinkedHashMap<String, Object>();
+        Function<String, String> co = CompanyInfo::getProperty;
+        String companyName = co.apply("business").isEmpty() ? co.apply("name") : co.apply("business");
+        map.put("companyinfo.company", companyName);
+        map.put("companyinfo.business", co.apply("business"));
+        map.put("companyinfo.name", co.apply("name"));
+        map.put("companyinfo.street", co.apply("street"));
+        map.put("companyinfo.zip", co.apply("zip"));
+        map.put("companyinfo.city", co.apply("city"));
+        map.put("companyinfo.phone", co.apply("phone"));
+        map.put("companyinfo.email", co.apply("email"));
 
-    private void head() throws IOException {
-        page();
-        float right = PDRectangle.A4.getWidth() - MARGIN;
-        float top = y;
-        float sy = top;
-        if (letter.logo != null && letter.logo.isFile()) {
-            try {
-                PDImageXObject img = PDImageXObject.createFromFileByContent(letter.logo, doc);
-                float f = Math.min(150f / img.getWidth(), 60f / img.getHeight());
-                out.drawImage(img, right - img.getWidth() * f, top - img.getHeight() * f + 10, img.getWidth() * f, img.getHeight() * f);
-                sy = top - img.getHeight() * f - 4;
-            } catch (Exception e) {
-                //an unreadable logo must not stop the document
-                Log.Debug(PriceListDocument.class, e);
-            }
-        }
-        for (int i = 0; i < letter.sender.size(); i++) {
-            text(letter.sender.get(i), right, sy - i * 12, i == 0 ? 11 : 9, i == 0, i == 0 ? Color.BLACK : GRAY, 1);
-        }
-        float ay = top - 90;
-        if (!letter.recipient.isEmpty()) {
-            text(String.join(" \u00b7 ", letter.sender.subList(0, Math.min(3, letter.sender.size()))), MARGIN, ay + 14, 7, false, GRAY, 0);
-        }
-        for (String s : letter.recipient) {
-            text(s, MARGIN, ay, 11, false, Color.BLACK, 0);
-            ay -= 14;
-        }
-        y = Math.min(letter.recipient.isEmpty() ? top - 70 : top - 185, sy - letter.sender.size() * 12 - 10);
-        text(day(letter.date), right, y, 10, false, Color.BLACK, 1);
-        y -= 4;
-        for (String s : wrap(texts.tr("pdf.title", list.name), right - MARGIN - 90, 16)) {
-            text(s, MARGIN, y, 16, true, Color.BLACK, 0);
-            y -= 20;
-        }
-        text(validity(list, texts), MARGIN, y, 10, false, Color.BLACK, 0);
-        if (!letter.customerNumber.isEmpty()) {
-            text(texts.tr("pdf.customerNumber", letter.customerNumber), right, y, 10, false, Color.BLACK, 1);
-        }
-        y -= 22;
-        paragraph(list.note);
-    }
-
-    private void paragraph(String s) throws IOException {
-        if (s == null || s.trim().isEmpty()) {
-            return;
-        }
-        for (String p : s.trim().split("\\R")) {
-            for (String l : wrap(p, PDRectangle.A4.getWidth() - 2 * MARGIN, 10)) {
-                if (y < BOTTOM + 14) {
-                    page();
-                }
-                text(l, MARGIN, y, 10, false, Color.BLACK, 0);
-                y -= 14;
+        if (letter.contact != null) {
+            Address a = letter.contact.getDefaultaddress();
+            map.put("contact.company", PriceListService.nn(a.__getCompany()));
+            map.put("contact.prename", PriceListService.nn(a.__getPrename()));
+            map.put("contact.cname", PriceListService.nn(a.__getCname()));
+            map.put("contact.department", PriceListService.nn(a.__getDepartment()));
+            map.put("contact.street", PriceListService.nn(a.__getStreet()));
+            map.put("contact.zip", PriceListService.nn(a.__getZip()));
+            map.put("contact.city", PriceListService.nn(a.__getCity()));
+            map.put("contact.cnumber", letter.customerNumber);
+        } else {
+            for (String k : new String[]{"company", "prename", "cname", "department", "street", "zip", "city", "cnumber"}) {
+                map.put("contact." + k, "");
             }
         }
-        y -= 8;
+
+        map.put("pricelist.title", texts.tr("pdf.title", list.name));
+        map.put("pricelist.name", list.name);
+        map.put("pricelist.validity", validity(list, texts));
+        map.put("pricelist.date", day(letter.date));
+        map.put("pricelist.customernumber", letter.customerNumber.isEmpty() ? "" : texts.tr("pdf.customerNumber", letter.customerNumber));
+        map.put("pricelist.note", list.note == null ? "" : list.note);
+        map.put("pricelist.closing", letter.closing == null ? "" : letter.closing);
+        map.put("pricelist.taxnote", letter.smallBusiness ? letter.smallBusinessNote : texts.tr(list.gross ? "pdf.gross" : "pdf.net"));
+        map.put("pricelist.col.number", texts.tr("pdf.col.number"));
+        map.put("pricelist.col.name", texts.tr("pdf.col.name"));
+        map.put("pricelist.col.unit", texts.tr("pdf.col.unit"));
+        map.put("pricelist.col.from", texts.tr("pdf.col.from"));
+        map.put("pricelist.col.standard", list.showStandard ? texts.tr("pdf.col.standard") : "");
+        map.put("pricelist.col.discount", list.showStandard ? texts.tr("pdf.col.discount") : "");
+        map.put("pricelist.col.price", texts.tr("pdf.col.price", currency()));
+        return map;
     }
 
-    private void table(List<Line> lines) throws IOException {
-        //number, name, unit, from quantity, standard price, discount, price: right edges of the last ones
-        float right = PDRectangle.A4.getWidth() - MARGIN;
-        x = list.showStandard ? new float[]{MARGIN, MARGIN + 80, right - 235, right - 155, right - 100, right - 60, right}
-                : new float[]{MARGIN, MARGIN + 80, right - 165, right - 75, 0, 0, right};
-        if (y < BOTTOM + 80) {
-            page();
-        }
-        columns();
-        String group = null;
+    List<String[]> tableRows(List<Line> lines) {
+        List<String[]> rows = new ArrayList<String[]>();
+        String lastGroup = null;
         for (Line l : lines) {
-            List<String> name = wrap(l.article.name, x[2] - x[1] - 8, 9);
-            List<String> number = wrap(l.article.number, x[1] - x[0] - 6, 9);
-            int rows = Math.max(Math.max(name.size(), number.size()), l.prices.size());
-            boolean newGroup = group == null || !group.equals(l.article.group);
-            //a product stays on one page, unless it alone is longer than a page
-            float need = Math.min(rows * 12 + (newGroup ? 22 : 0) + 6, 500);
-            if (y - need < BOTTOM) {
-                page();
-                columns();
+            String g = PriceListService.nn(l.article.group);
+            if (!g.isEmpty() && !g.equals(lastGroup)) {
+                rows.add(new String[]{"", g, "", "", "", "", ""});
+                lastGroup = g;
             }
-            if (newGroup) {
-                group = l.article.group;
-                if (!group.isEmpty()) {
-                    y -= 4;
-                    text(fit(group, right - MARGIN, 10), MARGIN, y, 10, true, Color.BLACK, 0);
-                    y -= 15;
-                }
-            }
-            List<Map.Entry<BigDecimal, BigDecimal>> prices = new ArrayList<Map.Entry<BigDecimal, BigDecimal>>(l.prices.entrySet());
-            for (int i = 0; i < rows; i++) {
-                if (y < BOTTOM) {
-                    page();
-                    columns();
-                }
-                if (i < number.size()) {
-                    text(number.get(i), x[0], y, 9, false, Color.BLACK, 0);
-                }
-                if (i < name.size()) {
-                    text(name.get(i), x[1], y, 9, false, Color.BLACK, 0);
-                }
-                if (i == 0) {
-                    text(fit(l.article.unit, 45, 9), x[2], y, 9, false, Color.BLACK, 0);
-                }
-                if (i < prices.size()) {
-                    price(l, prices.get(i));
-                }
-                y -= 12;
-            }
-            out.setStrokingColor(new Color(225, 225, 225));
-            out.setLineWidth(0.4f);
-            out.moveTo(MARGIN, y + 8);
-            out.lineTo(right, y + 8);
-            out.stroke();
-            y -= 3;
-        }
-    }
-
-    private void price(Line l, Map.Entry<BigDecimal, BigDecimal> p) throws IOException {
-        if (p.getKey().compareTo(BigDecimal.ONE) > 0) {
-            text(number(p.getKey()), x[3], y, 9, false, Color.BLACK, 1);
-        }
-        BigDecimal price = shown(p.getValue(), l);
-        if (list.showStandard) {
-            BigDecimal standard = l.article.standard(p.getKey());
-            BigDecimal percent = PriceRules.percent(standard, p.getValue());
-            //a price above the standard price is no reason to show the standard price
-            if (percent != null && percent.signum() > 0) {
-                text(money(shown(standard, l), list.decimals), x[4], y, 9, false, GRAY, 1);
-                text(number(percent.setScale(1, java.math.RoundingMode.HALF_UP)) + " %", x[5], y, 9, false, GRAY, 1);
+            boolean first = true;
+            for (Map.Entry<BigDecimal, BigDecimal> p : l.prices.entrySet()) {
+                BigDecimal stdNet = l.article.standard(p.getKey());
+                BigDecimal stdShown = shown(stdNet, l);
+                BigDecimal priceShown = shown(p.getValue(), l);
+                BigDecimal pct = PriceRules.percent(stdNet, p.getValue());
+                rows.add(new String[]{
+                    first ? l.article.number : "",
+                    first ? l.article.name : "",
+                    first ? l.article.unit : "",
+                    p.getKey().signum() == 0 ? "" : number(p.getKey()),
+                    list.showStandard ? money(stdShown, list.decimals) : "",
+                    list.showStandard && pct != null ? number(pct) + " %" : "",
+                    money(priceShown, list.decimals)
+                });
+                first = false;
             }
         }
-        text(money(price, list.decimals), x[6], y, 9, true, Color.BLACK, 1);
+        return rows;
     }
 
-    private void columns() throws IOException {
-        float right = PDRectangle.A4.getWidth() - MARGIN;
-        out.setNonStrokingColor(HEAD);
-        out.addRect(MARGIN - 4, y - 5, right - MARGIN + 8, 16);
-        out.fill();
-        text(texts.tr("pdf.col.number"), x[0], y, 8, true, Color.BLACK, 0);
-        text(texts.tr("pdf.col.name"), x[1], y, 8, true, Color.BLACK, 0);
-        text(texts.tr("pdf.col.unit"), x[2], y, 8, true, Color.BLACK, 0);
-        text(texts.tr("pdf.col.from"), x[3], y, 8, true, Color.BLACK, 1);
-        if (list.showStandard) {
-            text(texts.tr("pdf.col.standard"), x[4], y, 8, true, Color.BLACK, 1);
-            text(texts.tr("pdf.col.discount"), x[5], y, 8, true, Color.BLACK, 1);
-        }
-        text(texts.tr("pdf.col.price", currency()), x[6], y, 8, true, Color.BLACK, 1);
-        y -= 20;
-    }
-
-    static String currency() {
-        java.util.Currency c = NumberFormat.getCurrencyInstance().getCurrency();
-        return c == null || "XXX".equals(c.getCurrencyCode()) ? "EUR" : c.getCurrencyCode();
-    }
-
-    private void closing() throws IOException {
-        y -= 8;
-        paragraph(letter.smallBusiness ? letter.smallBusinessNote : texts.tr(list.gross ? "pdf.gross" : "pdf.net"));
-        paragraph(letter.closing);
-    }
-
-    private void footers() throws IOException {
-        for (int i = 0; i < pages.size(); i++) {
-            try (PDPageContentStream s = new PDPageContentStream(doc, pages.get(i), PDPageContentStream.AppendMode.APPEND, true, true)) {
-                out = s;
-                String left = letter.sender.isEmpty() ? list.name : letter.sender.get(0) + " \u00b7 " + list.name;
-                text(fit(left, 380, 8), MARGIN, 32, 8, false, GRAY, 0);
-                text(texts.tr("pdf.page", String.valueOf(i + 1), String.valueOf(pages.size())), PDRectangle.A4.getWidth() - MARGIN, 32, 8, false, GRAY, 1);
-            }
-        }
-    }
-
-    /**
-     * @param align 0: starts at x, 1: ends at x
-     */
-    private void text(String s, float at, float ty, float size, boolean bold, Color color, int align) throws IOException {
-        String t = clean(s);
-        if (t.isEmpty()) {
-            return;
-        }
-        out.saveGraphicsState();
-        out.beginText();
-        out.setFont(font, size);
-        out.setNonStrokingColor(color);
-        if (bold) {
-            //PDFBox brings only the regular font: drawn with an outline it is bold
-            out.setStrokingColor(color);
-            out.setLineWidth(size * 0.035f);
-            out.setRenderingMode(RenderingMode.FILL_STROKE);
-        }
-        out.newLineAtOffset(align == 1 ? at - width(t, size) : at, ty);
-        out.showText(t);
-        out.endText();
-        out.restoreGraphicsState();
-    }
-
-    private float width(String clean, float size) throws IOException {
-        return font.getStringWidth(clean) / 1000 * size;
-    }
-
-    /**
-     * Characters the font does not have would stop the document
-     */
-    private String clean(String s) {
-        StringBuilder b = new StringBuilder();
-        String t = s == null ? "" : s;
-        t.codePoints().forEach(c -> {
-            String ch = Character.isWhitespace(c) || c == 0xA0 || c == 0x202F ? " " : new String(Character.toChars(c));
-            if (Character.isISOControl(c) && !ch.equals(" ")) {
-                return;
-            }
-            try {
-                font.encode(ch);
-                b.append(ch);
-            } catch (IOException | IllegalArgumentException e) {
-                b.append('?');
-            }
-        });
-        return b.toString();
-    }
-
-    private String fit(String s, float max, float size) throws IOException {
-        String t = clean(s);
-        if (width(t, size) <= max) {
-            return t;
-        }
-        while (!t.isEmpty() && width(t + "\u2026", size) > max) {
-            t = t.substring(0, t.length() - 1);
-        }
-        return t + "\u2026";
-    }
-
-    private List<String> wrap(String s, float max, float size) throws IOException {
-        List<String> l = new ArrayList<String>();
-        String line = "";
-        for (String word : clean(s).trim().split("\\s+")) {
-            String next = line.isEmpty() ? word : line + " " + word;
-            if (width(next, size) > max && !line.isEmpty()) {
-                l.add(line);
-                next = word;
-            }
-            //a word longer than the column
-            while (width(next, size) > max && next.length() > 1) {
-                int n = next.length() - 1;
-                while (n > 1 && width(next.substring(0, n), size) > max) {
-                    n--;
-                }
-                l.add(next.substring(0, n));
-                next = next.substring(n);
-            }
-            line = next;
-        }
-        l.add(line);
-        return l;
+    // ------------------------------------------------------------- HTML export (same as JournalPanel)
+    static File html(File target, JTable table) {
+        return new TableHtmlWriter(table, target, table.getShowHorizontalLines(), table.getShowVerticalLines()).createHtml();
     }
 
     // ------------------------------------------------------------- CSV

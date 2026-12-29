@@ -592,10 +592,10 @@ final class PriceListPanel extends JPanel {
         JPanel root = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
         root.setOpaque(false);
 
-        ResponsiveGrid grid = new ResponsiveGrid(ModernTheme.px(360), 2);
+        ResponsiveGrid grid = new ResponsiveGrid(ModernTheme.px(380), 2);
         grid.setOpaque(false);
 
-        // General settings card
+        // Card 1: Name, validity & PDF display
         Card general = new Card(yabs.tr("edit.card"));
         editName.setEnabled(editable);
         editFrom.getDateChooser().setEnabled(editable);
@@ -613,18 +613,26 @@ final class PriceListPanel extends JPanel {
 
         general.row(Card.field(yabs.tr("field.name"), editName));
         general.row(Card.field(yabs.tr("field.from"), editFrom.getDateChooser()), Card.field(yabs.tr("field.to"), toPanel));
+        general.addFull(Applets.plainHint(yabs.tr("settings.validity.hint")));
+
+        general.section(yabs.tr("settings.pdf.section"));
         general.row(Card.field(yabs.tr("field.display"), editDisplay, 2), Card.field(yabs.tr("field.decimals"), editDecimals));
         general.addFull(editShowStandard);
+        general.addFull(Applets.plainHint(yabs.tr("settings.showStandard.hint")));
         general.row(Card.field(yabs.tr("field.note"), new JScrollPane(editNote)));
 
-        // Discounts card
-        Card discounts = new Card(yabs.tr("discounts.card"));
+        // Card 2: Automatic discounts & product group rules
+        Card discounts = new Card(yabs.tr("settings.discounts.card"));
         editGeneralDiscount.setEnabled(editable);
-        discounts.addFull(Applets.plainHint(yabs.tr("discounts.info")));
-        discounts.row(Card.field(yabs.tr("field.general"), editGeneralDiscount));
+        discounts.addFull(Applets.plainHint(yabs.tr("settings.discounts.hint")));
+        discounts.row(Card.field(yabs.tr("settings.general.label"), editGeneralDiscount));
+        discounts.addFull(Applets.plainHint(yabs.tr("settings.general.hint")));
+
+        discounts.section(yabs.tr("settings.groups.section"));
+        discounts.addFull(Applets.plainHint(yabs.tr("settings.groups.hint")));
         JScrollPane groupScroll = new JScrollPane(editGroupTable);
         groupScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
-        groupScroll.setPreferredSize(new Dimension(ModernTheme.px(340), ModernTheme.px(210)));
+        groupScroll.setPreferredSize(new Dimension(ModernTheme.px(340), ModernTheme.px(190)));
         discounts.addFull(groupScroll, 1);
 
         grid.add(general);
@@ -797,6 +805,9 @@ final class PriceListPanel extends JPanel {
      * Reads the lists again and optionally updates the opened list
      */
     private void refresh(int id) {
+        if (catalog.articles.isEmpty()) {
+            catalog = PriceListService.catalog();
+        }
         with(c -> {
             lists.clear();
             lists.addAll(PriceListStore.all(c));
@@ -1245,6 +1256,8 @@ final class PriceListPanel extends JPanel {
             moreMenu.addSeparator();
         }
         item(moreMenu, "menu.preview", () -> pdf(null));
+        item(moreMenu, "menu.odt", () -> odt(null));
+        item(moreMenu, "menu.html", this::html);
         item(moreMenu, "menu.csv", this::csv);
         if (editable) {
             moreMenu.addSeparator();
@@ -1279,10 +1292,11 @@ final class PriceListPanel extends JPanel {
             yabs.notify(yabs.tr("problem.rights"));
             return;
         }
+        catalog = PriceListService.catalog();
         PriceList l = PriceListDialogs.create(this, yabs, catalog, customer);
         if (l != null) {
             search.setText("");
-            refresh(l.id);
+            reload(l.id);
             showDetail();
             showTab(TAB_PRICES);
         }
@@ -1439,6 +1453,25 @@ final class PriceListPanel extends JPanel {
         with(c -> {
             PriceListMail m = r != null ? r.mail : PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
             yabs.openFile(m.pdf());
+        });
+    }
+
+    private void odt(Receiver r) {
+        with(c -> {
+            PriceListMail m = r != null ? r.mail : PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
+            yabs.openFile(m.odt());
+        });
+    }
+
+    private void html() {
+        with(c -> {
+            PriceListMail m = PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
+            DialogForFile d = new DialogForFile(DialogForFile.FILES_ONLY, m.fileName() + ".html");
+            if (d.saveFile()) {
+                File f = PriceListDocument.html(d.getFile(), prices.table());
+                yabs.openFile(f);
+                yabs.notify(yabs.tr("csv.done", f.getName()));
+            }
         });
     }
 

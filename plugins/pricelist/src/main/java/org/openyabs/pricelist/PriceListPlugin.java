@@ -40,6 +40,7 @@ import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.objects.Contact;
 import mpv5.db.objects.Item;
+import mpv5.db.objects.Product;
 import mpv5.logging.Log;
 import mpv5.plugin.api.ExtensionContext;
 import mpv5.plugin.api.PrivacyContributor;
@@ -53,6 +54,7 @@ import mpv5.ui.modern.SetupPage;
 import mpv5.ui.panels.DataPanel;
 import mpv5.usermanagement.MPSecurityManager;
 import org.openyabs.pricelist.PriceListService.Deviation;
+import org.openyabs.pricelist.PriceListService.ProductOffer;
 import org.openyabs.pricelist.PriceListStore.Sent;
 import org.openyabs.pricelist.PriceListStore.Settings;
 import org.openyabs.pricelist.PriceRules.PriceList;
@@ -268,6 +270,159 @@ public final class PriceListPlugin implements YabsExtension {
                 }
             });
             view.setPluginBadge(badge);
+        } else if (o instanceof Product && o.__getIDS() > 0) {
+            decorateProduct(yabs, view, (Product) o);
+        }
+    }
+
+    private void decorateProduct(ExtensionContext yabs, DataPanel view, Product product) {
+        List<ProductOffer> offers = Collections.emptyList();
+        try {
+            offers = PriceListService.listsForProduct(PriceListStore.connection(), product);
+        } catch (Exception e) {
+            Log.Debug(PriceListPlugin.class, e);
+        }
+        boolean canBadge = free(view, DataPanel.PROPERTY_PLUGIN_BADGE);
+        boolean canBanner = free(view, DataPanel.PROPERTY_PLUGIN_BANNER);
+        if (offers.isEmpty()) {
+            if (canBadge && ((JComponent) view).getClientProperty(DataPanel.PROPERTY_PLUGIN_BADGE) != null) {
+                view.setPluginBadge(null);
+            }
+            if (canBanner && ((JComponent) view).getClientProperty(DataPanel.PROPERTY_PLUGIN_BANNER) != null) {
+                view.setPluginBanner(null);
+            }
+            return;
+        }
+        final List<ProductOffer> found = offers;
+        LocalDate today = LocalDate.now();
+        if (canBadge) {
+            String text = found.size() == 1
+                    ? yabs.tr("product.badge.one", found.get(0).list.name, summarizePrice(yabs, found.get(0)))
+                    : yabs.tr("product.badge.many", String.valueOf(found.size()));
+            JLabel badge = new JLabel(text);
+            badge.setName(ID);
+            badge.setOpaque(true);
+            badge.setBackground(ModernTheme.accentSoft());
+            badge.setForeground(ModernTheme.accent());
+            badge.setBorder(ModernTheme.padding(2, 8));
+            badge.setToolTipText(yabs.tr("product.badge.tip"));
+            badge.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            badge.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    showProductPriceLists((Component) view, yabs, product, found);
+                }
+            });
+            view.setPluginBadge(badge);
+        }
+        if (canBanner) {
+            List<String> parts = new ArrayList<String>();
+            for (ProductOffer po : found.subList(0, Math.min(3, found.size()))) {
+                parts.add(po.list.name + " (" + PriceListPanel.status(po.list, today, yabs::tr) + ": " + summarizePrice(yabs, po) + ")");
+            }
+            String summary = String.join("  \u00b7  ", parts) + (found.size() > 3 ? "  \u2026" : "");
+            JPanel banner = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+            banner.setName(ID);
+            banner.setBackground(ModernTheme.accentSoft());
+            banner.setBorder(ModernTheme.padding(4, 10));
+            banner.add(new JLabel(yabs.tr("banner", summary)), BorderLayout.CENTER);
+            JButton details = ModernTheme.keyboardFocusable(new JButton(yabs.tr("product.showAll")));
+            details.addActionListener(e -> showProductPriceLists((Component) view, yabs, product, found));
+            JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+            right.setOpaque(false);
+            right.add(details);
+            if (found.size() == 1) {
+                JButton openBtn = ModernTheme.keyboardFocusable(new JButton(yabs.tr("banner.open")));
+                openBtn.addActionListener(e -> open(yabs, found.get(0).list.id));
+                right.add(openBtn);
+            }
+            banner.add(right, BorderLayout.EAST);
+            view.setPluginBanner(banner);
+        }
+    }
+
+    private static String summarizePrice(ExtensionContext yabs, ProductOffer po) {
+        List<String> tiers = new ArrayList<String>();
+        for (Map.Entry<java.math.BigDecimal, java.math.BigDecimal> e : po.prices.entrySet()) {
+            String price = PriceListDocument.money(e.getValue(), po.list.decimals);
+            if (e.getKey().signum() > 0) {
+                tiers.add(yabs.tr("product.tier", PriceListDocument.number(e.getKey()), price));
+            } else {
+                tiers.add(price);
+            }
+        }
+        return String.join(", ", tiers);
+    }
+
+    private void showProductPriceLists(Component parent, ExtensionContext yabs, Product product, List<ProductOffer> offers) {
+        final java.math.BigDecimal standard = PriceListService.nn(product.__getExternalnetvalue());
+        final List<Integer> rowListIds = new ArrayList<Integer>();
+        javax.swing.table.DefaultTableModel model = new javax.swing.table.DefaultTableModel(
+                new Object[]{yabs.tr("field.name"), yabs.tr("col.status"), yabs.tr("col.validity"),
+                    yabs.tr("col.source"), yabs.tr("col.minimum"), yabs.tr("col.discount"),
+                    yabs.tr("col.price"), yabs.tr("col.customers")}, 0) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        LocalDate today = LocalDate.now();
+        for (ProductOffer po : offers) {
+            for (Map.Entry<java.math.BigDecimal, java.math.BigDecimal> e : po.prices.entrySet()) {
+                java.math.BigDecimal std = e.getKey().signum() > 0 ? standard : standard;
+                java.math.BigDecimal pct = PriceRules.percent(std, e.getValue());
+                model.addRow(new Object[]{
+                    po.list.name,
+                    PriceListPanel.status(po.list, today, yabs::tr),
+                    PriceListDocument.validity(po.list, yabs::tr),
+                    yabs.tr("source." + po.source.name()),
+                    e.getKey().signum() == 0 ? "" : PriceListDocument.number(e.getKey()),
+                    pct == null ? "" : PriceListDocument.number(pct) + " %",
+                    PriceListDocument.money(e.getValue(), po.list.decimals),
+                    po.customers
+                });
+                rowListIds.add(po.list.id);
+            }
+        }
+        javax.swing.JTable table = PriceListDialogs.table(model);
+        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        if (model.getRowCount() > 0) {
+            table.setRowSelectionInterval(0, 0);
+        }
+        int[] widths = {200, 120, 160, 120, 65, 80, 95, 70};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(ModernTheme.px(widths[i]));
+        }
+        JScrollPane sp = new JScrollPane(table);
+        sp.setPreferredSize(new java.awt.Dimension(ModernTheme.px(820), ModernTheme.px(Math.min(340, Math.max(140, model.getRowCount() * 30 + 40)))));
+        Card card = new Card(yabs.tr("product.dialog.card", PriceListService.nn(product.__getCnumber()) + " " + PriceListService.nn(product.__getCname())));
+        card.addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("product.dialog.hint", PriceListDocument.money(standard, 2))));
+        card.addFull(sp, 1);
+
+        final int[] openId = {0};
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2 && table.getSelectedRow() >= 0) {
+                    openId[0] = rowListIds.get(table.getSelectedRow());
+                    java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(table);
+                    if (w != null) {
+                        w.dispose();
+                    }
+                }
+            }
+        });
+        boolean ok = PriceListDialogs.show(parent, yabs.tr("product.dialog.title"), card, yabs.tr("banner.open"), yabs, () -> {
+            int row = table.getSelectedRow();
+            if (row >= 0 && row < rowListIds.size()) {
+                openId[0] = rowListIds.get(row);
+            }
+            return null;
+        });
+        if ((ok || openId[0] > 0) && openId[0] > 0) {
+            open(yabs, openId[0]);
         }
     }
 
@@ -385,19 +540,43 @@ public final class PriceListPlugin implements YabsExtension {
         JTextField subject = ModernTheme.roomy(new JTextField(s.mailSubject.isEmpty() ? yabs.tr("mail.subject.default") : s.mailSubject));
         JTextArea text = area(s.mailText.isEmpty() ? yabs.tr("mail.text.default") : s.mailText, 8);
         JTextArea closing = area(s.closing, 3);
-        JTextField logo = ModernTheme.roomy(new JTextField(yabs.settings().get(PriceListMail.LOGO, "")));
-        JButton choose = ModernTheme.keyboardFocusable(new JButton(yabs.tr("choose")));
-        choose.addActionListener(e -> new DialogForFile(DialogForFile.FILES_ONLY).getFilePath(logo));
-        JButton clearLogo = ModernTheme.keyboardFocusable(new JButton(yabs.tr("setup.logo.clear")));
-        clearLogo.addActionListener(e -> logo.setText(""));
-        JPanel logoBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
-        logoBtns.setOpaque(false);
-        logoBtns.add(choose);
-        logoBtns.add(clearLogo);
-        JPanel logoRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
-        logoRow.setOpaque(false);
-        logoRow.add(logo, BorderLayout.CENTER);
-        logoRow.add(logoBtns, BorderLayout.EAST);
+
+        final javax.swing.JComboBox<String> templateBox = ModernTheme.roomyCombo(new javax.swing.JComboBox<String>());
+        Runnable fillTemplates = () -> {
+            String current = mpv5.globals.GlobalSettings.hasProperty(PriceListDocument.SETTING_TEMPLATE)
+                    ? PriceListService.nn(mpv5.globals.GlobalSettings.getProperty(PriceListDocument.SETTING_TEMPLATE)) : "";
+            templateBox.removeAllItems();
+            int idx = -1;
+            for (mpv5.db.objects.Template t : PriceListDocument.availableTemplates()) {
+                String nm = PriceListService.nn(t.__getCname());
+                templateBox.addItem(nm);
+                if (nm.equals(current) || (current.isEmpty() && nm.equals(PriceListDocument.DEFAULT_TEMPLATE_NAME))) {
+                    idx = templateBox.getItemCount() - 1;
+                }
+            }
+            if (idx >= 0) {
+                templateBox.setSelectedIndex(idx);
+            }
+        };
+        fillTemplates.run();
+
+        JButton importTpl = ModernTheme.keyboardFocusable(new JButton(yabs.tr("setup.template.import")));
+        importTpl.addActionListener(e -> {
+            try {
+                mpv5.db.objects.Template t = PriceListDocument.importDefaultTemplate();
+                mpv5.globals.GlobalSettings.setProperty(PriceListDocument.SETTING_TEMPLATE, PriceListService.nn(t.__getCname()));
+                mpv5.globals.GlobalSettings.save();
+                fillTemplates.run();
+                yabs.notify(yabs.tr("setup.template.imported", PriceListService.nn(t.__getCname())));
+            } catch (Exception ex) {
+                Log.Debug(PriceListPlugin.class, ex);
+                yabs.error(yabs.tr("error", String.valueOf(ex.getMessage())));
+            }
+        });
+        JPanel tplRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        tplRow.setOpaque(false);
+        tplRow.add(templateBox, BorderLayout.CENTER);
+        tplRow.add(importTpl, BorderLayout.EAST);
 
         JSpinner days = new JSpinner(new SpinnerNumberModel(Math.max(0, Math.min(365, s.remindDays)), 0, 365, 1));
         page.card(new Card(yabs.tr("setup.mail"))
@@ -405,8 +584,9 @@ public final class PriceListPlugin implements YabsExtension {
                 .row(Card.field(yabs.tr("setup.text"), new JScrollPane(text)))
                 .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.placeholders"))));
         page.card(new Card(yabs.tr("setup.pdf"))
-                .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing)))
-                .row(Card.field(yabs.tr("setup.logo"), logoRow)));
+                .row(Card.field(yabs.tr("setup.template"), tplRow))
+                .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.template.hint")))
+                .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing))));
         page.card(new Card(yabs.tr("setup.reminder"))
                 .row(Card.field(yabs.tr("setup.days"), days))
                 .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.days.hint"))));
@@ -418,7 +598,11 @@ public final class PriceListPlugin implements YabsExtension {
             s.closing = closing.getText().trim();
             s.remindDays = ((Number) days.getValue()).intValue();
             s.save();
-            yabs.settings().set(PriceListMail.LOGO, logo.getText().trim());
+            Object sel = templateBox.getSelectedItem();
+            if (sel != null) {
+                mpv5.globals.GlobalSettings.setProperty(PriceListDocument.SETTING_TEMPLATE, String.valueOf(sel));
+                mpv5.globals.GlobalSettings.save();
+            }
             yabs.notify(yabs.tr("setup.saved"));
         });
         return page.build(save);
