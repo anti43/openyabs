@@ -650,7 +650,10 @@ final class PriceTable extends JPanel {
                     setForeground(t.getForeground());
                 }
             }
-            setToolTipText(c == NAME ? r.article.name : c == PRICE || c == DISCOUNT ? yabs.tr("price.tip") : null);
+            String tip = c == NAME ? r.article.name
+                    : c == PRICE || c == DISCOUNT ? yabs.tr("price.tip")
+                    : c == SOURCE && r.source == Source.STANDARD ? yabs.tr("source.STANDARD.tip") : null;
+            setToolTipText(tip);
             return this;
         }
     }

@@ -797,6 +797,9 @@ final class PriceListPanel extends JPanel {
      * Reads the lists again and optionally updates the opened list
      */
     private void refresh(int id) {
+        if (catalog.articles.isEmpty()) {
+            catalog = PriceListService.catalog();
+        }
         with(c -> {
             lists.clear();
             lists.addAll(PriceListStore.all(c));
@@ -1279,10 +1282,11 @@ final class PriceListPanel extends JPanel {
             yabs.notify(yabs.tr("problem.rights"));
             return;
         }
+        catalog = PriceListService.catalog();
         PriceList l = PriceListDialogs.create(this, yabs, catalog, customer);
         if (l != null) {
             search.setText("");
-            refresh(l.id);
+            reload(l.id);
             showDetail();
             showTab(TAB_PRICES);
         }
