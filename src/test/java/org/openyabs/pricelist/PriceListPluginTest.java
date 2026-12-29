@@ -303,16 +303,6 @@ class PriceListPluginTest {
         letter.closing = "Closing words";
         PriceListDocument.Texts keys = (k, args) -> k + (args.length == 0 ? "" : " " + String.join("/", Arrays.copyOf(args, args.length, String[].class)));
 
-        File tplFile = tmp.resolve("pricelist.odt").toFile();
-        try (InputStream in = PriceListDocument.class.getResourceAsStream(PriceListDocument.TEMPLATE_RESOURCE)) {
-            assertNotNull(in);
-            java.nio.file.Files.copy(in, tplFile.toPath());
-        }
-        mpv5.db.objects.Template tpl = new mpv5.db.objects.Template();
-        tpl.setCname("Test Pricelist");
-        tpl.setFile(tplFile);
-        tpl.setFormat("1,2,3,4,5,6,7");
-
         // Verify template rendering fails cleanly when template is missing (no PDFBox fallback)
         assertThrows(java.io.IOException.class, () -> PriceListDocument.render(tmp.resolve("out.pdf").toFile(), null, l, lines, letter, keys));
 
