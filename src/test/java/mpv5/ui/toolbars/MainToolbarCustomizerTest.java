@@ -129,4 +129,24 @@ class MainToolbarCustomizerTest {
         assertEquals("editMainToolbarMenuItem", item.getName());
         assertNotNull(item.getText());
     }
+
+    @Test
+    void customButtonsMatchLogoutHeightAndCapWidth() {
+        JToolBar toolbar = new JToolBar();
+        JButton logout = new JButton("Logout");
+        logout.setName("closeButton");
+        logout.setPreferredSize(new java.awt.Dimension(40, 38));
+        toolbar.add(logout);
+
+        String longLabel = "This is a very very very long custom toolbar button label that should be capped";
+        CustomButton b = new CustomButton(Kind.ACTION, longLabel, MainToolbarCustomizer.ACTION_FLOW_BACK, "");
+        MainToolbarCustomizer.apply(null, toolbar, new JMenuBar(), Collections.singletonList(b));
+
+        JButton custom = (JButton) toolbar.getComponent(2);
+        int maxW = mpv5.ui.modern.ModernTheme.px(MainToolbarCustomizer.MAX_BUTTON_WIDTH);
+        assertEquals(38, custom.getPreferredSize().height);
+        assertEquals(38, custom.getMaximumSize().height);
+        assertTrue(custom.getPreferredSize().width <= maxW);
+        assertEquals(maxW, custom.getMaximumSize().width);
+    }
 }
