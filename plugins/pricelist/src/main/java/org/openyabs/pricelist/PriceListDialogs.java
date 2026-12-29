@@ -77,6 +77,26 @@ final class PriceListDialogs {
     private PriceListDialogs() {
     }
 
+    /**
+     * Equalizes the preferred and minimum height of all given controls in a row.
+     */
+    static void sameHeight(JComponent... components) {
+        int h = ModernTheme.px(30);
+        for (JComponent c : components) {
+            if (c != null) {
+                h = Math.max(h, c.getPreferredSize().height);
+            }
+        }
+        for (JComponent c : components) {
+            if (c != null) {
+                Dimension pref = c.getPreferredSize();
+                Dimension sized = new Dimension(pref.width, h);
+                c.setPreferredSize(sized);
+                c.setMinimumSize(new Dimension(c.getMinimumSize().width, h));
+            }
+        }
+    }
+
     // ------------------------------------------------------------- frame
     /**
      * @param ok checks and saves; returns the problem to show, null to close
@@ -107,6 +127,7 @@ final class PriceListDialogs {
         });
         JButton cancel = new JButton(yabs.tr("cancel"));
         cancel.addActionListener(e -> d.dispose());
+        sameHeight(cancel, okButton);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         buttons.setOpaque(false);
         buttons.add(cancel);
@@ -188,7 +209,23 @@ final class PriceListDialogs {
 
     // ------------------------------------------------------------- new list
     enum Basis {
-        STANDARD, DISCOUNT, EMPTY, COPY, DOCUMENTS
+        STANDARD, DISCOUNT, GROUP, EMPTY, COPY, DOCUMENTS
+    }
+
+    private static final class GroupChoice {
+
+        final int id;
+        final String label;
+
+        GroupChoice(int id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 
     /**
@@ -206,6 +243,15 @@ final class PriceListDialogs {
             basis.addItem(yabs.tr("basis." + b.name()));
         }
         final JTextField discount = ModernTheme.roomy(new JTextField("5", 8));
+        final JComboBox<GroupChoice> groupCombo = ModernTheme.roomyCombo(new JComboBox<GroupChoice>());
+        if (catalog != null && catalog.groups != null) {
+            List<Map.Entry<Integer, String>> sortedGroups = new ArrayList<Map.Entry<Integer, String>>(catalog.groups.entrySet());
+            sortedGroups.sort((a, b) -> a.getValue().compareToIgnoreCase(b.getValue()));
+            for (Map.Entry<Integer, String> g : sortedGroups) {
+                groupCombo.addItem(new GroupChoice(g.getKey(), g.getValue()));
+            }
+        }
+        final JTextField groupDiscount = ModernTheme.roomy(new JTextField("0", 8));
         final JComboBox<PriceList> source = ModernTheme.roomyCombo(new JComboBox<PriceList>());
         final JTextField change = ModernTheme.roomy(new JTextField("0", 8));
         try {
@@ -216,16 +262,19 @@ final class PriceListDialogs {
             Log.Debug(PriceListDialogs.class, e);
         }
         final Validity validity = new Validity(yabs, LocalDate.now(), null);
+        final String[] lastAutoName = {defaultName(yabs, customer)};
 
         JButton pick = new JButton(yabs.tr("choose"));
+        sameHeight(who, pick);
         pick.addActionListener(e -> {
             Contact c = ChooseCustomerDialog.choose(pick, null);
             if (c != null) {
-                boolean ownName = !name.getText().trim().equals(defaultName(yabs, chosen[0]));
+                boolean ownName = !name.getText().trim().equals(lastAutoName[0]);
                 chosen[0] = c;
                 who.setText(PriceListService.name(c));
                 if (!ownName) {
-                    name.setText(defaultName(yabs, c));
+                    lastAutoName[0] = defaultName(yabs, c);
+                    name.setText(lastAutoName[0]);
                 }
             }
         });
@@ -250,23 +299,47 @@ final class PriceListDialogs {
 
         final Card discountRow = new Card(null).flat();
         discountRow.row(Card.field(yabs.tr("field.discount"), discount));
+        final Card groupRow = new Card(null).flat();
+        groupRow.row(Card.field(yabs.tr("field.group"), groupCombo, 2), Card.field(yabs.tr("field.discount"), groupDiscount));
         final Card copyRow = new Card(null).flat();
         copyRow.row(Card.field(yabs.tr("field.source"), source, 2), Card.field(yabs.tr("field.change"), change));
         card.addFull(discountRow);
+        card.addFull(groupRow);
         card.addFull(copyRow);
         validity.addTo(card, yabs);
+
+        Runnable syncAutoName = () -> {
+            Basis b = Basis.values()[basis.getSelectedIndex()];
+            if (chosen[0] == null && b == Basis.GROUP && groupCombo.getSelectedItem() instanceof GroupChoice) {
+                boolean ownName = !name.getText().trim().equals(lastAutoName[0]);
+                if (!ownName) {
+                    String year = String.valueOf(LocalDate.now().getYear());
+                    lastAutoName[0] = ((GroupChoice) groupCombo.getSelectedItem()).label + " " + year;
+                    name.setText(lastAutoName[0]);
+                }
+            } else if (chosen[0] == null && b != Basis.GROUP) {
+                boolean ownName = !name.getText().trim().equals(lastAutoName[0]);
+                if (!ownName) {
+                    lastAutoName[0] = defaultName(yabs, null);
+                    name.setText(lastAutoName[0]);
+                }
+            }
+        };
 
         Runnable update = () -> {
             Basis b = Basis.values()[basis.getSelectedIndex()];
             discountRow.setVisible(b == Basis.DISCOUNT);
+            groupRow.setVisible(b == Basis.GROUP);
             copyRow.setVisible(b == Basis.COPY);
             info.setText(yabs.tr("basis." + b.name() + ".info"));
+            syncAutoName.run();
             Window win = SwingUtilities.getWindowAncestor(card);
             if (win != null) {
                 win.pack();
             }
         };
         basis.addActionListener(e -> update.run());
+        groupCombo.addActionListener(e -> syncAutoName.run());
         update.run();
 
         show(parent, yabs.tr("new.title"), card, yabs.tr("new.ok"), yabs, () -> {
@@ -277,12 +350,17 @@ final class PriceListDialogs {
             if (validity.problem(yabs) != null) {
                 return validity.problem(yabs);
             }
-            BigDecimal percent = PriceListService.decimal(b == Basis.DISCOUNT ? discount.getText() : b == Basis.COPY ? change.getText() : "0");
+            BigDecimal percent = PriceListService.decimal(b == Basis.DISCOUNT ? discount.getText()
+                    : b == Basis.GROUP ? groupDiscount.getText()
+                    : b == Basis.COPY ? change.getText() : "0");
             if (!isPercent(percent)) {
                 return yabs.tr("problem.percent");
             }
             if (b == Basis.DOCUMENTS && chosen[0] == null) {
                 return yabs.tr("problem.customer");
+            }
+            if (b == Basis.GROUP && !(groupCombo.getSelectedItem() instanceof GroupChoice)) {
+                return yabs.tr("problem.group");
             }
             if (b == Basis.COPY && source.getSelectedItem() == null) {
                 return yabs.tr("problem.source");
@@ -297,7 +375,13 @@ final class PriceListDialogs {
                 l.validFrom = validity.from();
                 l.validTo = validity.to();
                 l.discount = b == Basis.STANDARD ? BigDecimal.ZERO : b == Basis.DISCOUNT ? percent : null;
-                l.showStandard = b == Basis.DISCOUNT;
+                if (b == Basis.GROUP) {
+                    GroupChoice g = (GroupChoice) groupCombo.getSelectedItem();
+                    l.groups.put(g.id, percent);
+                    l.showStandard = percent.signum() != 0;
+                } else {
+                    l.showStandard = b == Basis.DISCOUNT;
+                }
                 PriceListStore.save(c, l);
             }
             if (chosen[0] != null) {

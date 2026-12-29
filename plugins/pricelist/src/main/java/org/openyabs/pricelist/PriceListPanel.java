@@ -507,6 +507,7 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         JButton topPreview = ModernTheme.keyboardFocusable(new JButton(yabs.tr("menu.preview")));
         topPreview.addActionListener(e -> preview());
         JPanel rightHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
+        PriceListDialogs.sameHeight(topPreview, moreButton, next);
         rightHead.setOpaque(false);
         rightHead.add(topPreview);
         rightHead.add(moreButton);
@@ -546,14 +547,15 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         JButton add = button("customers.add", this::addCustomers, false);
         JButton drop = button("customers.remove", this::removeCustomer, true);
         JButton order = button("customers.order", this::orderLists, true);
+        JButton sendPreview = button("send.preview", this::preview, true);
+        JButton sendMark = button("send.mark", this::markSent, true);
+        JButton sendMail = button("send.mail", this::sendOne, true);
         add.setEnabled(editable);
+        PriceListDialogs.sameHeight(add, drop, order, sendPreview, sendMark, sendMail);
         JPanel actions = new JPanel(new BorderLayout(ModernTheme.px(8), ModernTheme.px(4)));
         actions.setOpaque(false);
         actions.add(editable ? wrapRow(FlowLayout.LEFT, add, drop, order) : wrapRow(FlowLayout.LEFT), BorderLayout.WEST);
-        actions.add(wrapRow(FlowLayout.RIGHT,
-                button("send.preview", this::preview, true),
-                button("send.mark", this::markSent, true),
-                button("send.mail", this::sendOne, true)), BorderLayout.EAST);
+        actions.add(wrapRow(FlowLayout.RIGHT, sendPreview, sendMark, sendMail), BorderLayout.EAST);
         customersCard.addFull(actions);
 
         JScrollPane custScroll = new JScrollPane(customerTable);
@@ -652,6 +654,7 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         root.add(sp, BorderLayout.CENTER);
 
         if (editable) {
+            PriceListDialogs.sameHeight(resetSettingsBtn, saveSettingsBtn);
             JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), ModernTheme.px(6)));
             bar.setBackground(ModernTheme.cardBackground());
             bar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ModernTheme.border()));
