@@ -103,7 +103,7 @@ final class PriceListDocument {
         if (!configured.isEmpty() && !"null".equals(configured)) {
             Template t = TemplateImportService.findTemplateByName(configured);
             if (t != null) {
-                if (DEFAULT_TEMPLATE_NAME.equals(PriceListService.nn(t.__getCname())) && isOutdatedTemplate(t.getFile())) {
+                if (DEFAULT_TEMPLATE_NAME.equals(PriceListService.nn(t.__getCname())) && isOutdatedTemplate(t)) {
                     try {
                         return importDefaultTemplate();
                     } catch (Exception e) {
@@ -114,7 +114,7 @@ final class PriceListDocument {
             }
         }
         Template def = TemplateImportService.findTemplateByName(DEFAULT_TEMPLATE_NAME);
-        if (def != null && !isOutdatedTemplate(def.getFile())) {
+        if (def != null && !isOutdatedTemplate(def)) {
             return def;
         }
         try {
@@ -127,7 +127,7 @@ final class PriceListDocument {
 
     static Template importDefaultTemplate() throws Exception {
         Template existing = TemplateImportService.findTemplateByName(DEFAULT_TEMPLATE_NAME);
-        if (existing != null && isOutdatedTemplate(existing.getFile()) && existing.getFile() != null) {
+        if (existing != null && isOutdatedTemplate(existing) && existing.getFile() != null) {
             try (java.io.InputStream in = PriceListDocument.class.getResourceAsStream(TEMPLATE_RESOURCE)) {
                 if (in != null) {
                     java.nio.file.Files.copy(in, existing.getFile().toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -146,18 +146,24 @@ final class PriceListDocument {
         return r.template;
     }
 
-    private static boolean isOutdatedTemplate(File odt) {
-        if (odt == null || !odt.isFile()) {
+    private static boolean isOutdatedTemplate(Template t) {
+        if (t == null) {
             return false;
         }
-        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(odt)) {
-            java.util.zip.ZipEntry entry = z.getEntry("content.xml");
-            if (entry == null) {
+        try {
+            File odt = t.getFile();
+            if (odt == null || !odt.isFile()) {
                 return false;
             }
-            try (java.io.InputStream in = z.getInputStream(entry)) {
-                String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                return xml.contains("table:table-header-rows") || !xml.contains("office:font-face-decls");
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(odt)) {
+                java.util.zip.ZipEntry entry = z.getEntry("content.xml");
+                if (entry == null) {
+                    return false;
+                }
+                try (java.io.InputStream in = z.getInputStream(entry)) {
+                    String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    return xml.contains("table:table-header-rows") || !xml.contains("office:font-face-decls");
+                }
             }
         } catch (Exception e) {
             Log.Debug(PriceListDocument.class, e);
