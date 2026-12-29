@@ -83,8 +83,8 @@ public final class ToolbarEditDialog extends JDialog {
     private final MPView view;
     private final JToolBar toolbar;
     private final JMenuBar menuBar;
-    private final List<CustomButton> buttons;
-    private final List<AvailableAction> actions;
+    private final List<CustomButton> buttons = new ArrayList<CustomButton>();
+    private final List<AvailableAction> actions = new ArrayList<AvailableAction>();
 
     private final CustomButtonsTableModel buttonsModel = new CustomButtonsTableModel();
     private final JTable buttonsTable = new JTable(buttonsModel);
@@ -121,8 +121,10 @@ public final class ToolbarEditDialog extends JDialog {
         this.view = view;
         this.toolbar = toolbar;
         this.menuBar = menuBar;
-        this.buttons = new ArrayList<CustomButton>(MainToolbarCustomizer.load());
-        this.actions = MainToolbarCustomizer.availableActions(menuBar);
+        this.buttons.addAll(MainToolbarCustomizer.load());
+        this.actions.addAll(MainToolbarCustomizer.availableActions(menuBar));
+        this.buttonsModel.fireTableDataChanged();
+        this.actionsModel.fireTableDataChanged();
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         getRootPane().registerKeyboardAction(e -> dispose(),
