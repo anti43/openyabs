@@ -162,12 +162,24 @@ final class PriceListDocument {
                 }
                 try (java.io.InputStream in = z.getInputStream(entry)) {
                     String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                    return xml.contains("table:table-header-rows")
+                    if (xml.contains("table:table-header-rows")
                             || !xml.contains("office:font-face-decls")
                             || xml.contains("<office:text>\n")
                             || xml.contains("<office:text>\r")
-                            || xml.contains("<office:text> ");
+                            || xml.contains("<office:text> ")) {
+                        return true;
+                    }
                 }
+                java.util.zip.ZipEntry styles = z.getEntry("styles.xml");
+                if (styles != null) {
+                    try (java.io.InputStream in = z.getInputStream(styles)) {
+                        String sxml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        if (sxml.contains("style:print-orientation=\"landscape\"")) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
             }
         } catch (Exception e) {
             Log.Debug(PriceListDocument.class, e);
