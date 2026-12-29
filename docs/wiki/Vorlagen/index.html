@@ -1393,6 +1393,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Preislisten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preislisten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Kurzfristige-Beschaeftigung-Plugin/" class="md-nav__link">
         
   
@@ -2219,6 +2247,34 @@
     
   
     Car repair shop plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Price-list-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Price list plugin
   
 
     
@@ -3091,7 +3147,7 @@
 </table>
 <ul>
 <li>Im Kontakt werden die Eigenschaften <strong>mit dem Kontakt gespeichert</strong>. Ein mit eingegebenes Präfix (<code>contact.property.anrede</code>, <code>&lt;item.contact.property.anrede&gt;</code>) wird entfernt – gespeichert wird <code>anrede</code>. <strong>Testen…</strong> zeigt alle Felder des Kontakts, wie sie in einer Rechnung heißen (<code>&lt;item.contact.…&gt;</code>), mit ihren Werten (Skripte ausgeführt).</li>
-<li><strong>NAME</strong> nur aus Buchstaben und Ziffern, am besten klein geschrieben. Namen, die mit <code>modify</code> oder <code>execute</code> beginnen, sind Skripte, die beim Speichern laufen – sie werden <strong>kein</strong> Vorlagenfeld.</li>
+<li><strong>NAME</strong> aus Buchstaben, Ziffern, <code>-</code> und <code>_</code>, am besten klein geschrieben. Andere Zeichen (z. B. der Punkt, er trennt die Teile eines Feldes) werden entfernt. In Skripten ein Feld mit <code>-</code> so schreiben: <code>contact.property['liefer-zeit']</code>. Namen, die mit <code>modify</code> oder <code>execute</code> beginnen, sind Skripte, die beim Speichern laufen – sie werden <strong>kein</strong> Vorlagenfeld.</li>
 <li>Das Präfix vor <code>.property.</code> ist das Präfix des Datensatzes in der Vorlage: Der Kontakt eines Belegs ist <code>item.contact</code>, also <code>&lt;item.contact.property.anrede&gt;</code> – <strong>nicht</strong> <code>item.contact.anrede</code> und nicht <code>contact.property.anrede</code> (das gilt nur im Kontaktdatenblatt).</li>
 <li>Artikel haben keinen eigenen Bereich <em>Eigenschaften</em>; Artikelfelder legt man im Skriptmanager an. Sie stehen im Artikeldatenblatt / in der Leistungsbeschreibung zur Verfügung, <strong>nicht</strong> in den Positionen eines Belegs.</li>
 </ul>

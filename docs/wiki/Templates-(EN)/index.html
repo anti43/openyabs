@@ -1206,6 +1206,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Preislisten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preislisten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Kurzfristige-Beschaeftigung-Plugin/" class="md-nav__link">
         
   
@@ -2217,6 +2245,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Price-list-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Price list plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../DATEV-export-%28EN%29/" class="md-nav__link">
         
   
@@ -2642,7 +2698,7 @@
 </table>
 <ul>
 <li>In a contact the properties are <strong>saved with the contact</strong>. A prefix typed with the name (<code>contact.property.anrede</code>, <code>&lt;item.contact.property.anrede&gt;</code>) is removed – <code>anrede</code> is stored. <strong>Test…</strong> shows all fields of the contact as named in an invoice (<code>&lt;item.contact.…&gt;</code>), with their values (scripts run).</li>
-<li><strong>NAME</strong>: letters and digits only, preferably lower case. Names starting with <code>modify</code> or <code>execute</code> are save scripts and do <strong>not</strong> become template fields.</li>
+<li><strong>NAME</strong>: letters, digits, <code>-</code> and <code>_</code>, preferably lower case. Other characters (e.g. the dot, which separates the parts of a field) are removed. In scripts write a field with <code>-</code> as <code>contact.property['delivery-time']</code>. Names starting with <code>modify</code> or <code>execute</code> are save scripts and do <strong>not</strong> become template fields.</li>
 <li>The prefix before <code>.property.</code> is the record's prefix in the template: the contact of a document is <code>item.contact</code>, so <code>&lt;item.contact.property.anrede&gt;</code> – <strong>not</strong> <code>item.contact.anrede</code>, and not <code>contact.property.anrede</code> (that one is for the contact data sheet only).</li>
 <li>Products have no <em>Properties</em> section of their own; define product fields in the script manager. They are available in the product data sheet / service description, <strong>not</strong> in the positions of a document.</li>
 </ul>

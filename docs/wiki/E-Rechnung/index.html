@@ -1432,6 +1432,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Preislisten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preislisten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Kurzfristige-Beschaeftigung-Plugin/" class="md-nav__link">
         
   
@@ -2278,6 +2306,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Price-list-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Price list plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../DATEV-export-%28EN%29/" class="md-nav__link">
         
   
@@ -2831,6 +2887,8 @@ Angebote, Aufträge, Lieferscheine usw. werden immer als PDF versendet.
 <li><strong>EORI-Nummer des Kunden</strong> (optional, Feld „EORI-Nummer“ beim Kontakt neben der USt-IdNr., Eigenschaft <code>eori</code>): Format <code>a2 + an..15</code> nach Unionszollkodex Anhang 12-01 (mit Live-Prüfung). Wird in der E-Rechnung als Zollvermerk (<code>BG-1</code> / <code>BT-21 = CUS</code>, <code>BT-22</code>) ausgegeben und steht in Vorlagen als <code>&lt;item.contact.eori&gt;</code> bzw. <code>&lt;contact.eori&gt;</code> zur Verfügung.</li>
 <li><strong>Peppol-ID (BT-49, Käufer):</strong> optional im Kontakt (Reiter „E-Rechnung“ bzw. Karte „Zahlung“, Eigenschaft <code>peppol-id</code>; optional auch pro Rechnung als Eigenschaft <code>peppol-id</code> überschreibbar, analog zur <code>leitweg-id</code>). Format <code>&lt;EAS-Schema&gt;:&lt;Kennung&gt;</code> (geprüft gegen die CEF-EAS-Codeliste <code>BR-CL-25</code>). Wird als elektronische Käuferadresse (<code>&lt;ram:BuyerTradeParty&gt;&lt;ram:URIUniversalCommunication&gt;&lt;ram:URIID schemeID="..."&gt;</code>) in XRechnung und ZUGFeRD geschrieben, während die E-Mail des Kontakts in <code>DefinedTradeContact</code> (<code>BT-58</code>) erhalten bleibt. Ist keine Peppol-ID hinterlegt, wird <code>schemeID="EM"</code> mit der E-Mail-Adresse verwendet; mit gültiger Peppol-ID ist eine E-Mail-Adresse für die E-Rechnung nicht zwingend erforderlich. Vorlagenfelder: <code>&lt;item.contact.peppolid&gt;</code>, <code>&lt;contact.peppolid&gt;</code>.</li>
 <li><strong>Leitweg-ID / Käuferreferenz</strong> (Reiter „E-Rechnung“ beim Kontakt): Pflicht für öffentliche Auftraggeber. Ist sie leer, wird die Kundennummer verwendet (sonst die Rechnungsnummer).</li>
+<li><strong>Unsere Lieferantennummer (BT-29)</strong> (optional, Reiter „E-Rechnung“ bzw. Karte „Zahlung“ beim Kontakt, Vorlagenfeld <code>&lt;item.contact.suppliernumber&gt;</code>): die Nummer, unter der der Kunde Ihre Firma führt (Lieferanten- oder Kreditorennummer). Manche Auftraggeber verlangen sie; bei Bundesbehörden ist sie anzugeben, wenn der Auftraggeber sie vorgibt. Wird als Verkäuferkennung (<code>&lt;ram:SellerTradeParty&gt;&lt;ram:ID&gt;</code>) übertragen und ersetzt dort die Steuernummer, die YaBS ohne USt-IdNr. einträgt; die Steuernummer bleibt in BT-32 erhalten.</li>
+<li><strong>Mehrere Leitweg-IDs oder Lieferantennummern je Kunde:</strong> Beide Felder gibt es auch in der modernen Rechnungsansicht (Karte „Beleg“; Rechnung, Gutschrift, Abschlags- und Teilrechnung). Der Eintrag gilt nur für diesen Beleg und hat Vorrang vor dem Kontakt. Leer gilt der Wert des Kontakts, er steht grau im Feld. Stornos, daraus erstellte Belege und Kopien übernehmen den Eintrag. Vorlagenfelder: <code>&lt;item.buyerreference&gt;</code> und <code>&lt;item.suppliernumber&gt;</code>.</li>
 <li><strong>Fälligkeit:</strong> Rechnungsdatum plus Zahlungsziel. Das Zahlungsziel kommt, in dieser Reihenfolge:</li>
 <li>vom <strong>Kunden</strong>: Kästchen „Sofort fällig“ im Reiter „E-Rechnung“, sonst Feld „Zahlungsbedingung“, wenn größer als 0,</li>
 <li>aus der <strong>Rechnungsvorlage</strong>: <em>Werkzeuge &gt; Einstellungen &gt; Vorlagen Manager</em> (englisch: <em>Template Manager</em>), Feld „Zahlungsziel“ (Tage; englisch „Pay days“),</li>
@@ -3164,7 +3222,7 @@ E-Rechnung (XML bzw. ZUGFeRD) das maßgebliche Dokument.</p>
 </tbody>
 </table>
 <p>Die Leitweg-ID ist die ValueProperty <code>leitweg-id</code> am Kontakt oder an der
-Rechnung; der Wert an der Rechnung hat Vorrang. Ebenso wird die Peppol-ID des Käufers (<code>BT-49</code>) als ValueProperty <code>peppol-id</code> am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (<code>BT-34</code>) als <code>companyinfo.peppolid</code> gespeichert. Die EORI-Nummer wird als <code>companyinfo.eori</code> (Verkäufer) bzw. ValueProperty <code>eori</code> am Kontakt gespeichert und als EN-16931-Zollvermerk (<code>BT-21 = CUS</code>) in die E-Rechnung übernommen.</p>
+Rechnung; der Wert an der Rechnung hat Vorrang. Die eigene Lieferantennummer beim Kunden (<code>BT-29</code>) ist die ValueProperty <code>supplier-number</code>, ebenfalls am Kontakt oder an der Rechnung. Ebenso wird die Peppol-ID des Käufers (<code>BT-49</code>) als ValueProperty <code>peppol-id</code> am Kontakt (oder als Überschreibung an der Rechnung) und die des Verkäufers (<code>BT-34</code>) als <code>companyinfo.peppolid</code> gespeichert. Die EORI-Nummer wird als <code>companyinfo.eori</code> (Verkäufer) bzw. ValueProperty <code>eori</code> am Kontakt gespeichert und als EN-16931-Zollvermerk (<code>BT-21 = CUS</code>) in die E-Rechnung übernommen.</p>
 
 
 

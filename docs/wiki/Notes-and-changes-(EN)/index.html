@@ -1206,6 +1206,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Preislisten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preislisten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Kurzfristige-Beschaeftigung-Plugin/" class="md-nav__link">
         
   
@@ -2064,6 +2092,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Price-list-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Price list plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../DATEV-export-%28EN%29/" class="md-nav__link">
         
   
@@ -2380,6 +2436,9 @@
 - <strong>Several templates assigned:</strong> YaBS asks which one to use (once per session). The question names the type (e.g. <em>Choose template: Invoice</em>) and says how to get rid of it: assign only one template of that type under <strong>Settings › Templates</strong>.
 - <strong>EPC QR code (GiroCode):</strong> image named <code>QRCode.img</code> in ODT templates – <a href="../QR-code-%28EN%29/">QR-Code</a>.
 - <strong>Code 39 barcode of the document number (<code>cnumber</code>):</strong> image named <code>Barcode.img</code> (or <code>Code39.img</code>) in ODT templates – prints the document/record number (e.g. <code>item.cnumber</code>, <code>contact.cnumber</code>, <code>product.cnumber</code>, <code>reminder.item.cnumber</code>) as a Code 39 barcode with human-readable text below; omitted if blank or outside the Code 39 character set. Included in all demo templates except the journal – <a href="../Templates-%28EN%29/">Templates</a>.
+- <strong>Our supplier number (<code>BT-29</code>):</strong> New contact field (<em>E-Invoice</em> tab / <em>Payment</em> card, template field <code>&lt;item.contact.suppliernumber&gt;</code>) for the number the customer has assigned to your company. It is sent as seller identifier in XRechnung and ZUGFeRD and replaces the tax number YaBS puts there without a VAT ID; the tax number stays in BT-32. If a customer has several supplier numbers or Leitweg-IDs, both can be entered for a single document in the invoice view (<em>Document</em> card): the entry wins over the contact, an empty field shows the value of the contact in grey.
+- <strong>Custom fields:</strong> The name may now contain a hyphen (<code>delivery-time</code> → <code>&lt;contact.property.delivery-time&gt;</code>).
+- <strong>Blocked contacts (GDPR):</strong> Saving a blocked contact in the modern view no longer removes the block.
 - <strong>Peppol-ID (<code>BT-34</code> / <code>BT-49</code>) and EORI number:</strong> Seller Peppol-ID (<code>companyinfo.peppolid</code> in <em>Company Info › E-Invoice</em>) and Buyer Peppol-ID (contact property <code>peppol-id</code> with optional per-invoice override), validated as <code>&lt;EAS-scheme&gt;:&lt;id&gt;</code> against CEF EAS (<code>BR-CL-25</code>) and written to <code>URIUniversalCommunication</code> in XRechnung XML and ZUGFeRD PDF; Seller EORI (<code>companyinfo.eori</code> in <em>Company Info › Tax</em>) and Buyer EORI (contact property <code>eori</code> next to VAT ID), validated per UCC Annex 12-01 (<code>a2 + an..15</code>) and emitted as EN 16931 customs notes (<code>BT-21 = CUS</code>). Template fields: <code>&lt;companyinfo.peppolid&gt;</code>, <code>&lt;companyinfo.eori&gt;</code>, <code>&lt;item.contact.peppolid&gt;</code>, <code>&lt;item.contact.eori&gt;</code>, <code>&lt;contact.peppolid&gt;</code>, <code>&lt;contact.eori&gt;</code> – <a href="../Templates-%28EN%29/">Templates</a>.
 - <strong>EC Sales List (ZM, § 18a UStG):</strong> New CSV export under <em>Journal › Export</em> and automatically included as <code>zm.csv</code> in the tax-adviser ZIP when intra-EU supplies are present. Aggregates intra-community supplies of goods (<code>K</code> → <code>L</code> / ELSTER <code>0</code>) and EU reverse-charge services (<code>AE</code> → <code>S</code> / ELSTER <code>1</code>) by customer EU VAT ID (deducting credit notes, rounding down to whole EUR per § 18a Abs. 7 UStG, and warning on missing/invalid VAT IDs) – <a href="../Journal-%28EN%29/#export">Journal</a>.
 - <strong>Cross-border trade, Currency (<code>BT-5</code>), Customs fields (<code>BT-158</code>/<code>BT-159</code>/<code>BG-13</code>) &amp; Commercial Invoice:</strong> ISO 4217 currency dropdown (18 currencies) for <code>bankcurrency</code> in the modern contact view and automatic e-invoice currency (<code>BT-5</code>, <code>&lt;item.currency&gt;</code>); buyer VAT ID (<code>&lt;item.contact.taxnumber&gt;</code>) on default and demo invoice templates; product fields for HS tariff code (<code>BT-158</code>), country of origin (<code>BT-159</code>), and net weight (kg) plus position table (<code>xtable1</code>) columns 14–16, differing delivery address (<code>BG-13</code>, <code>ShipToTradeParty</code>), customs notes (<code>incoterms</code>, <code>netweight</code>, <code>grossweight</code>, <code>packages</code>), warning when saving cross-border invoices with free-text positions only, and bilingual <code>Demo-00-Handelsrechnung-Export.odt</code> template – <a href="../Templates-%28EN%29/#cross-border-trade-customs--commercial-invoice">Templates</a>.

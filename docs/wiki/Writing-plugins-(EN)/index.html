@@ -1204,6 +1204,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../Preislisten-Plugin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Preislisten-Plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../Kurzfristige-Beschaeftigung-Plugin/" class="md-nav__link">
         
   
@@ -2032,6 +2060,34 @@
     
   
     Car repair shop plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../Price-list-plugin-%28EN%29/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Price list plugin
   
 
     
@@ -4326,6 +4382,11 @@
 <td>Return <code>true</code> to force plain PDF instead of ZUGFeRD / XRechnung for matching invoices (e.g. VAT-exempt services not subject to e-invoicing mandates).</td>
 </tr>
 <tr>
+<td><code>addPriceProvider(PriceProvider provider)</code></td>
+<td>EDT / Background</td>
+<td>Special prices of a customer (since YaBS 2.0.45). <code>prices(Product product, int contactId, Date date)</code> returns minimum quantity -&gt; net unit price, <code>null</code> or empty = no special price. YaBS uses them when products are added, when the quantity changes and when another customer is chosen; prices typed by hand stay. Answer quickly: called per position. Example: <code>yabs.addPriceProvider((product, contactId, date) -&gt; contactId == 42 ? Map.of(BigDecimal.ZERO, new BigDecimal("9.90")) : null);</code></td>
+</tr>
+<tr>
 <td><code>addPrivacyContributor(PrivacyContributor contributor)</code></td>
 <td>Caller / Background</td>
 <td>Integrates plugin-owned personal data with OpenYaBS's GDPR subsystem: additional retention deadlines, Art. 15/20 export ZIP entries, and cleanup on final contact deletion.</td>
@@ -5280,6 +5341,11 @@ Technical requirements:
 <td><strong>Car Repair Shop (Kfz-Werkstatt)</strong></td>
 <td><a href="https://github.com/anti43/openyabs/tree/master/plugins/workshop"><code>plugins/workshop</code></a></td>
 <td>Bilingual DE/EN i18n bundles (<code>addTranslationBundle</code> / <code>tr</code>), custom JDBC tables (<code>WorkshopStore</code>), <code>onView</code> banners + dialogs, <code>addTemplateFields</code> + bundled <code>.fodt</code> templates, <code>modifyOnSave</code> warnings, JUnit 5 tests</td>
+</tr>
+<tr>
+<td><strong>Price lists (Preislisten)</strong></td>
+<td><a href="https://github.com/anti43/openyabs/tree/master/plugins/pricelist"><code>plugins/pricelist</code></a></td>
+<td><code>addPriceProvider</code> (customer prices in positions), custom JDBC tables, PDF with PDFBox, e-mail with record of sending, <code>onView</code> badge, <code>addPrivacyContributor</code></td>
 </tr>
 <tr>
 <td><strong>Association (Verein e.V.)</strong></td>
