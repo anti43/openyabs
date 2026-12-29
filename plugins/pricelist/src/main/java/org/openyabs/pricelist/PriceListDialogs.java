@@ -188,7 +188,7 @@ final class PriceListDialogs {
 
     // ------------------------------------------------------------- new list
     enum Basis {
-        EMPTY, DISCOUNT, COPY, DOCUMENTS
+        STANDARD, DISCOUNT, EMPTY, COPY, DOCUMENTS
     }
 
     /**
@@ -296,7 +296,7 @@ final class PriceListDialogs {
                 l.name = name.getText().trim();
                 l.validFrom = validity.from();
                 l.validTo = validity.to();
-                l.discount = b == Basis.DISCOUNT ? percent : null;
+                l.discount = b == Basis.STANDARD ? BigDecimal.ZERO : b == Basis.DISCOUNT ? percent : null;
                 l.showStandard = b == Basis.DISCOUNT;
                 PriceListStore.save(c, l);
             }
