@@ -540,19 +540,43 @@ public final class PriceListPlugin implements YabsExtension {
         JTextField subject = ModernTheme.roomy(new JTextField(s.mailSubject.isEmpty() ? yabs.tr("mail.subject.default") : s.mailSubject));
         JTextArea text = area(s.mailText.isEmpty() ? yabs.tr("mail.text.default") : s.mailText, 8);
         JTextArea closing = area(s.closing, 3);
-        JTextField logo = ModernTheme.roomy(new JTextField(yabs.settings().get(PriceListMail.LOGO, "")));
-        JButton choose = ModernTheme.keyboardFocusable(new JButton(yabs.tr("choose")));
-        choose.addActionListener(e -> new DialogForFile(DialogForFile.FILES_ONLY).getFilePath(logo));
-        JButton clearLogo = ModernTheme.keyboardFocusable(new JButton(yabs.tr("setup.logo.clear")));
-        clearLogo.addActionListener(e -> logo.setText(""));
-        JPanel logoBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
-        logoBtns.setOpaque(false);
-        logoBtns.add(choose);
-        logoBtns.add(clearLogo);
-        JPanel logoRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
-        logoRow.setOpaque(false);
-        logoRow.add(logo, BorderLayout.CENTER);
-        logoRow.add(logoBtns, BorderLayout.EAST);
+
+        final javax.swing.JComboBox<String> templateBox = ModernTheme.roomyCombo(new javax.swing.JComboBox<String>());
+        Runnable fillTemplates = () -> {
+            String current = mpv5.globals.GlobalSettings.hasProperty(PriceListDocument.SETTING_TEMPLATE)
+                    ? PriceListService.nn(mpv5.globals.GlobalSettings.getProperty(PriceListDocument.SETTING_TEMPLATE)) : "";
+            templateBox.removeAllItems();
+            int idx = -1;
+            for (mpv5.db.objects.Template t : PriceListDocument.availableTemplates()) {
+                String nm = PriceListService.nn(t.__getCname());
+                templateBox.addItem(nm);
+                if (nm.equals(current) || (current.isEmpty() && nm.equals(PriceListDocument.DEFAULT_TEMPLATE_NAME))) {
+                    idx = templateBox.getItemCount() - 1;
+                }
+            }
+            if (idx >= 0) {
+                templateBox.setSelectedIndex(idx);
+            }
+        };
+        fillTemplates.run();
+
+        JButton importTpl = ModernTheme.keyboardFocusable(new JButton(yabs.tr("setup.template.import")));
+        importTpl.addActionListener(e -> {
+            try {
+                mpv5.db.objects.Template t = PriceListDocument.importDefaultTemplate();
+                mpv5.globals.GlobalSettings.setProperty(PriceListDocument.SETTING_TEMPLATE, PriceListService.nn(t.__getCname()));
+                mpv5.globals.GlobalSettings.save();
+                fillTemplates.run();
+                yabs.notify(yabs.tr("setup.template.imported", PriceListService.nn(t.__getCname())));
+            } catch (Exception ex) {
+                Log.Debug(PriceListPlugin.class, ex);
+                yabs.error(yabs.tr("error", String.valueOf(ex.getMessage())));
+            }
+        });
+        JPanel tplRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        tplRow.setOpaque(false);
+        tplRow.add(templateBox, BorderLayout.CENTER);
+        tplRow.add(importTpl, BorderLayout.EAST);
 
         JSpinner days = new JSpinner(new SpinnerNumberModel(Math.max(0, Math.min(365, s.remindDays)), 0, 365, 1));
         page.card(new Card(yabs.tr("setup.mail"))
@@ -560,8 +584,9 @@ public final class PriceListPlugin implements YabsExtension {
                 .row(Card.field(yabs.tr("setup.text"), new JScrollPane(text)))
                 .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.placeholders"))));
         page.card(new Card(yabs.tr("setup.pdf"))
-                .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing)))
-                .row(Card.field(yabs.tr("setup.logo"), logoRow)));
+                .row(Card.field(yabs.tr("setup.template"), tplRow))
+                .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.template.hint")))
+                .row(Card.field(yabs.tr("setup.closing"), new JScrollPane(closing))));
         page.card(new Card(yabs.tr("setup.reminder"))
                 .row(Card.field(yabs.tr("setup.days"), days))
                 .addFull(mpv5.ui.modern.Applets.plainHint(yabs.tr("setup.days.hint"))));
@@ -573,7 +598,11 @@ public final class PriceListPlugin implements YabsExtension {
             s.closing = closing.getText().trim();
             s.remindDays = ((Number) days.getValue()).intValue();
             s.save();
-            yabs.settings().set(PriceListMail.LOGO, logo.getText().trim());
+            Object sel = templateBox.getSelectedItem();
+            if (sel != null) {
+                mpv5.globals.GlobalSettings.setProperty(PriceListDocument.SETTING_TEMPLATE, String.valueOf(sel));
+                mpv5.globals.GlobalSettings.save();
+            }
             yabs.notify(yabs.tr("setup.saved"));
         });
         return page.build(save);

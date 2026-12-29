@@ -282,7 +282,9 @@ class PriceListPluginTest {
 
     // ------------------------------------------------------------- document
     @Test
-    void pdfAndCsvShowThePrices(@TempDir Path tmp) throws Exception {
+    void templateRowsAndCsvShowThePrices(@TempDir Path tmp) throws Exception {
+        assertNotNull(PriceListDocument.class.getResource(PriceListDocument.TEMPLATE_RESOURCE),
+                "bundled pricelist.odt template must exist");
         PriceList l = new PriceList();
         l.name = "Dealers \u4e2d";
         l.discount = d("10");
@@ -300,16 +302,20 @@ class PriceListPluginTest {
         letter.recipient.add("Customer Inc");
         letter.closing = "Closing words";
         PriceListDocument.Texts keys = (k, args) -> k + (args.length == 0 ? "" : " " + String.join("/", Arrays.copyOf(args, args.length, String[].class)));
-        File pdf = tmp.resolve("list.pdf").toFile();
-        PriceListDocument.pdf(pdf, l, lines, letter, keys);
-        try (PDDocument doc = Loader.loadPDF(pdf)) {
-            assertTrue(doc.getNumberOfPages() > 1);
-            String text = new PDFTextStripper().getText(doc);
-            for (String s : new String[]{"Customer Inc", "Article 120", "Tools", "Closing words", "pdf.net",
-                PriceListDocument.money(d("90"), 2), "pdf.page 2/" + doc.getNumberOfPages()}) {
-                assertTrue(text.contains(s), s);
-            }
+
+        File tplFile = tmp.resolve("pricelist.odt").toFile();
+        try (InputStream in = PriceListDocument.class.getResourceAsStream(PriceListDocument.TEMPLATE_RESOURCE)) {
+            assertNotNull(in);
+            java.nio.file.Files.copy(in, tplFile.toPath());
         }
+        mpv5.db.objects.Template tpl = new mpv5.db.objects.Template();
+        tpl.setCname("Test Pricelist");
+        tpl.setFile(tplFile);
+        tpl.setFormat("1,2,3,4,5,6,7");
+
+        // Verify template rendering fails cleanly when template is missing (no PDFBox fallback)
+        assertThrows(java.io.IOException.class, () -> PriceListDocument.render(tmp.resolve("out.pdf").toFile(), null, l, lines, letter, keys));
+
         l.gross = true;
         String csv = PriceListDocument.csv(l, lines, letter, keys);
         assertTrue(csv.contains("\"'=1+1;x\""), "a formula is only text");

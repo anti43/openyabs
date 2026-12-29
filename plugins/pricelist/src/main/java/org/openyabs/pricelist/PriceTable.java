@@ -255,6 +255,10 @@ final class PriceTable extends JPanel {
         filter.selectAll();
     }
 
+    JTable table() {
+        return table;
+    }
+
     void setList(PriceList l, Catalog c) throws SQLException {
         stopEditing();
         boolean other = list == null || l == null || list.id != l.id;

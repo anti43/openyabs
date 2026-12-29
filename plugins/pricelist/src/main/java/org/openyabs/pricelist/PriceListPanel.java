@@ -1256,6 +1256,8 @@ final class PriceListPanel extends JPanel {
             moreMenu.addSeparator();
         }
         item(moreMenu, "menu.preview", () -> pdf(null));
+        item(moreMenu, "menu.odt", () -> odt(null));
+        item(moreMenu, "menu.html", this::html);
         item(moreMenu, "menu.csv", this::csv);
         if (editable) {
             moreMenu.addSeparator();
@@ -1451,6 +1453,25 @@ final class PriceListPanel extends JPanel {
         with(c -> {
             PriceListMail m = r != null ? r.mail : PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
             yabs.openFile(m.pdf());
+        });
+    }
+
+    private void odt(Receiver r) {
+        with(c -> {
+            PriceListMail m = r != null ? r.mail : PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
+            yabs.openFile(m.odt());
+        });
+    }
+
+    private void html() {
+        with(c -> {
+            PriceListMail m = PriceListMail.of(yabs, c, list, null, catalog, new HashMap<Integer, Map<Integer, List<Entry>>>());
+            DialogForFile d = new DialogForFile(DialogForFile.FILES_ONLY, m.fileName() + ".html");
+            if (d.saveFile()) {
+                File f = PriceListDocument.html(d.getFile(), prices.table());
+                yabs.openFile(f);
+                yabs.notify(yabs.tr("csv.done", f.getName()));
+            }
         });
     }
 

@@ -60,18 +60,29 @@ final class PriceListMail {
         this.digest = PriceListService.digest(list, lines);
     }
 
-    File pdf() throws IOException {
+    File pdf() throws Exception {
+        return renderFile("pdf");
+    }
+
+    File odt() throws Exception {
+        return renderFile("odt");
+    }
+
+    private File renderFile(String ext) throws Exception {
+        mpv5.db.objects.Template template = PriceListDocument.resolveTemplate();
+        if (template == null) {
+            throw new IOException(yabs.tr("problem.noTemplate"));
+        }
         File dir = Files.createTempDirectory("yabs-pricelist").toFile();
         dir.deleteOnExit();
-        File f = new File(dir, fileName() + ".pdf");
+        File f = new File(dir, fileName() + "." + ext);
         f.deleteOnExit();
-        PriceListDocument.pdf(f, list, lines, letter(), yabs::tr);
+        PriceListDocument.render(f, template, list, lines, letter(), yabs::tr);
         return f;
     }
 
     PriceListDocument.Letter letter() {
-        String logo = yabs.settings().get(LOGO, "");
-        return PriceListDocument.letter(contact, Settings.load().closing, logo.isEmpty() ? null : new File(logo));
+        return PriceListDocument.letter(contact, Settings.load().closing, null);
     }
 
     String fileName() {
