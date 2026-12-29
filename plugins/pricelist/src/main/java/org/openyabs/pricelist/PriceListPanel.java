@@ -68,7 +68,9 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import mpv5.db.common.Context;
+import mpv5.db.common.DatabaseObject;
 import mpv5.db.objects.Contact;
+import mpv5.db.objects.Product;
 import mpv5.logging.Log;
 import mpv5.mail.SimpleMail;
 import mpv5.plugin.api.ExtensionContext;
@@ -84,6 +86,9 @@ import mpv5.ui.modern.PrimaryButton;
 import mpv5.ui.modern.ResponsiveGrid;
 import mpv5.ui.modern.Tile;
 import mpv5.ui.modern.WrapLayout;
+import mpv5.ui.panels.ChangeNotApprovedException;
+import mpv5.ui.panels.DataPanel;
+import mpv5.ui.panels.ExportablePanel;
 import mpv5.usermanagement.MPSecurityManager;
 import org.openyabs.pricelist.PriceListService.Catalog;
 import org.openyabs.pricelist.PriceListService.Line;
@@ -100,7 +105,7 @@ import org.openyabs.pricelist.PriceRules.PriceList;
  *       Prices, Customers & shipping, and Settings & discounts</li>
  * </ul>
  */
-final class PriceListPanel extends JPanel {
+final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel {
 
     private static final long serialVersionUID = 1L;
     private static final Color GREEN = new Color(46, 140, 80);
@@ -1439,12 +1444,6 @@ final class PriceListPanel extends JPanel {
     }
 
     // ------------------------------------------------------------- sending
-    private void preview() {
-        List<Receiver> l = selectedReceivers();
-        if (!l.isEmpty()) {
-            pdf(l.get(0));
-        }
-    }
 
     /**
      * @param r null: the list without customer
@@ -1684,5 +1683,134 @@ final class PriceListPanel extends JPanel {
             }
             return this;
         }
+    }
+
+    // ------------------------------------------------------------- DataPanel / ExportablePanel
+    @Override
+    public boolean collectData() {
+        prices.stopEditing();
+        if (list != null && editable && TAB_SETTINGS.equals(currentTab)) {
+            saveInlineSettings();
+        }
+        return true;
+    }
+
+    @Override
+    public DatabaseObject getDataOwner() {
+        return null;
+    }
+
+    @Override
+    public void setDataOwner(DatabaseObject object, boolean populateData) {
+        if (object instanceof Contact && object.__getIDS() > 0 && populateData) {
+            createFor((Contact) object);
+        }
+    }
+
+    @Override
+    public void refresh() {
+        reload(PAGE_DETAIL.equals(currentPage) && list != null ? list.id : 0);
+    }
+
+    @Override
+    public void exposeData() {
+        head();
+    }
+
+    @Override
+    public void paste(DatabaseObject... dbos) {
+        if (list == null || dbos == null || dbos.length == 0) {
+            return;
+        }
+        with(c -> {
+            boolean assigned = false;
+            for (DatabaseObject d : dbos) {
+                if (d instanceof Contact && d.__getIDS() > 0 && editable) {
+                    PriceListStore.assign(c, list.id, d.__getIDS());
+                    assigned = true;
+                } else if (d instanceof Product && d.__getIDS() > 0) {
+                    showDetail();
+                    showTab(TAB_PRICES);
+                    prices.focusSearch();
+                }
+            }
+            if (assigned) {
+                showDetail();
+                showTab(TAB_CUSTOMERS);
+                refresh(list.id);
+            }
+        });
+    }
+
+    @Override
+    public void showRequiredFields() {
+    }
+
+    @Override
+    public void showSearchBar(boolean show) {
+        if (show) {
+            if (PAGE_OVERVIEW.equals(currentPage)) {
+                search.requestFocusInWindow();
+                search.selectAll();
+            } else if (TAB_PRICES.equals(currentTab)) {
+                prices.focusSearch();
+            }
+        }
+    }
+
+    @Override
+    public void actionAfterSave() {
+    }
+
+    @Override
+    public void actionAfterCreate() {
+    }
+
+    @Override
+    public void actionBeforeCreate() {
+    }
+
+    @Override
+    public void actionBeforeSave() throws ChangeNotApprovedException {
+    }
+
+    @Override
+    public void mail() {
+        if (list == null) {
+            return;
+        }
+        if (TAB_CUSTOMERS.equals(currentTab) && !selectedReceivers().isEmpty()) {
+            sendOne();
+        } else {
+            sendAll();
+        }
+    }
+
+    @Override
+    public void print() {
+        preview();
+    }
+
+    @Override
+    public void pdf() {
+        if (list == null) {
+            return;
+        }
+        List<Receiver> sel = TAB_CUSTOMERS.equals(currentTab) ? selectedReceivers() : java.util.Collections.<Receiver>emptyList();
+        pdf(sel.isEmpty() ? null : sel.get(0));
+    }
+
+    @Override
+    public void odt() {
+        if (list == null) {
+            return;
+        }
+        List<Receiver> sel = TAB_CUSTOMERS.equals(currentTab) ? selectedReceivers() : java.util.Collections.<Receiver>emptyList();
+        odt(sel.isEmpty() ? null : sel.get(0));
+    }
+
+    @Override
+    public void preview() {
+        pdf();
     }
 }

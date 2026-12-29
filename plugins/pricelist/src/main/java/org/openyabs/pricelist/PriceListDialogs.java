@@ -487,9 +487,12 @@ final class PriceListDialogs {
         for (Bulk b : Bulk.values()) {
             what.addItem(yabs.tr("bulk." + b.name()));
         }
-        JTextField percent = ModernTheme.roomy(new JTextField("", 8));
+        what.setPrototypeDisplayValue("MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM");
+        what.setPreferredSize(new Dimension(ModernTheme.px(360), what.getPreferredSize().height));
+        JTextField percent = ModernTheme.roomy(new JTextField("", 12));
         what.addActionListener(e -> percent.setEnabled(what.getSelectedIndex() < 2));
         Card card = new Card(yabs.tr("bulk.card", String.valueOf(count)));
+        card.setPreferredSize(new Dimension(ModernTheme.px(440), ModernTheme.px(160)));
         card.row(Card.field(yabs.tr("bulk.what"), what));
         card.row(Card.field(yabs.tr("bulk.percent"), percent));
         final BulkChange r = new BulkChange();

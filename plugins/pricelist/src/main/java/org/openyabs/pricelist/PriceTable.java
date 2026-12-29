@@ -168,12 +168,20 @@ final class PriceTable extends JPanel {
         filter.setToolTipText(yabs.tr("search.articles"));
         groupFilter.setPrototypeDisplayValue(new GroupItem(0, yabs.tr("filter.allGroups") + "MM"));
 
-        discountsButton = ModernTheme.keyboardFocusable(new JButton(yabs.tr("prices.discountsBtn")));
+        discountsButton = null;
         tier = ModernTheme.keyboardFocusable(new JButton(yabs.tr("tier.add")));
-        remove = ModernTheme.keyboardFocusable(new JButton(yabs.tr("price.remove")));
+        tier.setForeground(new java.awt.Color(46, 140, 80));
+        tier.setFont(tier.getFont().deriveFont(Font.BOLD));
+        remove = Applets.danger(ModernTheme.keyboardFocusable(new JButton(yabs.tr("price.remove"))));
         bulk = ModernTheme.keyboardFocusable(new JButton(yabs.tr("bulk.button")));
 
-        JPanel left = new JPanel(new WrapLayout(FlowLayout.LEFT, ModernTheme.px(6), ModernTheme.px(2)));
+        int btnH = Math.max(Math.max(bulk.getPreferredSize().height, tier.getPreferredSize().height),
+                remove.getPreferredSize().height);
+        for (JButton b : new JButton[]{bulk, tier, remove}) {
+            b.setPreferredSize(new java.awt.Dimension(b.getPreferredSize().width, Math.max(btnH, ModernTheme.px(30))));
+        }
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(6), 0));
         left.setOpaque(false);
         left.add(chipAll);
         left.add(chipListed);
@@ -181,16 +189,9 @@ final class PriceTable extends JPanel {
         left.add(groupFilter);
         left.add(filter);
 
-        JPanel right = new JPanel(new WrapLayout(FlowLayout.RIGHT, ModernTheme.px(6), ModernTheme.px(2)));
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
         right.setOpaque(false);
         if (editable) {
-            if (onDiscounts != null) {
-                discountsButton.addActionListener(e -> {
-                    stopEditing();
-                    onDiscounts.run();
-                });
-                right.add(discountsButton);
-            }
             right.add(bulk);
             right.add(tier);
             right.add(remove);
@@ -598,13 +599,13 @@ final class PriceTable extends JPanel {
             BigDecimal standard = a.standard(r.minimum);
             switch (c) {
                 case NUMBER:
-                    return first ? a.number : "";
+                    return a.number;
                 case NAME:
-                    return first ? a.name : "";
+                    return a.name;
                 case GROUP:
-                    return first ? a.group : "";
+                    return a.group;
                 case UNIT:
-                    return first ? a.unit : "";
+                    return a.unit;
                 case FROM:
                     return first ? "" : PriceListDocument.number(r.minimum);
                 case STANDARD:
