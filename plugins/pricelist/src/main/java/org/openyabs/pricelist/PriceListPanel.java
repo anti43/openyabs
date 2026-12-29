@@ -365,15 +365,14 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         pages.add(buildDetailPage(), PAGE_DETAIL);
         add(pages, BorderLayout.CENTER);
 
-        // Ctrl+F focuses the active search field
-        registerKeyboardAction(e -> {
-            if (PAGE_OVERVIEW.equals(currentPage)) {
-                search.requestFocusInWindow();
-                search.selectAll();
-            } else if (TAB_PRICES.equals(currentTab)) {
-                prices.focusSearch();
-            }
-        }, KeyStroke.getKeyStroke(KeyEvent.VK_F, KeyEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        // Register ModernCommandBar shortcuts so pinned custom toolbar buttons work on this tab
+        registerKeyboardAction(e -> preview(), mpv5.ui.toolbars.ModernCommandBar.PREVIEW, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> pdf(), mpv5.ui.toolbars.ModernCommandBar.PDF, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> print(), mpv5.ui.toolbars.ModernCommandBar.PRINT, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> mail(), mpv5.ui.toolbars.ModernCommandBar.MAIL, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> collectData(), mpv5.ui.toolbars.ModernCommandBar.SAVE, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> refresh(), mpv5.ui.toolbars.ModernCommandBar.REVERT, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        registerKeyboardAction(e -> showSearchBar(true), mpv5.ui.toolbars.ModernCommandBar.FIND, JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         reload(0);
     }
