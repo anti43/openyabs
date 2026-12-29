@@ -2347,9 +2347,10 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             }
         };
         TreeMap<String, Object> map = new TreeMap<String, Object>();
-        map.put("journal.netvalue", volumeNetto.getText()); //NOI18N
-        map.put("journal.taxvalue", taxVolume.getText()); //NOI18N
-        map.put("journal.grosvalue", volumeBrutto.getText()); //NOI18N
+        boolean useVisible = simpleFilter && dataOwner == null;
+        map.put("journal.netvalue", (useVisible ? visibleNetto : volumeNetto).getText()); //NOI18N
+        map.put("journal.taxvalue", (useVisible ? visibleTax : taxVolume).getText()); //NOI18N
+        map.put("journal.grosvalue", (useVisible ? visibleBrutto : volumeBrutto).getText()); //NOI18N
         map.put("journal.revenuevalue", revenueNetto.getText()); //NOI18N
         map.put("journal.revenuetax", revenueTax.getText()); //NOI18N
         map.put("journal.revenuegrosvalue", revenueBrut.getText()); //NOI18N
