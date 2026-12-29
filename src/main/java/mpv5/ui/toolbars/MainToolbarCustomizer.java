@@ -16,13 +16,17 @@
  */
 package mpv5.ui.toolbars;
 
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Insets;
+import java.awt.Cursor;
+import java.awt.Font;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -34,10 +38,12 @@ import java.util.Objects;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.ActionMap;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.ImageIcon;
 import javax.swing.InputMap;
 import javax.swing.JButton;
+import javax.swing.border.Border;
 import javax.swing.JComponent;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -195,33 +201,31 @@ public final class MainToolbarCustomizer {
     }
 
     /**
-     * Installs the Edit button and loads any saved custom buttons onto the main
-     * toolbar.
+     * Loads and applies saved custom buttons onto the main toolbar. The editor
+     * entry itself lives in the main menu ({@link #createMenuItem}).
      */
     public static void install(final MPView view, final JToolBar toolbar, final JMenuBar menuBar) {
         if (view == null || toolbar == null) {
             return;
         }
-        int gap = ModernTheme.px(6);
-        toolbar.add(Box.createHorizontalGlue());
-        JToolBar.Separator sep = new JToolBar.Separator();
-        sep.setName("customToolbarSeparator");
-        toolbar.add(sep);
-
-        JButton edit = new JButton(Messages.TOOLBAR_EDIT.toString());
-        edit.setName(EDIT_BUTTON_NAME);
-        ImageIcon icon = loadIcon("/images/22/edit.png");
-        if (icon != null) {
-            edit.setIcon(icon);
-        }
-        edit.setToolTipText(Messages.TOOLBAR_EDIT_TIP.toString());
-        edit.setFocusable(false);
-        edit.setMargin(new Insets(gap / 2, gap, gap / 2, gap));
-        edit.addActionListener(e -> ToolbarEditDialog.show(view, toolbar, menuBar));
-        toolbar.add(edit);
-
         List<CustomButton> loaded = load();
         apply(view, toolbar, menuBar, loaded);
+    }
+
+    /**
+     * Creates the menu item for the main navigation/menu bar that opens the
+     * toolbar editor dialog.
+     */
+    public static JMenuItem createMenuItem(final MPView view, final JToolBar toolbar, final JMenuBar menuBar) {
+        JMenuItem item = new JMenuItem(Messages.TOOLBAR_EDIT_MENU.toString());
+        item.setName("editMainToolbarMenuItem");
+        ImageIcon icon = loadIcon("/images/16/configure_shortcuts.png");
+        if (icon != null) {
+            item.setIcon(icon);
+        }
+        item.setToolTipText(Messages.TOOLBAR_EDIT_TIP.toString());
+        item.addActionListener(e -> ToolbarEditDialog.show(view, toolbar, menuBar));
+        return item;
     }
 
     private static ImageIcon loadIcon(String path) {
@@ -245,24 +249,23 @@ public final class MainToolbarCustomizer {
                     toolbar.remove(c);
                 }
             }
-            int insertAt = findInsertIndex(toolbar);
-            int gap = ModernTheme.px(6);
-            for (final CustomButton b : safe) {
-                JButton btn = new JButton(b.getLabel());
-                btn.setFocusable(false);
-                btn.setMargin(new Insets(gap / 2, gap, gap / 2, gap));
-                btn.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
-                btn.setName("customToolbarBtn_" + b.getLabel());
-                if (b.getKind() == Kind.GROOVY) {
-                    ImageIcon runIcon = loadIcon("/images/22/run.png");
-                    if (runIcon != null) {
-                        btn.setIcon(runIcon);
+            if (!safe.isEmpty()) {
+                JToolBar.Separator sep = new JToolBar.Separator();
+                sep.setName("customToolbarSeparator");
+                sep.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
+                toolbar.add(sep);
+
+                int gap = ModernTheme.px(5);
+                for (int i = 0; i < safe.size(); i++) {
+                    final CustomButton b = safe.get(i);
+                    if (i > 0) {
+                        Component spacer = Box.createHorizontalStrut(gap);
+                        ((JComponent) spacer).putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
+                        toolbar.add(spacer);
                     }
+                    JButton btn = createStyledButton(view, menuBar, b);
+                    toolbar.add(btn);
                 }
-                String tip = buildTooltip(b);
-                btn.setToolTipText(tip);
-                btn.addActionListener(e -> execute(view, menuBar, b));
-                toolbar.add(btn, insertAt++);
             }
             toolbar.revalidate();
             toolbar.repaint();
@@ -271,14 +274,58 @@ public final class MainToolbarCustomizer {
         registerShortcuts(view, menuBar, safe);
     }
 
-    private static int findInsertIndex(JToolBar toolbar) {
-        for (int i = 0; i < toolbar.getComponentCount(); i++) {
-            Component c = toolbar.getComponent(i);
-            if (EDIT_BUTTON_NAME.equals(c.getName()) || "customToolbarSeparator".equals(c.getName())) {
-                return i;
+    private static JButton createStyledButton(final MPView view, final JMenuBar menuBar, final CustomButton b) {
+        JButton btn = new JButton(b.getLabel());
+        btn.setFocusable(false);
+        btn.setFocusPainted(false);
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setFont(ModernTheme.font(0, Font.PLAIN));
+        btn.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
+        btn.setName("customToolbarBtn_" + b.getLabel());
+
+        final Color normalBg = ModernTheme.blend(ModernTheme.cardBackground(), ModernTheme.background(), 0.25f);
+        final Color hoverBg = ModernTheme.accentSoft();
+        final Color normalBorderColor = ModernTheme.border();
+        final Color hoverBorderColor = ModernTheme.accent();
+        final int py = ModernTheme.px(3);
+        final int px = ModernTheme.px(9);
+        final Border normalBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(normalBorderColor, 1, true),
+                BorderFactory.createEmptyBorder(py, px, py, px));
+        final Border hoverBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(hoverBorderColor, 1, true),
+                BorderFactory.createEmptyBorder(py, px, py, px));
+
+        btn.setBackground(normalBg);
+        btn.setForeground(ModernTheme.foreground());
+        btn.setBorder(normalBorder);
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btn.setBackground(hoverBg);
+                btn.setBorder(hoverBorder);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btn.setBackground(normalBg);
+                btn.setBorder(normalBorder);
+            }
+        });
+
+        if (b.getKind() == Kind.GROOVY) {
+            ImageIcon runIcon = loadIcon("/images/22/run.png");
+            if (runIcon != null) {
+                btn.setIcon(new ImageIcon(runIcon.getImage().getScaledInstance(
+                        ModernTheme.px(16), ModernTheme.px(16), java.awt.Image.SCALE_SMOOTH)));
+                btn.setIconTextGap(ModernTheme.px(5));
             }
         }
-        return toolbar.getComponentCount();
+        btn.setToolTipText(buildTooltip(b));
+        btn.addActionListener(e -> execute(view, menuBar, b));
+        return btn;
     }
 
     private static String buildTooltip(CustomButton b) {
@@ -289,7 +336,7 @@ public final class MainToolbarCustomizer {
         return key.isEmpty() ? base : base + " (" + key + ")";
     }
 
-    private static String actionDisplayLabel(String target) {
+    public static String actionDisplayLabel(String target) {
         if (target == null) {
             return "";
         }

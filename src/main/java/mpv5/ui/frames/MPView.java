@@ -866,6 +866,8 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
         viewMenu.add(zoomIn);
         viewMenu.add(zoomOut);
         viewMenu.add(zoomReset);
+        viewMenu.addSeparator();
+        viewMenu.add(mpv5.ui.toolbars.MainToolbarCustomizer.createMenuItem(this, mainToolbar, menuBar));
         //the other key variants (the menu handles the ones shown there)
         mpv5.ui.modern.Zoom.install(getFrame().getRootPane());
         mpv5.ui.modern.WheelScroll.install();

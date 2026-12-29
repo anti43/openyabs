@@ -17,7 +17,6 @@
 package mpv5.ui.toolbars;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -30,29 +29,34 @@ import java.awt.Window;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JMenuBar;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToolBar;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.SwingConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableRowSorter;
 import mpv5.globals.Messages;
 import mpv5.ui.dialogs.Notificator;
 import mpv5.ui.frames.MPView;
@@ -64,15 +68,15 @@ import mpv5.ui.toolbars.MainToolbarCustomizer.CustomButton;
 import mpv5.ui.toolbars.MainToolbarCustomizer.Kind;
 
 /**
- * Dialog opened from the "Edit" button on the main toolbar to add custom YaBS
- * action or Groovy script buttons (with optional unused keyboard shortcuts) or
- * remove existing custom buttons.
+ * Dialog opened from {@code View › Edit toolbar} to add custom YaBS action or
+ * Groovy script buttons (with optional unused keyboard shortcuts), reorder
+ * them, or remove them.
  */
 public final class ToolbarEditDialog extends JDialog {
 
-    private static final long serialVersionUID = 1L;
-    private static final String CARD_ACTION = "action";
-    private static final String CARD_GROOVY = "groovy";
+    private static final long serialVersionUID = 2L;
+    private static final int TAB_ACTION = 0;
+    private static final int TAB_GROOVY = 1;
     private static final Color COLOR_OK = new Color(22, 101, 52);
     private static final Color COLOR_ERR = new Color(185, 28, 28);
 
@@ -80,23 +84,28 @@ public final class ToolbarEditDialog extends JDialog {
     private final JToolBar toolbar;
     private final JMenuBar menuBar;
     private final List<CustomButton> buttons;
+    private final List<AvailableAction> actions;
 
-    private final DefaultListModel<CustomButton> listModel = new DefaultListModel<CustomButton>();
-    private final JList<CustomButton> buttonList = new JList<CustomButton>(listModel);
+    private final CustomButtonsTableModel buttonsModel = new CustomButtonsTableModel();
+    private final JTable buttonsTable = new JTable(buttonsModel);
+    private final JButton moveUpBtn = new JButton(Messages.TOOLBAR_EDIT_UP.toString());
+    private final JButton moveDownBtn = new JButton(Messages.TOOLBAR_EDIT_DOWN.toString());
     private final JButton removeBtn = new JButton(Messages.TOOLBAR_EDIT_REMOVE.toString());
 
-    private final JRadioButton typeAction = new JRadioButton(Messages.TOOLBAR_EDIT_TYPE_ACTION.toString(), true);
-    private final JRadioButton typeGroovy = new JRadioButton(Messages.TOOLBAR_EDIT_TYPE_GROOVY.toString());
-    private final JTextField labelField = new JTextField();
-    private final JComboBox<AvailableAction> actionCombo = new JComboBox<AvailableAction>();
-    private final JTextArea scriptArea = new JTextArea(5, 32);
+    private final JTabbedPane sourceTabs = new JTabbedPane();
+    private final JTextField filterField = new JTextField();
+    private final ActionsTableModel actionsModel = new ActionsTableModel();
+    private final JTable actionsTable = new JTable(actionsModel);
+    private final TableRowSorter<ActionsTableModel> actionsSorter = new TableRowSorter<ActionsTableModel>(actionsModel);
+
+    private final JTextArea scriptArea = new JTextArea(6, 40);
     private final JButton testScriptBtn = new JButton(Messages.TOOLBAR_EDIT_TEST.toString());
+
+    private final JTextField labelField = new JTextField();
     private final JTextField shortcutField = new JTextField();
     private final JButton clearShortcutBtn = new JButton(Messages.TOOLBAR_EDIT_SHORTCUT_CLEAR.toString());
     private final JLabel shortcutStatus = new JLabel(" ");
     private final PrimaryButton addBtn = new PrimaryButton(Messages.TOOLBAR_EDIT_ADD.toString(), "/images/22/edit_add.png");
-    private final CardLayout targetCards = new CardLayout();
-    private final JPanel targetPanel = new JPanel(targetCards);
 
     private KeyStroke capturedShortcut;
     private boolean autoLabel = true;
@@ -113,30 +122,24 @@ public final class ToolbarEditDialog extends JDialog {
         this.toolbar = toolbar;
         this.menuBar = menuBar;
         this.buttons = new ArrayList<CustomButton>(MainToolbarCustomizer.load());
+        this.actions = MainToolbarCustomizer.availableActions(menuBar);
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         getRootPane().registerKeyboardAction(e -> dispose(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-        populateActions();
-        reloadList();
         buildUi();
         wireEvents();
-        updateShortcutStatus();
-
-        setSize(ModernTheme.px(660), ModernTheme.px(640));
-        setMinimumSize(new Dimension(ModernTheme.px(560), ModernTheme.px(520)));
-        setLocationRelativeTo(owner);
-    }
-
-    private void populateActions() {
-        List<AvailableAction> actions = MainToolbarCustomizer.availableActions(menuBar);
-        for (AvailableAction a : actions) {
-            actionCombo.addItem(a);
-        }
+        refreshButtonsTable(-1);
         if (!actions.isEmpty()) {
+            actionsTable.setRowSelectionInterval(0, 0);
             labelField.setText(shortLabel(actions.get(0).getLabel()));
         }
+        updateShortcutStatus();
+
+        setSize(ModernTheme.px(780), ModernTheme.px(720));
+        setMinimumSize(new Dimension(ModernTheme.px(660), ModernTheme.px(580)));
+        setLocationRelativeTo(owner);
     }
 
     private static String shortLabel(String full) {
@@ -147,169 +150,243 @@ public final class ToolbarEditDialog extends JDialog {
         return idx >= 0 ? full.substring(idx + 1).trim() : full.trim();
     }
 
-    private void reloadList() {
-        listModel.clear();
-        for (CustomButton b : buttons) {
-            listModel.addElement(b);
-        }
-        removeBtn.setEnabled(buttonList.getSelectedIndex() >= 0);
+    private void buildUi() {
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().setBackground(ModernTheme.background());
+
+        // Header banner
+        JPanel header = new JPanel();
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBackground(ModernTheme.cardBackground());
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, ModernTheme.border()),
+                ModernTheme.padding(12, 16)));
+        JLabel title = new JLabel(Messages.TOOLBAR_EDIT_TITLE.toString());
+        title.setFont(ModernTheme.font(3, Font.BOLD));
+        title.setForeground(ModernTheme.foreground());
+        JLabel subtitle = new JLabel(Messages.TOOLBAR_EDIT_INFO.toString());
+        subtitle.setFont(ModernTheme.font(0, Font.PLAIN));
+        subtitle.setForeground(ModernTheme.muted());
+        header.add(title);
+        header.add(Box.createVerticalStrut(ModernTheme.px(3)));
+        header.add(subtitle);
+        getContentPane().add(header, BorderLayout.NORTH);
+
+        JPanel body = new JPanel();
+        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        body.setBackground(ModernTheme.background());
+        body.setBorder(ModernTheme.padding(12, 16));
+
+        body.add(buildCurrentButtonsCard());
+        body.add(Box.createVerticalStrut(ModernTheme.px(12)));
+        body.add(buildAddCard());
+
+        JScrollPane scroll = new JScrollPane(body);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
+        getContentPane().add(scroll, BorderLayout.CENTER);
+
+        // Footer
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(10), ModernTheme.px(8)));
+        footer.setBackground(ModernTheme.cardBackground());
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ModernTheme.border()));
+        JButton closeBtn = new JButton(Messages.PLACEHOLDERS_CLOSE.toString());
+        closeBtn.addActionListener(e -> dispose());
+        footer.add(closeBtn);
+        getContentPane().add(footer, BorderLayout.SOUTH);
     }
 
-    private void buildUi() {
-        JPanel content = new JPanel();
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBackground(ModernTheme.background());
-        content.setBorder(ModernTheme.padding(12, 12));
+    private Component buildCurrentButtonsCard() {
+        ModernTheme.style(buttonsTable);
+        buttonsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        buttonsTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+        buttonsTable.getColumnModel().getColumn(0).setPreferredWidth(ModernTheme.px(150));
+        buttonsTable.getColumnModel().getColumn(1).setPreferredWidth(ModernTheme.px(110));
+        buttonsTable.getColumnModel().getColumn(2).setPreferredWidth(ModernTheme.px(250));
+        buttonsTable.getColumnModel().getColumn(3).setPreferredWidth(ModernTheme.px(130));
+        buttonsTable.getColumnModel().getColumn(0).setCellRenderer(new BoldLabelRenderer());
+        buttonsTable.getColumnModel().getColumn(3).setCellRenderer(new KeyBadgeRenderer());
 
-        JTextArea info = new JTextArea(Messages.TOOLBAR_EDIT_INFO.toString());
-        info.setLineWrap(true);
-        info.setWrapStyleWord(true);
-        info.setEditable(false);
-        info.setOpaque(false);
-        info.setFocusable(false);
-        info.setForeground(ModernTheme.muted());
-        info.setFont(ModernTheme.font(0, Font.PLAIN));
-        info.setAlignmentX(Component.LEFT_ALIGNMENT);
-        content.add(info);
-        content.add(Box.createVerticalStrut(ModernTheme.px(10)));
+        JScrollPane scroll = new JScrollPane(buttonsTable);
+        scroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border(), 1));
+        scroll.setPreferredSize(new Dimension(ModernTheme.px(700), ModernTheme.px(155)));
 
-        // Current custom buttons card
-        buttonList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        buttonList.setCellRenderer(new CustomButtonRenderer());
-        JScrollPane listScroll = new JScrollPane(buttonList);
-        listScroll.setPreferredSize(new Dimension(ModernTheme.px(580), ModernTheme.px(140)));
-        JPanel listPanel = new JPanel(new BorderLayout(ModernTheme.px(8), ModernTheme.px(8)));
-        listPanel.setOpaque(false);
-        listPanel.add(listScroll, BorderLayout.CENTER);
-        JPanel listButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        listButtons.setOpaque(false);
-        listButtons.add(removeBtn);
-        listPanel.add(listButtons, BorderLayout.SOUTH);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+        controls.setOpaque(false);
+        controls.add(moveUpBtn);
+        controls.add(moveDownBtn);
+        controls.add(Box.createHorizontalStrut(ModernTheme.px(6)));
+        controls.add(removeBtn);
 
-        Card listCard = new Card(Messages.TOOLBAR_EDIT_BUTTONS.toString()).addFull(listPanel);
-        listCard.setAlignmentX(Component.LEFT_ALIGNMENT);
-        content.add(listCard);
-        content.add(Box.createVerticalStrut(ModernTheme.px(12)));
+        JPanel panel = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
+        panel.setOpaque(false);
+        panel.add(scroll, BorderLayout.CENTER);
+        panel.add(controls, BorderLayout.SOUTH);
 
-        // Add new button card
-        ButtonGroup group = new ButtonGroup();
-        group.add(typeAction);
-        group.add(typeGroovy);
-        typeAction.setOpaque(false);
-        typeGroovy.setOpaque(false);
-        JPanel typePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(12), 0));
-        typePanel.setOpaque(false);
-        typePanel.add(typeAction);
-        typePanel.add(typeGroovy);
+        Card card = new Card(Messages.TOOLBAR_EDIT_BUTTONS.toString()).addFull(panel);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return card;
+    }
 
-        // Action target card
-        JPanel actionCardPanel = new JPanel(new BorderLayout());
-        actionCardPanel.setOpaque(false);
-        actionCardPanel.add(actionCombo, BorderLayout.NORTH);
+    private Component buildAddCard() {
+        // Tab 1: YaBS actions table with live filter
+        ModernTheme.roomy(filterField);
+        filterField.setToolTipText(Messages.TOOLBAR_EDIT_FILTER.toString());
+        JPanel filterRow = new JPanel(new BorderLayout(ModernTheme.px(8), 0));
+        filterRow.setOpaque(false);
+        JLabel filterLabel = new JLabel(Messages.TOOLBAR_EDIT_FILTER.toString());
+        filterLabel.setFont(ModernTheme.font(0, Font.PLAIN));
+        filterLabel.setForeground(ModernTheme.muted());
+        filterRow.add(filterLabel, BorderLayout.WEST);
+        filterRow.add(filterField, BorderLayout.CENTER);
 
-        // Groovy target card
+        ModernTheme.style(actionsTable);
+        actionsTable.setRowSorter(actionsSorter);
+        actionsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        actionsTable.getColumnModel().getColumn(0).setPreferredWidth(ModernTheme.px(490));
+        actionsTable.getColumnModel().getColumn(1).setPreferredWidth(ModernTheme.px(160));
+        actionsTable.getColumnModel().getColumn(1).setCellRenderer(new KeyBadgeRenderer());
+
+        JScrollPane actionsScroll = new JScrollPane(actionsTable);
+        actionsScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border(), 1));
+        actionsScroll.setPreferredSize(new Dimension(ModernTheme.px(700), ModernTheme.px(195)));
+
+        JPanel actionsTab = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
+        actionsTab.setOpaque(false);
+        actionsTab.setBorder(ModernTheme.padding(8, 8));
+        actionsTab.add(filterRow, BorderLayout.NORTH);
+        actionsTab.add(actionsScroll, BorderLayout.CENTER);
+
+        // Tab 2: Groovy script editor
         scriptArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, Math.max(12, ModernTheme.font(0, Font.PLAIN).getSize())));
         scriptArea.setText("import mpv5.ui.dialogs.*\n\nPopup.notice(\"Hello from toolbar!\")");
+        scriptArea.setBorder(ModernTheme.padding(6, 8));
         JScrollPane scriptScroll = new JScrollPane(scriptArea);
-        scriptScroll.setPreferredSize(new Dimension(ModernTheme.px(440), ModernTheme.px(110)));
-        JPanel groovyCardPanel = new JPanel(new BorderLayout(ModernTheme.px(6), ModernTheme.px(6)));
-        groovyCardPanel.setOpaque(false);
-        groovyCardPanel.add(scriptScroll, BorderLayout.CENTER);
+        scriptScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border(), 1));
+        scriptScroll.setPreferredSize(new Dimension(ModernTheme.px(700), ModernTheme.px(180)));
+
         JPanel testRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         testRow.setOpaque(false);
         testRow.add(testScriptBtn);
-        groovyCardPanel.add(testRow, BorderLayout.SOUTH);
 
-        targetPanel.setOpaque(false);
-        targetPanel.add(actionCardPanel, CARD_ACTION);
-        targetPanel.add(groovyCardPanel, CARD_GROOVY);
+        JPanel groovyTab = new JPanel(new BorderLayout(0, ModernTheme.px(8)));
+        groovyTab.setOpaque(false);
+        groovyTab.setBorder(ModernTheme.padding(8, 8));
+        groovyTab.add(scriptScroll, BorderLayout.CENTER);
+        groovyTab.add(testRow, BorderLayout.SOUTH);
 
+        sourceTabs.addTab(Messages.TOOLBAR_EDIT_TYPE_ACTION.toString(), actionsTab);
+        sourceTabs.addTab(Messages.TOOLBAR_EDIT_TYPE_GROOVY.toString(), groovyTab);
+        sourceTabs.setFont(ModernTheme.font(0, Font.BOLD));
+
+        // Form fields beneath the tabs
+        ModernTheme.roomy(labelField);
+        ModernTheme.roomy(shortcutField);
         shortcutField.setEditable(false);
         shortcutField.setBackground(ModernTheme.cardBackground());
         shortcutField.setToolTipText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
         shortcutField.setText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
         shortcutField.setForeground(ModernTheme.muted());
+
         JPanel shortcutRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
         shortcutRow.setOpaque(false);
         shortcutRow.add(shortcutField, BorderLayout.CENTER);
         shortcutRow.add(clearShortcutBtn, BorderLayout.EAST);
 
-        shortcutStatus.setFont(ModernTheme.font(-1, Font.PLAIN));
+        shortcutStatus.setFont(ModernTheme.font(-1, Font.BOLD));
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
+        JPanel fields = new JPanel(new GridBagLayout());
+        fields.setOpaque(false);
+        fields.setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(10), 0, 0, 0));
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(ModernTheme.px(4), 0, ModernTheme.px(4), ModernTheme.px(10));
-        c.anchor = GridBagConstraints.NORTHWEST;
+        c.anchor = GridBagConstraints.WEST;
 
-        int row = 0;
-        addRow(form, c, row++, Messages.TOOLBAR_EDIT_TYPE.toString(), typePanel, false);
-        addRow(form, c, row++, Messages.TOOLBAR_EDIT_ACTION.toString(), targetPanel, true);
-        addRow(form, c, row++, Messages.TOOLBAR_EDIT_LABEL.toString(), labelField, false);
-        addRow(form, c, row++, Messages.TOOLBAR_EDIT_SHORTCUT.toString(), shortcutRow, false);
-
+        // Label
+        c.gridx = 0;
+        c.gridy = 0;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        fields.add(ModernTheme.fieldLabel(Messages.TOOLBAR_EDIT_LABEL.toString()), c);
         c.gridx = 1;
-        c.gridy = row++;
-        c.weightx = 1;
-        c.weighty = 0;
+        c.weightx = 0.45;
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, ModernTheme.px(6), 0);
-        form.add(shortcutStatus, c);
+        c.insets = new Insets(ModernTheme.px(4), 0, ModernTheme.px(4), ModernTheme.px(18));
+        fields.add(labelField, c);
+
+        // Shortcut
+        c.gridx = 2;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        c.insets = new Insets(ModernTheme.px(4), 0, ModernTheme.px(4), ModernTheme.px(10));
+        fields.add(ModernTheme.fieldLabel(Messages.TOOLBAR_EDIT_SHORTCUT.toString()), c);
+        c.gridx = 3;
+        c.weightx = 0.55;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(ModernTheme.px(4), 0, ModernTheme.px(4), 0);
+        fields.add(shortcutRow, c);
+
+        // Status + Add button row
+        c.gridx = 0;
+        c.gridy = 1;
+        c.gridwidth = 3;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(ModernTheme.px(6), 0, 0, ModernTheme.px(10));
+        fields.add(shortcutStatus, c);
 
         JPanel addRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         addRow.setOpaque(false);
         addRow.add(addBtn);
-        c.gridx = 1;
-        c.gridy = row;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        form.add(addRow, c);
-
-        Card addCard = new Card(Messages.TOOLBAR_EDIT_ADD_SECTION.toString()).addFull(form);
-        addCard.setAlignmentX(Component.LEFT_ALIGNMENT);
-        content.add(addCard);
-
-        JScrollPane scroll = new JScrollPane(content);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getVerticalScrollBar().setUnitIncrement(ModernTheme.px(16));
-
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), ModernTheme.px(8)));
-        footer.setBackground(ModernTheme.background());
-        JButton closeBtn = new JButton(Messages.PLACEHOLDERS_CLOSE.toString());
-        closeBtn.addActionListener(e -> dispose());
-        footer.add(closeBtn);
-
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(scroll, BorderLayout.CENTER);
-        getContentPane().add(footer, BorderLayout.SOUTH);
-    }
-
-    private void addRow(JPanel form, GridBagConstraints c, int row, String label, Component field, boolean growY) {
-        JLabel l = new JLabel(label);
-        l.setFont(ModernTheme.font(0, Font.BOLD));
-        c.gridx = 0;
-        c.gridy = row;
+        c.gridx = 3;
+        c.gridwidth = 1;
         c.weightx = 0;
-        c.weighty = 0;
-        c.fill = GridBagConstraints.NONE;
-        c.insets = new Insets(ModernTheme.px(6), 0, ModernTheme.px(4), ModernTheme.px(12));
-        form.add(l, c);
+        c.insets = new Insets(ModernTheme.px(6), 0, 0, 0);
+        fields.add(addRow, c);
 
-        c.gridx = 1;
-        c.weightx = 1;
-        c.weighty = growY ? 1 : 0;
-        c.fill = growY ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(ModernTheme.px(4), 0, ModernTheme.px(4), 0);
-        form.add(field, c);
+        JPanel wrap = new JPanel(new BorderLayout(0, ModernTheme.px(4)));
+        wrap.setOpaque(false);
+        wrap.add(sourceTabs, BorderLayout.CENTER);
+        wrap.add(fields, BorderLayout.SOUTH);
+
+        Card card = new Card(Messages.TOOLBAR_EDIT_ADD_SECTION.toString()).addFull(wrap);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return card;
     }
 
     private void wireEvents() {
-        buttonList.addListSelectionListener(e -> removeBtn.setEnabled(buttonList.getSelectedIndex() >= 0));
+        buttonsTable.getSelectionModel().addListSelectionListener(e -> updateButtonsToolbar());
+        moveUpBtn.addActionListener(e -> moveSelected(-1));
+        moveDownBtn.addActionListener(e -> moveSelected(1));
         removeBtn.addActionListener(e -> onRemove());
         addBtn.addActionListener(e -> onAdd());
         testScriptBtn.addActionListener(e -> onTestScript());
 
-        typeAction.addActionListener(e -> targetCards.show(targetPanel, CARD_ACTION));
-        typeGroovy.addActionListener(e -> targetCards.show(targetPanel, CARD_GROOVY));
+        filterField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                applyFilter();
+            }
+        });
+
+        actionsTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && autoLabel && sourceTabs.getSelectedIndex() == TAB_ACTION) {
+                AvailableAction sel = getSelectedAction();
+                if (sel != null) {
+                    labelField.setText(shortLabel(sel.getLabel()));
+                }
+            }
+        });
 
         labelField.addKeyListener(new KeyAdapter() {
             @Override
@@ -317,21 +394,8 @@ public final class ToolbarEditDialog extends JDialog {
                 autoLabel = false;
             }
         });
-        actionCombo.addActionListener(e -> {
-            if (autoLabel && typeAction.isSelected()) {
-                AvailableAction sel = (AvailableAction) actionCombo.getSelectedItem();
-                if (sel != null) {
-                    labelField.setText(shortLabel(sel.getLabel()));
-                }
-            }
-        });
 
-        clearShortcutBtn.addActionListener(e -> {
-            capturedShortcut = null;
-            shortcutField.setText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
-            shortcutField.setForeground(ModernTheme.muted());
-            updateShortcutStatus();
-        });
+        clearShortcutBtn.addActionListener(e -> resetShortcut());
 
         shortcutField.addKeyListener(new KeyAdapter() {
             @Override
@@ -346,18 +410,72 @@ public final class ToolbarEditDialog extends JDialog {
                     return;
                 }
                 if (code == KeyEvent.VK_BACK_SPACE && e.getModifiersEx() == 0) {
-                    capturedShortcut = null;
-                    shortcutField.setText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
-                    shortcutField.setForeground(ModernTheme.muted());
+                    resetShortcut();
                 } else {
                     capturedShortcut = MainToolbarCustomizer.normalize(KeyStroke.getKeyStrokeForEvent(e));
                     shortcutField.setText(ModernCommandBar.keyText(capturedShortcut));
                     shortcutField.setForeground(ModernTheme.foreground());
+                    updateShortcutStatus();
                 }
                 e.consume();
-                updateShortcutStatus();
             }
         });
+    }
+
+    private void applyFilter() {
+        String text = filterField.getText().trim();
+        if (text.isEmpty()) {
+            actionsSorter.setRowFilter(null);
+        } else {
+            actionsSorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(text)));
+        }
+    }
+
+    private AvailableAction getSelectedAction() {
+        int viewRow = actionsTable.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+        int modelRow = actionsTable.convertRowIndexToModel(viewRow);
+        if (modelRow < 0 || modelRow >= actions.size()) {
+            return null;
+        }
+        return actions.get(modelRow);
+    }
+
+    private void resetShortcut() {
+        capturedShortcut = null;
+        shortcutField.setText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
+        shortcutField.setForeground(ModernTheme.muted());
+        updateShortcutStatus();
+    }
+
+    private void updateButtonsToolbar() {
+        int row = buttonsTable.getSelectedRow();
+        boolean selected = row >= 0 && row < buttons.size();
+        removeBtn.setEnabled(selected);
+        moveUpBtn.setEnabled(selected && row > 0);
+        moveDownBtn.setEnabled(selected && row < buttons.size() - 1);
+    }
+
+    private void refreshButtonsTable(int selectRow) {
+        buttonsModel.fireTableDataChanged();
+        if (selectRow >= 0 && selectRow < buttons.size()) {
+            buttonsTable.setRowSelectionInterval(selectRow, selectRow);
+        } else {
+            buttonsTable.clearSelection();
+        }
+        updateButtonsToolbar();
+    }
+
+    private void moveSelected(int delta) {
+        int row = buttonsTable.getSelectedRow();
+        int target = row + delta;
+        if (row < 0 || target < 0 || target >= buttons.size()) {
+            return;
+        }
+        Collections.swap(buttons, row, target);
+        persistAndApply(target);
     }
 
     private void updateShortcutStatus() {
@@ -388,7 +506,7 @@ public final class ToolbarEditDialog extends JDialog {
         }
         Kind kind;
         String target;
-        if (typeGroovy.isSelected()) {
+        if (sourceTabs.getSelectedIndex() == TAB_GROOVY) {
             kind = Kind.GROOVY;
             target = scriptArea.getText();
             if (target == null || target.trim().isEmpty()) {
@@ -398,7 +516,7 @@ public final class ToolbarEditDialog extends JDialog {
             }
         } else {
             kind = Kind.ACTION;
-            AvailableAction sel = (AvailableAction) actionCombo.getSelectedItem();
+            AvailableAction sel = getSelectedAction();
             if (sel == null) {
                 return;
             }
@@ -406,32 +524,28 @@ public final class ToolbarEditDialog extends JDialog {
         }
         if (capturedShortcut != null) {
             Map<KeyStroke, String> used = MainToolbarCustomizer.usedShortcuts(menuBar, buttons);
-            String conflict = MainToolbarCustomizer.findConflict(capturedShortcut, used);
-            if (conflict != null) {
+            if (MainToolbarCustomizer.findConflict(capturedShortcut, used) != null) {
                 updateShortcutStatus();
                 return;
             }
         }
         String shortcutStr = capturedShortcut == null ? "" : capturedShortcut.toString();
         buttons.add(new CustomButton(kind, label, target, shortcutStr));
-        persistAndApply();
+        persistAndApply(buttons.size() - 1);
 
-        // Reset form for the next entry
-        capturedShortcut = null;
-        shortcutField.setText(Messages.TOOLBAR_EDIT_SHORTCUT_HINT.toString());
-        shortcutField.setForeground(ModernTheme.muted());
+        resetShortcut();
         autoLabel = true;
         labelField.setText("");
-        updateShortcutStatus();
     }
 
     private void onRemove() {
-        int idx = buttonList.getSelectedIndex();
-        if (idx < 0 || idx >= buttons.size()) {
+        int row = buttonsTable.getSelectedRow();
+        if (row < 0 || row >= buttons.size()) {
             return;
         }
-        buttons.remove(idx);
-        persistAndApply();
+        buttons.remove(row);
+        int next = Math.min(row, buttons.size() - 1);
+        persistAndApply(next);
         updateShortcutStatus();
     }
 
@@ -446,32 +560,139 @@ public final class ToolbarEditDialog extends JDialog {
         }
     }
 
-    private void persistAndApply() {
+    private void persistAndApply(int selectRow) {
         MainToolbarCustomizer.save(buttons);
         MainToolbarCustomizer.apply(view, toolbar, menuBar, buttons);
-        reloadList();
+        refreshButtonsTable(selectRow);
     }
 
-    private static final class CustomButtonRenderer extends DefaultListCellRenderer {
+    private static String scriptPreview(String script) {
+        if (script == null) {
+            return "";
+        }
+        String single = script.replaceAll("\\s+", " ").trim();
+        return single.length() > 60 ? single.substring(0, 57) + "\u2026" : single;
+    }
+
+    private final class CustomButtonsTableModel extends AbstractTableModel {
+
+        private static final long serialVersionUID = 1L;
+        private final String[] cols = {
+            Messages.TOOLBAR_EDIT_LABEL.toString(),
+            Messages.TOOLBAR_EDIT_TYPE.toString(),
+            Messages.TOOLBAR_EDIT_COL_TARGET.toString(),
+            Messages.TOOLBAR_EDIT_SHORTCUT.toString()
+        };
+
+        @Override
+        public int getRowCount() {
+            return buttons.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return cols.length;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return cols[column];
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            CustomButton b = buttons.get(rowIndex);
+            switch (columnIndex) {
+                case 0:
+                    return b.getLabel();
+                case 1:
+                    return b.getKind() == Kind.GROOVY
+                            ? Messages.TOOLBAR_EDIT_TYPE_GROOVY.toString()
+                            : Messages.TOOLBAR_EDIT_TYPE_ACTION.toString();
+                case 2:
+                    return b.getKind() == Kind.GROOVY
+                            ? scriptPreview(b.getTarget())
+                            : MainToolbarCustomizer.actionDisplayLabel(b.getTarget());
+                case 3:
+                    return b.shortcutDisplayText();
+                default:
+                    return "";
+            }
+        }
+    }
+
+    private final class ActionsTableModel extends AbstractTableModel {
+
+        private static final long serialVersionUID = 1L;
+        private final String[] cols = {
+            Messages.TOOLBAR_EDIT_ACTION.toString(),
+            Messages.TOOLBAR_EDIT_SHORTCUT.toString()
+        };
+
+        @Override
+        public int getRowCount() {
+            return actions.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return cols.length;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            return cols[column];
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            AvailableAction a = actions.get(rowIndex);
+            if (columnIndex == 0) {
+                return a.getLabel();
+            }
+            return a.getShortcut() == null ? "" : ModernCommandBar.keyText(a.getShortcut());
+        }
+    }
+
+    private static final class BoldLabelRenderer extends DefaultTableCellRenderer {
 
         private static final long serialVersionUID = 1L;
 
         @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                boolean isSelected, boolean cellHasFocus) {
-            super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-            if (value instanceof CustomButton) {
-                CustomButton b = (CustomButton) value;
-                String kind = b.getKind() == Kind.GROOVY
-                        ? Messages.TOOLBAR_EDIT_TYPE_GROOVY.toString()
-                        : Messages.TOOLBAR_EDIT_TYPE_ACTION.toString();
-                String key = b.shortcutDisplayText();
-                String text = b.getLabel() + "   [" + kind + "]" + (key.isEmpty() ? "" : "   \u2014   " + key);
-                setText(text);
-                setBorder(BorderFactory.createEmptyBorder(ModernTheme.px(4), ModernTheme.px(6),
-                        ModernTheme.px(4), ModernTheme.px(6)));
-            }
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setFont(getFont().deriveFont(Font.BOLD));
+            setBorder(BorderFactory.createEmptyBorder(0, ModernTheme.px(6), 0, ModernTheme.px(6)));
             return this;
+        }
+    }
+
+    private static final class KeyBadgeRenderer extends DefaultTableCellRenderer {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            JPanel cell = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(4), ModernTheme.px(2)));
+            cell.setOpaque(true);
+            cell.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            String text = value == null ? "" : value.toString().trim();
+            if (!text.isEmpty()) {
+                JLabel badge = new JLabel(text, SwingConstants.CENTER);
+                badge.setFont(ModernTheme.font(-1, Font.BOLD));
+                badge.setForeground(isSelected ? table.getSelectionForeground() : ModernTheme.foreground());
+                badge.setOpaque(!isSelected);
+                badge.setBackground(ModernTheme.background());
+                badge.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                isSelected ? table.getSelectionForeground() : ModernTheme.border(), 1, true),
+                        BorderFactory.createEmptyBorder(ModernTheme.px(1), ModernTheme.px(6),
+                                ModernTheme.px(1), ModernTheme.px(6))));
+                cell.add(badge);
+            }
+            return cell;
         }
     }
 }
