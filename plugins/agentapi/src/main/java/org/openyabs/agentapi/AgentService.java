@@ -373,7 +373,7 @@ final class AgentService {
     private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     private static final int MAX_IMAGE_BASE64_CHARS = ((MAX_IMAGE_BYTES + 2) / 3) * 4 + 128;
 
-    private static final class ProductImage {
+    static final class ProductImage {
 
         final byte[] bytes;
         final String mime;
