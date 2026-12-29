@@ -121,6 +121,11 @@ public final class PriceListPlugin implements YabsExtension {
         yabs.addTranslationBundle("de", I18N_DE, cl);
         if (PriceListStore.hasDatabase()) {
             PriceListStore.initSchema(PriceListStore.connection());
+            try {
+                PriceListDocument.resolveTemplate();
+            } catch (Exception e) {
+                Log.Debug(PriceListPlugin.class, e);
+            }
         }
         yabs.addPriceProvider(PriceListService::pricesFor);
         yabs.addSetup(yabs.tr("cmd.setup"), yabs.tr("setup.title"), yabs.tr("setup.description"), () -> settingsPage(yabs));

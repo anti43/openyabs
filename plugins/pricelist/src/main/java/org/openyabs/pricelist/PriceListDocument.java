@@ -103,22 +103,39 @@ final class PriceListDocument {
         if (!configured.isEmpty() && !"null".equals(configured)) {
             Template t = TemplateImportService.findTemplateByName(configured);
             if (t != null) {
+                if (DEFAULT_TEMPLATE_NAME.equals(PriceListService.nn(t.__getCname())) && isOutdatedTemplate(t.getFile())) {
+                    try {
+                        return importDefaultTemplate();
+                    } catch (Exception e) {
+                        Log.Debug(PriceListDocument.class, e);
+                    }
+                }
                 return t;
             }
         }
         Template def = TemplateImportService.findTemplateByName(DEFAULT_TEMPLATE_NAME);
-        if (def != null) {
+        if (def != null && !isOutdatedTemplate(def.getFile())) {
             return def;
         }
         try {
             return importDefaultTemplate();
         } catch (Exception e) {
             Log.Debug(PriceListDocument.class, e);
-            return null;
+            return def;
         }
     }
 
     static Template importDefaultTemplate() throws Exception {
+        Template existing = TemplateImportService.findTemplateByName(DEFAULT_TEMPLATE_NAME);
+        if (existing != null && isOutdatedTemplate(existing.getFile()) && existing.getFile() != null) {
+            try (java.io.InputStream in = PriceListDocument.class.getResourceAsStream(TEMPLATE_RESOURCE)) {
+                if (in != null) {
+                    java.nio.file.Files.copy(in, existing.getFile().toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    mpv5.handler.TemplateHandler.clearCache();
+                }
+            }
+            return existing;
+        }
         TemplateImportService.PluginTemplateResult r = TemplateImportService.importPluginTemplate(
                 PriceListDocument.class,
                 TEMPLATE_RESOURCE,
@@ -127,6 +144,25 @@ final class PriceListDocument {
                 "1,2,3,4,5,6,7",
                 "Standard price list ODT template");
         return r.template;
+    }
+
+    private static boolean isOutdatedTemplate(File odt) {
+        if (odt == null || !odt.isFile()) {
+            return false;
+        }
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(odt)) {
+            java.util.zip.ZipEntry entry = z.getEntry("content.xml");
+            if (entry == null) {
+                return false;
+            }
+            try (java.io.InputStream in = z.getInputStream(entry)) {
+                String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                return xml.contains("table:table-header-rows") || !xml.contains("office:font-face-decls");
+            }
+        } catch (Exception e) {
+            Log.Debug(PriceListDocument.class, e);
+            return false;
+        }
     }
 
     static List<Template> availableTemplates() {
