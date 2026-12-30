@@ -1208,7 +1208,7 @@ final class PriceListPanel extends JPanel implements DataPanel, ExportablePanel 
         steps.revalidate();
         steps.repaint();
         next.setText(yabs.tr("next." + now.name(), String.valueOf(openCount())));
-        next.setVisible(now != Step.DONE && customersKnown && (editable || now == Step.SEND));
+        next.setVisible(now != Step.DONE && now != Step.CUSTOMERS && customersKnown && (editable || now == Step.SEND));
         tabCustomers.setText(yabs.tr("tab.customers") + (receivers.isEmpty() ? "" : " (" + receivers.size() + ")"));
     }
 
