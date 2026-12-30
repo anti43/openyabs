@@ -597,7 +597,7 @@ public class MassPrintPanel extends JPanel {
         }
         File baseDir = LastDirectory.configuredBaseDir();
         JFileChooser fc = new JFileChooser(baseDir != null ? baseDir : LastDirectory.get());
-        fc.setSelectedFile(new File("massprint-" + DateConverter.getTodayDateString().replace('.', '-') + ".pdf"));
+        fc.setSelectedFile(new File("massprint-" + java.time.LocalDate.now() + ".pdf"));
         fc.setFileFilter(new FileNameExtensionFilter("PDF (*.pdf)", "pdf"));
         if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
@@ -644,7 +644,13 @@ public class MassPrintPanel extends JPanel {
                     }
                 }
             }
-        }, saved -> Notificator.raiseNotification(ids.size() + " PDF " + Messages.SAVED, false));
+        }, (saved, failure) -> {
+            if (failure != null) {
+                Popup.error(failure);
+            } else if (saved != null) {
+                Notificator.raiseNotification(ids.size() + " PDF " + Messages.SAVED, false);
+            }
+        });
     }
 
     private void runSplitPdfs() {
@@ -699,8 +705,10 @@ public class MassPrintPanel extends JPanel {
                 }
             }
             return saved;
-        }, count -> {
-            if (count != null && count > 0) {
+        }, (count, failure) -> {
+            if (failure != null) {
+                Popup.error(failure);
+            } else if (count != null && count > 0) {
                 Notificator.raiseNotification(count + " PDF " + Messages.SAVED, false);
                 FileDirectoryHandler.open(targetDir);
             }
@@ -885,7 +893,7 @@ public class MassPrintPanel extends JPanel {
      * @return unique filename ending in {@code .pdf}
      */
     public static String safePdfFilename(Contact contact, Set<String> usedLowerCase) {
-        String num = contact == null || contact.__getCnumber() == null ? "" : contact.__getCnumber().trim();
+        String num = contact == null || contact.__getCNumber() == null ? "" : contact.__getCNumber().trim();
         String name = contact == null || contact.__getCname() == null ? "" : contact.__getCname().trim();
         String raw = (!num.isEmpty() && !name.isEmpty()) ? (num + "_" + name) : (!name.isEmpty() ? name : num);
         String clean = raw.replaceAll("[^a-zA-Z0-9._\\-\\u00C0-\\u024F ]+", "_").trim().replaceAll("\\s+", "_");

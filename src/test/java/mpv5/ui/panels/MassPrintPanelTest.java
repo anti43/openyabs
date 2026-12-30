@@ -93,7 +93,7 @@ class MassPrintPanelTest {
     void safePdfFilenameSanitizesAndDeduplicates() {
         Set<String> used = new HashSet<String>();
         Contact c1 = new Contact();
-        c1.setCnumber("KD/001");
+        c1.setCNumber("KD/001");
         c1.setCname("Muster: GmbH *Test*");
         String f1 = MassPrintPanel.safePdfFilename(c1, used);
         assertTrue(f1.endsWith(".pdf"));
@@ -125,12 +125,12 @@ class MassPrintPanelTest {
 
         Date today = new Date();
         Contact c1 = new Contact();
-        c1.setCnumber("KD-1001");
+        c1.setCNumber("KD-1001");
         c1.setCname("Nordlicht Automation GmbH");
         c1.setisMale(false);
 
         Contact c2 = new Contact();
-        c2.setCnumber("KD-1002");
+        c2.setCNumber("KD-1002");
         c2.setCname("Alpenwerk Maschinenbau AG");
         c2.setisMale(true);
 
@@ -170,7 +170,7 @@ class MassPrintPanelTest {
 
             IContext ctx = report.createContext();
             HashMap<String, Object> fields = MassPrintPanel.buildFields(c, subject, body, date, "admin");
-            fields.put("contact.cnumber", c.__getCnumber());
+            fields.put("contact.cnumber", c.__getCNumber());
             fields.put("contact.fullname", c.__getCname());
             fields.put("companyinfo.company", "Musterfirma GmbH");
             for (Map.Entry<String, Object> e : fields.entrySet()) {

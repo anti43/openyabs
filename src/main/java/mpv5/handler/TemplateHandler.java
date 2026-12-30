@@ -871,7 +871,7 @@ public class TemplateHandler {
         try {
             mpv5.db.common.QueryCriteria2 qc = new mpv5.db.common.QueryCriteria2();
             qc.and(new mpv5.db.common.QueryParameter(Context.getTemplate(), "mimetype", String.valueOf(typ), mpv5.db.common.QueryParameter.EQUALS));
-            ArrayList<DatabaseObject> all = DatabaseObject.getObjects(Context.getTemplate(), qc);
+            java.util.ArrayList<DatabaseObject> all = DatabaseObject.getObjects(Context.getTemplate(), qc);
             for (DatabaseObject obj : all) {
                 if (obj instanceof Template && !found.containsKey(obj.__getIDS())) {
                     found.put(obj.__getIDS(), (Template) obj);
