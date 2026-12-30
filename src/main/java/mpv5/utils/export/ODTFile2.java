@@ -290,18 +290,19 @@ public class ODTFile2 extends Exportable {
             metadata.addFieldAsImage("ProductImage.img", NullImageBehaviour.RemoveImageTemplate);
             String productImage = productDefaultImage(dob, templateData);
             if (productImage != null) {
-                File imageFile = null;
+                File tempFile = FileDirectoryHandler.getTempFile("image");
                 try {
-                    imageFile = ProductService.retrieveImage(productImage);
-                    IImageProvider provider = productImageProvider(imageFile);
-                    if (provider != null) {
-                        context.put("ProductImage.img", provider);
+                    if (ProductService.retrieveFile(productImage, tempFile) != null) {
+                        IImageProvider provider = productImageProvider(tempFile);
+                        if (provider != null) {
+                            context.put("ProductImage.img", provider);
+                        }
                     }
                 } catch (Exception e) {
                     Log.Debug(this, "No product image for '" + productImage + "': " + e.getMessage());
                 } finally {
-                    if (imageFile != null && imageFile.exists()) {
-                        imageFile.delete();
+                    if (tempFile.exists()) {
+                        tempFile.delete();
                     }
                 }
             }
