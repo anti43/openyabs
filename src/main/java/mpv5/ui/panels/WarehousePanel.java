@@ -493,6 +493,7 @@ public final class WarehousePanel extends JPanel {
         tools.add(locationFilter);
         tools.add(editMode);
         tools.add(export);
+        registerExportShortcuts();
         editMode.setToolTipText(tr(Messages.WAREHOUSE_EDIT_TIP));
         editMode.addActionListener(e -> editModeChanged());
 
@@ -1921,6 +1922,180 @@ public final class WarehousePanel extends JPanel {
     }
 
     // ================================================================ export
+    private void registerExportShortcuts() {
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "warehouse.preview"); //NOI18N
+        getActionMap().put("warehouse.preview", new AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(true, false);
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "warehouse.print"); //NOI18N
+        getActionMap().put("warehouse.print", new AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(false, false);
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "warehouse.pdf"); //NOI18N
+        getActionMap().put("warehouse.pdf", new AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(false, true);
+            }
+        });
+    }
+
+    private void exportReport(boolean preview, boolean savePdf) {
+        if (viewStock.isSelected()) {
+            exportStockReport(preview, savePdf);
+        } else {
+            exportMovesReport(preview, savePdf);
+        }
+    }
+
+    private void exportStockReport(boolean preview, boolean savePdf) {
+        int[] sel = stockTable.getSelectedRows();
+        int[] viewRows = sel.length > 0 ? sel : allRows(stockTable);
+        if (viewRows.length == 0) {
+            return;
+        }
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_WAREHOUSE_STOCK);
+        if (tpl == null) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        BigDecimal totalQty = BigDecimal.ZERO;
+        int lowCount = 0;
+        for (int vr : viewRows) {
+            int mr = stockTable.convertRowIndexToModel(vr);
+            StockRow r = stockModel.rows.get(mr);
+            BigDecimal qty = r.total == null ? BigDecimal.ZERO : r.total;
+            BigDecimal min = r.threshold == null ? BigDecimal.ZERO : r.threshold;
+            BigDecimal diff = min.signum() > 0 ? qty.subtract(min) : null;
+            boolean isLow = min.signum() > 0 && qty.compareTo(min) < 0;
+            if (isLow) {
+                lowCount++;
+            }
+            totalQty = totalQty.add(qty);
+            // 7 columns matching demo-28.odt: Nr., Artikel, Einheit, Bestand, Mindestbestand, Differenz, Status
+            rows.add(new Object[]{
+                mpv5.utils.export.JournalTemplateExport.safe(r.number),
+                mpv5.utils.export.JournalTemplateExport.safe(r.name),
+                mpv5.utils.export.JournalTemplateExport.safe(r.measure),
+                mpv5.utils.export.JournalTemplateExport.dec(qty),
+                min.signum() == 0 ? "" : mpv5.utils.export.JournalTemplateExport.dec(min),
+                diff == null ? "" : mpv5.utils.export.JournalTemplateExport.dec(diff),
+                isLow ? "Unter Minimum" : "OK"
+            });
+        }
+        Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        Object locItem = locationFilter.getSelectedItem();
+        fields.put("report.filter", locItem == null ? Messages.ALL.toString() : String.valueOf(locItem)); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.totalqty", mpv5.utils.export.JournalTemplateExport.dec(totalQty)); //NOI18N
+        fields.put("report.lowcount", String.valueOf(lowCount)); //NOI18N
+        String title = Messages.TYPE_WAREHOUSE_STOCK.toString();
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        dispatchReport(tpl, title, preview, savePdf);
+    }
+
+    private void exportMovesReport(boolean preview, boolean savePdf) {
+        int[] sel = moveTable.getSelectedRows();
+        int[] viewRows = sel.length > 0 ? sel : allRows(moveTable);
+        if (viewRows.length == 0) {
+            return;
+        }
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_WAREHOUSE_MOVES);
+        if (tpl == null) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        BigDecimal totalQty = BigDecimal.ZERO;
+        String minDate = null;
+        String maxDate = null;
+        DateTimeFormatter fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT);
+        for (int vr : viewRows) {
+            int mr = moveTable.convertRowIndexToModel(vr);
+            Move m = moveModel.rows.get(mr);
+            BigDecimal qty = m.quantity == null ? BigDecimal.ZERO : m.quantity;
+            totalQty = totalQty.add(qty);
+            String dateStr = m.date == null ? "" : m.date;
+            if (!dateStr.isEmpty()) {
+                if (minDate == null || dateStr.compareTo(minDate) < 0) {
+                    minDate = dateStr;
+                }
+                if (maxDate == null || dateStr.compareTo(maxDate) > 0) {
+                    maxDate = dateStr;
+                }
+                try {
+                    dateStr = LocalDate.parse(dateStr).format(fmt);
+                } catch (Exception ignored) {
+                }
+            }
+            // 9 columns matching demo-29.odt: Datum, Art, Nr., Artikel, Lagerort, Menge, Benutzer, Beleg, Notiz
+            rows.add(new Object[]{
+                dateStr,
+                kindText(m.kind),
+                mpv5.utils.export.JournalTemplateExport.safe(m.productNumber),
+                mpv5.utils.export.JournalTemplateExport.safe(m.productName),
+                mpv5.utils.export.JournalTemplateExport.safe(m.locationName),
+                mpv5.utils.export.JournalTemplateExport.dec(qty),
+                mpv5.utils.export.JournalTemplateExport.safe(m.userName),
+                mpv5.utils.export.JournalTemplateExport.safe(m.itemNumber),
+                mpv5.utils.export.JournalTemplateExport.safe(m.note)
+            });
+        }
+        Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        Object locItem = locationFilter.getSelectedItem();
+        fields.put("report.filter", locItem == null ? Messages.ALL.toString() : String.valueOf(locItem)); //NOI18N
+        fields.put("report.datefrom", formatIsoShort(minDate, fmt)); //NOI18N
+        fields.put("report.dateto", formatIsoShort(maxDate, fmt)); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.totalqty", mpv5.utils.export.JournalTemplateExport.dec(totalQty)); //NOI18N
+        String title = Messages.TYPE_WAREHOUSE_MOVES.toString();
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        dispatchReport(tpl, title, preview, savePdf);
+    }
+
+    private static int[] allRows(JTable t) {
+        int[] r = new int[t.getRowCount()];
+        for (int i = 0; i < r.length; i++) {
+            r[i] = i;
+        }
+        return r;
+    }
+
+    private static String formatIsoShort(String iso, DateTimeFormatter fmt) {
+        if (iso == null || iso.isEmpty()) {
+            return "";
+        }
+        try {
+            return LocalDate.parse(iso).format(fmt);
+        } catch (Exception ignored) {
+            return iso;
+        }
+    }
+
+    private static void dispatchReport(mpv5.db.objects.Template tpl, String title, boolean preview, boolean savePdf) {
+        if (preview) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        } else if (savePdf) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+        } else {
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
+        }
+    }
+
     private void exportCsv() {
         JTable t = viewStock.isSelected() ? stockTable : moveTable;
         JFileChooser fc = new JFileChooser();

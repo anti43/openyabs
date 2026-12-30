@@ -124,6 +124,7 @@ public class ProductsOverview extends JPanel implements ListPanel {
         add(header(), BorderLayout.NORTH);
         add(groups(), BorderLayout.WEST);
         add(listCard(), BorderLayout.CENTER);
+        registerShortcuts();
         fillTree();
         loading = false;
         refresh();
@@ -145,6 +146,10 @@ public class ProductsOverview extends JPanel implements ListPanel {
         add.addActionListener(e -> mpv5.YabsViewProxy.instance().getIdentifierView()
                 .addTab(DatabaseObject.getObject(Context.getProduct()), Messages.NEW_PRODUCT));
         printing.init(listtable);
+        printing.setTemplateActions(
+                this::previewSelected,
+                () -> exportList(false, true),
+                () -> exportList(false, false));
         printing.setOpaque(false);
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(8), 0));
         right.setOpaque(false);
@@ -315,6 +320,126 @@ public class ProductsOverview extends JPanel implements ListPanel {
                     DatabaseObject.getObject(Context.getProduct(), Integer.valueOf(String.valueOf(id))));
         } catch (Exception ex) {
             Log.Debug(this, ex.getMessage());
+        }
+    }
+
+    private void registerShortcuts() {
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "products.preview"); //NOI18N
+        getActionMap().put("products.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                previewSelected();
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "products.print"); //NOI18N
+        getActionMap().put("products.print", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportList(false, false);
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "products.pdf"); //NOI18N
+        getActionMap().put("products.pdf", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportList(false, true);
+            }
+        });
+    }
+
+    void previewSelected() {
+        if (listtable.getSelectedRowCount() == 1) {
+            int v = listtable.getSelectedRow();
+            try {
+                Object id = listtable.getModel().getValueAt(listtable.convertRowIndexToModel(v), 0);
+                DatabaseObject dob = DatabaseObject.getObject(Context.getProduct(), Integer.valueOf(String.valueOf(id)));
+                mpv5.ui.toolbars.RecordActions.preview(dob);
+                return;
+            } catch (Exception ex) {
+                Log.Debug(this, ex.getMessage());
+            }
+        }
+        exportList(true, false);
+    }
+
+    private void exportList(boolean preview, boolean savePdf) {
+        int[] selected = listtable.getSelectedRows();
+        int[] rowsToExport = selected.length > 0 ? selected : new int[listtable.getRowCount()];
+        if (selected.length == 0) {
+            for (int i = 0; i < rowsToExport.length; i++) {
+                rowsToExport[i] = i;
+            }
+        }
+        if (rowsToExport.length == 0) {
+            return;
+        }
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_PRODUCT_LIST_REPORT);
+        if (tpl == null) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        java.math.BigDecimal totalNet = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalTax = java.math.BigDecimal.ZERO;
+        javax.swing.table.TableModel tm = listtable.getModel();
+        for (int vr : rowsToExport) {
+            int mr = listtable.convertRowIndexToModel(vr);
+            Object idObj = tm.getValueAt(mr, 0);
+            if (idObj == null) {
+                continue;
+            }
+            try {
+                Product p = (Product) DatabaseObject.getObject(Context.getProduct(), Integer.valueOf(String.valueOf(idObj)));
+                java.math.BigDecimal buy = p.__getInternalnetvalue() == null ? java.math.BigDecimal.ZERO : p.__getInternalnetvalue();
+                java.math.BigDecimal net = p.__getExternalnetvalue() == null ? java.math.BigDecimal.ZERO : p.__getExternalnetvalue();
+                java.math.BigDecimal taxPct = mpv5.db.objects.Tax.getTaxValue(p.__getTaxids());
+                java.math.BigDecimal taxAmt = taxPct == null ? java.math.BigDecimal.ZERO
+                        : net.multiply(taxPct).divide(new java.math.BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP); //NOI18N
+                totalNet = totalNet.add(net);
+                totalTax = totalTax.add(taxAmt);
+                String grp = mpv5.utils.export.JournalTemplateExport.lookupName(Context.getGroup(), p.__getGroupsids());
+                // 9 columns matching demo-27.odt: Nr., Bezeichnung, Typ, Warengruppe, Menge / Einheit, EK netto, VK netto, USt. %, Gesamt netto
+                rows.add(new Object[]{
+                    mpv5.utils.export.JournalTemplateExport.safe(p.__getCnumber()),
+                    mpv5.utils.export.JournalTemplateExport.safe(p.__getCname()),
+                    Product.getTypeString(p.__getInttype()),
+                    grp,
+                    mpv5.utils.export.JournalTemplateExport.safe(p.__getMeasure()),
+                    mpv5.utils.export.JournalTemplateExport.dec(buy),
+                    mpv5.utils.export.JournalTemplateExport.dec(net),
+                    taxPct == null ? "" : mpv5.utils.export.JournalTemplateExport.dec(taxPct) + " %", //NOI18N
+                    mpv5.utils.export.JournalTemplateExport.dec(net)
+                });
+            } catch (Exception ex) {
+                Log.Debug(this, ex.getMessage());
+            }
+        }
+        if (rows.isEmpty()) {
+            return;
+        }
+        String title = Messages.PRODUCTS_TITLE.toString();
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        fields.put("report.title", title); //NOI18N
+        fields.put("report.group", Messages.ALL.toString()); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.netvalue", mpv5.utils.export.JournalTemplateExport.money(totalNet)); //NOI18N
+        fields.put("report.taxvalue", mpv5.utils.export.JournalTemplateExport.money(totalTax)); //NOI18N
+        fields.put("report.grosvalue", mpv5.utils.export.JournalTemplateExport.money(totalNet.add(totalTax))); //NOI18N
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        if (preview) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        } else if (savePdf) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+        } else {
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
         }
     }
 

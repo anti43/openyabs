@@ -147,7 +147,23 @@ public class MassPrintPanel extends JPanel {
 
         add(buildHeader(), BorderLayout.NORTH);
         add(buildBody(), BorderLayout.CENTER);
+        registerShortcuts();
         updateSelectionStatus();
+    }
+
+    private void registerShortcuts() {
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "massprint.preview"); //NOI18N
+        getActionMap().put("massprint.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (previewBtn.isEnabled()) {
+                    runPreview();
+                }
+            }
+        });
     }
 
     private JComponent buildHeader() {

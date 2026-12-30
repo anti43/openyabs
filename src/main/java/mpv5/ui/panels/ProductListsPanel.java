@@ -68,7 +68,7 @@ import mpv5.utils.ui.TextFieldUtils;
  * components in the description) or its components can be added to an
  * invoice as positions.
  */
-public class ProductListsPanel extends ModernDataPanel implements MPCBSelectionChangeReceiver {
+public class ProductListsPanel extends ModernDataPanel implements MPCBSelectionChangeReceiver, ExportablePanel {
 
     private static final long serialVersionUID = 2L;
     private ProductList dataOwner;
@@ -748,12 +748,86 @@ public class ProductListsPanel extends ModernDataPanel implements MPCBSelectionC
     public void mail() {
     }
 
+    private mpv5.db.objects.Template buildProductListTemplate() {
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_PRODUCT_LIST_REPORT);
+        if (tpl == null) {
+            return null;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        BigDecimal totalNet = BigDecimal.ZERO;
+        BigDecimal totalTax = BigDecimal.ZERO;
+        String grp = dataOwner != null
+                ? mpv5.utils.export.JournalTemplateExport.lookupName(Context.getGroup(), dataOwner.__getGroupsids()) : "";
+        for (int r = 0; r < model.getRowCount(); r++) {
+            String num = mpv5.utils.export.JournalTemplateExport.safe(model.getValueAt(r, ComponentsModel.NUMBER));
+            String name = mpv5.utils.export.JournalTemplateExport.safe(model.getValueAt(r, ComponentsModel.NAME));
+            Object qty = model.getValueAt(r, ComponentsModel.QTY);
+            String unit = mpv5.utils.export.JournalTemplateExport.safe(model.getValueAt(r, ComponentsModel.UNIT));
+            BigDecimal buy = (BigDecimal) model.getValueAt(r, ComponentsModel.PURCHASE);
+            BigDecimal sale = (BigDecimal) model.getValueAt(r, ComponentsModel.SALE);
+            BigDecimal sumSale = (BigDecimal) model.getValueAt(r, ComponentsModel.SUM_SALE);
+            BigDecimal taxPct = (BigDecimal) model.getValueAt(r, ComponentsModel.TAX);
+            if (sumSale == null) {
+                sumSale = BigDecimal.ZERO;
+            }
+            BigDecimal taxAmt = taxPct == null ? BigDecimal.ZERO
+                    : sumSale.multiply(taxPct).divide(new BigDecimal("100"), 2, java.math.RoundingMode.HALF_UP); //NOI18N
+            totalNet = totalNet.add(sumSale);
+            totalTax = totalTax.add(taxAmt);
+            String qtyLabel = (qty == null ? "" : qty.toString()) + (unit.isEmpty() ? "" : " " + unit); //NOI18N
+            // 9 columns matching demo-27.odt: Nr., Bezeichnung, Typ, Warengruppe, Menge / Einheit, EK netto, VK netto, USt. %, Gesamt netto
+            rows.add(new Object[]{
+                num, name, Messages.TYPE_PRODUCT.toString(), grp, qtyLabel,
+                mpv5.utils.export.JournalTemplateExport.dec(buy),
+                mpv5.utils.export.JournalTemplateExport.dec(sale),
+                taxPct == null ? "" : mpv5.utils.export.JournalTemplateExport.dec(taxPct) + " %", //NOI18N
+                mpv5.utils.export.JournalTemplateExport.dec(sumSale)
+            });
+        }
+        String title = listname.getText().trim().isEmpty() ? Messages.PRODUCTS_TITLE.toString() : listname.getText().trim();
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        fields.put("report.title", title); //NOI18N
+        fields.put("report.group", grp); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.netvalue", mpv5.utils.export.JournalTemplateExport.money(totalNet)); //NOI18N
+        fields.put("report.taxvalue", mpv5.utils.export.JournalTemplateExport.money(totalTax)); //NOI18N
+        fields.put("report.grosvalue", mpv5.utils.export.JournalTemplateExport.money(totalNet.add(totalTax))); //NOI18N
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        return tpl;
+    }
+
+    @Override
+    public void preview() {
+        mpv5.db.objects.Template tpl = buildProductListTemplate();
+        if (tpl != null) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        }
+    }
+
+    @Override
+    public void pdf() {
+        mpv5.db.objects.Template tpl = buildProductListTemplate();
+        if (tpl != null) {
+            String title = listname.getText().trim().isEmpty() ? Messages.PRODUCTS_TITLE.toString() : listname.getText().trim();
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+        }
+    }
+
+    @Override
+    public void odt() {
+        mpv5.db.objects.Template tpl = buildProductListTemplate();
+        if (tpl != null) {
+            String title = listname.getText().trim().isEmpty() ? Messages.PRODUCTS_TITLE.toString() : listname.getText().trim();
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, false, title);
+        }
+    }
+
     @Override
     public void print() {
-        try {
-            table.print();
-        } catch (java.awt.print.PrinterException ex) {
-            Log.Debug(this, ex);
+        mpv5.db.objects.Template tpl = buildProductListTemplate();
+        if (tpl != null) {
+            String title = listname.getText().trim().isEmpty() ? Messages.PRODUCTS_TITLE.toString() : listname.getText().trim();
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
         }
     }
 

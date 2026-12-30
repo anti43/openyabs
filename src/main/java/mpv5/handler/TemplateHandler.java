@@ -491,7 +491,7 @@ public class TemplateHandler {
      * @return
      */
     public static MPEnum[] getTypes() {
-        MPEnum[] types = new MPEnum[18];
+        MPEnum[] types = new MPEnum[27];
         types[0] = new MPEnum() {
             @Override
             public Integer getId() {
@@ -705,6 +705,114 @@ public class TemplateHandler {
             @Override
             public String getName() {
                 return Messages.TYPE_DEPOSIT.toString();
+            }
+        };
+
+        types[18] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_EXPENSE;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_EXPENSE.toString();
+            }
+        };
+
+        types[19] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_REVENUE;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_REVENUE.toString();
+            }
+        };
+
+        types[20] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_RECEIPT_LIST;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_RECEIPT_LIST.toString();
+            }
+        };
+
+        types[21] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_CONTACT_LIST;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_CONTACT_LIST.toString();
+            }
+        };
+
+        types[22] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_PRODUCT_LIST_REPORT;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_PRODUCT_LIST_REPORT.toString();
+            }
+        };
+
+        types[23] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_WAREHOUSE_STOCK;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_WAREHOUSE_STOCK.toString();
+            }
+        };
+
+        types[24] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_WAREHOUSE_MOVES;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_WAREHOUSE_MOVES.toString();
+            }
+        };
+
+        types[25] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_SALES_STATS;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_SALES_STATS.toString();
+            }
+        };
+
+        types[26] = new MPEnum() {
+            @Override
+            public Integer getId() {
+                return TYPE_HISTORY;
+            }
+
+            @Override
+            public String getName() {
+                return Messages.TYPE_HISTORY.toString();
             }
         };
         return types;

@@ -110,12 +110,12 @@ class MainToolbarCustomizerTest {
         // Back, separator, Run 1, spacer, Back
         assertEquals(5, toolbar.getComponentCount());
         assertEquals("customToolbarSeparator", toolbar.getComponent(1).getName());
-        JButton btn1 = (JButton) toolbar.getComponent(2);
-        JButton btn2 = (JButton) toolbar.getComponent(4);
+        JButton btn1 = unwrapButton(toolbar.getComponent(2));
+        JButton btn2 = unwrapButton(toolbar.getComponent(4));
         assertEquals("Run 1", btn1.getText());
         assertEquals("Back", btn2.getText());
-        assertNotNull(btn1.getBorder());
-        assertNotNull(btn2.getBorder());
+        assertTrue(!(btn1.getParent() instanceof JToolBar), "Wrapped so FlatLaf renders as a real JButton");
+        assertTrue(!(btn2.getParent() instanceof JToolBar), "Wrapped so FlatLaf renders as a real JButton");
         assertEquals(1, MainToolbarCustomizer.customShortcuts().size());
 
         MainToolbarCustomizer.apply(null, toolbar, new JMenuBar(), Collections.emptyList());
@@ -142,11 +142,25 @@ class MainToolbarCustomizerTest {
         CustomButton b = new CustomButton(Kind.ACTION, longLabel, MainToolbarCustomizer.ACTION_FLOW_BACK, "");
         MainToolbarCustomizer.apply(null, toolbar, new JMenuBar(), Collections.singletonList(b));
 
-        JButton custom = (JButton) toolbar.getComponent(2);
+        JButton custom = unwrapButton(toolbar.getComponent(2));
         int maxW = mpv5.ui.modern.ModernTheme.px(MainToolbarCustomizer.MAX_BUTTON_WIDTH);
         assertEquals(38, custom.getPreferredSize().height);
         assertEquals(38, custom.getMaximumSize().height);
         assertTrue(custom.getPreferredSize().width <= maxW);
         assertEquals(maxW, custom.getMaximumSize().width);
+    }
+
+    private static JButton unwrapButton(java.awt.Component c) {
+        if (c instanceof JButton) {
+            return (JButton) c;
+        }
+        if (c instanceof java.awt.Container) {
+            for (java.awt.Component child : ((java.awt.Container) c).getComponents()) {
+                if (child instanceof JButton) {
+                    return (JButton) child;
+                }
+            }
+        }
+        throw new AssertionError("Expected JButton inside " + c);
     }
 }

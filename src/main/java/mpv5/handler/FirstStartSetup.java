@@ -401,7 +401,12 @@ public final class FirstStartSetup {
         {Constants.TYPE_CONTRACT, "Vertrag"}, {Constants.TYPE_CONVERSATION, "Gesprächsnotiz"},
         {Constants.TYPE_MASSPRINT, "Serienbrief"}, {Constants.TYPE_ACTIVITY, "Tätigkeitsliste"},
         {Constants.TYPE_CREDIT, "Gutschrift"}, {Constants.TYPE_PART_PAYMENT, "Abschlagsrechnung"},
-        {Constants.TYPE_DEPOSIT, "Anzahlungsrechnung"}
+        {Constants.TYPE_DEPOSIT, "Anzahlungsrechnung"},
+        {Constants.TYPE_EXPENSE, "Ausgabe"}, {Constants.TYPE_REVENUE, "Einnahme"},
+        {Constants.TYPE_RECEIPT_LIST, "Vorgangsliste"}, {Constants.TYPE_CONTACT_LIST, "Kontaktliste"},
+        {Constants.TYPE_PRODUCT_LIST_REPORT, "Artikelliste"}, {Constants.TYPE_WAREHOUSE_STOCK, "Lagerbestand"},
+        {Constants.TYPE_WAREHOUSE_MOVES, "Lagerbuchungen"}, {Constants.TYPE_SALES_STATS, "Verkaufsstatistik"},
+        {Constants.TYPE_HISTORY, "Verlauf"}
     };
 
     /**
@@ -518,6 +523,9 @@ public final class FirstStartSetup {
      * account, status, net, tax, gross, profit (see tools/templates/gen.py)
      */
     public static final String JOURNAL_FORMAT = "6,9,10,1,8,11,12,13,14,15";
+    public static final String REPORT_10_FORMAT = "1,2,3,4,5,6,7,8,9,10";
+    public static final String REPORT_9_FORMAT = "1,2,3,4,5,6,7,8,9";
+    public static final String REPORT_7_FORMAT = "1,2,3,4,5,6,7";
 
     /**
      * @param type
@@ -527,12 +535,56 @@ public final class FirstStartSetup {
         switch (type) {
             case Constants.TYPE_JOURNAL:
                 return JOURNAL_FORMAT;
+            case Constants.TYPE_RECEIPT_LIST:
+            case Constants.TYPE_CONTACT_LIST:
+                return REPORT_10_FORMAT;
+            case Constants.TYPE_PRODUCT_LIST_REPORT:
+            case Constants.TYPE_WAREHOUSE_MOVES:
+            case Constants.TYPE_SALES_STATS:
+            case Constants.TYPE_HISTORY:
+                return REPORT_9_FORMAT;
+            case Constants.TYPE_WAREHOUSE_STOCK:
+                return REPORT_7_FORMAT;
             case Constants.TYPE_ACTIVITY:
                 return ACTIVITY_FORMAT;
             case Constants.TYPE_PRODUCT_ORDER:
                 return POSITIONS_FORMAT;
             default:
                 return ITEM_FORMAT;
+        }
+    }
+
+    /**
+     * Imports the bundled demo template for {@code type} and assigns it to
+     * {@code user} if a bundled demo resource exists for that type.
+     *
+     * @return true if imported
+     */
+    public static boolean ensureBundledDemoTemplate(User user, int type) {
+        if (user == null || user.__getIDS() <= 0) {
+            return false;
+        }
+        String label = null;
+        for (Object[] d : DEMO_TEMPLATES) {
+            if (((Integer) d[0]).intValue() == type) {
+                label = String.valueOf(d[1]);
+                break;
+            }
+        }
+        if (label == null) {
+            return false;
+        }
+        String resource = String.format("/extra/templates/demo-%02d.odt", type);
+        if (Main.class.getResource(resource) == null) {
+            return false;
+        }
+        try {
+            importTemplate(user, resource, "Demo - " + label, demoFormat(type), type, 60000, true);
+            TemplateHandler.clearCache();
+            return true;
+        } catch (Exception e) {
+            Log.Debug(FirstStartSetup.class, e);
+            return false;
         }
     }
 

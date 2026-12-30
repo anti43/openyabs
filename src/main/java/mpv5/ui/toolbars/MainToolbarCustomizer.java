@@ -267,8 +267,8 @@ public final class MainToolbarCustomizer {
                         ((JComponent) spacer).putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
                         toolbar.add(spacer);
                     }
-                    JButton btn = createStyledButton(view, menuBar, b, refHeight);
-                    toolbar.add(btn);
+                    JComponent btnWrap = createStyledButton(view, menuBar, b, refHeight);
+                    toolbar.add(btnWrap);
                 }
             }
             toolbar.revalidate();
@@ -309,50 +309,16 @@ public final class MainToolbarCustomizer {
         return ModernTheme.px(32);
     }
 
-    private static JButton createStyledButton(final MPView view, final JMenuBar menuBar,
+    private static JComponent createStyledButton(final MPView view, final JMenuBar menuBar,
             final CustomButton b, int targetHeight) {
         JButton btn = new JButton(b.getLabel());
         btn.setFocusable(false);
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setContentAreaFilled(true);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setFont(ModernTheme.font(0, Font.PLAIN));
+        btn.setMargin(new java.awt.Insets(0, ModernTheme.px(10), 0, ModernTheme.px(10)));
         btn.setVerticalAlignment(SwingConstants.CENTER);
         btn.setHorizontalAlignment(SwingConstants.CENTER);
-        btn.setAlignmentY(Component.CENTER_ALIGNMENT);
-        btn.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
         btn.setName("customToolbarBtn_" + b.getLabel());
-
-        final Color normalBg = ModernTheme.blend(ModernTheme.cardBackground(), ModernTheme.background(), 0.25f);
-        final Color hoverBg = ModernTheme.accentSoft();
-        final Color normalBorderColor = ModernTheme.border();
-        final Color hoverBorderColor = ModernTheme.accent();
-        final int py = ModernTheme.px(2);
-        final int px = ModernTheme.px(10);
-        final Border normalBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(normalBorderColor, 1, true),
-                BorderFactory.createEmptyBorder(py, px, py, px));
-        final Border hoverBorder = BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(hoverBorderColor, 1, true),
-                BorderFactory.createEmptyBorder(py, px, py, px));
-
-        btn.setBackground(normalBg);
-        btn.setForeground(ModernTheme.foreground());
-        btn.setBorder(normalBorder);
-        btn.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                btn.setBackground(hoverBg);
-                btn.setBorder(hoverBorder);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                btn.setBackground(normalBg);
-                btn.setBorder(normalBorder);
-            }
-        });
 
         if (b.getKind() == Kind.GROOVY) {
             ImageIcon runIcon = loadIcon("/images/22/run.png");
@@ -366,16 +332,30 @@ public final class MainToolbarCustomizer {
         btn.addActionListener(e -> execute(view, menuBar, b));
 
         int maxW = ModernTheme.px(MAX_BUTTON_WIDTH);
-        int h = Math.max(targetHeight, btn.getFontMetrics(btn.getFont()).getHeight() + ModernTheme.px(6));
+        int h = Math.max(targetHeight, btn.getFontMetrics(btn.getFont()).getHeight() + ModernTheme.px(8));
         if (targetHeight > 0) {
             h = targetHeight;
         }
         Dimension pref = btn.getPreferredSize();
         int w = Math.min(pref.width, maxW);
-        btn.setPreferredSize(new Dimension(w, h));
-        btn.setMinimumSize(new Dimension(Math.min(w, ModernTheme.px(60)), h));
-        btn.setMaximumSize(new Dimension(maxW, h));
-        return btn;
+        Dimension prefSize = new Dimension(w, h);
+        Dimension minSize = new Dimension(Math.min(w, ModernTheme.px(60)), h);
+        Dimension maxSize = new Dimension(maxW, h);
+        btn.setPreferredSize(prefSize);
+        btn.setMinimumSize(minSize);
+        btn.setMaximumSize(maxSize);
+
+        // Wrap in a transparent JPanel so FlatLaf renders a real native JButton
+        // (FlatButtonUI forces direct children of JToolBar into flat borderless mode).
+        javax.swing.JPanel wrap = new javax.swing.JPanel(new java.awt.BorderLayout());
+        wrap.setOpaque(false);
+        wrap.setAlignmentY(Component.CENTER_ALIGNMENT);
+        wrap.putClientProperty(CUSTOM_BUTTON_MARKER, Boolean.TRUE);
+        wrap.setPreferredSize(prefSize);
+        wrap.setMinimumSize(minSize);
+        wrap.setMaximumSize(maxSize);
+        wrap.add(btn, java.awt.BorderLayout.CENTER);
+        return wrap;
     }
 
     private static String buildTooltip(CustomButton b) {
@@ -540,8 +520,8 @@ public final class MainToolbarCustomizer {
             return;
         }
         Component selected = view.getTabPane() == null ? null : view.getTabPane().getSelectedComponent();
-        if (selected != null) {
-            triggerKeyStrokeRecursive(selected, ks);
+        if (selected != null && triggerKeyStrokeRecursive(selected, ks)) {
+            return;
         }
         if (view.getFrame() != null) {
             triggerKeyStroke(view.getFrame().getRootPane(), ks);

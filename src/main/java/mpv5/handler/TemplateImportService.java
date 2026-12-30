@@ -222,7 +222,34 @@ public final class TemplateImportService {
         if (containsAny(compact, "massendruck", "serienbrief", "massprint", "mailmerge")) {
             return Constants.TYPE_MASSPRINT;
         }
-        // 15. Journal
+        // 15. Dedicated report/list templates & Journal
+        if (containsAny(compact, "vorgangsliste", "receiptlist")) {
+            return Constants.TYPE_RECEIPT_LIST;
+        }
+        if (containsAny(compact, "kontaktliste", "contactlist")) {
+            return Constants.TYPE_CONTACT_LIST;
+        }
+        if (containsAny(compact, "artikelliste", "stueckliste", "productlist")) {
+            return Constants.TYPE_PRODUCT_LIST_REPORT;
+        }
+        if (containsAny(compact, "lagerbestand", "warehousestock")) {
+            return Constants.TYPE_WAREHOUSE_STOCK;
+        }
+        if (containsAny(compact, "lagerbuchung", "warehousemoves")) {
+            return Constants.TYPE_WAREHOUSE_MOVES;
+        }
+        if (containsAny(compact, "verkaufsstatistik", "salesstats", "salesstatistics")) {
+            return Constants.TYPE_SALES_STATS;
+        }
+        if (containsAny(compact, "verlauf", "historie", "history")) {
+            return Constants.TYPE_HISTORY;
+        }
+        if (containsAny(compact, "ausgabe", "expense")) {
+            return Constants.TYPE_EXPENSE;
+        }
+        if (containsAny(compact, "einnahme", "revenue", "income")) {
+            return Constants.TYPE_REVENUE;
+        }
         if (containsAny(compact, "journal", "buchungsjournal")) {
             return Constants.TYPE_JOURNAL;
         }

@@ -3076,6 +3076,8 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             } else {
                 pane.print();
             }
+        } else if (getTabPane().getSelectedComponent() instanceof ReceiptLookup) {
+            ((ReceiptLookup) getTabPane().getSelectedComponent()).printSelectedOrAll();
         } else {
             Export.print(getTabPane().getSelectedComponent());
         }
@@ -3468,6 +3470,8 @@ public final class MPView extends FrameView implements YabsView, FlowProvider {
             } else {
                 pane.print();
             }
+        } else if (getTabPane().getSelectedComponent() instanceof ReceiptLookup) {
+            ((ReceiptLookup) getTabPane().getSelectedComponent()).printSelectedOrAll();
         } else {
             Export.print(getTabPane().getSelectedComponent());
         }

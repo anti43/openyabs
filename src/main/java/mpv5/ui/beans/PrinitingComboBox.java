@@ -60,6 +60,29 @@ public class PrinitingComboBox extends javax.swing.JPanel {
     private int mode = 0;
     private Object dataowner;
     public static final int MODE_COMPONENT = 2;
+    private Runnable customPreview;
+    private Runnable customPdf;
+    private Runnable customPrint;
+
+    /**
+     * Enables template-backed Preview, PDF Export, and Printer entries in the
+     * table export dropdown.
+     */
+    public void setTemplateActions(Runnable onPreview, Runnable onPdf, Runnable onPrint) {
+        this.customPreview = onPreview;
+        this.customPdf = onPdf;
+        this.customPrint = onPrint;
+        if (mode == MODE_TABLE) {
+            jComboBox1.setModel(new DefaultComboBoxModel(new Object[]{
+                new MPComboBoxModelItem(-1, ""),
+                new MPComboBoxModelItem(3, mpv5.globals.Messages.ACTION_PREVIEW.toString()),
+                new MPComboBoxModelItem(4, "PDF Export"),
+                new MPComboBoxModelItem(0, "Printer"),
+                new MPComboBoxModelItem(2, "CSV Export"),
+                new MPComboBoxModelItem(1, "HTML Export")
+            }));
+        }
+    }
 
     /**
      * Creates new form PrinitingComboBox
@@ -135,7 +158,7 @@ public class PrinitingComboBox extends javax.swing.JPanel {
 
         jComboBox1.setFont(jComboBox1.getFont());
         jComboBox1.setName("jComboBox1"); // NOI18N
-        jComboBox1.setPreferredSize(new java.awt.Dimension(100, 28));
+        jComboBox1.setPreferredSize(new java.awt.Dimension(130, 28));
         jComboBox1.addItemListener(new java.awt.event.ItemListener() {
             public void itemStateChanged(java.awt.event.ItemEvent evt) {
                 jComboBox1ItemStateChanged(evt);
@@ -200,10 +223,24 @@ public class PrinitingComboBox extends javax.swing.JPanel {
                 if (evt.getStateChange() == ItemEvent.SELECTED) {
                     switch (Integer.valueOf(item.getId().toString())) {
                         case 0:
-                            try {
-                                ((JTable) dataowner).print();
-                            } catch (PrinterException ex) {
-                                Log.Debug(this, ex);
+                            if (customPrint != null) {
+                                customPrint.run();
+                            } else {
+                                try {
+                                    ((JTable) dataowner).print();
+                                } catch (PrinterException ex) {
+                                    Log.Debug(this, ex);
+                                }
+                            }
+                            break;
+                        case 3:
+                            if (customPreview != null) {
+                                customPreview.run();
+                            }
+                            break;
+                        case 4:
+                            if (customPdf != null) {
+                                customPdf.run();
                             }
                             break;
                         case 1:

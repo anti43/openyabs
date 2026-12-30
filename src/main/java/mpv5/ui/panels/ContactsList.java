@@ -36,10 +36,126 @@ public class ContactsList extends javax.swing.JPanel implements ListPanel, DataP
       setName("contactlist");
       installTable();
       prinitingComboBox1.init(listTable);
+      prinitingComboBox1.setTemplateActions(
+              () -> previewSelected(),
+              () -> exportList(false, true),
+              () -> exportList(false, false));
       this.context = Context.getContact();
       ((MPTable) listTable).setDefaultColumns(new Integer[]{0, 100, 100, 100, 100, 100, 100}, new Boolean[]{});
       ((MPTable) listTable).setPersistanceHandler(new TableViewPersistenceHandler((MPTable) listTable, this));
       modernLayout();
+      registerShortcuts();
+   }
+
+   private void registerShortcuts() {
+      getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+              .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "contacts.preview"); //NOI18N
+      getActionMap().put("contacts.preview", new javax.swing.AbstractAction() { //NOI18N
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         public void actionPerformed(java.awt.event.ActionEvent e) {
+            previewSelected();
+         }
+      });
+      getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+              .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "contacts.print"); //NOI18N
+      getActionMap().put("contacts.print", new javax.swing.AbstractAction() { //NOI18N
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         public void actionPerformed(java.awt.event.ActionEvent e) {
+            exportList(false, false);
+         }
+      });
+      getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+              .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "contacts.pdf"); //NOI18N
+      getActionMap().put("contacts.pdf", new javax.swing.AbstractAction() { //NOI18N
+         private static final long serialVersionUID = 1L;
+
+         @Override
+         public void actionPerformed(java.awt.event.ActionEvent e) {
+            exportList(false, true);
+         }
+      });
+   }
+
+   void previewSelected() {
+      if (listTable.getSelectedRowCount() == 1) {
+         Selection sel = new Selection(listTable);
+         if (sel.checkID()) {
+            try {
+               DatabaseObject dob = DatabaseObject.getObject(Context.getContact(), sel.getId());
+               mpv5.ui.toolbars.RecordActions.preview(dob);
+               return;
+            } catch (Exception ex) {
+               Log.Debug(this, ex.getMessage());
+            }
+         }
+      }
+      exportList(true, false);
+   }
+
+   private void exportList(boolean preview, boolean savePdf) {
+      int[] selected = listTable.getSelectedRows();
+      int[] rowsToExport = selected.length > 0 ? selected : new int[listTable.getRowCount()];
+      if (selected.length == 0) {
+         for (int i = 0; i < rowsToExport.length; i++) {
+            rowsToExport[i] = i;
+         }
+      }
+      if (rowsToExport.length == 0) {
+         return;
+      }
+      mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_CONTACT_LIST);
+      if (tpl == null) {
+         return;
+      }
+      java.util.List<Object[]> rows = new java.util.ArrayList<Object[]>();
+      javax.swing.table.TableModel tm = listTable.getModel();
+      for (int vr : rowsToExport) {
+         int mr = listTable.convertRowIndexToModel(vr);
+         Object idObj = tm.getValueAt(mr, 0);
+         if (idObj == null) {
+            continue;
+         }
+         try {
+            Contact c = (Contact) DatabaseObject.getObject(Context.getContact(), Integer.parseInt(String.valueOf(idObj)));
+            String typeLabel = c.__getIscustomer() ? Messages.TYPE_CUSTOMER.toString()
+                    : (c.__getIssupplier() ? Messages.TYPE_SUPPLIER.toString() : Messages.TYPE_CONTACT.toString());
+            // 10 columns matching demo-26.odt: Nr., Firma, Name, Vorname, Straße, PLZ, Ort, E-Mail, Telefon, Typ
+            rows.add(new Object[]{
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getCNumber()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getCompany()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getCname()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getPrename()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getStreet()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getZip()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getCity()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getMailaddress()),
+               mpv5.utils.export.JournalTemplateExport.safe(c.__getMainphone()),
+               typeLabel
+            });
+         } catch (Exception ex) {
+            Log.Debug(this, ex.getMessage());
+         }
+      }
+      if (rows.isEmpty()) {
+         return;
+      }
+      String title = Messages.CONTACTS_LIST.toString();
+      java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+      fields.put("report.filter", selected.length > 0 ? "Auswahl" : Messages.ALL.toString()); //NOI18N
+      fields.put("report.group", Messages.ALL.toString()); //NOI18N
+      fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+      mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+      if (preview) {
+         mpv5.utils.export.JournalTemplateExport.preview(tpl);
+      } else if (savePdf) {
+         mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+      } else {
+         mpv5.utils.export.JournalTemplateExport.print(tpl, title);
+      }
    }
 
    /**
@@ -85,7 +201,7 @@ public class ContactsList extends javax.swing.JPanel implements ListPanel, DataP
             c.setPreferredSize(null);
             ((javax.swing.JLabel) c).setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, mpv5.ui.modern.ModernTheme.px(6)));
          } else {
-            c.setPreferredSize(new java.awt.Dimension(mpv5.ui.modern.ModernTheme.px(100), height));
+            c.setPreferredSize(new java.awt.Dimension(mpv5.ui.modern.ModernTheme.px(130), height));
          }
       }
       prinitingComboBox1.setPreferredSize(null);

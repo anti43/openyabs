@@ -331,6 +331,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
 
         initFilters();
         build();
+        registerShortcuts();
         loadTemplate();
         tableLayout = TableLayoutManager.attach(jTable1, dataOwner == null ? "journal" : "journal_contact", this::arrangeColumns);
         if (dataOwner != null) {
@@ -2083,6 +2084,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         m.addSeparator();
         m.add(item(Messages.JOURNAL_EXPORT_CSV, null, () -> withCurrentData(() -> exportTable(true))));
         m.add(item(Messages.JOURNAL_EXPORT_HTML, null, () -> withCurrentData(() -> exportTable(false))));
+        m.add(item(Messages.ACTION_PREVIEW, null, () -> withCurrentData(this::previewTemplate)));
         m.add(item(Messages.JOURNAL_EXPORT_TEMPLATE_PDF, null, () -> withCurrentData(() -> exportTemplate(true))));
         m.add(item(Messages.JOURNAL_EXPORT_TEMPLATE_ODT, null, () -> withCurrentData(() -> exportTemplate(false))));
         m.addSeparator();
@@ -2303,13 +2305,71 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         return exportedFile;
     }
 
+    private void registerShortcuts() {
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "journal.preview"); //NOI18N
+        getActionMap().put("journal.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                preview();
+            }
+        });
+    }
+
+    /**
+     * Previews the selected row's document if one is selected in the table, or
+     * otherwise previews the journal itself using the assigned/selected journal
+     * (or contact) template.
+     */
+    void preview() {
+        if (jTable1.getSelectedRow() >= 0) {
+            DatabaseObject dob = objectAt(jTable1.getSelectedRow());
+            if (dob != null) {
+                mpv5.ui.toolbars.RecordActions.preview(dob);
+                return;
+            }
+        }
+        withCurrentData(this::previewTemplate);
+    }
+
+    private Template resolveJournalTemplate() {
+        if (journalOrContactTemplate != null) {
+            return journalOrContactTemplate;
+        }
+        long group = dataOwner != null
+                ? Long.valueOf(dataOwner.templateGroupIds())
+                : Long.valueOf(User.getCurrentUser().__getGroupsids());
+        int type = dataOwner != null ? Constants.TYPE_CONTACT : Constants.TYPE_JOURNAL;
+        if (TemplateHandler.ensureLoaded(group, type)) {
+            journalOrContactTemplate = TemplateHandler.loadTemplate(group, type);
+        }
+        return journalOrContactTemplate;
+    }
+
+    /**
+     * Fill the journal template and show it as PDF in the preview window
+     */
+    void previewTemplate() {
+        final Template jt = resolveJournalTemplate();
+        if (jt == null) {
+            Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ")"); //NOI18N
+            return;
+        }
+        prepareJournalTemplate(jt);
+        PreviewWaiter pr = new PreviewWaiter();
+        pr.setDataOwner(dataOwner);
+        Export.createFileWithProgress(() -> jt, dataOwner, pr);
+    }
+
     /**
      * Fill the journal template and save it as PDF or ODT where the user wants
      *
      * @param pdf
      */
     private void exportTemplate(boolean pdf) {
-        if (journalOrContactTemplate != null) {
+        if (resolveJournalTemplate() != null) {
             String ext = pdf ? "pdf" : "odt"; //NOI18N
             DialogForFile dialog = new DialogForFile(DialogForFile.FILES_ONLY, "journal-" + DateConverter.getTodayFileDate() + "." + ext); //NOI18N
             if (!dialog.saveFile()) {
@@ -2332,7 +2392,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
      * @param target
      */
     void exportTemplate(final boolean pdf, final File target) {
-        if (journalOrContactTemplate == null) {
+        final Template jt = resolveJournalTemplate();
+        if (jt == null) {
             return;
         }
         exportedFile = null;
@@ -2346,6 +2407,16 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 showExported(exception == null ? target : null);
             }
         };
+        prepareJournalTemplate(jt);
+        if (pdf) {
+            Export.createFileWithProgress(() -> jt, dataOwner, pr);
+        } else {
+            mpv5.utils.export.ExportProgress.execute(Messages.TYPE_JOURNAL + " ODT", Messages.EXPORT_STEP_FIELDS,
+                    () -> new Job(Export.sourceFile(jt, dataOwner), pr), Messages.EXPORT_STEP_OPEN);
+        }
+    }
+
+    private void prepareJournalTemplate(Template tpl) {
         TreeMap<String, Object> map = new TreeMap<String, Object>();
         boolean useVisible = simpleFilter && dataOwner == null;
         map.put("journal.netvalue", (useVisible ? visibleNetto : volumeNetto).getText()); //NOI18N
@@ -2385,7 +2456,7 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
         map.put("journal.user", Messages.ALL.toString()); //NOI18N
         map.put("journal.accounts", accounts.getFilter().isEmpty() ? Messages.ALL.toString() : join(accounts.getFilter())); //NOI18N
 
-        journalOrContactTemplate.injectData(map);
+        tpl.injectData(map);
         //rows as sorted on screen, columns in the order of the model (not as moved
         //on screen): the column format of the template refers to them
         TableModel xx = jTable1.getModel();
@@ -2403,16 +2474,8 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
             }
             d[i] = nd;
         }
-        journalOrContactTemplate.setContextName(Messages.TYPE_JOURNAL.toString());
-        journalOrContactTemplate.injectTable(ODTFile2.KEY_TABLE + "1", new MPTableModel(d)); //NOI18N
-        if (pdf) {
-            final Template jt = journalOrContactTemplate;
-            Export.createFileWithProgress(() -> jt, dataOwner, pr);
-        } else {
-            final Template jt = journalOrContactTemplate;
-            mpv5.utils.export.ExportProgress.execute(Messages.TYPE_JOURNAL + " ODT", Messages.EXPORT_STEP_FIELDS,
-                    () -> new Job(Export.sourceFile(jt, dataOwner), pr), Messages.EXPORT_STEP_OPEN);
-        }
+        tpl.setContextName(Messages.TYPE_JOURNAL.toString());
+        tpl.injectTable(ODTFile2.KEY_TABLE + "1", new MPTableModel(d)); //NOI18N
     }
 
     private static String join(List<Object> l) {
@@ -2442,10 +2505,11 @@ public class JournalPanel extends JPanel implements ListPanel, Scrollable {
                 new String[]{Messages.RELOAD.getValue(),
                     null, Messages.EMAIL_SEND.getValue(),
                     Messages.SEPA_DD_CREATE.getValue(),
+                    Messages.ACTION_PREVIEW.getValue(),
                     Messages.PDF_CREATE.getValue(),
                     null, Messages.MARK_PAID.toString()},
                 new java.awt.event.ActionListener[]{e -> setData(), null, e -> email(), e -> sepa(),
-                    e -> export(true), null, e -> setPaid()});
+                    e -> preview(), e -> export(true), null, e -> setPaid()});
     }
 
     /**

@@ -113,7 +113,7 @@ import mpv5.utils.ui.TextFieldUtils;
  * {@link DatabaseObject#getPanelData(DataPanel)}), so they must keep their
  * names.
  */
-public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frames.NavigationMenu.Target {
+public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frames.NavigationMenu.Target, ExportablePanel {
 
     private static final long serialVersionUID = 1L;
     private final java.util.ResourceBundle bundle = LanguageManager.getBundle();
@@ -1668,6 +1668,27 @@ public class ModernContactPanel extends ModernDataPanel implements mpv5.ui.frame
     public void print() {
         //the contact sheet (template), named after the contact; the view only without a template
         ContactService.printSheet(dataOwner, () -> Export.print(this));
+    }
+
+    @Override
+    public void pdf() {
+        if (dataOwner != null && dataOwner.isExisting()) {
+            dataOwner.toPdf(true);
+        }
+    }
+
+    @Override
+    public void odt() {
+        if (dataOwner != null && dataOwner.isExisting()) {
+            dataOwner.toOdt(true);
+        }
+    }
+
+    @Override
+    public void preview() {
+        if (dataOwner != null && dataOwner.isExisting()) {
+            mpv5.ui.toolbars.RecordActions.preview(dataOwner);
+        }
     }
     // </editor-fold>
 }

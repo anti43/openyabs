@@ -200,6 +200,14 @@ public final class TemplateColumns {
      * @return the result
      */
     static Detected resolve(int columns, List<String> headings, Integer type) {
+        if (type != null && isSequentialReport(type)) {
+            int n = Math.min(columns, MAX_COLUMNS);
+            List<Integer> seq = new ArrayList<Integer>(n);
+            for (int i = 1; i <= n; i++) {
+                seq.add(i);
+            }
+            return new Detected(columns, headings, join(seq), n);
+        }
         boolean journal = type != null && type == Constants.TYPE_JOURNAL;
         boolean activity = type != null && type == Constants.TYPE_ACTIVITY;
         int n = Math.min(columns, MAX_COLUMNS);
@@ -253,6 +261,16 @@ public final class TemplateColumns {
         return new Detected(columns, headings, join(l), recognised);
     }
 
+    private static boolean isSequentialReport(int type) {
+        return type == Constants.TYPE_RECEIPT_LIST
+                || type == Constants.TYPE_CONTACT_LIST
+                || type == Constants.TYPE_PRODUCT_LIST_REPORT
+                || type == Constants.TYPE_WAREHOUSE_STOCK
+                || type == Constants.TYPE_WAREHOUSE_MOVES
+                || type == Constants.TYPE_SALES_STATS
+                || type == Constants.TYPE_HISTORY;
+    }
+
     /**
      * @param n the number of columns
      * @param type the type of the template
@@ -262,6 +280,12 @@ public final class TemplateColumns {
         String f;
         if (type != null && type == Constants.TYPE_JOURNAL) {
             f = FirstStartSetup.JOURNAL_FORMAT + ",2,3,4,5,7,16,17";
+        } else if (type != null && isSequentialReport(type)) {
+            List<Integer> seq = new ArrayList<Integer>(n);
+            for (int i = 1; i <= n; i++) {
+                seq.add(i);
+            }
+            return seq;
         } else {
             switch (n) {
                 case 1:

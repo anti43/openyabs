@@ -150,6 +150,7 @@ public class ReceiptLookup extends javax.swing.JPanel {
         });
 
         modernLayout();
+        registerShortcuts();
         generalListPanel1.getTable().addMouseListener(new MouseAdapter() {
 
             @Override
@@ -206,8 +207,263 @@ public class ReceiptLookup extends javax.swing.JPanel {
         return null;
     }
 
+    private void registerShortcuts() {
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "receipt.preview"); //NOI18N
+        getActionMap().put("receipt.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                previewSelectedOrAll();
+            }
+        });
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "receipt.print"); //NOI18N
+        getActionMap().put("receipt.print", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                printSelectedOrAll();
+            }
+        });
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "receipt.pdf"); //NOI18N
+        getActionMap().put("receipt.pdf", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                java.util.LinkedHashMap<Integer, List<Item>> byCustomer = collectItemsByCustomer();
+                if (byCustomer.isEmpty()) {
+                    return;
+                }
+                mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_RECEIPT_LIST);
+                if (tpl != null) {
+                    prepareGroupedJournalTemplate(tpl, byCustomer);
+                    String title = mpv5.i18n.LanguageManager.getBundle().getString("ReceiptLookup.jPanel1.border.title");
+                    mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+                }
+            }
+        });
+    }
+
+    /**
+     * Collects the selected documents — or all currently listed documents if
+     * none are selected — grouped by customer in table order. Selecting a
+     * customer group header row includes all listed documents of that customer.
+     */
+    java.util.LinkedHashMap<Integer, List<Item>> collectItemsByCustomer() {
+        javax.swing.JTable table = generalListPanel1.getTable();
+        javax.swing.table.TableModel model = table.getModel();
+        int[] selected = table.getSelectedRows();
+        java.util.LinkedHashMap<Integer, List<Item>> byCustomer = new java.util.LinkedHashMap<Integer, List<Item>>();
+        java.util.Set<Integer> seenItems = new java.util.HashSet<Integer>();
+
+        if (selected.length == 0) {
+            for (int r = 0; r < table.getRowCount(); r++) {
+                int mr = table.convertRowIndexToModel(r);
+                Object obj = model.getValueAt(mr, 1);
+                if (obj instanceof Item) {
+                    addItemGrouped(byCustomer, seenItems, (Item) obj);
+                }
+            }
+        } else {
+            java.util.Set<Integer> selectedContactIds = new java.util.HashSet<Integer>();
+            for (int r : selected) {
+                int mr = table.convertRowIndexToModel(r);
+                Object obj = model.getValueAt(mr, 1);
+                if (obj instanceof Item) {
+                    addItemGrouped(byCustomer, seenItems, (Item) obj);
+                } else if (obj instanceof Contact) {
+                    selectedContactIds.add(((Contact) obj).__getIDS());
+                }
+            }
+            if (!selectedContactIds.isEmpty()) {
+                for (int r = 0; r < table.getRowCount(); r++) {
+                    int mr = table.convertRowIndexToModel(r);
+                    Object obj = model.getValueAt(mr, 1);
+                    if (obj instanceof Item && selectedContactIds.contains(((Item) obj).__getContactsids())) {
+                        addItemGrouped(byCustomer, seenItems, (Item) obj);
+                    }
+                }
+            }
+        }
+        return byCustomer;
+    }
+
+    private static void addItemGrouped(Map<Integer, List<Item>> byCustomer, java.util.Set<Integer> seenItems, Item item) {
+        if (item == null || !seenItems.add(item.__getIDS())) {
+            return;
+        }
+        byCustomer.computeIfAbsent(item.__getContactsids(), k -> new ArrayList<Item>()).add(item);
+    }
+
+    /**
+     * Previews the selected documents — or all currently listed documents if
+     * none are selected — as a customer-grouped summary list using the assigned
+     * journal template.
+     */
+    public void previewSelectedOrAll() {
+        exportGrouped(true);
+    }
+
+    /**
+     * Prints the selected documents — or all currently listed documents if none
+     * are selected — as a customer-grouped summary list using the assigned
+     * journal template.
+     */
+    public void printSelectedOrAll() {
+        exportGrouped(false);
+    }
+
+    private void exportGrouped(final boolean preview) {
+        java.util.LinkedHashMap<Integer, List<Item>> byCustomer = collectItemsByCustomer();
+        if (byCustomer.isEmpty()) {
+            return;
+        }
+        final mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_RECEIPT_LIST);
+        if (tpl == null) {
+            return;
+        }
+        prepareGroupedJournalTemplate(tpl, byCustomer);
+        if (preview) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        } else {
+            String title = mpv5.i18n.LanguageManager.getBundle().getString("ReceiptLookup.jPanel1.border.title");
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
+        }
+    }
+
+    /**
+     * Populates the dedicated receipt list template ({@code TYPE_RECEIPT_LIST})
+     * with the selected/listed documents grouped by customer, including
+     * per-customer subtotals and overall totals.
+     */
+    private void prepareGroupedJournalTemplate(mpv5.db.objects.Template tpl,
+            java.util.LinkedHashMap<Integer, List<Item>> byCustomer) {
+        java.math.BigDecimal totalNet = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalTax = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalGross = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalDiscount = java.math.BigDecimal.ZERO;
+        java.util.Date minDate = null;
+        java.util.Date maxDate = null;
+        int docCount = 0;
+
+        List<Object[]> rows = new ArrayList<Object[]>();
+        boolean multipleCustomers = byCustomer.size() > 1;
+        for (Map.Entry<Integer, List<Item>> entry : byCustomer.entrySet()) {
+            Contact contact = null;
+            try {
+                if (entry.getKey() != null && entry.getKey() > 0) {
+                    contact = (Contact) DatabaseObject.getObject(Context.getContact(), entry.getKey());
+                }
+            } catch (NodataFoundException ignored) {
+            }
+            String contactName = contact != null ? safe(contact.__getCname()) : "";
+            String contactPrename = contact != null ? safe(contact.__getPrename()) : "";
+            String contactLabel = contactPrename.isEmpty() ? contactName : (contactName + ", " + contactPrename); //NOI18N
+
+            java.math.BigDecimal custNet = java.math.BigDecimal.ZERO;
+            java.math.BigDecimal custTax = java.math.BigDecimal.ZERO;
+            java.math.BigDecimal custGross = java.math.BigDecimal.ZERO;
+            java.math.BigDecimal custDisc = java.math.BigDecimal.ZERO;
+            List<Item> custItems = entry.getValue();
+
+            for (Item item : custItems) {
+                docCount++;
+                java.math.BigDecimal net = item.__getNetvalue() == null ? java.math.BigDecimal.ZERO : item.__getNetvalue();
+                java.math.BigDecimal tax = item.__getTaxvalue() == null ? java.math.BigDecimal.ZERO : item.__getTaxvalue();
+                java.math.BigDecimal disc = item.__getDiscountvalue() == null ? java.math.BigDecimal.ZERO : item.__getDiscountvalue();
+                java.math.BigDecimal gross = net.add(tax);
+                if (item.__getInttype() == mpv5.globals.Constants.TYPE_CREDIT && gross.signum() > 0) {
+                    net = net.negate();
+                    tax = tax.negate();
+                    gross = gross.negate();
+                }
+                custNet = custNet.add(net);
+                custTax = custTax.add(tax);
+                custGross = custGross.add(gross);
+                custDisc = custDisc.add(disc);
+                totalNet = totalNet.add(net);
+                totalTax = totalTax.add(tax);
+                totalGross = totalGross.add(gross);
+                totalDiscount = totalDiscount.add(disc);
+
+                java.util.Date d = item.__getDateadded();
+                if (d != null) {
+                    if (minDate == null || d.before(minDate)) {
+                        minDate = d;
+                    }
+                    if (maxDate == null || d.after(maxDate)) {
+                        maxDate = d;
+                    }
+                }
+                String accountName = mpv5.utils.export.JournalTemplateExport.lookupName(Context.getAccounts(), item.__getAccountsids());
+
+                // 10 columns matching demo-25.odt: Nr., Typ, Datum, Kunde, Status, Konto, Netto, Steuer, Brutto, Rabatt
+                rows.add(new Object[]{
+                    safe(item.__getCnumber()),
+                    safe(Item.getTypeString(item.__getInttype())),
+                    d == null ? "" : mpv5.utils.date.DateConverter.getDefDateString(d),
+                    contactLabel.isEmpty() ? safe(item.__getCname()) : contactLabel,
+                    safe(Item.getStatusString(item.__getIntstatus())),
+                    accountName,
+                    mpv5.utils.export.JournalTemplateExport.dec(net),
+                    mpv5.utils.export.JournalTemplateExport.dec(tax),
+                    mpv5.utils.export.JournalTemplateExport.dec(gross),
+                    mpv5.utils.export.JournalTemplateExport.dec(disc)
+                });
+            }
+
+            if (multipleCustomers || custItems.size() > 1) {
+                rows.add(new Object[]{
+                    "", "", "",
+                    mpv5.globals.Messages.JOURNAL_TOTALS + " " + contactLabel + " (" + custItems.size() + ")", //NOI18N
+                    "", "",
+                    mpv5.utils.export.JournalTemplateExport.dec(custNet),
+                    mpv5.utils.export.JournalTemplateExport.dec(custTax),
+                    mpv5.utils.export.JournalTemplateExport.dec(custGross),
+                    mpv5.utils.export.JournalTemplateExport.dec(custDisc)
+                });
+            }
+        }
+
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        mpv5.utils.date.vTimeframe tf = generalListPanel1.getTimeframeChooser().getTime();
+        java.util.Date from = minDate != null ? minDate : (tf != null ? tf.getStart() : new java.util.Date());
+        java.util.Date to = maxDate != null ? maxDate : (tf != null ? tf.getEnd() : new java.util.Date());
+        fields.put("report.datefrom", mpv5.utils.date.DateConverter.getDefDateString(from)); //NOI18N
+        fields.put("report.dateto", mpv5.utils.date.DateConverter.getDefDateString(to)); //NOI18N
+        MPComboBoxModelItem grp = generalListPanel1.getGroupChoice().getSelectedItem();
+        fields.put("report.group", grp == null ? mpv5.globals.Messages.ALL.toString() : grp.getValue()); //NOI18N
+        String typeLabel = type.getSelectedItem() == null ? "" : safe(type.getSelectedItem().getValue());
+        String statusLabel = status.getSelectedItem() == null ? "" : safe(status.getSelectedItem().getValue());
+        fields.put("report.filter", (typeLabel + (statusLabel.isEmpty() ? "" : " / " + statusLabel)).trim()); //NOI18N
+        fields.put("report.count", String.valueOf(docCount)); //NOI18N
+        fields.put("report.customers", String.valueOf(byCustomer.size())); //NOI18N
+        fields.put("report.netvalue", mpv5.utils.export.JournalTemplateExport.money(totalNet)); //NOI18N
+        fields.put("report.taxvalue", mpv5.utils.export.JournalTemplateExport.money(totalTax)); //NOI18N
+        fields.put("report.grosvalue", mpv5.utils.export.JournalTemplateExport.money(totalGross)); //NOI18N
+        fields.put("report.discountvalue", mpv5.utils.export.JournalTemplateExport.money(totalDiscount)); //NOI18N
+        String title = mpv5.i18n.LanguageManager.getBundle().getString("ReceiptLookup.jPanel1.border.title");
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+    }
+
+    private static String safe(Object o) {
+        return o == null ? "" : String.valueOf(o);
+    }
+
     private void popup(MouseEvent e) throws Exception {
         JPopupMenu menu = new JPopupMenu();
+        JMenuItem prev = new JMenuItem(mpv5.globals.Messages.ACTION_PREVIEW.toString());
+        prev.addActionListener(e2 -> previewSelectedOrAll());
+        menu.add(prev);
+        JMenuItem prn = new JMenuItem(mpv5.globals.Messages.EXPORT_PRINT.toString());
+        prn.addActionListener(e2 -> printSelectedOrAll());
+        menu.add(prn);
+        menu.addSeparator();
         JMenuItem x = new JMenuItem(mpv5.globals.Messages.RECEIPT_ADD_TO_NEW_INVOICE.toString());
         x.addActionListener(e2 -> mergeSelected());
         menu.add(x);

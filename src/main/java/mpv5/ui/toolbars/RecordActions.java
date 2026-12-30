@@ -613,6 +613,39 @@ public final class RecordActions {
     }
 
     /**
+     * Shows a single record as PDF in the preview window (used from list views
+     * such as Journal and Vorgangssuche): respects locked/archived GoBD
+     * documents and otherwise renders the record with its assigned/selected
+     * template.
+     *
+     * @param owner the record to preview
+     */
+    public static void preview(DatabaseObject owner) {
+        if (owner == null) {
+            return;
+        }
+        mpv5.plugin.ExtensionManager.LockedDocument locked = null;
+        try {
+            locked = mpv5.plugin.ExtensionManager.instance().lockedDocument(owner);
+        } catch (Throwable t) {
+            Log.Debug(RecordActions.class, t);
+        }
+        if (locked != null && locked.file != null) {
+            openLockedDocument(owner, locked.file, locked.provider, true);
+            return;
+        }
+        if (owner instanceof mpv5.db.common.Templateable
+                && mpv5.handler.TemplateHandler.ensureLoaded((mpv5.db.common.Templateable) owner)) {
+            mpv5.ui.panels.PreviewWaiter pr = new mpv5.ui.panels.PreviewWaiter();
+            pr.setDataOwner(owner);
+            mpv5.utils.export.Export.createFileWithProgress(
+                    () -> mpv5.handler.TemplateHandler.loadTemplate((mpv5.db.common.Templateable) owner), owner, pr);
+        } else {
+            Popup.notice(Messages.NO_TEMPLATE_LOADED + " (" + User.getCurrentUser() + ")");
+        }
+    }
+
+    /**
      * @param view
      */
     public static void odt(DataPanel view) {
@@ -813,11 +846,19 @@ public final class RecordActions {
         if (f == null) {
             return false;
         }
+        mpv5.plugin.ExtensionManager.LockedDocument locked = view.lockedDocumentOfPlugins();
+        return openLockedDocument(view.getDataOwner(), f, locked == null ? null : locked.provider, inline);
+    }
+
+    private static boolean openLockedDocument(DatabaseObject owner, java.io.File f,
+            mpv5.plugin.api.LockedDocumentProvider provider, boolean inline) {
+        if (f == null) {
+            return false;
+        }
         if (inline && f.isFile() && isPdfFile(f)) {
             mpv5.YabsViewProxy.instance().addMessage(Messages.LOCKED_DOCUMENT_OPENED + " " + f.getPath());
-            mpv5.ui.dialogs.PdfPreview.show(f, view.getDataOwner());
+            mpv5.ui.dialogs.PdfPreview.show(f, owner);
         } else if (inline && f.isFile()) {
-            DatabaseObject owner = view.getDataOwner();
             if (owner instanceof mpv5.db.common.Templateable
                     && mpv5.handler.TemplateHandler.ensureLoaded(Long.valueOf(((mpv5.db.common.Templateable) owner).templateGroupIds()),
                             ((mpv5.db.common.Templateable) owner).templateType())) {
@@ -845,8 +886,7 @@ public final class RecordActions {
             mpv5.utils.files.FileDirectoryHandler.open(f);
         } else {
             //the original is gone: never a new original, at most a duplicate stamped as a copy
-            mpv5.plugin.ExtensionManager.LockedDocument locked = view.lockedDocumentOfPlugins();
-            mpv5.utils.export.LockedDocumentCopy.offer(view.getDataOwner(), f, locked == null ? null : locked.provider);
+            mpv5.utils.export.LockedDocumentCopy.offer(owner, f, provider);
         }
         return true;
     }

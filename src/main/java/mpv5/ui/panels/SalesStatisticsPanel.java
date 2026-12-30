@@ -171,6 +171,7 @@ public final class SalesStatisticsPanel extends JPanel {
         right.add(warehouse);
         right.add(export);
         right.add(refresh);
+        registerExportShortcuts();
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
         p.add(left, BorderLayout.WEST);
@@ -410,6 +411,102 @@ public final class SalesStatisticsPanel extends JPanel {
             mpv5.YabsViewProxy.instance().addTab(DatabaseObject.getObject(Context.getProduct(), id));
         } catch (Exception e) {
             Log.Debug(this, e);
+        }
+    }
+
+    private void registerExportShortcuts() {
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "sales.preview"); //NOI18N
+        getActionMap().put("sales.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(true, false);
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "sales.print"); //NOI18N
+        getActionMap().put("sales.print", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(false, false);
+            }
+        });
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "sales.pdf"); //NOI18N
+        getActionMap().put("sales.pdf", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportReport(false, true);
+            }
+        });
+    }
+
+    private void exportReport(boolean preview, boolean savePdf) {
+        int[] sel = table.getSelectedRows();
+        int[] viewRows = sel.length > 0 ? sel : new int[table.getRowCount()];
+        if (sel.length == 0) {
+            for (int i = 0; i < viewRows.length; i++) {
+                viewRows[i] = i;
+            }
+        }
+        if (viewRows.length == 0) {
+            return;
+        }
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(Constants.TYPE_SALES_STATS);
+        if (tpl == null) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+        int totalDocs = 0;
+        int totalIssues = 0;
+        for (int vr : viewRows) {
+            int mr = table.convertRowIndexToModel(vr);
+            Row r = model.rows.get(mr);
+            BigDecimal rev = r.revenue == null ? BigDecimal.ZERO : r.revenue;
+            totalRevenue = totalRevenue.add(rev);
+            totalDocs += r.documents;
+            Status st = r.status();
+            if (st != Status.OK && st != Status.UNTRACKED) {
+                totalIssues++;
+            }
+            // 9 columns matching demo-30.odt: Nr., Artikel, Einheit, Verkauft, Ausgebucht, Differenz, Belege, Umsatz netto, Status
+            rows.add(new Object[]{
+                mpv5.utils.export.JournalTemplateExport.safe(r.number),
+                mpv5.utils.export.JournalTemplateExport.safe(r.name),
+                mpv5.utils.export.JournalTemplateExport.safe(r.measure),
+                mpv5.utils.export.JournalTemplateExport.dec(r.sold),
+                mpv5.utils.export.JournalTemplateExport.dec(r.outSales),
+                r.tracked ? mpv5.utils.export.JournalTemplateExport.dec(r.difference()) : "",
+                String.valueOf(r.documents),
+                mpv5.utils.export.JournalTemplateExport.dec(rev),
+                statusText(st)
+            });
+        }
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        Object pItem = period.getSelectedItem();
+        fields.put("report.datefrom", subtitle.getText() == null || subtitle.getText().trim().isEmpty()
+                ? (pItem == null ? "" : String.valueOf(pItem)) : subtitle.getText().trim()); //NOI18N
+        fields.put("report.dateto", ""); //NOI18N
+        fields.put("report.filter", pItem == null ? "" : String.valueOf(pItem)); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.netvalue", mpv5.utils.export.JournalTemplateExport.money(totalRevenue)); //NOI18N
+        fields.put("report.documents", String.valueOf(totalDocs)); //NOI18N
+        fields.put("report.issues", String.valueOf(totalIssues)); //NOI18N
+        String title = Messages.TYPE_SALES_STATS.toString();
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        if (preview) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        } else if (savePdf) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+        } else {
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
         }
     }
 

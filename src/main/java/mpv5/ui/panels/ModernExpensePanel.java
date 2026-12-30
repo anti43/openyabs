@@ -122,7 +122,7 @@ import mpv5.utils.ui.TextFieldUtils;
  * Public fields ending with an underscore are data-bound via
  * {@link DatabaseObject#setPanelData(DataPanel)} and {@link DatabaseObject#getPanelData(DataPanel)}.
  */
-public class ModernExpensePanel extends ModernDataPanel {
+public class ModernExpensePanel extends ModernDataPanel implements ExportablePanel {
 
     private static final long serialVersionUID = 1L;
     private static ModernExpensePanel instance;
@@ -242,7 +242,7 @@ public class ModernExpensePanel extends ModernDataPanel {
         add(splitPane, BorderLayout.CENTER);
 
         tb = new ModernCommandBar(this);
-        tb.setExportButtonsEnabled(false);
+        tb.setMailVisible(false);
         tb.setSaveAsNewAction(() -> RecordActions.saveAsNew(this));
         //import of an e-invoice: an action of the bar like in the other views (no own colour)
         ModernTheme.actionButton(importZugferdBtn, "/images/16/xml.png");
@@ -1530,7 +1530,68 @@ public class ModernExpensePanel extends ModernDataPanel {
     public void mail() {
     }
 
+    private mpv5.db.objects.Template buildExpenseTemplate() {
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_EXPENSE);
+        if (tpl == null) {
+            return null;
+        }
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        if (dataOwner != null && dataOwner.isExisting()) {
+            BigDecimal net = dataOwner.__getNetvalue() == null ? BigDecimal.ZERO : dataOwner.__getNetvalue();
+            BigDecimal gross = dataOwner.__getBrutvalue() == null ? net : dataOwner.__getBrutvalue();
+            BigDecimal tax = gross.subtract(net);
+            Date d = dataOwner.__getDateadded();
+            fields.put("report.name", dataOwner.__getCname()); //NOI18N
+            fields.put("report.number", dataOwner.__getCnumber()); //NOI18N
+            fields.put("report.date", d == null ? "" : mpv5.utils.date.DateConverter.getDefDateString(d)); //NOI18N
+            fields.put("report.status", dataOwner.__getIspaid() ? Messages.STATUS_PAID.toString() : Messages.STATUS_UNPAID.toString()); //NOI18N
+            fields.put("report.account", mpv5.utils.export.JournalTemplateExport.lookupName(Context.getAccounts(), dataOwner.__getAccountsids())); //NOI18N
+            fields.put("report.group", mpv5.utils.export.JournalTemplateExport.lookupName(Context.getGroup(), dataOwner.__getGroupsids())); //NOI18N
+            fields.put("report.netvalue", mpv5.utils.export.JournalTemplateExport.money(net)); //NOI18N
+            fields.put("report.taxvalue", mpv5.utils.export.JournalTemplateExport.money(tax)); //NOI18N
+            fields.put("report.taxpercent", dataOwner.__getTaxpercentvalue() == null ? "" : mpv5.utils.export.JournalTemplateExport.dec(dataOwner.__getTaxpercentvalue()) + " %"); //NOI18N
+            fields.put("report.grosvalue", mpv5.utils.export.JournalTemplateExport.money(gross)); //NOI18N
+            fields.put("report.description", dataOwner.__getDescription()); //NOI18N
+        }
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, Messages.TYPE_EXPENSE.toString(), fields, null);
+        return tpl;
+    }
+
+    @Override
+    public void preview() {
+        mpv5.db.objects.Template tpl = buildExpenseTemplate();
+        if (tpl != null) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        }
+    }
+
+    @Override
+    public void pdf() {
+        mpv5.db.objects.Template tpl = buildExpenseTemplate();
+        if (tpl != null) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true,
+                    dataOwner != null && dataOwner.__getCnumber() != null && !dataOwner.__getCnumber().isEmpty()
+                            ? dataOwner.__getCnumber() : Messages.TYPE_EXPENSE.toString());
+        }
+    }
+
+    @Override
+    public void odt() {
+        mpv5.db.objects.Template tpl = buildExpenseTemplate();
+        if (tpl != null) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, false,
+                    dataOwner != null && dataOwner.__getCnumber() != null && !dataOwner.__getCnumber().isEmpty()
+                            ? dataOwner.__getCnumber() : Messages.TYPE_EXPENSE.toString());
+        }
+    }
+
     @Override
     public void print() {
+        mpv5.db.objects.Template tpl = buildExpenseTemplate();
+        if (tpl != null) {
+            mpv5.utils.export.JournalTemplateExport.print(tpl,
+                    dataOwner != null && dataOwner.__getCnumber() != null && !dataOwner.__getCnumber().isEmpty()
+                            ? dataOwner.__getCnumber() : Messages.TYPE_EXPENSE.toString());
+        }
     }
 }

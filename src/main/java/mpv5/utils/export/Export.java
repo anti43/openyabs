@@ -570,11 +570,12 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             @Override
             public Object call() {
                 ExportProgress.step(Messages.EXPORT_STEP_FIELDS);
-                Map<String, Object> hm1 = dataOwner.getFormFields();//new FormFieldsHandler(dataOwner).getFormattedFormFields(null);
                 File f2 = FileDirectoryHandler.getTempFile(name, "pdf");
                 final Export ex = new Export(preloadedTemplate);
-                ex.putAll(hm1);
-                ex.putDataOwner(dataOwner);
+                if (dataOwner != null) {
+                    ex.putAll(dataOwner.getFormFields());
+                    ex.putDataOwner(dataOwner);
+                }
                 ex.setTemplate(preloadedTemplate.getExFile());
                 ex.setTargetFile(f2);
 //        new Job(ex, (Waiter) new PrintJob()).execute();

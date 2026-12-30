@@ -262,6 +262,11 @@ public class HistoryPanel extends JPanel implements ListPanel {
                 ? new vTimeframe(DateConverter.getDate(DateConverter.getYear()), new Date())
                 : new vTimeframe(new Date(0), new Date(System.currentTimeMillis() + 86400000L)));
         export.init(table);
+        export.setTemplateActions(
+                () -> exportHistory(true, false),
+                () -> exportHistory(false, true),
+                () -> exportHistory(false, false));
+        registerExportShortcuts();
         try {
             List<Object> u = new ArrayList<Object>();
             u.add(User.DEFAULT);
@@ -590,6 +595,101 @@ public class HistoryPanel extends JPanel implements ListPanel {
             return Integer.parseInt(String.valueOf(o).trim());
         } catch (Exception e) {
             return 0;
+        }
+    }
+
+    private void registerExportShortcuts() {
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PREVIEW, "history.preview"); //NOI18N
+        getActionMap().put("history.preview", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportHistory(true, false);
+            }
+        });
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PRINT, "history.print"); //NOI18N
+        getActionMap().put("history.print", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportHistory(false, false);
+            }
+        });
+        getInputMap(javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT)
+                .put(mpv5.ui.toolbars.ModernCommandBar.PDF, "history.pdf"); //NOI18N
+        getActionMap().put("history.pdf", new javax.swing.AbstractAction() { //NOI18N
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                exportHistory(false, true);
+            }
+        });
+    }
+
+    private void exportHistory(boolean preview, boolean savePdf) {
+        int[] sel = table.getSelectedRows();
+        int[] viewRows = sel.length > 0 ? sel : new int[table.getRowCount()];
+        if (sel.length == 0) {
+            for (int i = 0; i < viewRows.length; i++) {
+                viewRows[i] = i;
+            }
+        }
+        if (viewRows.length == 0) {
+            return;
+        }
+        mpv5.db.objects.Template tpl = mpv5.utils.export.JournalTemplateExport.resolveTemplate(mpv5.globals.Constants.TYPE_HISTORY);
+        if (tpl == null) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<Object[]>();
+        Date minDate = null;
+        Date maxDate = null;
+        javax.swing.table.TableModel tm = table.getModel();
+        for (int vr : viewRows) {
+            int mr = table.convertRowIndexToModel(vr);
+            Event ev = (mr >= 0 && mr < events.size()) ? events.get(mr) : null;
+            String dStr = ev != null && ev.date != null ? DateConverter.getDefDateString(ev.date)
+                    : mpv5.utils.export.JournalTemplateExport.safe(tm.getValueAt(mr, 0));
+            if (ev != null && ev.date != null) {
+                if (minDate == null || ev.date.before(minDate)) {
+                    minDate = ev.date;
+                }
+                if (maxDate == null || ev.date.after(maxDate)) {
+                    maxDate = ev.date;
+                }
+            }
+            // 9 columns matching demo-29.odt: Datum, Art, Nr., Eintrag, Gruppe, Anzahl, Benutzer, Kontext, Details
+            rows.add(new Object[]{
+                dStr,
+                ev != null ? String.valueOf(ev.action) : "",
+                ev != null ? String.valueOf(ev.item) : "",
+                ev != null ? mpv5.utils.export.JournalTemplateExport.safe(ev.name) : "",
+                ev != null ? mpv5.utils.export.JournalTemplateExport.safe(ev.group) : "",
+                ev != null && ev.count > 0 ? String.valueOf(ev.count) : "",
+                ev != null ? mpv5.utils.export.JournalTemplateExport.safe(ev.user) : "",
+                ev != null && ev.context != null ? ev.context.toString() : "",
+                ev != null ? mpv5.utils.export.JournalTemplateExport.safe(ev.message) : ""
+            });
+        }
+        java.util.Map<String, Object> fields = new java.util.TreeMap<String, Object>();
+        fields.put("report.filter", kind == null ? Messages.ALL.toString() : kind); //NOI18N
+        fields.put("report.datefrom", minDate == null ? "" : DateConverter.getDefDateString(minDate)); //NOI18N
+        fields.put("report.dateto", maxDate == null ? "" : DateConverter.getDefDateString(maxDate)); //NOI18N
+        fields.put("report.count", String.valueOf(rows.size())); //NOI18N
+        fields.put("report.totalqty", String.valueOf(rows.size())); //NOI18N
+        String title = Messages.HISTORY_TITLE.toString();
+        mpv5.utils.export.JournalTemplateExport.populateReport(tpl, title, fields, rows);
+        if (preview) {
+            mpv5.utils.export.JournalTemplateExport.preview(tpl);
+        } else if (savePdf) {
+            mpv5.utils.export.JournalTemplateExport.exportFile(tpl, true, title);
+        } else {
+            mpv5.utils.export.JournalTemplateExport.print(tpl, title);
         }
     }
 

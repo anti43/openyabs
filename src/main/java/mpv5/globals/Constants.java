@@ -179,4 +179,14 @@ public interface Constants {
      * the record is a credit note ({@link #TYPE_CREDIT})
      */
     public static final int TYPE_CANCELLATION = 24;
+    /**
+     * Dedicated report/list template types
+     */
+    public static final int TYPE_RECEIPT_LIST = 25;
+    public static final int TYPE_CONTACT_LIST = 26;
+    public static final int TYPE_PRODUCT_LIST_REPORT = 27;
+    public static final int TYPE_WAREHOUSE_STOCK = 28;
+    public static final int TYPE_WAREHOUSE_MOVES = 29;
+    public static final int TYPE_SALES_STATS = 30;
+    public static final int TYPE_HISTORY = 31;
 }
