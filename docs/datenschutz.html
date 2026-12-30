@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Datenschutzerklärung | OpenYaBS</title>
+  <meta name="description" content="Datenschutzerklärung gemäß Art. 13 DSGVO für OpenYaBS (www.openyabs.de).">
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" href="https://raw.githubusercontent.com/anti43/openyabs/master/src/main/resources/images/icon2_128.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-elevated: rgba(11, 18, 32, 0.88);
+      --card-bg: #131c2e;
+      --surface-2: #1a263d;
+      --border: #263552;
+      --border-strong: #36496e;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-text: #60a5fa;
+      --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.25);
+    }
+    html.light {
+      --bg: #f8fafc;
+      --bg-elevated: rgba(248, 250, 252, 0.9);
+      --card-bg: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-text: #1d4ed8;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--accent-text); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface-2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 7px; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .btn-icon {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.75rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-icon:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      text-decoration: none;
+    }
+
+    main {
+      flex: 1;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.4rem;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+    .legal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .legal-section + .legal-section {
+      margin-top: 1.75rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .legal-section h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+    .legal-section p + p,
+    .legal-section ul + p,
+    .legal-section p + ul {
+      margin-top: 0.75rem;
+    }
+    .legal-section ul {
+      padding-left: 1.35rem;
+    }
+    .legal-section li + li {
+      margin-top: 0.35rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">
+      <img src="https://raw.githubusercontent.com/anti43/openyabs/master/src/main/resources/images/icon2_128.png" alt="YaBS Logo">
+      <span>OpenYaBS</span>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="btn-icon" id="themeBtn" aria-label="Farbschema wechseln">
+        <span id="theme-icon">☀️</span>
+      </button>
+      <a class="btn-icon" href="index.html">← Zurück zur Startseite</a>
+    </div>
+  </header>
+
+  <main>
+    <a class="back-link" href="index.html">&larr; Zurück zur Übersicht</a>
+
+    <h1>Datenschutzerklärung</h1>
+    <p class="subtitle">Informationen zur Verarbeitung personenbezogener Daten gemäß Art. 13 und 14 DSGVO</p>
+
+    <div class="legal-card">
+      <section class="legal-section" aria-labelledby="ds-verantwortlicher">
+        <h2 id="ds-verantwortlicher">1. Verantwortlicher</h2>
+        <p>
+          Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
+        </p>
+        <p>
+          Andreas Weber<br>
+          Greiffenklaustraße 70<br>
+          54296 Trier<br>
+          Deutschland<br>
+          E-Mail: <a href="mailto:weber.energietechnik@posteo.de">weber.energietechnik@posteo.de</a>
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-grundsatz">
+        <h2 id="ds-grundsatz">2. Datensparsamer Betrieb, Cookies &amp; lokaler Speicher</h2>
+        <p>
+          Diese Website ist als statische Projektseite für die Open-Source-Software YaBS (OpenYaBS) aufgebaut:
+        </p>
+        <ul>
+          <li>Es werden <strong>keine Cookies</strong> gesetzt.</li>
+          <li>Es werden <strong>keine Analyse-, Werbe- oder Trackingdienste</strong> eingesetzt.</li>
+          <li>Zur Speicherung Ihrer gewählten Darstellungs- und Spracheinstellungen (<code>openyabs_theme</code> für Hell-/Dunkelmodus, <code>openyabs_docs_lang</code> für Deutsch/Englisch) nutzt die Website ausschließlich den lokalen Speicher Ihres Browsers (<code>localStorage</code>). Diese Daten verbleiben lokal auf Ihrem Endgerät und werden nicht an Server übertragen (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. f DSGVO).</li>
+        </ul>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-hosting">
+        <h2 id="ds-hosting">3. Hosting (GitHub Pages) &amp; Server-Logfiles</h2>
+        <p>
+          Diese Website wird über <strong>GitHub Pages</strong> bereitgestellt. Anbieter ist die GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA (für Nutzer im EWR: GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Niederlande).
+        </p>
+        <p>
+          Beim Aufruf dieser Website verarbeitet GitHub automatisch technische Zugriffsdaten (Server-Logfiles), die Ihr Browser übermittelt, insbesondere:
+        </p>
+        <ul>
+          <li>IP-Adresse</li>
+          <li>Datum und Uhrzeit der Anfrage</li>
+          <li>Aufgerufene Seite bzw. Datei und HTTP-Statuscode</li>
+          <li>Referrer-URL, Browsertyp, Browserversion und Betriebssystem</li>
+        </ul>
+        <p>
+          Darüber hinaus ruft die Startseite beim Laden automatisch die GitHub-API (<code>api.github.com</code>) auf, um die jeweils aktuellen Download-Links der neuesten YaBS-Version anzuzeigen, und lädt das Projekt-Icon von <code>raw.githubusercontent.com</code>. Auch hierbei wird Ihre IP-Adresse technisch bedingt an GitHub übermittelt.
+        </p>
+        <p>
+          <strong>Zweck und Rechtsgrundlage:</strong> Die Verarbeitung erfolgt zur sicheren, stabilen und aktuellen Bereitstellung der Website und der Software-Downloads auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse). GitHub ist nach dem EU-U.S. Data Privacy Framework (DPF) zertifiziert. Weitere Informationen finden Sie in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noreferrer">Datenschutzerklärung von GitHub</a>.
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-fonts">
+        <h2 id="ds-fonts">4. Schriftarten (Google Fonts)</h2>
+        <p>
+          Zur einheitlichen Darstellung von Texten und Codebeispielen bindet diese Website Schriftarten über Google Fonts (<code>fonts.googleapis.com</code> / <code>fonts.gstatic.com</code>) ein. Anbieter ist die Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland (Muttergesellschaft: Google LLC, USA, zertifiziert nach dem EU-U.S. Data Privacy Framework).
+        </p>
+        <p>
+          Beim Aufruf der Seite stellt Ihr Browser eine Verbindung zu Servern von Google her, wodurch Ihre IP-Adresse an Google übermittelt wird. Weitere Informationen finden Sie in der <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Datenschutzerklärung von Google</a>.
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-kontakt">
+        <h2 id="ds-kontakt">5. Kontaktaufnahme per E-Mail &amp; externe Links</h2>
+        <p>
+          Wenn Sie mir per E-Mail schreiben, werden Ihre Angaben (E-Mail-Adresse, Inhalt Ihrer Nachricht sowie ggf. Ihr Name) zur Bearbeitung Ihrer Anfrage und für mögliche Anschlussfragen gespeichert.
+        </p>
+        <p>
+          <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bearbeitung an mich gerichteter Anfragen) bzw. Art. 6 Abs. 1 lit. b DSGVO, sofern die Anfrage auf ein Vertragsverhältnis gerichtet ist.
+        </p>
+        <p>
+          <strong>Speicherdauer:</strong> Die Daten werden gelöscht, sobald sie für die Bearbeitung der Anfrage nicht mehr erforderlich sind, sofern keine gesetzlichen Aufbewahrungspflichten entgegenstehen.
+        </p>
+        <p>
+          <strong>Externe Links:</strong> Diese Website verlinkt auf externe Plattformen (insbesondere GitHub, Google Groups für die Projekt-Mailingliste und den Ubuntu Snap Store). Beim Anklicken dieser Links gelten die Datenschutzbestimmungen der jeweiligen Betreiber.
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-sicherheit">
+        <h2 id="ds-sicherheit">6. SSL- bzw. TLS-Verschlüsselung</h2>
+        <p>
+          Diese Website nutzt aus Sicherheitsgründen und zum Schutz der Übertragung eine SSL- bzw. TLS-Verschlüsselung (erkennbar an „https://“ in der Adresszeile Ihres Browsers).
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-rechte">
+        <h2 id="ds-rechte">7. Ihre Rechte als betroffene Person</h2>
+        <p>Sie haben gegenüber dem Verantwortlichen jederzeit das Recht auf:</p>
+        <ul>
+          <li><strong>Auskunft</strong> über Ihre verarbeiteten personenbezogenen Daten (Art. 15 DSGVO)</li>
+          <li><strong>Berichtigung</strong> unrichtiger oder Vervollständigung unvollständiger Daten (Art. 16 DSGVO)</li>
+          <li><strong>Löschung</strong> Ihrer gespeicherten Daten (Art. 17 DSGVO)</li>
+          <li><strong>Einschränkung der Verarbeitung</strong> (Art. 18 DSGVO)</li>
+          <li><strong>Datenübertragbarkeit</strong> in einem strukturierten, gängigen und maschinenlesbaren Format (Art. 20 DSGVO)</li>
+          <li><strong>Widerspruch</strong> gegen die Verarbeitung aus Gründen Ihrer besonderen Situation, sofern diese auf Art. 6 Abs. 1 lit. f DSGVO beruht (Art. 21 DSGVO)</li>
+          <li><strong>Widerruf</strong> einer ggf. erteilten Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO)</li>
+        </ul>
+      </section>
+
+      <section class="legal-section" aria-labelledby="ds-beschwerde">
+        <h2 id="ds-beschwerde">8. Beschwerderecht bei der Aufsichtsbehörde</h2>
+        <p>
+          Unbeschadet eines anderweitigen verwaltungsrechtlichen oder gerichtlichen Rechtsbehelfs steht Ihnen gemäß Art. 77 DSGVO das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde zu. Die für Rheinland-Pfalz zuständige Aufsichtsbehörde ist:
+        </p>
+        <p>
+          Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (LfDI)<br>
+          Hintere Bleiche 34, 55116 Mainz<br>
+          Website: <a href="https://www.datenschutz.rlp.de" target="_blank" rel="noreferrer">https://www.datenschutz.rlp.de</a>
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      YaBS – Yet another Business Software · Freie Open-Source-Software (<a href="https://github.com/anti43/openyabs/blob/master/LICENSE" target="_blank" rel="noreferrer">GPL v3</a>) ·
+      <a href="https://github.com/anti43/openyabs" target="_blank" rel="noreferrer">github.com/anti43/openyabs</a> ·
+      <a href="impressum.html">Impressum</a> ·
+      <a href="datenschutz.html" aria-current="page">Datenschutzerklärung</a>
+    </p>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('themeBtn');
+      const icon = document.getElementById('theme-icon');
+      function safeGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+      function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+      if (safeGet('openyabs_theme') === 'light') {
+        document.documentElement.classList.add('light');
+        icon.textContent = '🌙';
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+      btn.addEventListener('click', () => {
+        const isLight = document.documentElement.classList.toggle('light');
+        document.documentElement.classList.toggle('dark', !isLight);
+        icon.textContent = isLight ? '🌙' : '☀️';
+        safeSet('openyabs_theme', isLight ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+</html>
