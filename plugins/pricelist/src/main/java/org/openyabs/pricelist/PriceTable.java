@@ -85,13 +85,22 @@ final class PriceTable extends JPanel {
          * null: the list has no price here
          */
         final BigDecimal price;
+        /**
+         * The exact discount percentage rule that produced {@link #price}, or null if fixed/none.
+         */
+        final BigDecimal discount;
         final Source source;
         final boolean own;
 
         Row(Article article, BigDecimal minimum, BigDecimal price, Source source, boolean own) {
+            this(article, minimum, price, null, source, own);
+        }
+
+        Row(Article article, BigDecimal minimum, BigDecimal price, BigDecimal discount, Source source, boolean own) {
             this.article = article;
             this.minimum = minimum;
             this.price = price;
+            this.discount = discount;
             this.source = source;
             this.own = own;
         }
@@ -367,7 +376,10 @@ final class PriceTable extends JPanel {
                 }
             }
             Source s = PriceRules.source(list, from == null ? Collections.<Entry>emptyList() : Collections.singletonList(from), a, parents);
-            r.add(new Row(a, e.getKey(), e.getValue(), s, from != null && from.minimum.compareTo(e.getKey()) == 0));
+            BigDecimal discount = s == Source.DISCOUNT && from != null ? from.discount
+                    : s == Source.GROUP ? PriceRules.groupDiscount(list, a.groupId, parents)
+                    : s == Source.GENERAL ? list.discount : null;
+            r.add(new Row(a, e.getKey(), e.getValue(), discount, s, from != null && from.minimum.compareTo(e.getKey()) == 0));
         }
         return r;
     }
@@ -654,7 +666,7 @@ final class PriceTable extends JPanel {
                 case STANDARD:
                     return PriceListDocument.money(standard, 2);
                 case DISCOUNT:
-                    BigDecimal p = r.price == null ? null : PriceRules.percent(standard, r.price);
+                    BigDecimal p = r.discount != null ? r.discount : r.price == null ? null : PriceRules.percent(standard, r.price);
                     return p == null ? "" : PriceListDocument.number(p);
                 case PRICE:
                     return PriceListDocument.money(r.price, list.decimals);
