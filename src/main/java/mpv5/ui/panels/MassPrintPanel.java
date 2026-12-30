@@ -580,13 +580,17 @@ public class MassPrintPanel extends JPanel {
             }
             Contact contact = (Contact) Contact.getObject(Context.getContact(), firstId);
             HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
-            File pdf = Export.print2(loaded, contact, fields);
-            if (pdf == null || !pdf.isFile()) {
+            java.nio.file.Path pdf = renderContactPdf(loaded, contact, fields);
+            if (pdf == null || !Files.isRegularFile(pdf)) {
                 throw new IllegalStateException("PDF rendering failed.");
             }
-            FileDirectoryHandler.open(pdf);
-            return pdf;
-        }, null);
+            FileDirectoryHandler.open(pdf.toFile());
+            return pdf.toFile();
+        }, (pdf, failure) -> {
+            if (failure != null) {
+                Popup.error(failure);
+            }
+        });
     }
 
     private void runMergedPdf() {
@@ -622,26 +626,25 @@ public class MassPrintPanel extends JPanel {
             if (loaded == null) {
                 throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
             }
-            List<File> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
+            List<java.nio.file.Path> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
             if (parts.isEmpty()) {
                 throw new IllegalStateException("No PDF pages were generated.");
             }
+            java.nio.file.Path merged = null;
             try {
                 ExportProgress.step(Messages.EXPORT_STEP_MERGE);
-                File merged = Export.mergePdfFiles(parts);
-                if (merged == null || !merged.isFile()) {
+                merged = mergeTempPdfs(parts);
+                if (merged == null || !Files.isRegularFile(merged)) {
                     throw new IllegalStateException("Merging PDFs failed.");
                 }
                 ExportProgress.step(Messages.EXPORT_STEP_SAVE);
-                Files.copy(merged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                merged.delete();
+                Files.copy(merged, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 FileDirectoryHandler.open(target);
                 return target;
             } finally {
-                for (File p : parts) {
-                    if (p != null && p.exists()) {
-                        p.delete();
-                    }
+                deleteQuietly(merged);
+                for (java.nio.file.Path p : parts) {
+                    deleteQuietly(p);
                 }
             }
         }, (saved, failure) -> {
@@ -671,6 +674,7 @@ public class MassPrintPanel extends JPanel {
         }
         targetDir.mkdirs();
         LastDirectory.set(targetDir);
+        final java.nio.file.Path targetRoot = targetDir.toPath().toAbsolutePath().normalize();
 
         final String subject = subjectField.getText();
         final String content = contentArea.getText();
@@ -689,15 +693,18 @@ public class MassPrintPanel extends JPanel {
                     Contact contact = (Contact) Contact.getObject(Context.getContact(), ids.get(i));
                     ExportProgress.step((i + 1) + "/" + ids.size() + " " + contact.__getCname());
                     HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
-                    File tmpPdf = Export.print2(loaded, contact, fields);
-                    if (tmpPdf != null && tmpPdf.isFile()) {
+                    java.nio.file.Path tmpPdf = renderContactPdf(loaded, contact, fields);
+                    if (tmpPdf != null && Files.isRegularFile(tmpPdf)) {
                         try {
                             String filename = safePdfFilename(contact, usedNames);
-                            File out = new File(targetDir, filename);
-                            Files.copy(tmpPdf.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                            java.nio.file.Path out = targetRoot.resolve(filename).normalize();
+                            if (!out.startsWith(targetRoot)) {
+                                throw new IllegalArgumentException("Invalid output filename: " + filename);
+                            }
+                            Files.copy(tmpPdf, out, StandardCopyOption.REPLACE_EXISTING);
                             saved++;
                         } finally {
-                            tmpPdf.delete();
+                            deleteQuietly(tmpPdf);
                         }
                     }
                 } catch (NodataFoundException ex) {
@@ -731,38 +738,40 @@ public class MassPrintPanel extends JPanel {
             if (loaded == null) {
                 throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
             }
-            List<File> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
+            List<java.nio.file.Path> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
             if (parts.isEmpty()) {
                 throw new IllegalStateException("No PDF pages were generated.");
             }
             try {
                 ExportProgress.step(Messages.EXPORT_STEP_MERGE);
-                File merged = Export.mergePdfFiles(parts);
-                if (merged == null || !merged.isFile()) {
+                java.nio.file.Path merged = mergeTempPdfs(parts);
+                if (merged == null || !Files.isRegularFile(merged)) {
                     throw new IllegalStateException("Merging PDFs failed.");
                 }
                 ExportProgress.step(Messages.EXPORT_STEP_PRINT);
-                PrintJob2.print(merged, loaded.__getPrinter());
+                PrintJob2.print(merged.toFile(), loaded.__getPrinter());
                 return parts.size();
             } finally {
-                for (File p : parts) {
-                    if (p != null && p.exists()) {
-                        p.delete();
-                    }
+                for (java.nio.file.Path p : parts) {
+                    deleteQuietly(p);
                 }
             }
-        }, null);
+        }, (count, failure) -> {
+            if (failure != null) {
+                Popup.error(failure);
+            }
+        });
     }
 
-    private List<File> renderAllPdfs(Template loaded, List<Integer> ids, String subject, String content, Date date, String addedBy) {
-        List<File> files = new ArrayList<File>();
+    private List<java.nio.file.Path> renderAllPdfs(Template loaded, List<Integer> ids, String subject, String content, Date date, String addedBy) throws java.io.IOException {
+        List<java.nio.file.Path> files = new ArrayList<java.nio.file.Path>();
         for (int i = 0; i < ids.size(); i++) {
             try {
                 Contact contact = (Contact) Contact.getObject(Context.getContact(), ids.get(i));
                 ExportProgress.step((i + 1) + "/" + ids.size() + " " + contact.__getCname());
                 HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
-                File pdf = Export.print2(loaded, contact, fields);
-                if (pdf != null && pdf.isFile()) {
+                java.nio.file.Path pdf = renderContactPdf(loaded, contact, fields);
+                if (pdf != null && Files.isRegularFile(pdf)) {
                     files.add(pdf);
                 }
             } catch (NodataFoundException ex) {
@@ -770,6 +779,38 @@ public class MassPrintPanel extends JPanel {
             }
         }
         return files;
+    }
+
+    private static java.nio.file.Path renderContactPdf(Template loaded, Contact contact, HashMap<String, Object> fields) throws java.io.IOException {
+        java.nio.file.Path out = Files.createTempFile("yabs-massprint-", ".pdf");
+        Export ex = new Export(loaded);
+        ex.putAll(contact.getFormFields());
+        ex.putAll(fields);
+        ex.putDataOwner(contact);
+        ex.setTemplate(loaded.getExFile());
+        ex.setTargetFile(out.toFile());
+        ex.waitFor();
+        return out;
+    }
+
+    private static java.nio.file.Path mergeTempPdfs(List<java.nio.file.Path> parts) throws java.io.IOException {
+        java.nio.file.Path out = Files.createTempFile("yabs-massprint-merged-", ".pdf");
+        org.apache.pdfbox.multipdf.PDFMergerUtility merger = new org.apache.pdfbox.multipdf.PDFMergerUtility();
+        for (java.nio.file.Path p : parts) {
+            merger.addSource(p.toFile());
+        }
+        merger.setDestinationFileName(out.toAbsolutePath().toString());
+        merger.mergeDocuments(org.apache.pdfbox.io.IOUtils.createMemoryOnlyStreamCache());
+        return out;
+    }
+
+    private static void deleteQuietly(java.nio.file.Path p) {
+        if (p != null) {
+            try {
+                Files.deleteIfExists(p);
+            } catch (java.io.IOException ignored) {
+            }
+        }
     }
 
     private boolean validateInputs(List<Integer> ids, TemplateItem tplItem) {
