@@ -2668,7 +2668,7 @@
 <li>New installations import <strong>18 demo templates</strong> (one per template type, named "Demo - <type>") with a dummy logo, assigned to the administrator for all groups. The demo invoice ("Demo - Rechnung", with logo placeholder and the <a href="../QR-code-%28EN%29/">QR code</a> <code>QRCode.img</code>) is the administrator's invoice template; users without an invoice template get it at their first login.</li>
 <li><strong>Small business:</strong> there is also "Demo - Rechnung Kleinunternehmer": no VAT column or VAT table, with the note <code>&lt;companyinfo.smallbusinessnote&gt;</code> (§ 19 UStG) and the QR code. If "small business" is chosen at the first start (the default), it is the assigned invoice template and the regular demo invoice is imported but not assigned – otherwise the other way round. See <a href="../Small-business-VAT-exemption-%28EN%29/">Small business VAT exemption</a>.</li>
 <li>Each demo template ends with a page <strong>"Verfügbare Felder"</strong> listing every field of its type with a ready-to-copy placeholder; delete the page in your own template.</li>
-<li>Image fields: <code>Barcode.img</code> / <code>Code39.img</code> (Code 39 barcode of the document/record <code>cnumber</code>, included in all demo templates except the journal), <code>QRCode.img</code> (GiroCode on invoices), <code>TSEQRCode.img</code> (TSE QR code on receipts).</li>
+<li>Image fields: <code>Barcode.img</code> / <code>Code39.img</code> (Code 39 barcode of the document/record <code>cnumber</code>, included in all demo templates except the journal), <code>QRCode.img</code> (GiroCode on invoices), <code>TSEQRCode.img</code> (TSE QR code on receipts), <code>ProductImage.img</code> (product default image on product templates, included in the product datasheet demo template).</li>
 <li>Regenerate with <code>python3 tools/templates/gen.py .</code> (output <code>src/main/resources/extra/templates/demo-XX.odt</code> and the download copies in <code>tools/templates/</code>).</li>
 <li>Position tables are tables named <code>xtable1</code>; their columns follow the format of the template: 1 pos., 2 quantity, 3 unit, 4 text, 5 unit price net, 6 total net, 7 tax rate, 8 tax amount, 9 total gross, 10 link, 11 short name, 12 discount %, 13 total net after discount. The document templates use <code>1,2,4,5,7,6</code>: the <strong>tax rate of each position</strong> before the total.</li>
 </ul>
@@ -3119,6 +3119,10 @@
 <tr>
 <td><code>TSEQRCode.img</code></td>
 <td>TSE QR code on receipts – see <a href="../Cash-register-and-TSE-%28EN%29/">Cash register and TSE</a></td>
+</tr>
+<tr>
+<td><code>ProductImage.img</code></td>
+<td>Product default image (<code>defaultimage</code>) on product templates (included in the product datasheet demo template <code>demo-05.odt</code>); removed automatically if the product has no image</td>
 </tr>
 </tbody>
 </table>
