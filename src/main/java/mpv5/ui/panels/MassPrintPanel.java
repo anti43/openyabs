@@ -317,41 +317,25 @@ public class MassPrintPanel extends JPanel {
 
     // ------------------------------------------------------------------ data loading
     public void reloadAll() {
-        loadRules();
-        loadTemplates();
-        loadMessageTemplates();
-    }
+        final RuleItem prevRule = (RuleItem) ruleBox.getSelectedItem();
+        final int ruleId = prevRule == null ? -1 : prevRule.id;
+        Thread t = new Thread(() -> {
+            List<RuleItem> rules = queryRules();
+            List<ContactRow> contacts = queryContacts(ruleId, false);
+            List<TemplateItem> templates = queryTemplates();
+            List<String> messages = queryMessages();
 
-    private void loadRules() {
-        new Thread(() -> {
-            List<RuleItem> items = new ArrayList<RuleItem>();
-            items.add(new RuleItem(-1, Messages.MASSPRINT_FILTER_ALL.toString()));
-            try {
-                Object[][] rows = QueryHandler.instanceOf().clone(Context.getMassprint()).select(Context.DETAILS_MASSPRINT, false);
-                if (rows != null) {
-                    for (Object[] row : rows) {
-                        if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
-                            items.add(new RuleItem(Integer.parseInt(row[0].toString()), row[1].toString()));
-                        }
-                    }
-                }
-            } catch (NodataFoundException ex) {
-                Log.Debug(MassPrintPanel.class, ex.getMessage());
-            } catch (Exception ex) {
-                Log.Debug(MassPrintPanel.class, ex);
-            }
             SwingUtilities.invokeLater(() -> {
-                RuleItem prev = (RuleItem) ruleBox.getSelectedItem();
                 updatingRules = true;
                 try {
-                    DefaultComboBoxModel<RuleItem> m = new DefaultComboBoxModel<RuleItem>();
-                    for (RuleItem it : items) {
-                        m.addElement(it);
+                    DefaultComboBoxModel<RuleItem> rm = new DefaultComboBoxModel<RuleItem>();
+                    for (RuleItem it : rules) {
+                        rm.addElement(it);
                     }
-                    ruleBox.setModel(m);
-                    if (prev != null) {
-                        for (int i = 0; i < m.getSize(); i++) {
-                            if (m.getElementAt(i).id == prev.id) {
+                    ruleBox.setModel(rm);
+                    if (prevRule != null) {
+                        for (int i = 0; i < rm.getSize(); i++) {
+                            if (rm.getElementAt(i).id == prevRule.id) {
                                 ruleBox.setSelectedIndex(i);
                                 break;
                             }
@@ -360,129 +344,159 @@ public class MassPrintPanel extends JPanel {
                 } finally {
                     updatingRules = false;
                 }
-                loadContactsForSelectedRule();
-            });
-        }, "massprint-rules").start();
-    }
 
-    private void loadContactsForSelectedRule() {
-        final RuleItem rule = (RuleItem) ruleBox.getSelectedItem();
-        final int ruleId = rule == null ? -1 : rule.id;
-        new Thread(() -> {
-            List<ContactRow> loaded = new ArrayList<ContactRow>();
-            try {
-                if (ruleId < 0) {
-                    Object[][] data = new DatabaseSearch(Context.getContact(), 10000)
-                            .getValuesFor("ids, cnumber, cname", "cname", "", true);
-                    if (data != null) {
-                        for (Object[] row : data) {
-                            if (row != null && row.length >= 3 && row[0] != null) {
-                                int id = Integer.parseInt(row[0].toString());
-                                String num = row[1] == null ? "" : row[1].toString();
-                                String name = row[2] == null ? "" : row[2].toString();
-                                loaded.add(new ContactRow(id, num, name, false));
-                            }
-                        }
-                    }
-                } else {
-                    MassprintRules mpr = (MassprintRules) DatabaseObject.getObject(Context.getMassprint(), ruleId);
-                    ReturnValue ret = QueryHandler.instanceOf().freeSelectQuery(mpr.__getContent(), MPSecurityManager.VIEW, null);
-                    int[] cols = resolveRuleColumns(ret.getFullColumnNames());
-                    if (cols[0] < 0) {
-                        throw new IllegalStateException("Rule SQL must select contacts.ids (or ids).");
-                    }
-                    Object[][] data = ret.getData();
-                    LinkedHashMap<Integer, ContactRow> unique = new LinkedHashMap<Integer, ContactRow>();
-                    if (data != null) {
-                        for (Object[] row : data) {
-                            if (row == null || cols[0] >= row.length || row[cols[0]] == null) {
-                                continue;
-                            }
-                            int id = Integer.parseInt(row[cols[0]].toString());
-                            if (!unique.containsKey(id)) {
-                                String name = cols[1] >= 0 && cols[1] < row.length && row[cols[1]] != null
-                                        ? row[cols[1]].toString() : ("#" + id);
-                                String num = cols[2] >= 0 && cols[2] < row.length && row[cols[2]] != null
-                                        ? row[cols[2]].toString() : "";
-                                unique.put(id, new ContactRow(id, num, name, false));
-                            }
-                        }
-                    }
-                    loaded.addAll(unique.values());
-                }
-            } catch (Exception ex) {
-                Log.Debug(MassPrintPanel.class, ex);
-                SwingUtilities.invokeLater(() -> Notificator.raiseNotification(ex.getMessage(), true));
-            }
-            SwingUtilities.invokeLater(() -> {
-                contactModel.setRows(loaded);
+                contactModel.setRows(contacts);
                 applySearchFilter();
-                updateSelectionStatus();
-            });
-        }, "massprint-contacts").start();
-    }
 
-    private void loadTemplates() {
-        new Thread(() -> {
-            List<TemplateItem> items = new ArrayList<TemplateItem>();
-            try {
-                long groupId = User.getCurrentUser() != null ? User.getCurrentUser().__getGroupsids() : 1L;
-                Template[] tpls = TemplateHandler.getTemplatesForType(groupId, Constants.TYPE_MASSPRINT);
-                if (tpls != null) {
-                    for (Template t : tpls) {
-                        if (t != null) {
-                            items.add(TemplateItem.fromDb(t));
-                        }
-                    }
+                TemplateItem prevTpl = (TemplateItem) templateBox.getSelectedItem();
+                DefaultComboBoxModel<TemplateItem> tm = new DefaultComboBoxModel<TemplateItem>();
+                for (TemplateItem it : templates) {
+                    tm.addElement(it);
                 }
-            } catch (Exception ex) {
-                Log.Debug(MassPrintPanel.class, ex);
-            }
-            SwingUtilities.invokeLater(() -> {
-                TemplateItem prev = (TemplateItem) templateBox.getSelectedItem();
-                DefaultComboBoxModel<TemplateItem> m = new DefaultComboBoxModel<TemplateItem>();
-                for (TemplateItem it : items) {
-                    m.addElement(it);
+                if (prevTpl != null && prevTpl.externalFile != null && prevTpl.externalFile.isFile()) {
+                    tm.addElement(prevTpl);
                 }
-                if (prev != null && prev.externalFile != null && prev.externalFile.isFile()) {
-                    m.addElement(prev);
-                }
-                templateBox.setModel(m);
-                if (prev != null) {
-                    for (int i = 0; i < m.getSize(); i++) {
-                        if (m.getElementAt(i).sameAs(prev)) {
+                templateBox.setModel(tm);
+                if (prevTpl != null) {
+                    for (int i = 0; i < tm.getSize(); i++) {
+                        if (tm.getElementAt(i).sameAs(prevTpl)) {
                             templateBox.setSelectedIndex(i);
                             break;
                         }
                     }
                 }
+
+                DefaultComboBoxModel<String> mm = new DefaultComboBoxModel<String>();
+                for (String n : messages) {
+                    mm.addElement(n);
+                }
+                messageBox.setModel(mm);
+                updateSelectionStatus();
             });
-        }, "massprint-templates").start();
+        }, "massprint-reload");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void loadMessageTemplates() {
-        new Thread(() -> {
-            List<String> names = new ArrayList<String>();
-            try {
-                Object[][] data = new DatabaseSearch(Context.getMessage(), 500).getValuesFor("cname", "cname", "", true);
+    private void loadContactsForSelectedRule() {
+        final RuleItem rule = (RuleItem) ruleBox.getSelectedItem();
+        final int ruleId = rule == null ? -1 : rule.id;
+        Thread t = new Thread(() -> {
+            List<ContactRow> loaded = queryContacts(ruleId, true);
+            SwingUtilities.invokeLater(() -> {
+                contactModel.setRows(loaded);
+                applySearchFilter();
+                updateSelectionStatus();
+            });
+        }, "massprint-contacts");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static List<RuleItem> queryRules() {
+        List<RuleItem> items = new ArrayList<RuleItem>();
+        items.add(new RuleItem(-1, Messages.MASSPRINT_FILTER_ALL.toString()));
+        try {
+            Object[][] rows = QueryHandler.instanceOf().clone(Context.getMassprint()).select(Context.DETAILS_MASSPRINT, false);
+            if (rows != null) {
+                for (Object[] row : rows) {
+                    if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                        items.add(new RuleItem(Integer.parseInt(row[0].toString()), row[1].toString()));
+                    }
+                }
+            }
+        } catch (NodataFoundException ex) {
+            Log.Debug(MassPrintPanel.class, ex.getMessage());
+        } catch (Exception ex) {
+            Log.Debug(MassPrintPanel.class, ex);
+        }
+        return items;
+    }
+
+    private static List<ContactRow> queryContacts(int ruleId, boolean notifyOnError) {
+        List<ContactRow> loaded = new ArrayList<ContactRow>();
+        try {
+            if (ruleId < 0) {
+                Object[][] data = new DatabaseSearch(Context.getContact(), 10000)
+                        .getValuesFor("ids, cnumber, cname", "cname", "", true);
                 if (data != null) {
                     for (Object[] row : data) {
-                        if (row != null && row.length > 0 && row[0] != null) {
-                            names.add(row[0].toString());
+                        if (row != null && row.length >= 3 && row[0] != null) {
+                            int id = Integer.parseInt(row[0].toString());
+                            String num = row[1] == null ? "" : row[1].toString();
+                            String name = row[2] == null ? "" : row[2].toString();
+                            loaded.add(new ContactRow(id, num, name, false));
                         }
                     }
                 }
-            } catch (Exception ex) {
-                Log.Debug(MassPrintPanel.class, ex);
-            }
-            SwingUtilities.invokeLater(() -> {
-                DefaultComboBoxModel<String> m = new DefaultComboBoxModel<String>();
-                for (String n : names) {
-                    m.addElement(n);
+            } else {
+                MassprintRules mpr = (MassprintRules) DatabaseObject.getObject(Context.getMassprint(), ruleId);
+                ReturnValue ret = QueryHandler.instanceOf().freeSelectQuery(mpr.__getContent(), MPSecurityManager.VIEW, null);
+                int[] cols = resolveRuleColumns(ret.getFullColumnNames());
+                if (cols[0] < 0) {
+                    throw new IllegalStateException("Rule SQL must select contacts.ids (or ids).");
                 }
-                messageBox.setModel(m);
-            });
-        }, "massprint-messages").start();
+                Object[][] data = ret.getData();
+                LinkedHashMap<Integer, ContactRow> unique = new LinkedHashMap<Integer, ContactRow>();
+                if (data != null) {
+                    for (Object[] row : data) {
+                        if (row == null || cols[0] >= row.length || row[cols[0]] == null) {
+                            continue;
+                        }
+                        int id = Integer.parseInt(row[cols[0]].toString());
+                        if (!unique.containsKey(id)) {
+                            String name = cols[1] >= 0 && cols[1] < row.length && row[cols[1]] != null
+                                    ? row[cols[1]].toString() : ("#" + id);
+                            String num = cols[2] >= 0 && cols[2] < row.length && row[cols[2]] != null
+                                    ? row[cols[2]].toString() : "";
+                            unique.put(id, new ContactRow(id, num, name, false));
+                        }
+                    }
+                }
+                loaded.addAll(unique.values());
+            }
+        } catch (Exception ex) {
+            Log.Debug(MassPrintPanel.class, ex);
+            if (notifyOnError) {
+                SwingUtilities.invokeLater(() -> Notificator.raiseNotification(ex.getMessage(), true));
+            }
+        }
+        return loaded;
+    }
+
+    private static List<TemplateItem> queryTemplates() {
+        List<TemplateItem> items = new ArrayList<TemplateItem>();
+        try {
+            long groupId = User.getCurrentUser() != null ? User.getCurrentUser().__getGroupsids() : 1L;
+            Template[] tpls = TemplateHandler.getTemplatesForType(groupId, Constants.TYPE_MASSPRINT);
+            if (tpls != null) {
+                for (Template t : tpls) {
+                    if (t != null) {
+                        items.add(TemplateItem.fromDb(t));
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            Log.Debug(MassPrintPanel.class, ex);
+        }
+        return items;
+    }
+
+    private static List<String> queryMessages() {
+        List<String> names = new ArrayList<String>();
+        try {
+            Object[][] data = new DatabaseSearch(Context.getMessage(), 500).getValuesFor("cname", "cname", "", true);
+            if (data != null) {
+                for (Object[] row : data) {
+                    if (row != null && row.length > 0 && row[0] != null) {
+                        names.add(row[0].toString());
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            Log.Debug(MassPrintPanel.class, ex);
+        }
+        return names;
     }
 
     private void chooseExternalTemplate() {
