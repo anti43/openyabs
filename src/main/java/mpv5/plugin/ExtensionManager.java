@@ -1204,6 +1204,25 @@ public final class ExtensionManager {
      * @return true if a running plugin locks (finalizes) documents, e.g.
      * GoBD
      */
+    /**
+     * @return {@code true} if any installed, non-disabled plugin declares
+     * {@link YabsExtension#isGdprSensitive()} (regardless of startup order)
+     */
+    public boolean hasGdprSensitivePlugin() {
+        for (Installed i : installed) {
+            if (i.state != State.DISABLED) {
+                try {
+                    if (i.extension.isGdprSensitive()) {
+                        return true;
+                    }
+                } catch (Throwable t) {
+                    Log.Debug(ExtensionManager.class, t);
+                }
+            }
+        }
+        return false;
+    }
+
     public boolean locksDocuments() {
         return !lockedDocumentProviders.isEmpty();
     }
