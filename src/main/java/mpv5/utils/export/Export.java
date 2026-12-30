@@ -666,6 +666,7 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         final Export ex = new Export(preloadedTemplate);
         ex.putAll(hm1);
         ex.putAll(hm);
+        ex.putDataOwner(dataOwner);
         ex.setTemplate(preloadedTemplate.getExFile());
         ex.setTargetFile(f2);
         ex.waitFor();
@@ -781,6 +782,19 @@ public final class Export extends HashMap<String, Object> implements Waitable {
             part.delete();
         }
         return merged;
+    }
+
+    /**
+     * Merges the given PDF files in order into a single temporary PDF file.
+     *
+     * @param files list of PDF files to merge
+     * @return the merged temporary PDF file, or {@code null} if merging failed
+     */
+    public static File mergePdfFiles(List<File> files) {
+        if (files == null || files.isEmpty()) {
+            return null;
+        }
+        return mergeFiles(files);
     }
 
     static File mergeFiles(List<File> p) {
@@ -940,6 +954,7 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         Export ex = new Export(preloadedTemplate);
         ex.putAll(hm1);
         ex.putAll(adddata);
+        ex.putDataOwner(dataOwner);
         ex.setTemplate(preloadedTemplate.getExFile());
         ex.setTargetFile(f2);
         return ex;

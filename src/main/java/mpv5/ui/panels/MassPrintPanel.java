@@ -1,40 +1,61 @@
 /*
- * To change this template, choose Tools | Templates
- * and open the template in the editor.
- */
-
-/*
- * MassPrintUI.java
+ *  This file is part of YaBS.
  *
- * Created on 09.05.2011, 22:07:37
+ *      YaBS is free software: you can redistribute it and/or modify
+ *      it under the terms of the GNU General Public License as published by
+ *      the Free Software Foundation, either version 3 of the License, or
+ *      (at your option) any later version.
+ *
+ *      YaBS is distributed in the hope that it will be useful,
+ *      but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *      GNU General Public License for more details.
+ *
+ *      You should have received a copy of the GNU General Public License
+ *      along with YaBS.  If not, see <http://www.gnu.org/licenses/>.
  */
 package mpv5.ui.panels;
 
-import mpv5.handler.TemplateHandler;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GraphicsEnvironment;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseEvent;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
+import java.util.Set;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
-import javax.swing.DefaultListModel;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JTextPane;
-import javax.swing.JToggleButton;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.MutableAttributeSet;
-import javax.swing.text.SimpleAttributeSet;
-import javax.swing.text.StyleConstants;
-import javax.swing.text.StyledDocument;
-import javax.swing.text.StyledEditorKit;
-import javax.swing.text.rtf.RTFEditorKit;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.RowFilter;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableRowSorter;
 import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.common.DatabaseSearch;
@@ -47,711 +68,1012 @@ import mpv5.db.objects.MassprintRules;
 import mpv5.db.objects.Template;
 import mpv5.db.objects.User;
 import mpv5.globals.Constants;
-import mpv5.globals.LocalSettings;
 import mpv5.globals.Messages;
+import mpv5.handler.TemplateHandler;
 import mpv5.logging.Log;
-import mpv5.ui.dialogs.DialogForFile;
+import mpv5.ui.beans.DateChooser;
+import mpv5.ui.dialogs.Notificator;
 import mpv5.ui.dialogs.Popup;
-import mpv5.ui.menus.ListMenuItem;
-import mpv5.ui.popups.ListPopUp;
+import mpv5.ui.modern.Card;
+import mpv5.ui.modern.ModernTheme;
+import mpv5.ui.modern.PrimaryButton;
 import mpv5.usermanagement.MPSecurityManager;
+import mpv5.utils.date.DateConverter;
 import mpv5.utils.export.Export;
-import mpv5.utils.jobs.Job;
-import mpv5.utils.jobs.Waitable;
+import mpv5.utils.export.ExportProgress;
+import mpv5.utils.export.ODTFile2;
+import mpv5.utils.files.FileDirectoryHandler;
+import mpv5.utils.files.LastDirectory;
+import mpv5.utils.print.PrintJob2;
 
 /**
- *
- * @author Samsung SA11
+ * Modern serial-letter / mass-print panel.
+ * <p>
+ * Selects recipients (all contacts or via {@link MassprintRules} SQL filters
+ * plus instant search), chooses a {@link Constants#TYPE_MASSPRINT} template (or
+ * an external {@code .odt} file), fills {@code massprint.*} fields and exports
+ * a preview, a merged PDF, individual PDFs per contact, or sends the merged
+ * document straight to the printer.
  */
-public class MassPrintPanel
-        extends javax.swing.JPanel
-        implements ActionListener {
+public class MassPrintPanel extends JPanel {
 
+    private static final long serialVersionUID = 2L;
     private static MassPrintPanel me;
-    private final DefaultListModel model;
-    private static final long serialVersionUID = -4425127949239926332L;
+
+    private final ContactTableModel contactModel = new ContactTableModel();
+    private final JTable contactTable = new JTable(contactModel);
+    private final TableRowSorter<ContactTableModel> sorter = new TableRowSorter<ContactTableModel>(contactModel);
+    private final JComboBox<RuleItem> ruleBox = new JComboBox<RuleItem>();
+    private final JTextField searchField = ModernTheme.roomy(new JTextField(16));
+    private final JLabel selectionLabel = new JLabel(" ");
+
+    private final JComboBox<TemplateItem> templateBox = new JComboBox<TemplateItem>();
+    private final JComboBox<String> messageBox = new JComboBox<String>();
+    private final JTextField subjectField = ModernTheme.roomy(new JTextField());
+    private final DateChooser dateChooser = new DateChooser();
+    private final JTextArea contentArea = new JTextArea();
+
+    private final JButton previewBtn;
+    private final JButton mergedPdfBtn;
+    private final JButton splitPdfBtn;
+    private final JButton printBtn;
+
+    private final Timer searchTimer = new Timer(180, e -> applySearchFilter());
+    private boolean updatingRules;
 
     /**
-     * Singleton
-     * @return
+     * Singleton instance refreshed whenever the tab is opened.
+     *
+     * @return the shared {@link MassPrintPanel}
      */
     public static MassPrintPanel instanceOf() {
         if (me == null) {
             me = new MassPrintPanel();
         }
-        me.setContacts();
-        me.setTemplateList();
-        me.setMessageTemplateList();
+        me.reloadAll();
         return me;
     }
-    private int cursorPosition;
 
-    /** Creates new form MassPrintUI */
     public MassPrintPanel() {
-        model = new DefaultListModel();
-        initComponents();
+        super(new BorderLayout(ModernTheme.px(12), ModernTheme.px(12)));
         setName("MassPrintPanel");
+        setBackground(ModernTheme.background());
+        setBorder(ModernTheme.padding(12, 14));
+
+        previewBtn = ModernTheme.actionButton(new JButton(Messages.ACTION_PREVIEW.toString()), null);
+        mergedPdfBtn = ModernTheme.actionButton(new JButton(pdfMergedLabel()), null);
+        splitPdfBtn = ModernTheme.actionButton(new JButton(pdfSplitLabel()), null);
+        printBtn = new PrimaryButton(bundleOr("MassPrintPanel.jButton1.text", "Print"), null);
+
+        add(buildHeader(), BorderLayout.NORTH);
+        add(buildBody(), BorderLayout.CENTER);
+        updateSelectionStatus();
     }
 
-    /** This method is called from within the constructor to
-     * initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is
-     * always regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
+    private JComponent buildHeader() {
+        JLabel title = new JLabel(Messages.MASSPRINT.toString());
+        title.setFont(ModernTheme.font(9, Font.BOLD));
+        selectionLabel.setForeground(ModernTheme.muted());
 
-        jPanel3 = new javax.swing.JPanel();
-        jComboBox2 = new javax.swing.JComboBox();
-        String fontSizes[] = {"8", "10", "11", "12", "14", "16", "18",
-            "20", "24", "30", "36", "40", "48", "60", "72"};
-        for (int index = 0; index < fontSizes.length; index++) {
-            jComboBox2.addItem(fontSizes[index]);
-        }
-        jComboBox1 = new javax.swing.JComboBox();
-        try {
-            String[] fonts = GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
-            Log.Debug(this, "Ermittelte Fonts: " + fonts.length);
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, ModernTheme.px(10), 0));
+        left.setOpaque(false);
+        left.add(title);
+        left.add(selectionLabel);
 
-            for (int index = 0; index < fonts.length; index++) {
-                jComboBox1.addItem(fonts[index]);
-            }
-        } catch (Exception e) {
+        previewBtn.addActionListener(e -> runPreview());
+        mergedPdfBtn.addActionListener(e -> runMergedPdf());
+        splitPdfBtn.addActionListener(e -> runSplitPdfs());
+        printBtn.addActionListener(e -> runPrint());
 
-            Log.Debug(MassPrintPanel.class, e);
-        }
-        jToggleButton3 = new javax.swing.JToggleButton();
-        jToggleButton1 = new javax.swing.JToggleButton();
-        jToggleButton2 = new javax.swing.JToggleButton();
-        jLabel3 = new javax.swing.JLabel();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        RTF_Text = new javax.swing.JTextPane();
-        dateTo = new mpv5.ui.beans.DateChooser();
-        templates = new javax.swing.JComboBox();
-        jButton1 = new mpv5.ui.modern.PrimaryButton("", null); //the main action: blue, Shift+Enter
-        jLabel5 = new javax.swing.JLabel();
-        jButton2 = new javax.swing.JButton();
-        messageTpl = new javax.swing.JComboBox();
-        jLabel6 = new javax.swing.JLabel();
-        jLabel7 = new javax.swing.JLabel();
-        jPanel1 = new javax.swing.JPanel();
-        jScrollPane2 = new javax.swing.JScrollPane();
-        contactlist = new javax.swing.JList();
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(6), 0));
+        right.setOpaque(false);
+        right.add(previewBtn);
+        right.add(mergedPdfBtn);
+        right.add(splitPdfBtn);
+        right.add(printBtn);
 
-        setName("Form"); // NOI18N
-        setPreferredSize(new java.awt.Dimension(1004, 333));
-        setLayout(new java.awt.BorderLayout());
+        JPanel bar = new JPanel(new BorderLayout(ModernTheme.px(12), 0));
+        bar.setOpaque(false);
+        bar.add(left, BorderLayout.WEST);
+        bar.add(right, BorderLayout.EAST);
+        return bar;
+    }
 
-        java.util.ResourceBundle bundle = mpv5.i18n.LanguageManager.getBundle(); // NOI18N
-        jPanel3.setBorder(javax.swing.BorderFactory.createTitledBorder(bundle.getString("ConversationPanel.jPanel3.border.title"))); // NOI18N
-        jPanel3.setPreferredSize(new java.awt.Dimension(818, 333));
+    private JComponent buildBody() {
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildRecipientsCard(), buildLetterCard());
+        split.setOpaque(false);
+        split.setBorder(null);
+        split.setResizeWeight(0.36);
+        split.setDividerLocation(ModernTheme.px(360));
+        split.setContinuousLayout(true);
+        return split;
+    }
 
-        jComboBox2.setName("jComboBox2"); // NOI18N
-        jComboBox2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jComboBox2ActionPerformed(evt);
+    private JComponent buildRecipientsCard() {
+        Card card = new Card(bundleOr("MassPrintPanel.jPanel1.border.title_1", "Contacts"));
+
+        ModernTheme.roomyCombo(ruleBox);
+        ruleBox.addActionListener(e -> {
+            if (!updatingRules) {
+                loadContactsForSelectedRule();
             }
         });
+        card.row(Card.field(Messages.MASSPRINT_FILTER.toString(), ruleBox));
 
-        jComboBox1.setName("jComboBox1"); // NOI18N
-        jComboBox1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jComboBox1ActionPerformed(evt);
+        searchField.putClientProperty("JTextField.placeholderText", Messages.SEARCH_CONTACT.toString());
+        searchTimer.setRepeats(false);
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                searchTimer.restart();
             }
-        });
-
-        jToggleButton3.setFont(jToggleButton3.getFont());
-        jToggleButton3.setText(bundle.getString("ConversationPanel.jToggleButton3.text")); // NOI18N
-        jToggleButton3.setName("jToggleButton3"); // NOI18N
-        jToggleButton3.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jToggleButton3ActionPerformed(evt);
-            }
-        });
-
-        jToggleButton1.setFont(new java.awt.Font("Tahoma", 1, 11));
-        jToggleButton1.setText(bundle.getString("ConversationPanel.jToggleButton1.text")); // NOI18N
-        jToggleButton1.setName("jToggleButton1"); // NOI18N
-        jToggleButton1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jToggleButton1ActionPerformed(evt);
-            }
-        });
-
-        jToggleButton2.setFont(new java.awt.Font("Tahoma", 2, 11));
-        jToggleButton2.setText(bundle.getString("ConversationPanel.jToggleButton2.text")); // NOI18N
-        jToggleButton2.setName("jToggleButton2"); // NOI18N
-        jToggleButton2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jToggleButton2ActionPerformed(evt);
-            }
-        });
-
-        jLabel3.setText(bundle.getString("ConversationPanel.jLabel3.text")); // NOI18N
-        jLabel3.setName("jLabel3"); // NOI18N
-
-        jScrollPane1.setName("jScrollPane1"); // NOI18N
-
-        RTF_Text.setDocument(new javax.swing.text.rtf.RTFEditorKit().createDefaultDocument());
-        RTF_Text.setEditorKit(new javax.swing.text.rtf.RTFEditorKit());
-        RTF_Text.setFont(Font.decode(LocalSettings.getProperty(LocalSettings.DEFAULT_FONT)).deriveFont(Font.PLAIN, 11));
-        RTF_Text.setName("RTF_Text"); // NOI18N
-        RTF_Text.addCaretListener(new javax.swing.event.CaretListener() {
-            public void caretUpdate(javax.swing.event.CaretEvent evt) {
-                RTF_TextCaretUpdate(evt);
-            }
-        });
-        jScrollPane1.setViewportView(RTF_Text);
-
-        dateTo.setMaximumSize(new java.awt.Dimension(32767, 20));
-        dateTo.setMinimumSize(new java.awt.Dimension(120, 20));
-        dateTo.setName("dateTo"); // NOI18N
-        dateTo.setPreferredSize(new java.awt.Dimension(150, 20));
-
-        templates.setModel(new DefaultComboBoxModel());
-        templates.setName("templates"); // NOI18N
-
-        jButton1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/32/bright_printer.png"))); // NOI18N
-        jButton1.setText(bundle.getString("MassPrintPanel.jButton1.text")); // NOI18N
-        jButton1.setName("jButton1"); // NOI18N
-        jButton1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton1ActionPerformed(evt);
-            }
-        });
-
-        jLabel5.setText(bundle.getString("ConversationPanel.jLabel3.text")); // NOI18N
-        jLabel5.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        jLabel5.setName("jLabel5"); // NOI18N
-
-        jButton2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/32/acroread.png"))); // NOI18N
-        jButton2.setText(bundle.getString("MassPrintPanel.jButton2.text_1")); // NOI18N
-        jButton2.setName("jButton2"); // NOI18N
-        jButton2.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton2ActionPerformed(evt);
-            }
-        });
-
-        messageTpl.setModel(new DefaultComboBoxModel());
-        messageTpl.setName("messageTpl"); // NOI18N
-        messageTpl.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                messageTplActionPerformed(evt);
-            }
-        });
-
-        jLabel6.setText(bundle.getString("MassPrintPanel.jLabel6.text")); // NOI18N
-        jLabel6.setName("jLabel6"); // NOI18N
-
-        jLabel7.setText(bundle.getString("MassPrintPanel.jLabel7.text")); // NOI18N
-        jLabel7.setName("jLabel7"); // NOI18N
-
-        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
-        jPanel3.setLayout(jPanel3Layout);
-        jPanel3Layout.setHorizontalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel3Layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE)
-                    .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel3Layout.createSequentialGroup()
-                                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                                    .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(templates, javax.swing.GroupLayout.Alignment.LEADING, 0, 183, Short.MAX_VALUE))
-                                .addGap(18, 18, 18)
-                                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                    .addComponent(messageTpl, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                    .addComponent(jLabel7, javax.swing.GroupLayout.DEFAULT_SIZE, 210, Short.MAX_VALUE))
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 178, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 190, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED))
-                            .addGroup(jPanel3Layout.createSequentialGroup()
-                                .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, 295, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jComboBox2, javax.swing.GroupLayout.PREFERRED_SIZE, 63, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(7, 7, 7)
-                                .addComponent(jToggleButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 68, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(2, 2, 2)
-                                .addComponent(jToggleButton2)
-                                .addGap(5, 5, 5)
-                                .addComponent(jToggleButton3)
-                                .addGap(22, 22, 22)
-                                .addComponent(jLabel3)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                                .addComponent(dateTo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addGap(10, 10, 10))
-                    .addComponent(jLabel5, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE)))
-        );
-        jPanel3Layout.setVerticalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel3Layout.createSequentialGroup()
-                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                            .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel7, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                            .addComponent(templates, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(messageTpl, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addComponent(jButton2, javax.swing.GroupLayout.Alignment.CENTER, javax.swing.GroupLayout.DEFAULT_SIZE, 46, Short.MAX_VALUE)
-                    .addComponent(jButton1, javax.swing.GroupLayout.Alignment.CENTER, javax.swing.GroupLayout.DEFAULT_SIZE, 45, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                    .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jComboBox2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jToggleButton1)
-                    .addComponent(jToggleButton2)
-                    .addComponent(jToggleButton3)
-                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(dateTo, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 232, Short.MAX_VALUE))
-        );
-
-        add(jPanel3, java.awt.BorderLayout.CENTER);
-
-        jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder(bundle.getString("MassPrintPanel.jPanel1.border.title_1"))); // NOI18N
-        jPanel1.setPreferredSize(new java.awt.Dimension(170, 333));
-
-        jScrollPane2.setName("jScrollPane2"); // NOI18N
-
-        contactlist.setModel(model);
-        contactlist.setToolTipText(bundle.getString("MassPrintPanel.contactlist.toolTipText_1")); // NOI18N
-        contactlist.setName("contactlist"); // NOI18N
-        contactlist.setSelectionBackground(java.awt.Color.green);
-        contactlist.setSelectionForeground(java.awt.Color.black);
-        contactlist.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                contactlistMouseReleased(evt);
-            }
-        });
-        jScrollPane2.setViewportView(contactlist);
-
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 158, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 349, Short.MAX_VALUE)
-        );
-
-        add(jPanel1, java.awt.BorderLayout.WEST);
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void jToggleButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jToggleButton1ActionPerformed
-        JToggleButton btn = (JToggleButton) evt.getSource();
-        RTFEditorKit kit = (RTFEditorKit) RTF_Text.getEditorKit();
-        MutableAttributeSet attr = kit.getInputAttributes();
-        boolean bold = (StyleConstants.isBold(attr)) ? false : true;
-        btn.setSelected(bold);
-        SimpleAttributeSet sas = new SimpleAttributeSet();
-        StyleConstants.setBold(sas, bold);
-        RTF_Text.setCharacterAttributes(sas, false);
-    }//GEN-LAST:event_jToggleButton1ActionPerformed
-
-    private void jToggleButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jToggleButton2ActionPerformed
-        JToggleButton btn = (JToggleButton) evt.getSource();
-        RTFEditorKit kit = (RTFEditorKit) RTF_Text.getEditorKit();
-        MutableAttributeSet attr = kit.getInputAttributes();
-        boolean italic = (StyleConstants.isItalic(attr)) ? false : true;
-        btn.setSelected(italic);
-        SimpleAttributeSet sas = new SimpleAttributeSet();
-        StyleConstants.setItalic(sas, italic);
-        RTF_Text.setCharacterAttributes(sas, false);
-    }//GEN-LAST:event_jToggleButton2ActionPerformed
-
-    private void jToggleButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jToggleButton3ActionPerformed
-        JToggleButton btn = (JToggleButton) evt.getSource();
-        RTFEditorKit kit = (RTFEditorKit) RTF_Text.getEditorKit();
-        MutableAttributeSet attr = kit.getInputAttributes();
-        boolean under = (StyleConstants.isUnderline(attr)) ? false : true;
-        btn.setSelected(under);
-        SimpleAttributeSet sas = new SimpleAttributeSet();
-        StyleConstants.setUnderline(sas, under);
-        RTF_Text.setCharacterAttributes(sas, false);
-    }//GEN-LAST:event_jToggleButton3ActionPerformed
-
-    private void RTF_TextCaretUpdate(javax.swing.event.CaretEvent evt) {//GEN-FIRST:event_RTF_TextCaretUpdate
-        JTextPane text = (JTextPane) evt.getSource();
-        StyledDocument doc = text.getStyledDocument();
-        if (doc.getLength() > 0) {
-            Boolean isBold = null;
-            Boolean isItalic = null;
-            Boolean isUnderline = null;
-            Boolean tmp = null;
-            String fontFamily = null;
-            int fontSize = 8;
-            cursorPosition = evt.getDot();
-            for (int i = evt.getMark(); i < cursorPosition; i++) {
-                AttributeSet atts = doc.getCharacterElement(i).getAttributes();
-                tmp = StyleConstants.isBold(atts);
-                if (isBold == null) {
-                    isBold = tmp;
-                } else if (tmp.equals(isBold) == false) {
-                    isBold = false;
-                }
-                tmp = StyleConstants.isItalic(atts);
-                if (isItalic == null) {
-                    isItalic = tmp;
-                } else if (tmp.equals(isItalic) == false) {
-                    isItalic = false;
-                }
-                tmp = StyleConstants.isUnderline(atts);
-                if (isUnderline == null) {
-                    isUnderline = tmp;
-                } else if (tmp.equals(isUnderline) == false) {
-                    isUnderline = false;
-                }
-                fontFamily = StyleConstants.getFontFamily(atts);
-                fontSize = StyleConstants.getFontSize(atts);
-            }
-            if (isBold == null && isItalic == null && isUnderline == null) {
-                AttributeSet atts = doc.getCharacterElement(evt.getDot() - 1).getAttributes();
-                isBold = StyleConstants.isBold(atts);
-                isItalic = StyleConstants.isItalic(atts);
-                isUnderline = StyleConstants.isUnderline(atts);
-            }
-            if (fontFamily == null || fontSize == 8) {
-                AttributeSet atts = doc.getCharacterElement(evt.getDot() - 1).getAttributes();
-                fontFamily = StyleConstants.getFontFamily(atts);
-                fontSize = StyleConstants.getFontSize(atts);
-            }
-            jToggleButton1.setSelected(isBold);
-            jToggleButton2.setSelected(isItalic);
-            jToggleButton3.setSelected(isUnderline);
-            jComboBox1.setSelectedItem(fontFamily);
-            jComboBox2.setSelectedItem(String.valueOf(fontSize));
-        }
-    }//GEN-LAST:event_RTF_TextCaretUpdate
-
-    private void jComboBox1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox1ActionPerformed
-        JComboBox comboBox = (JComboBox) evt.getSource();
-        javax.swing.text.StyledEditorKit.FontFamilyAction action = new StyledEditorKit.FontFamilyAction("yyy", comboBox.getSelectedItem().toString());
-        action.actionPerformed(new ActionEvent(comboBox, ActionEvent.ACTION_PERFORMED, "yyy"));
-    }//GEN-LAST:event_jComboBox1ActionPerformed
-
-    private void jComboBox2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBox2ActionPerformed
-        JComboBox comboBox = (JComboBox) evt.getSource();
-        javax.swing.text.StyledEditorKit.FontSizeAction action = new StyledEditorKit.FontSizeAction("xxx", Integer.parseInt(comboBox.getSelectedItem().toString()));
-        action.actionPerformed(new ActionEvent(comboBox, ActionEvent.ACTION_PERFORMED, "xxx"));
-    }//GEN-LAST:event_jComboBox2ActionPerformed
-
-    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        Runnable runnable = new Runnable() {
 
             @Override
-            public void run() {
-                Object[] sel = contactlist.getSelectedValuesList().toArray();
-                Template tpl = (Template) templates.getSelectedItem();
-                HashMap<String, Object> hm1;
-                List<File> files = new ArrayList<File>();
-                File f;
-                if (tpl != null) {
-                    for (int o = 0; o < sel.length; o++) {
-                        try {
-                            Contact cont = (Contact) (Contact.getObject(Context.getContact(), ((IdItem) sel[o]).getId()));
-                            hm1 = new HashMap<String, Object>();
-                            hm1 = me.ReplaceVariablesInContent(hm1, cont);
-                            f = Export.print2(TemplateHandler.loadTemplate(tpl),
-                                    cont, hm1);
-                            files.add(f);
-                            mpv5.YabsViewProxy.instance().getProgressbar().setValue((100 / sel.length) * (o + 1));
-                            mpv5.YabsViewProxy.instance().getProgressbar().setString(cont.__getCname());
-                            mpv5.YabsViewProxy.instance().getProgressbar().setStringPainted(true);
-                        } catch (NodataFoundException e) {
-                            Log.Debug(this, e);
+            public void removeUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                searchTimer.restart();
+            }
+        });
+
+        JButton selectAll = ModernTheme.actionButton(new JButton(isGerman() ? "Alle" : "All"), null);
+        selectAll.addActionListener(e -> setVisibleSelected(true));
+        JButton selectNone = ModernTheme.actionButton(new JButton(isGerman() ? "Keine" : "None"), null);
+        selectNone.addActionListener(e -> setVisibleSelected(false));
+
+        JPanel filterTools = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        filterTools.setOpaque(false);
+        filterTools.add(searchField, BorderLayout.CENTER);
+        JPanel selBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(4), 0));
+        selBtns.setOpaque(false);
+        selBtns.add(selectAll);
+        selBtns.add(selectNone);
+        filterTools.add(selBtns, BorderLayout.EAST);
+        card.addFull(filterTools);
+
+        ModernTheme.style(contactTable);
+        contactTable.setRowSorter(sorter);
+        contactTable.getTableHeader().setReorderingAllowed(false);
+        contactTable.getColumnModel().getColumn(0).setMaxWidth(ModernTheme.px(36));
+        contactTable.getColumnModel().getColumn(0).setPreferredWidth(ModernTheme.px(36));
+        contactTable.getColumnModel().getColumn(1).setPreferredWidth(ModernTheme.px(90));
+        contactTable.getColumnModel().getColumn(2).setPreferredWidth(ModernTheme.px(210));
+        contactModel.addTableModelListener(e -> updateSelectionStatus());
+
+        JScrollPane sp = new JScrollPane(contactTable);
+        sp.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        card.addFull(sp, 1);
+        return card;
+    }
+
+    private JComponent buildLetterCard() {
+        Card card = new Card(Messages.TYPE_MASSPRINT.toString());
+
+        ModernTheme.roomyCombo(templateBox);
+        templateBox.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof TemplateItem) {
+                    setText(((TemplateItem) value).displayName());
+                }
+                return this;
+            }
+        });
+
+        JButton chooseFileBtn = ModernTheme.actionButton(new JButton(isGerman() ? ".odt wählen…" : "Choose .odt…"), null);
+        chooseFileBtn.addActionListener(e -> chooseExternalTemplate());
+        JButton refreshBtn = ModernTheme.actionButton(new JButton(isGerman() ? "Aktualisieren" : "Refresh"), null);
+        refreshBtn.addActionListener(e -> reloadAll());
+
+        JPanel tplRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        tplRow.setOpaque(false);
+        tplRow.add(templateBox, BorderLayout.CENTER);
+        JPanel tplBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, ModernTheme.px(4), 0));
+        tplBtns.setOpaque(false);
+        tplBtns.add(chooseFileBtn);
+        tplBtns.add(refreshBtn);
+        tplRow.add(tplBtns, BorderLayout.EAST);
+
+        card.row(Card.field(bundleOr("MassPrintPanel.jLabel6.text", "Print-Template"), tplRow));
+
+        dateChooser.setPreferredSize(new Dimension(ModernTheme.px(150), ModernTheme.px(30)));
+        card.row(
+                Card.field(isGerman() ? "Betreff (<massprint.cname>)" : "Subject (<massprint.cname>)", subjectField, 1.0),
+                Card.field(Messages.LIST_COL_DATE.toString(), dateChooser, 0.0)
+        );
+
+        ModernTheme.roomyCombo(messageBox);
+        JButton insertMsgBtn = ModernTheme.actionButton(new JButton(isGerman() ? "Einfügen" : "Insert"), null);
+        insertMsgBtn.addActionListener(e -> insertSelectedMessageTemplate());
+        JPanel msgRow = new JPanel(new BorderLayout(ModernTheme.px(6), 0));
+        msgRow.setOpaque(false);
+        msgRow.add(messageBox, BorderLayout.CENTER);
+        msgRow.add(insertMsgBtn, BorderLayout.EAST);
+        card.row(Card.field(bundleOr("MassPrintPanel.jLabel7.text", "Message-Template"), msgRow));
+
+        contentArea.setLineWrap(true);
+        contentArea.setWrapStyleWord(true);
+        contentArea.setFont(ModernTheme.font(0, Font.PLAIN));
+        contentArea.setBorder(ModernTheme.padding(8, 10));
+        JScrollPane contentScroll = new JScrollPane(contentArea);
+        contentScroll.setBorder(BorderFactory.createLineBorder(ModernTheme.border()));
+        card.addFull(contentScroll, 1);
+
+        JLabel hint = new JLabel(isGerman()
+                ? "Vorlagenfelder: <massprint.cname>, <massprint.dateadded>, <massprint.intro>, <massprint.gender>, <massprint.content>, <contact.*>, <companyinfo.*>"
+                : "Template fields: <massprint.cname>, <massprint.dateadded>, <massprint.intro>, <massprint.gender>, <massprint.content>, <contact.*>, <companyinfo.*>");
+        hint.setForeground(ModernTheme.muted());
+        hint.setFont(ModernTheme.font(-1, Font.PLAIN));
+        card.addFull(hint);
+
+        return card;
+    }
+
+    // ------------------------------------------------------------------ data loading
+    public void reloadAll() {
+        loadRules();
+        loadTemplates();
+        loadMessageTemplates();
+    }
+
+    private void loadRules() {
+        new Thread(() -> {
+            List<RuleItem> items = new ArrayList<RuleItem>();
+            items.add(new RuleItem(-1, Messages.MASSPRINT_FILTER_ALL.toString()));
+            try {
+                Object[][] rows = QueryHandler.instanceOf().clone(Context.getMassprint()).select(Context.DETAILS_MASSPRINT, false);
+                if (rows != null) {
+                    for (Object[] row : rows) {
+                        if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
+                            items.add(new RuleItem(Integer.parseInt(row[0].toString()), row[1].toString()));
+                        }
+                    }
+                }
+            } catch (NodataFoundException ex) {
+                Log.Debug(MassPrintPanel.class, ex.getMessage());
+            } catch (Exception ex) {
+                Log.Debug(MassPrintPanel.class, ex);
+            }
+            SwingUtilities.invokeLater(() -> {
+                RuleItem prev = (RuleItem) ruleBox.getSelectedItem();
+                updatingRules = true;
+                try {
+                    DefaultComboBoxModel<RuleItem> m = new DefaultComboBoxModel<RuleItem>();
+                    for (RuleItem it : items) {
+                        m.addElement(it);
+                    }
+                    ruleBox.setModel(m);
+                    if (prev != null) {
+                        for (int i = 0; i < m.getSize(); i++) {
+                            if (m.getElementAt(i).id == prev.id) {
+                                ruleBox.setSelectedIndex(i);
+                                break;
+                            }
+                        }
+                    }
+                } finally {
+                    updatingRules = false;
+                }
+                loadContactsForSelectedRule();
+            });
+        }, "massprint-rules").start();
+    }
+
+    private void loadContactsForSelectedRule() {
+        final RuleItem rule = (RuleItem) ruleBox.getSelectedItem();
+        final int ruleId = rule == null ? -1 : rule.id;
+        new Thread(() -> {
+            List<ContactRow> loaded = new ArrayList<ContactRow>();
+            try {
+                if (ruleId < 0) {
+                    Object[][] data = new DatabaseSearch(Context.getContact(), 10000)
+                            .getValuesFor("ids, cnumber, cname", "cname", "", true);
+                    if (data != null) {
+                        for (Object[] row : data) {
+                            if (row != null && row.length >= 3 && row[0] != null) {
+                                int id = Integer.parseInt(row[0].toString());
+                                String num = row[1] == null ? "" : row[1].toString();
+                                String name = row[2] == null ? "" : row[2].toString();
+                                loaded.add(new ContactRow(id, num, name, false));
+                            }
                         }
                     }
                 } else {
-                    Popup.error(MassPrintPanel.instanceOf(), Messages.NO_TEMPLATE_DEFINDED.toString());
-                }
-
-
-                if (!files.isEmpty()) {
-                    try {
-                        Export.print3(files, tpl.__getPrinter());
-                    } catch (Exception ex1) {
-                        Log.Debug(ex1);
+                    MassprintRules mpr = (MassprintRules) DatabaseObject.getObject(Context.getMassprint(), ruleId);
+                    ReturnValue ret = QueryHandler.instanceOf().freeSelectQuery(mpr.__getContent(), MPSecurityManager.VIEW, null);
+                    int[] cols = resolveRuleColumns(ret.getFullColumnNames());
+                    if (cols[0] < 0) {
+                        throw new IllegalStateException("Rule SQL must select contacts.ids (or ids).");
                     }
+                    Object[][] data = ret.getData();
+                    LinkedHashMap<Integer, ContactRow> unique = new LinkedHashMap<Integer, ContactRow>();
+                    if (data != null) {
+                        for (Object[] row : data) {
+                            if (row == null || cols[0] >= row.length || row[cols[0]] == null) {
+                                continue;
+                            }
+                            int id = Integer.parseInt(row[cols[0]].toString());
+                            if (!unique.containsKey(id)) {
+                                String name = cols[1] >= 0 && cols[1] < row.length && row[cols[1]] != null
+                                        ? row[cols[1]].toString() : ("#" + id);
+                                String num = cols[2] >= 0 && cols[2] < row.length && row[cols[2]] != null
+                                        ? row[cols[2]].toString() : "";
+                                unique.put(id, new ContactRow(id, num, name, false));
+                            }
+                        }
+                    }
+                    loaded.addAll(unique.values());
                 }
+            } catch (Exception ex) {
+                Log.Debug(MassPrintPanel.class, ex);
+                SwingUtilities.invokeLater(() -> Notificator.raiseNotification(ex.getMessage(), true));
             }
-        };
-        mpv5.utils.export.ExportProgress.background(Messages.MASSPRINT.toString(), () -> {
-            runnable.run();
-            return null;
-        }, null);
-    }//GEN-LAST:event_jButton1ActionPerformed
+            SwingUtilities.invokeLater(() -> {
+                contactModel.setRows(loaded);
+                applySearchFilter();
+                updateSelectionStatus();
+            });
+        }, "massprint-contacts").start();
+    }
 
-    private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        final Object[] sel = contactlist.getSelectedValuesList().toArray();
-        final Template tpl = (Template) templates.getSelectedItem();
-        if (tpl == null) {
-            Popup.error(this, Messages.NO_TEMPLATE_DEFINDED.toString());
-            return;
-        }
-        if (sel.length == 0) {
-            return;
-        }
-        //the configured folder for documents, else the folder chosen last
-        File dir = mpv5.utils.files.LastDirectory.configuredBaseDir();
-        final DialogForFile d = new DialogForFile(DialogForFile.DIRECTORIES_ONLY,
-                dir != null ? dir : mpv5.utils.files.LastDirectory.get());
-        //the form fields (scripts) of every contact, then the PDFs: in the background, with a progress
-        mpv5.utils.export.ExportProgress.execute(Messages.MASSPRINT + " (" + sel.length + ")", null, () -> {
-            List<Waitable> files = new ArrayList<Waitable>();
-            for (int o = 0; o < sel.length; o++) {
-                try {
-                    Contact cont = (Contact) (Contact.getObject(Context.getContact(), ((IdItem) sel[o]).getId()));
-                    mpv5.utils.export.ExportProgress.step(Messages.EXPORT_STEP_FIELDS + ": " + cont.__getCname());
-                    HashMap<String, Object> hm1 = new HashMap<String, Object>();
-                    hm1 = this.ReplaceVariablesInContent(hm1, cont);
-                    files.add(Export.createFile(cont.__getCname(),
-                            TemplateHandler.loadTemplate(tpl),
-                            cont,
-                            hm1));
-                } catch (NodataFoundException ex) {
-                    Log.Debug(this, ex);
-                }
-            }
-            return files.isEmpty() ? null : new Job(files, d, files.size() + " PDF " + Messages.SAVED);
-        }, Messages.EXPORT_STEP_SAVE);
-    }//GEN-LAST:event_jButton2ActionPerformed
-
-    private void messageTplActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_messageTplActionPerformed
-        if (evt.getModifiers() == 16) {
+    private void loadTemplates() {
+        new Thread(() -> {
+            List<TemplateItem> items = new ArrayList<TemplateItem>();
             try {
-                String cn = (String) messageTpl.getSelectedItem();
-                MailMessage msg = (MailMessage) (MailMessage.getObject(Context.getMessage(), cn));
-                StyledDocument doc = RTF_Text.getStyledDocument();
-                doc.insertString(cursorPosition, msg.__getDescription(), null);
-            } catch (BadLocationException ex) {
-                Log.Debug(this, ex);
-            } catch (NodataFoundException ex) {
-                Log.Debug(this, ex);
-            }
-        }
-    }//GEN-LAST:event_messageTplActionPerformed
-
-    private void contactlistMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_contactlistMouseReleased
-        if (evt.isPopupTrigger()) {
-            showMenu(evt);
-        }
-    }//GEN-LAST:event_contactlistMouseReleased
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JTextPane RTF_Text;
-    private javax.swing.JList contactlist;
-    private mpv5.ui.beans.DateChooser dateTo;
-    private javax.swing.JButton jButton1;
-    private javax.swing.JButton jButton2;
-    private javax.swing.JComboBox jComboBox1;
-    private javax.swing.JComboBox jComboBox2;
-    private javax.swing.JLabel jLabel3;
-    private javax.swing.JLabel jLabel5;
-    private javax.swing.JLabel jLabel6;
-    private javax.swing.JLabel jLabel7;
-    private javax.swing.JPanel jPanel1;
-    private javax.swing.JPanel jPanel3;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JToggleButton jToggleButton1;
-    private javax.swing.JToggleButton jToggleButton2;
-    private javax.swing.JToggleButton jToggleButton3;
-    private javax.swing.JComboBox messageTpl;
-    private javax.swing.JComboBox templates;
-    // End of variables declaration//GEN-END:variables
-
-    private void setContacts() {
-        Runnable runnable = new Runnable() {
-
-            @Override
-            public void run() {
-                Object[][] data1 = null;
-                data1 = new DatabaseSearch(Context.getContact(), 200).getValuesFor("ids, cname", "cname", "", true);
-                model.clear();
-                for (int i = 0; i < data1.length; i++) {
-                    model.addElement(new IdItem(Integer.parseInt(data1[i][0].toString()), data1[i][1].toString()));
+                long groupId = User.getCurrentUser() != null ? User.getCurrentUser().__getGroupsids() : 1L;
+                Template[] tpls = TemplateHandler.getTemplatesForType(groupId, Constants.TYPE_MASSPRINT);
+                if (tpls != null) {
+                    for (Template t : tpls) {
+                        if (t != null) {
+                            items.add(TemplateItem.fromDb(t));
+                        }
+                    }
                 }
+            } catch (Exception ex) {
+                Log.Debug(MassPrintPanel.class, ex);
             }
-        };
-        new Thread(runnable).start();
+            SwingUtilities.invokeLater(() -> {
+                TemplateItem prev = (TemplateItem) templateBox.getSelectedItem();
+                DefaultComboBoxModel<TemplateItem> m = new DefaultComboBoxModel<TemplateItem>();
+                for (TemplateItem it : items) {
+                    m.addElement(it);
+                }
+                if (prev != null && prev.externalFile != null && prev.externalFile.isFile()) {
+                    m.addElement(prev);
+                }
+                templateBox.setModel(m);
+                if (prev != null) {
+                    for (int i = 0; i < m.getSize(); i++) {
+                        if (m.getElementAt(i).sameAs(prev)) {
+                            templateBox.setSelectedIndex(i);
+                            break;
+                        }
+                    }
+                }
+            });
+        }, "massprint-templates").start();
     }
 
-    private void showMenu(MouseEvent evt) {
+    private void loadMessageTemplates() {
+        new Thread(() -> {
+            List<String> names = new ArrayList<String>();
+            try {
+                Object[][] data = new DatabaseSearch(Context.getMessage(), 500).getValuesFor("cname", "cname", "", true);
+                if (data != null) {
+                    for (Object[] row : data) {
+                        if (row != null && row.length > 0 && row[0] != null) {
+                            names.add(row[0].toString());
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                Log.Debug(MassPrintPanel.class, ex);
+            }
+            SwingUtilities.invokeLater(() -> {
+                DefaultComboBoxModel<String> m = new DefaultComboBoxModel<String>();
+                for (String n : names) {
+                    m.addElement(n);
+                }
+                messageBox.setModel(m);
+            });
+        }, "massprint-messages").start();
+    }
+
+    private void chooseExternalTemplate() {
+        JFileChooser fc = new JFileChooser(LastDirectory.get());
+        fc.setFileFilter(new FileNameExtensionFilter("OpenDocument Text (*.odt)", "odt"));
+        if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = fc.getSelectedFile();
+        if (file == null || !file.isFile()) {
+            return;
+        }
+        LastDirectory.set(file.getParentFile());
+        TemplateItem item = TemplateItem.fromFile(file);
+        DefaultComboBoxModel<TemplateItem> m = (DefaultComboBoxModel<TemplateItem>) templateBox.getModel();
+        m.addElement(item);
+        templateBox.setSelectedItem(item);
+    }
+
+    private void insertSelectedMessageTemplate() {
+        Object sel = messageBox.getSelectedItem();
+        if (sel == null) {
+            return;
+        }
+        String name = sel.toString();
         try {
-            Object[][] d = QueryHandler.instanceOf().clone(Context.getMassprint()).select(Context.DETAILS_MASSPRINT, false);
-            String[][] rules = new String[d.length + 1][2];
-            ActionListener[] act = new ActionListener[d.length + 1];
-            rules[0][0] = Messages.MASSPRINT_FILTER_ALL.toString();
-            rules[0][1] = "999999";
-            act[0] = this;
-
-            for (int i = 0; i < d.length; i++) {
-                rules[i + 1][0] = d[i][1].toString();
-                rules[i + 1][1] = d[i][0].toString();
-                act[i + 1] = this;
+            MailMessage msg = (MailMessage) MailMessage.getObject(Context.getMessage(), name);
+            String body = msg.__getDescription();
+            if (body != null && !body.isEmpty()) {
+                int pos = Math.max(0, Math.min(contentArea.getCaretPosition(), contentArea.getDocument().getLength()));
+                contentArea.insert(body, pos);
+                contentArea.requestFocusInWindow();
             }
-            new ListPopUp(contactlist, rules, act);
         } catch (NodataFoundException ex) {
-            Log.Debug(this, ex);
+            Log.Debug(MassPrintPanel.class, ex);
         }
     }
 
-    private void setTemplateList() {
-        Runnable runnable = new Runnable() {
-
-            @Override
-            public void run() {
-                DefaultComboBoxModel mdl = (DefaultComboBoxModel) templates.getModel();
-                Template[] tpl = TemplateHandler.getTemplatesForType(User.getCurrentUser().__getGroupsids(), Constants.TYPE_MASSPRINT);
-                mdl.removeAllElements();
-                for (int i = 0; i < tpl.length; i++) {
-                    mdl.addElement(tpl[i]);
-                    TemplateHandler.loadTemplate(tpl[i]);
-                }
-            }
-        };
-        new Thread(runnable).start();
-    }
-
-    private HashMap<String, Object> ReplaceVariablesInContent(HashMap<String, Object> hm1, Contact cont) {
-        String rtf = serialize();
-        hm1.put("massprint.cname", "");
-        hm1.put("massprint.addedby", User.getCurrentUser().getName());
-        hm1.put("massprint.dateadded", dateTo.getDate());
-        if (cont.__getisMale()) {
-            hm1.put("massprint.gender",
-                    Messages.CONTACT_TYPE_MALE.toString());
-            hm1.put("massprint.intro",
-                    Messages.CONTACT_INTRO_MALE.toString());
+    private void applySearchFilter() {
+        final String q = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) {
+            sorter.setRowFilter(null);
         } else {
-            hm1.put("massprint.gender",
-                    Messages.CONTACT_TYPE_FEMALE.toString());
-            hm1.put("massprint.intro",
-                    Messages.CONTACT_INTRO_FEMALE.toString());
+            sorter.setRowFilter(new RowFilter<ContactTableModel, Integer>() {
+                @Override
+                public boolean include(Entry<? extends ContactTableModel, ? extends Integer> entry) {
+                    ContactRow row = contactModel.rows.get(entry.getIdentifier());
+                    return row.number.toLowerCase(Locale.ROOT).contains(q)
+                            || row.name.toLowerCase(Locale.ROOT).contains(q);
+                }
+            });
         }
-        //the text as written (was the RTF source "{\\rtf1\\ansi ..." in the letters); the RTF stays available
-        String text = rtf;
-        try {
-            text = RTF_Text.getDocument().getText(0, RTF_Text.getDocument().getLength());
-        } catch (BadLocationException ex) {
-            Log.Debug(this, ex);
-        }
-        hm1.put("massprint.content", text);
-        hm1.put("massprint.rtf", rtf);
-        return hm1;
+        updateSelectionStatus();
     }
 
-    private String serialize() {
-        ByteArrayOutputStream out;
-        RTFEditorKit kit = (RTFEditorKit) RTF_Text.getEditorKit();
-        StyledDocument doc = RTF_Text.getStyledDocument();
-        out = new ByteArrayOutputStream();
-        try {
-            kit.write(out,
-                    doc,
-                    0,
-                    doc.getLength());
-        } catch (BadLocationException ex) {
-            Log.Debug(this,
-                    ex.toString());
-        } catch (IOException ex) {
-            Log.Debug(this,
-                    ex.toString());
+    private void setVisibleSelected(boolean selected) {
+        for (int vr = 0; vr < contactTable.getRowCount(); vr++) {
+            int mr = contactTable.convertRowIndexToModel(vr);
+            contactModel.rows.get(mr).selected = selected;
         }
-        String str = null;
-
-        str = out.toString();
-        str = str.replaceAll("[\r\n]+",
-                " ");
-        str = str.replaceAll("  ",
-                " ");
-        return str;
+        contactModel.fireTableDataChanged();
+        updateSelectionStatus();
     }
 
-    private void setMessageTemplateList() {
-        Runnable runnable = new Runnable() {
+    private void updateSelectionStatus() {
+        int total = contactModel.rows.size();
+        int selected = contactModel.selectedIds().size();
+        selectionLabel.setText(isGerman()
+                ? selected + " / " + total + " ausgewählt"
+                : selected + " / " + total + " selected");
+        boolean hasSelection = selected > 0;
+        previewBtn.setEnabled(hasSelection);
+        mergedPdfBtn.setEnabled(hasSelection);
+        splitPdfBtn.setEnabled(hasSelection);
+        printBtn.setEnabled(hasSelection);
+    }
 
-            @Override
-            public void run() {
-                DefaultComboBoxModel mdl = (DefaultComboBoxModel) messageTpl.getModel();
-                Object[][] data1 = null;
-                data1 = new DatabaseSearch(Context.getMessage(), 200).getValuesFor("cname", "cname", "", true);
-                mdl.removeAllElements();
-                for (int i = 0; i < data1.length; i++) {
-                    mdl.addElement((String) data1[i][0]);
+    // ------------------------------------------------------------------ export / print actions
+    private void runPreview() {
+        List<Integer> ids = contactModel.selectedIds();
+        TemplateItem tplItem = (TemplateItem) templateBox.getSelectedItem();
+        if (!validateInputs(ids, tplItem)) {
+            return;
+        }
+        final int firstId = ids.get(0);
+        final String subject = subjectField.getText();
+        final String content = contentArea.getText();
+        final Date date = dateChooser.getDate();
+        final String addedBy = currentUserName();
+
+        ExportProgress.background(Messages.ACTION_PREVIEW.toString(), () -> {
+            Template loaded = loadTemplateForMassPrint(tplItem);
+            if (loaded == null) {
+                throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
+            }
+            Contact contact = (Contact) Contact.getObject(Context.getContact(), firstId);
+            HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
+            File pdf = Export.print2(loaded, contact, fields);
+            if (pdf == null || !pdf.isFile()) {
+                throw new IllegalStateException("PDF rendering failed.");
+            }
+            FileDirectoryHandler.open(pdf);
+            return pdf;
+        }, null);
+    }
+
+    private void runMergedPdf() {
+        final List<Integer> ids = contactModel.selectedIds();
+        final TemplateItem tplItem = (TemplateItem) templateBox.getSelectedItem();
+        if (!validateInputs(ids, tplItem)) {
+            return;
+        }
+        File baseDir = LastDirectory.configuredBaseDir();
+        JFileChooser fc = new JFileChooser(baseDir != null ? baseDir : LastDirectory.get());
+        fc.setSelectedFile(new File("massprint-" + DateConverter.getTodayDateString().replace('.', '-') + ".pdf"));
+        fc.setFileFilter(new FileNameExtensionFilter("PDF (*.pdf)", "pdf"));
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File chosen = fc.getSelectedFile();
+        if (chosen == null) {
+            return;
+        }
+        if (!chosen.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            chosen = new File(chosen.getParentFile(), chosen.getName() + ".pdf");
+        }
+        final File target = chosen;
+        LastDirectory.set(target.getParentFile());
+
+        final String subject = subjectField.getText();
+        final String content = contentArea.getText();
+        final Date date = dateChooser.getDate();
+        final String addedBy = currentUserName();
+
+        ExportProgress.background(Messages.MASSPRINT + " (" + ids.size() + ")", () -> {
+            Template loaded = loadTemplateForMassPrint(tplItem);
+            if (loaded == null) {
+                throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
+            }
+            List<File> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
+            if (parts.isEmpty()) {
+                throw new IllegalStateException("No PDF pages were generated.");
+            }
+            try {
+                ExportProgress.step(Messages.EXPORT_STEP_MERGE);
+                File merged = Export.mergePdfFiles(parts);
+                if (merged == null || !merged.isFile()) {
+                    throw new IllegalStateException("Merging PDFs failed.");
+                }
+                ExportProgress.step(Messages.EXPORT_STEP_SAVE);
+                Files.copy(merged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                merged.delete();
+                FileDirectoryHandler.open(target);
+                return target;
+            } finally {
+                for (File p : parts) {
+                    if (p != null && p.exists()) {
+                        p.delete();
+                    }
                 }
             }
-        };
-        new Thread(runnable).start();
+        }, saved -> Notificator.raiseNotification(ids.size() + " PDF " + Messages.SAVED, false));
     }
 
-    public void actionPerformed(ActionEvent e) {
-        int cname = 0;
-        ListMenuItem mi = (ListMenuItem) e.getSource();
-        Log.Debug(this, " Executing Rule: " + mi.getID());
-        Object[][] data = null;
-        int ids = 0;
-        try {
-            if (mi.getID() == 999999) {
-                model.clear();
-                data = new DatabaseSearch(Context.getContact(), 200).getValuesFor("ids, cname", "cname", "", true);
-                for (int i = 0; i < data.length; i++) {
-                    model.addElement(new IdItem(Integer.parseInt(data[i][0].toString()), data[i][1].toString()));
-                }
-            } else {
-                MassprintRules mpr = (MassprintRules) (DatabaseObject.getObject(Context.getMassprint(), mi.getID()));
-                model.clear();
-                ReturnValue ret = QueryHandler.instanceOf().freeSelectQuery(mpr.__getContent(), MPSecurityManager.VIEW, null);
-                String[] cols = ret.getFullColumnNames();
-                for (int j = 0; j < cols.length; j++) {
-                    if (cols[j].equalsIgnoreCase("contacts.cname")) {
-                        cname = j;
+    private void runSplitPdfs() {
+        final List<Integer> ids = contactModel.selectedIds();
+        final TemplateItem tplItem = (TemplateItem) templateBox.getSelectedItem();
+        if (!validateInputs(ids, tplItem)) {
+            return;
+        }
+        File baseDir = LastDirectory.configuredBaseDir();
+        JFileChooser fc = new JFileChooser(baseDir != null ? baseDir : LastDirectory.get());
+        fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        final File targetDir = fc.getSelectedFile();
+        if (targetDir == null) {
+            return;
+        }
+        targetDir.mkdirs();
+        LastDirectory.set(targetDir);
+
+        final String subject = subjectField.getText();
+        final String content = contentArea.getText();
+        final Date date = dateChooser.getDate();
+        final String addedBy = currentUserName();
+
+        ExportProgress.background(Messages.MASSPRINT + " (" + ids.size() + ")", () -> {
+            Template loaded = loadTemplateForMassPrint(tplItem);
+            if (loaded == null) {
+                throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
+            }
+            Set<String> usedNames = new HashSet<String>();
+            int saved = 0;
+            for (int i = 0; i < ids.size(); i++) {
+                try {
+                    Contact contact = (Contact) Contact.getObject(Context.getContact(), ids.get(i));
+                    ExportProgress.step((i + 1) + "/" + ids.size() + " " + contact.__getCname());
+                    HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
+                    File tmpPdf = Export.print2(loaded, contact, fields);
+                    if (tmpPdf != null && tmpPdf.isFile()) {
+                        try {
+                            String filename = safePdfFilename(contact, usedNames);
+                            File out = new File(targetDir, filename);
+                            Files.copy(tmpPdf.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                            saved++;
+                        } finally {
+                            tmpPdf.delete();
+                        }
                     }
-                    if (cols[j].equalsIgnoreCase("contacts.ids")) {
-                        ids = j;
-                    }
-                }
-                data = ret.getData();
-                for (int i = 0; i < data.length; i++) {
-                    model.addElement(new IdItem(Integer.parseInt(data[i][ids].toString()), data[i][cname].toString()));
+                } catch (NodataFoundException ex) {
+                    Log.Debug(MassPrintPanel.class, ex);
                 }
             }
-        } catch (NodataFoundException ex) {
-            Log.Debug(this, ex);
+            return saved;
+        }, count -> {
+            if (count != null && count > 0) {
+                Notificator.raiseNotification(count + " PDF " + Messages.SAVED, false);
+                FileDirectoryHandler.open(targetDir);
+            }
+        });
+    }
+
+    private void runPrint() {
+        final List<Integer> ids = contactModel.selectedIds();
+        final TemplateItem tplItem = (TemplateItem) templateBox.getSelectedItem();
+        if (!validateInputs(ids, tplItem)) {
+            return;
+        }
+        final String subject = subjectField.getText();
+        final String content = contentArea.getText();
+        final Date date = dateChooser.getDate();
+        final String addedBy = currentUserName();
+
+        ExportProgress.background(Messages.MASSPRINT + " (" + ids.size() + ")", () -> {
+            Template loaded = loadTemplateForMassPrint(tplItem);
+            if (loaded == null) {
+                throw new IllegalStateException(Messages.NO_TEMPLATE_DEFINDED.toString());
+            }
+            List<File> parts = renderAllPdfs(loaded, ids, subject, content, date, addedBy);
+            if (parts.isEmpty()) {
+                throw new IllegalStateException("No PDF pages were generated.");
+            }
+            try {
+                ExportProgress.step(Messages.EXPORT_STEP_MERGE);
+                File merged = Export.mergePdfFiles(parts);
+                if (merged == null || !merged.isFile()) {
+                    throw new IllegalStateException("Merging PDFs failed.");
+                }
+                ExportProgress.step(Messages.EXPORT_STEP_PRINT);
+                PrintJob2.print(merged, loaded.__getPrinter());
+                return parts.size();
+            } finally {
+                for (File p : parts) {
+                    if (p != null && p.exists()) {
+                        p.delete();
+                    }
+                }
+            }
+        }, null);
+    }
+
+    private List<File> renderAllPdfs(Template loaded, List<Integer> ids, String subject, String content, Date date, String addedBy) {
+        List<File> files = new ArrayList<File>();
+        for (int i = 0; i < ids.size(); i++) {
+            try {
+                Contact contact = (Contact) Contact.getObject(Context.getContact(), ids.get(i));
+                ExportProgress.step((i + 1) + "/" + ids.size() + " " + contact.__getCname());
+                HashMap<String, Object> fields = buildFields(contact, subject, content, date, addedBy);
+                File pdf = Export.print2(loaded, contact, fields);
+                if (pdf != null && pdf.isFile()) {
+                    files.add(pdf);
+                }
+            } catch (NodataFoundException ex) {
+                Log.Debug(MassPrintPanel.class, ex);
+            }
+        }
+        return files;
+    }
+
+    private boolean validateInputs(List<Integer> ids, TemplateItem tplItem) {
+        if (tplItem == null) {
+            Popup.error(this, Messages.NO_TEMPLATE_DEFINDED.toString());
+            return false;
+        }
+        if (ids == null || ids.isEmpty()) {
+            Popup.notice(Messages.SELECT_A_CONTACT.toString());
+            return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ testable helpers
+    /**
+     * Loads the selected database {@link Template} or wraps an external
+     * {@code .odt} file into a {@link Template} ready for {@link Export}.
+     *
+     * @param item selected template item
+     * @return loaded template with {@link ODTFile2}, or {@code null} on failure
+     */
+    static Template loadTemplateForMassPrint(TemplateItem item) {
+        if (item == null) {
+            return null;
+        }
+        if (item.externalFile != null) {
+            return loadExternalTemplate(item.externalFile);
+        }
+        return TemplateHandler.loadTemplate(item.template);
+    }
+
+    /**
+     * Wraps a standalone {@code .odt} file on disk into a transient
+     * {@link Template} with an initialized {@link ODTFile2}.
+     *
+     * @param odtFile the {@code .odt} template file
+     * @return ready-to-export {@link Template}, or {@code null} if invalid
+     */
+    public static Template loadExternalTemplate(File odtFile) {
+        if (odtFile == null || !odtFile.isFile()) {
+            return null;
+        }
+        try {
+            Template t = new Template();
+            t.setCname(odtFile.getName());
+            t.setMimetype(String.valueOf(Constants.TYPE_MASSPRINT));
+            t.defineExFile(new ODTFile2(odtFile.getPath()));
+            return t;
+        } catch (Exception ex) {
+            Log.Debug(MassPrintPanel.class, ex);
+            return null;
         }
     }
 
-    class IdItem {
+    /**
+     * Builds the {@code massprint.*} placeholder map for one recipient.
+     *
+     * @param contact recipient contact
+     * @param subject letter subject ({@code massprint.cname})
+     * @param content letter body text ({@code massprint.content})
+     * @param date letter date ({@code massprint.dateadded}, formatted)
+     * @param addedBy sender user name ({@code massprint.addedby})
+     * @return populated placeholder map
+     */
+    public static HashMap<String, Object> buildFields(Contact contact, String subject, String content, Date date, String addedBy) {
+        HashMap<String, Object> hm = new HashMap<String, Object>();
+        hm.put("massprint.cname", subject == null ? "" : subject.trim());
+        hm.put("massprint.addedby", addedBy == null ? "" : addedBy);
+        hm.put("massprint.dateadded", date == null ? "" : DateConverter.getDefDateString(date));
+        boolean male = contact != null && contact.__getisMale();
+        if (male) {
+            hm.put("massprint.gender", Messages.CONTACT_TYPE_MALE.toString());
+            hm.put("massprint.intro", Messages.CONTACT_INTRO_MALE.toString());
+        } else {
+            hm.put("massprint.gender", Messages.CONTACT_TYPE_FEMALE.toString());
+            hm.put("massprint.intro", Messages.CONTACT_INTRO_FEMALE.toString());
+        }
+        String text = content == null ? "" : content;
+        hm.put("massprint.content", text);
+        hm.put("massprint.rtf", text);
+        return hm;
+    }
 
-        int id;
-        String description;
+    /**
+     * Resolves {@code [idsCol, cnameCol, cnumberCol]} indices from a
+     * {@link MassprintRules} SQL query result, accepting both table-qualified
+     * ({@code contacts.ids}) and unqualified ({@code ids}) column names.
+     *
+     * @param fullColumnNames column names returned by {@link ReturnValue#getFullColumnNames()}
+     * @return 3-element int array {@code [idsIdx, cnameIdx, cnumberIdx]} ({@code -1} if absent)
+     */
+    public static int[] resolveRuleColumns(String[] fullColumnNames) {
+        int ids = -1;
+        int cname = -1;
+        int cnumber = -1;
+        if (fullColumnNames != null) {
+            for (int j = 0; j < fullColumnNames.length; j++) {
+                String col = fullColumnNames[j];
+                if (col == null) {
+                    continue;
+                }
+                String lower = col.trim().toLowerCase(Locale.ROOT);
+                if (lower.equals("contacts.ids") || (ids < 0 && lower.equals("ids"))) {
+                    ids = j;
+                } else if (lower.equals("contacts.cname") || (cname < 0 && lower.equals("cname"))) {
+                    cname = j;
+                } else if (lower.equals("contacts.cnumber") || (cnumber < 0 && lower.equals("cnumber"))) {
+                    cnumber = j;
+                }
+            }
+        }
+        return new int[]{ids, cname, cnumber};
+    }
 
-        IdItem(int id, String description) {
+    /**
+     * Builds a filesystem-safe, unique {@code .pdf} filename for a contact.
+     *
+     * @param contact recipient contact
+     * @param usedLowerCase set of already-used lowercase filenames (updated in place)
+     * @return unique filename ending in {@code .pdf}
+     */
+    public static String safePdfFilename(Contact contact, Set<String> usedLowerCase) {
+        String num = contact == null || contact.__getCnumber() == null ? "" : contact.__getCnumber().trim();
+        String name = contact == null || contact.__getCname() == null ? "" : contact.__getCname().trim();
+        String raw = (!num.isEmpty() && !name.isEmpty()) ? (num + "_" + name) : (!name.isEmpty() ? name : num);
+        String clean = raw.replaceAll("[^a-zA-Z0-9._\\-\\u00C0-\\u024F ]+", "_").trim().replaceAll("\\s+", "_");
+        if (clean.isEmpty()) {
+            clean = "contact";
+        }
+        if (clean.length() > 100) {
+            clean = clean.substring(0, 100);
+        }
+        String candidate = clean + ".pdf";
+        int suffix = 2;
+        while (usedLowerCase != null && !usedLowerCase.add(candidate.toLowerCase(Locale.ROOT))) {
+            candidate = clean + "_" + (suffix++) + ".pdf";
+        }
+        return candidate;
+    }
+
+    private static String currentUserName() {
+        User u = User.getCurrentUser();
+        return u == null ? "" : u.getName();
+    }
+
+    private static boolean isGerman() {
+        return Locale.getDefault().getLanguage().equalsIgnoreCase("de");
+    }
+
+    private static String pdfMergedLabel() {
+        return isGerman() ? "Gesamt-PDF" : "Merged PDF";
+    }
+
+    private static String pdfSplitLabel() {
+        return isGerman() ? "Einzel-PDFs" : "PDF per contact";
+    }
+
+    private static String bundleOr(String key, String fallback) {
+        try {
+            ResourceBundle b = mpv5.i18n.LanguageManager.getBundle();
+            if (b != null && b.containsKey(key)) {
+                return b.getString(key);
+            }
+        } catch (Exception ignored) {
+        }
+        return fallback;
+    }
+
+    // ------------------------------------------------------------------ inner models
+    static final class RuleItem {
+        final int id;
+        final String name;
+
+        RuleItem(int id, String name) {
             this.id = id;
-            this.description = description;
-        }
-
-        public int getId() {
-            return id;
+            this.name = name;
         }
 
         @Override
         public String toString() {
-            return description;
+            return name;
+        }
+    }
+
+    static final class TemplateItem {
+        final Template template;
+        final File externalFile;
+
+        private TemplateItem(Template template, File externalFile) {
+            this.template = template;
+            this.externalFile = externalFile;
+        }
+
+        static TemplateItem fromDb(Template t) {
+            return new TemplateItem(t, null);
+        }
+
+        static TemplateItem fromFile(File f) {
+            return new TemplateItem(null, f);
+        }
+
+        String displayName() {
+            if (externalFile != null) {
+                return externalFile.getName() + " (" + externalFile.getParent() + ")";
+            }
+            return template == null ? "" : template.__getCname();
+        }
+
+        boolean sameAs(TemplateItem other) {
+            if (other == null) {
+                return false;
+            }
+            if (externalFile != null && other.externalFile != null) {
+                return externalFile.equals(other.externalFile);
+            }
+            return template != null && other.template != null && template.__getIDS() == other.template.__getIDS();
+        }
+
+        @Override
+        public String toString() {
+            return displayName();
+        }
+    }
+
+    private static final class ContactRow {
+        final int id;
+        final String number;
+        final String name;
+        boolean selected;
+
+        ContactRow(int id, String number, String name, boolean selected) {
+            this.id = id;
+            this.number = number;
+            this.name = name;
+            this.selected = selected;
+        }
+    }
+
+    private static final class ContactTableModel extends AbstractTableModel {
+        private static final long serialVersionUID = 1L;
+        final List<ContactRow> rows = new ArrayList<ContactRow>();
+
+        void setRows(List<ContactRow> next) {
+            rows.clear();
+            if (next != null) {
+                rows.addAll(next);
+            }
+            fireTableDataChanged();
+        }
+
+        List<Integer> selectedIds() {
+            List<Integer> ids = new ArrayList<Integer>();
+            for (ContactRow r : rows) {
+                if (r.selected) {
+                    ids.add(r.id);
+                }
+            }
+            return ids;
+        }
+
+        @Override
+        public int getRowCount() {
+            return rows.size();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return 3;
+        }
+
+        @Override
+        public String getColumnName(int column) {
+            switch (column) {
+                case 0:
+                    return "";
+                case 1:
+                    return isGerman() ? "Nr." : "No.";
+                default:
+                    return isGerman() ? "Name" : "Name";
+            }
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            return columnIndex == 0 ? Boolean.class : String.class;
+        }
+
+        @Override
+        public boolean isCellEditable(int rowIndex, int columnIndex) {
+            return columnIndex == 0;
+        }
+
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            ContactRow r = rows.get(rowIndex);
+            switch (columnIndex) {
+                case 0:
+                    return r.selected;
+                case 1:
+                    return r.number;
+                default:
+                    return r.name;
+            }
+        }
+
+        @Override
+        public void setValueAt(Object aValue, int rowIndex, int columnIndex) {
+            if (columnIndex == 0 && aValue instanceof Boolean) {
+                rows.get(rowIndex).selected = (Boolean) aValue;
+                fireTableCellUpdated(rowIndex, columnIndex);
+            }
         }
     }
 }

@@ -245,11 +245,32 @@ public class TemplateHandler {
     }
 
     /**
-     * @param t
-     * @return
+     * Loads the exact given template (preparing its {@link ODTFile2} export
+     * file if not already loaded).
+     *
+     * @param t the specific template to load
+     * @return the loaded template, or {@code null} if {@code t} is null or its
+     *         template file cannot be loaded
      */
     public static Template loadTemplate(Template t) {
-        return loadTemplate(t.__getGroupsids(), Integer.valueOf(t.__getMimetype()));
+        if (t == null) {
+            return null;
+        }
+        if (t.getExFile() != null && t.getExFile().exists()) {
+            return t;
+        }
+        try {
+            java.io.File file = t.getFile();
+            if (file == null || !file.isFile()) {
+                Log.Debug(Template.class, "Template file missing for: " + t);
+                return null;
+            }
+            t.defineExFile(new ODTFile2(file.getPath()));
+            return t;
+        } catch (Exception ex) {
+            Log.Debug(TemplateHandler.class, ex);
+            return null;
+        }
     }
 
     /**
@@ -829,22 +850,37 @@ public class TemplateHandler {
      * @return template[] - the template assoziated to the give templatetype
      */
     public static Template[] getTemplatesForType(long groupsids, int typ) {
-        String key = mpv5.db.objects.User.getCurrentUser() + "@" + typ + "@" + groupsids;
+        java.util.LinkedHashMap<Integer, Template> found = new java.util.LinkedHashMap<Integer, Template>();
         ReturnValue data = TemplateHandler.getDefinedTemplatesFor(groupsids, typ);
-        Iterator<Object[]> it = data.getDataIterator();
-        Template[] templates = new Template[data.getData().length];
-        int i = 0;
-        while (it.hasNext()) {
-            Object[] ret = it.next();
-            try {
-                templates[i++] = (Template) DatabaseObject.getObject(Context.getTemplate(), Integer.valueOf(ret[0].toString()));
-            } catch (NumberFormatException ex) {
-                Log.Debug(Template.class, ex);
-            } catch (NodataFoundException ex) {
-                Log.Debug(Template.class, ex);
+        if (data != null && data.hasData()) {
+            Iterator<Object[]> it = data.getDataIterator();
+            while (it.hasNext()) {
+                Object[] ret = it.next();
+                try {
+                    int id = Integer.valueOf(ret[0].toString());
+                    if (!found.containsKey(id)) {
+                        found.put(id, (Template) DatabaseObject.getObject(Context.getTemplate(), id));
+                    }
+                } catch (NumberFormatException | NodataFoundException ex) {
+                    Log.Debug(Template.class, ex);
+                }
             }
         }
-        return templates;
+        // Also include any templates of this type not explicitly assigned to the user's group
+        // so e.g. the demo serial-letter template (TYPE_MASSPRINT) is always selectable.
+        try {
+            mpv5.db.common.QueryCriteria2 qc = new mpv5.db.common.QueryCriteria2();
+            qc.and(new mpv5.db.common.QueryParameter(Context.getTemplate(), "mimetype", String.valueOf(typ), mpv5.db.common.QueryParameter.EQUALS));
+            ArrayList<DatabaseObject> all = DatabaseObject.getObjects(Context.getTemplate(), qc);
+            for (DatabaseObject obj : all) {
+                if (obj instanceof Template && !found.containsKey(obj.__getIDS())) {
+                    found.put(obj.__getIDS(), (Template) obj);
+                }
+            }
+        } catch (Exception ex) {
+            Log.Debug(Template.class, ex);
+        }
+        return found.values().toArray(new Template[0]);
     }
 
     /**
