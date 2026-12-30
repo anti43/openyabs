@@ -1176,7 +1176,7 @@ public final class Export extends HashMap<String, Object> implements Waitable {
         this.embedAllFonts = embedAllFonts;
     }
 
-    private void putDataOwner(DatabaseObject dataOwner) {
+    public void putDataOwner(DatabaseObject dataOwner) {
         this.dob = dataOwner;
     }
 
