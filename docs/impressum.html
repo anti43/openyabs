@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Impressum | OpenYaBS</title>
+  <meta name="description" content="Impressum gemäß § 5 DDG und § 18 MStV für OpenYaBS (www.openyabs.de).">
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" href="https://raw.githubusercontent.com/anti43/openyabs/master/src/main/resources/images/icon2_128.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-elevated: rgba(11, 18, 32, 0.88);
+      --card-bg: #131c2e;
+      --surface-2: #1a263d;
+      --border: #263552;
+      --border-strong: #36496e;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-text: #60a5fa;
+      --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.25);
+    }
+    html.light {
+      --bg: #f8fafc;
+      --bg-elevated: rgba(248, 250, 252, 0.9);
+      --card-bg: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-text: #1d4ed8;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--accent-text); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 30px; height: 30px; border-radius: 7px; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .btn-icon {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.75rem;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-icon:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      text-decoration: none;
+    }
+
+    main {
+      flex: 1;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.4rem;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+    .legal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .legal-section + .legal-section {
+      margin-top: 1.75rem;
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .legal-section h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+    }
+    .legal-section p + p {
+      margin-top: 0.75rem;
+    }
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">
+      <img src="https://raw.githubusercontent.com/anti43/openyabs/master/src/main/resources/images/icon2_128.png" alt="YaBS Logo">
+      <span>OpenYaBS</span>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="btn-icon" id="themeBtn" aria-label="Farbschema wechseln">
+        <span id="theme-icon">☀️</span>
+      </button>
+      <a class="btn-icon" href="index.html">← Zurück zur Startseite</a>
+    </div>
+  </header>
+
+  <main>
+    <a class="back-link" href="index.html">&larr; Zurück zur Übersicht</a>
+
+    <h1>Impressum</h1>
+    <p class="subtitle">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG) und § 18 Abs. 1, 2 Medienstaatsvertrag (MStV)</p>
+
+    <div class="legal-card">
+      <section class="legal-section" aria-labelledby="imp-anbieter">
+        <h2 id="imp-anbieter">1. Anbieter &amp; ladungsfähige Anschrift</h2>
+        <p>
+          Andreas Weber<br>
+          Greiffenklaustraße 70<br>
+          54296 Trier<br>
+          Deutschland
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="imp-kontakt">
+        <h2 id="imp-kontakt">2. Kontakt</h2>
+        <p>
+          E-Mail: <a href="mailto:weber.energietechnik@posteo.de">weber.energietechnik@posteo.de</a>
+        </p>
+        <p class="muted">
+          Für allgemeine Fragen zur Software, Fehlermeldungen oder Support nutzen Sie bitte die Community-Kanäle:
+          <a href="https://github.com/anti43/openyabs/issues" target="_blank" rel="noreferrer">GitHub Issues</a> ·
+          <a href="mailto:openyabs@googlegroups.com">openyabs@googlegroups.com</a>
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="imp-redaktion">
+        <h2 id="imp-redaktion">3. Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+        <p>
+          Andreas Weber<br>
+          Greiffenklaustraße 70<br>
+          54296 Trier
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="imp-streit">
+        <h2 id="imp-streit">4. Verbraucherstreitbeilegung (§ 36 VSBG)</h2>
+        <p>
+          Ich bin weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+        </p>
+      </section>
+
+      <section class="legal-section" aria-labelledby="imp-haftung">
+        <h2 id="imp-haftung">5. Haftungs- und Urheberrechtshinweis</h2>
+        <p>
+          Die Inhalte dieser Website wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte kann jedoch keine Gewähr übernommen werden. Als Diensteanbieter bin ich gemäß den allgemeinen Gesetzen für eigene Inhalte auf diesen Seiten verantwortlich.
+        </p>
+        <p>
+          Die Software YaBS (OpenYaBS) ist freie Open-Source-Software unter der <a href="https://github.com/anti43/openyabs/blob/master/LICENSE" target="_blank" rel="noreferrer">GNU General Public License v3 (GPL v3)</a> und wird ohne jede Gewährleistung bereitgestellt. Soweit nicht anders angegeben, unterliegen die übrigen Inhalte dieser Website dem deutschen Urheberrecht.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      YaBS – Yet another Business Software · Freie Open-Source-Software (<a href="https://github.com/anti43/openyabs/blob/master/LICENSE" target="_blank" rel="noreferrer">GPL v3</a>) ·
+      <a href="https://github.com/anti43/openyabs" target="_blank" rel="noreferrer">github.com/anti43/openyabs</a> ·
+      <a href="impressum.html" aria-current="page">Impressum</a>
+    </p>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('themeBtn');
+      const icon = document.getElementById('theme-icon');
+      function safeGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+      function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+      if (safeGet('openyabs_theme') === 'light') {
+        document.documentElement.classList.add('light');
+        icon.textContent = '🌙';
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+      btn.addEventListener('click', () => {
+        const isLight = document.documentElement.classList.toggle('light');
+        document.documentElement.classList.toggle('dark', !isLight);
+        icon.textContent = isLight ? '🌙' : '☀️';
+        safeSet('openyabs_theme', isLight ? 'light' : 'dark');
+      });
+    })();
+  </script>
+</body>
+</html>
