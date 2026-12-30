@@ -696,6 +696,8 @@ public final class FirstStartSetup {
         PREVIOUS_RELEASE.put("0a4f42017dd060de689c96116f9d32e18658d6189638815f517082505c9380f9", "/extra/templates/demo-21.odt");
         PREVIOUS_RELEASE.put("d1fc5c2396c5555268c923a42cc88d61542d6e1956cafa447d5e96803f3a8998", "/extra/templates/demo-22.odt");
         PREVIOUS_RELEASE.put("b84fec547cf7d88096b6ab72046197195c50d607133b15cec4ea8b565f7c473e", INVOICE_TEMPLATE);
+        //before product image placeholder (ProductImage.img) on product datasheet demo template
+        PREVIOUS_RELEASE.put("a1b742e0484b88eaca15b4654bb701d479cddf43e78c24466e12bd7dfb658b36", "/extra/templates/demo-05.odt");
     }
 
     static {

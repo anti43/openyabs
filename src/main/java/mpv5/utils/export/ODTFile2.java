@@ -26,6 +26,8 @@ import fr.opensagres.odfdom.converter.pdf.PdfOptions;
 import fr.opensagres.xdocreport.core.XDocReportException;
 import fr.opensagres.xdocreport.core.document.SyntaxKind;
 import fr.opensagres.xdocreport.document.IXDocReport;
+import fr.opensagres.xdocreport.document.images.ByteArrayImageProvider;
+import fr.opensagres.xdocreport.document.images.IImageProvider;
 import fr.opensagres.xdocreport.document.odt.ODTConstants;
 import fr.opensagres.xdocreport.document.registry.XDocReportRegistry;
 import fr.opensagres.xdocreport.itext.extension.font.ITextFontRegistry;
@@ -36,6 +38,9 @@ import fr.opensagres.xdocreport.template.TemplateEngineKind;
 import fr.opensagres.xdocreport.template.formatter.FieldsMetadata;
 import fr.opensagres.xdocreport.template.formatter.NullImageBehaviour;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -52,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.imageio.ImageIO;
 import javax.swing.text.DefaultStyledDocument;
 import javax.swing.text.StyleContext;
 import javax.swing.text.StyledDocument;
@@ -62,7 +68,9 @@ import mpv5.db.common.Context;
 import mpv5.db.common.DatabaseObject;
 import mpv5.db.objects.Conversation;
 import mpv5.db.objects.Item;
+import mpv5.db.objects.Product;
 import mpv5.globals.GlobalSettings;
+import mpv5.handler.ProductService;
 import mpv5.logging.Log;
 import mpv5.ui.dialogs.Notificator;
 import mpv5.utils.files.FileDirectoryHandler;
@@ -277,6 +285,27 @@ public class ODTFile2 extends Exportable {
                 }
             }
 
+            //Product default image for product templates: an image named ProductImage.img,
+            //removed for non-product documents or when the product has no default image
+            metadata.addFieldAsImage("ProductImage.img", NullImageBehaviour.RemoveImageTemplate);
+            String productImage = productDefaultImage(dob, templateData);
+            if (productImage != null) {
+                File imageFile = null;
+                try {
+                    imageFile = ProductService.retrieveImage(productImage);
+                    IImageProvider provider = productImageProvider(imageFile);
+                    if (provider != null) {
+                        context.put("ProductImage.img", provider);
+                    }
+                } catch (Exception e) {
+                    Log.Debug(this, "No product image for '" + productImage + "': " + e.getMessage());
+                } finally {
+                    if (imageFile != null && imageFile.exists()) {
+                        imageFile.delete();
+                    }
+                }
+            }
+
             report.setFieldsMetadata(metadata);
             report.extractFields(extractor);
 
@@ -400,6 +429,61 @@ public class ODTFile2 extends Exportable {
         }
         String s = String.valueOf(value).trim();
         return s.isEmpty() ? null : s;
+    }
+
+    /**
+     * Resolves the product's default image file ID from the exported
+     * {@link Product} record or the {@code product.defaultimage} entry in the
+     * template data map.
+     *
+     * @param dob the exported database object (may be {@code null})
+     * @param data the template data map (may be {@code null})
+     * @return trimmed file ID in the {@code files} table, or {@code null} if
+     *         not a product or no default image is set
+     */
+    public static String productDefaultImage(DatabaseObject dob, java.util.Map<String, Object> data) {
+        if (dob instanceof Product) {
+            String img = ((Product) dob).__getDefaultimage();
+            if (img != null && !img.trim().isEmpty()) {
+                return img.trim();
+            }
+        }
+        if (data != null) {
+            Object value = data.get("product.defaultimage");
+            if (value != null) {
+                String s = String.valueOf(value).trim();
+                if (!s.isEmpty()) {
+                    return s;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Reads an image file (PNG, JPEG, GIF, BMP, ...) and wraps it as an
+     * XDocReport {@link IImageProvider} (PNG bytes) that preserves the ODT
+     * template frame's dimensions.
+     *
+     * @param imageFile the image file on disk
+     * @return image provider for XDocReport context, or {@code null} if the
+     *         file is missing or not a readable image
+     * @throws IOException if reading or PNG encoding fails
+     */
+    public static IImageProvider productImageProvider(File imageFile) throws IOException {
+        if (imageFile == null || !imageFile.isFile()) {
+            return null;
+        }
+        BufferedImage img = ImageIO.read(imageFile);
+        if (img == null) {
+            return null;
+        }
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", os);
+        IImageProvider provider = new ByteArrayImageProvider(new ByteArrayInputStream(os.toByteArray()));
+        //keeps the size of the frame in the template instead of blowing it up to raw pixel dimensions
+        provider.setUseImageSize(false);
+        return provider;
     }
 
     private void filltable(int index, String[] cols, Object tablel, FieldsMetadata metadata, IContext context) {
