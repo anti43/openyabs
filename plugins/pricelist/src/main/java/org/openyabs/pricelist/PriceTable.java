@@ -120,6 +120,7 @@ final class PriceTable extends JPanel {
     private Map<Integer, List<Entry>> entries = new HashMap<Integer, List<Entry>>();
     private List<Row> rows = new ArrayList<Row>();
     private boolean updatingGroups;
+    private boolean stoppingEditing;
 
     private static final class GroupItem {
 
@@ -334,8 +335,16 @@ final class PriceTable extends JPanel {
     }
 
     void stopEditing() {
-        if (table.isEditing() && !table.getCellEditor().stopCellEditing()) {
-            table.getCellEditor().cancelCellEditing();
+        if (stoppingEditing || !table.isEditing()) {
+            return;
+        }
+        stoppingEditing = true;
+        try {
+            if (!table.getCellEditor().stopCellEditing() && table.isEditing()) {
+                table.getCellEditor().cancelCellEditing();
+            }
+        } finally {
+            stoppingEditing = false;
         }
     }
 
@@ -495,7 +504,7 @@ final class PriceTable extends JPanel {
             yabs.error(yabs.tr("error", String.valueOf(e.getMessage())));
         }
         rebuild();
-        changed.run();
+        SwingUtilities.invokeLater(changed);
     }
 
     private void type(Row r, int column, String text) {
