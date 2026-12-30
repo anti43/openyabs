@@ -216,7 +216,13 @@
           <li>Es werden <strong>keine Cookies</strong> gesetzt.</li>
           <li>Es werden <strong>keine Analyse-, Werbe- oder Trackingdienste</strong> eingesetzt.</li>
           <li>Es werden <strong>keine externen Schriftarten (z. B. Google Fonts)</strong> und keine Social-Media-Plugins geladen.</li>
-          <li>Zur Speicherung Ihrer gewählten Darstellungs- und Spracheinstellungen (<code>openyabs_theme</code> für Hell-/Dunkelmodus, <code>openyabs_docs_lang</code> für Deutsch/Englisch) nutzt die Website ausschließlich den lokalen Speicher Ihres Browsers (<code>localStorage</code>). Diese Daten verbleiben lokal auf Ihrem Endgerät und werden nicht an Server übertragen (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. f DSGVO).</li>
+          <li>Für rein technische bzw. vom Nutzer gewünschte Funktionen nutzt die Website ausschließlich den lokalen Browser-Speicher, ohne Daten an eigene Server zu übertragen (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. f DSGVO):
+            <ul>
+              <li><code>openyabs_theme</code> (<code>localStorage</code>): speichert das gewählte Farbschema (Hell-/Dunkelmodus).</li>
+              <li><code>openyabs_docs_lang</code> (<code>localStorage</code>): speichert die gewählte Anzeigesprache (Deutsch/Englisch).</li>
+              <li><code>openyabs_latest_release</code> (<code>sessionStorage</code>, nur für die aktuelle Sitzung): speichert die von der GitHub-API abgerufenen Download-Metadaten der aktuellen YaBS-Version zwischen, um wiederholte API-Abfragen zu vermeiden.</li>
+            </ul>
+          </li>
         </ul>
       </section>
 
