@@ -290,8 +290,10 @@ public class ODTFile2 extends Exportable {
             metadata.addFieldAsImage("ProductImage.img", NullImageBehaviour.RemoveImageTemplate);
             String productImage = productDefaultImage(dob, templateData);
             if (productImage != null) {
-                File tempFile = FileDirectoryHandler.getTempFile("image");
+                java.nio.file.Path tempPath = null;
                 try {
+                    tempPath = java.nio.file.Files.createTempFile("yabs-product-", ".img");
+                    File tempFile = tempPath.toFile();
                     if (ProductService.retrieveFile(productImage, tempFile) != null) {
                         IImageProvider provider = productImageProvider(tempFile);
                         if (provider != null) {
@@ -301,8 +303,11 @@ public class ODTFile2 extends Exportable {
                 } catch (Exception e) {
                     Log.Debug(this, "No product image for '" + productImage + "': " + e.getMessage());
                 } finally {
-                    if (tempFile.exists()) {
-                        tempFile.delete();
+                    if (tempPath != null) {
+                        try {
+                            java.nio.file.Files.deleteIfExists(tempPath);
+                        } catch (IOException ignored) {
+                        }
                     }
                 }
             }
