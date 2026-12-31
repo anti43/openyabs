@@ -525,6 +525,7 @@ repo_name: anti43/openyabs
 docs_dir: {docs_dir.as_posix()}
 site_dir: {site_dir.as_posix()}
 use_directory_urls: true
+copyright: 'OpenYaBS · <a href="https://www.openyabs.de/impressum.html">Impressum</a> · <a href="https://www.openyabs.de/datenschutz.html">Datenschutzerklärung</a>'
 
 theme:
   name: material
