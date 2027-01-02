@@ -47,6 +47,9 @@ class PrivacyTest {
         i.setIntstatus(status);
         i.setAccountsids(1);
         assertTrue(i.save(true));
+        // Inserting overwrites dateadded with new Date(); persist the requested document date.
+        i.setDateadded(date);
+        assertTrue(i.save(true));
         return i;
     }
 
